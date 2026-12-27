@@ -397,8 +397,8 @@ var _camera_sweep:=PhysicsShapeQueryParameters3D.new()
 var _arm_length:=0.0
 
 func _update_camera(delta: float) -> void:
-	var outside:=life!=null and life.zone=="outside"
-	var arena:=life!=null and life.zone=="football"
+	var outside:bool=life!=null and life.zone=="outside"
+	var arena:bool=life!=null and life.zone=="football"
 	var target:=player.global_position+Vector3.UP*(.55 if outside else .8)
 	var distance:=3.65 if outside else (6. if arena else 3.15)
 	var speed:=Vector2(player.velocity.x,player.velocity.z).length()
