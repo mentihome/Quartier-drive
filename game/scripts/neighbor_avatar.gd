@@ -148,6 +148,9 @@ var staged_clip := ""
 func stage_pose(clip:String) -> void:
 	# StoryFilm supplies the same beats to the prototype and the active rig.
 	staged_clip=clip
+	if role=="adult4" and not controlled and grip:
+		grip.weight=0.
+		grip.squat=0.
 	if not clip.is_empty():pace=0.
 	if motion and clip.is_empty():
 		motion.speed_scale=1.
@@ -224,6 +227,17 @@ func _bind() -> void:
 		skeleton.add_child(grip)
 		previous_zone=world.life.zone
 		last_held=world.life.held
+
+func stage_ball(centre:Vector3,amount:float) -> void:
+	if not model or controlled:return
+	if not grip:
+		grip=Grip.new()
+		skeleton.add_child(grip)
+	# The story's training sphere has a radius of 23 cm.
+	var lateral:=global_basis.x.normalized()*.225
+	grip.targets={".L":centre-lateral,".R":centre+lateral}
+	grip.weight=smoothstep(.0,.22,amount)
+	grip.squat=.91*(1.-smoothstep(.12,.98,amount))*smoothstep(0.,.09,amount)
 
 func _release() -> void:
 	if is_instance_valid(held_mesh):held_mesh.position=Vector3.ZERO
