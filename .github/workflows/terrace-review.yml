@@ -12,7 +12,7 @@ jobs:
   views:
     if: github.head_ref == 'feature/world-graphics-terrace' && github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 22
     strategy:
       fail-fast: false
       matrix:
