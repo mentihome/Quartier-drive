@@ -4,6 +4,8 @@ on:
     branches: [feature/character-fidelity-09]
     paths:
       - 'tools/characters/character_review.gd'
+      - 'tools/characters/build.py'
+      - 'game/scripts/textile.gdshader'
 permissions:
   contents: read
 jobs:
@@ -24,10 +26,10 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y xvfb xauth ffmpeg libgl1-mesa-dri
           cd "$RUNNER_TEMP"
-          curl -fsSL --retry 3 https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip -o godot.zip
+          curl -fsSL --retry 3 --retry-all-errors https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip -o godot.zip
           unzip -q godot.zip
           mv Godot_v4.8-stable_linux.x86_64 godot
-          curl -fsSL --retry 3 https://download.blender.org/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz -o blender.tar.xz
+          curl -fsSL --retry 3 --retry-all-errors https://download.blender.org/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz -o blender.tar.xz
           tar xf blender.tar.xz
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
           echo "$RUNNER_TEMP/blender-4.3.2-linux-x64" >> "$GITHUB_PATH"
