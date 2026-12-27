@@ -240,8 +240,9 @@ func _sample() -> void:
 		camera.fov=lerpf(camera.fov,world.camera.fov,weight)
 
 func _morning() -> void:
-	if elapsed<6:
-		camera.global_transform=world.detail.corridor.shot("C00",elapsed/6.0)
+	var opening:float=world.detail.corridor.ESTABLISHING_SECONDS["C00"]
+	if elapsed<opening:
+		camera.global_transform=world.detail.corridor.shot("C00",elapsed/opening)
 		camera.fov=57
 		if elapsed>.45:
 			title.text="N E I G H B O R S"
@@ -303,8 +304,9 @@ func _morning() -> void:
 		caption.text="Gah zum grosse Boum und lies dr Turnierbrief."
 
 func _pitch() -> void:
-	if elapsed<5.5:
-		camera.global_transform=world.detail.corridor.shot("C03",elapsed/5.5)
+	var opening:float=world.detail.corridor.ESTABLISHING_SECONDS["C03"]
+	if elapsed<opening:
+		camera.global_transform=world.detail.corridor.shot("C03",elapsed/opening)
 		camera.fov=58
 		_pose("adult4",-36,25,_p(-34,27),.8)
 		_pose("child0",-34,27,_p(-36,25),.5)
