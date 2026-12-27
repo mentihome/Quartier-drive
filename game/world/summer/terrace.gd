@@ -26,6 +26,11 @@ func build(source:Callable):
 			var along:=(near.y-13.)/7.
 			if z<20:
 				y=lerpf(y,lerpf(source.call(-23.5,13),LEVEL,along),amount*smoothstep(9.,13.,z))
+			# Preserve the 2.4 m independent trip, both wheel tracks and the
+			# turning circle. Blend beyond the level landing, before the run-off.
+			var landing:=((point-Vector2(-23,13)).abs()-Vector2(3,2)).max(Vector2.ZERO)
+			var apron:=1.-smoothstep(0.,3.5,landing.length())
+			y=lerpf(y,source.call(-23.5,13),apron)
 			row.append(y)
 		rows.append(row)
 

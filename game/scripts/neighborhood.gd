@@ -210,10 +210,10 @@ func garland(a:Vector3,b:Vector3):
 		var t:=float(i)/n
 		var q:=a.lerp(b,t)-Vector3.UP*sin(t*PI)*.55
 		kit.bar(last,q,.022,STEEL)
-		kit.piece(q-Vector3.UP*.08,Vector3(.115,.165,.115),GOLD,"bulb",Basis.IDENTITY,"round")
+		kit.piece(q-Vector3.UP*.08,Vector3(.088,.121,.088),GOLD,"bulb",Basis.IDENTITY,"round")
 		if i%2==0:
 			var tone:Color=[Color("#ec6755"),Color("#70b7a7"),GOLD][i%3]
-			kit.piece(q-Vector3.UP*.24,Vector3(.31,.38,.12),tone,"lime",Basis(Vector3.RIGHT,PI),"pine")
+			kit.piece(q-Vector3.UP*.24,Vector3(.21,.245,.05),tone,"lime",Basis(Vector3.RIGHT,PI),"pine")
 		last=q
 
 func festival(cart:Vector3):

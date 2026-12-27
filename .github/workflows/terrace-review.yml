@@ -73,12 +73,16 @@ jobs:
             test "$(find "$CORRIDOR_CAPTURE" -name '*.png' | wc -l)" -eq 21
           fi
           if [ "$mode" = views ]; then
-            for view in rim table stage homes lane field; do
+            for view in entrance rim table stage homes lane field; do
               ffmpeg -v error -i "$CORRIDOR_CAPTURE/$view-1140.png" -vf scale=416:-2 -q:v 5 "$RUNNER_TEMP/$view.jpg"
               echo "Thumbnail $view $(base64 -w0 "$RUNNER_TEMP/$view.jpg")"
             done
           else
             ffmpeg -v error -i "$CORRIDOR_CAPTURE"/*.mp4 -f null -
+            for second in 2 7 11 14 18; do
+              ffmpeg -v error -ss "$second" -i "$CORRIDOR_CAPTURE"/*.mp4 -frames:v 1 -vf scale=384:-2 -q:v 6 "$RUNNER_TEMP/frame$second.jpg"
+              echo "Thumbnail frame$second $(base64 -w0 "$RUNNER_TEMP/frame$second.jpg")"
+            done
           fi
           ! grep -E 'SCRIPT ERROR|SHADER ERROR|Assertion failed' "$RUNNER_TEMP/render.log"
       - uses: actions/upload-artifact@v4

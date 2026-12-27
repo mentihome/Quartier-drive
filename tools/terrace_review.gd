@@ -2,6 +2,8 @@ extends "res://tests/world_corridor.gd"
 # Use the same script against both revisions in a disposable synthetic profile.
 var folder:=OS.get_environment("CORRIDOR_CAPTURE")
 var frame:=0
+var previous_usec:=0
+var intervals:Array[float]=[]
 
 func run():
 	if folder.is_empty() or not DirAccess.dir_exists_absolute(folder) or FileAccess.file_exists("res://world/private_profiles.json") or DirAccess.dir_exists_absolute("res://private"):
@@ -106,11 +108,17 @@ func match_run():
 	w.heading=PI*.55
 	await wait_ticks(32)
 	RenderingServer.render_loop_enabled=false
+	if not intervals.is_empty():
+		intervals.sort()
+		print("Capture ms including readback/JPEG, median ",intervals[intervals.size()/2]," p95 ",intervals[floori(intervals.size()*.95)]," static bytes ",OS.get_static_memory_usage())
 	print("Returned ",w.player.position," goals=",f.goals," frames=",frame)
 
 func wait_ticks(n:int):
 	for i in n: await physics_frame
 
 func save_frame():
+	var now:=Time.get_ticks_usec()
+	if previous_usec: intervals.append((now-previous_usec)*.001)
+	previous_usec=now
 	assert(root.get_texture().get_image().save_jpg(folder.path_join("%04d.jpg"%frame),.95)==OK)
 	frame+=1

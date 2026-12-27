@@ -67,6 +67,10 @@ func pave(kit,points:Array):
 	paths.append(PackedVector2Array(points))
 	var surface:=SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for corner in points:
+		for j in 20:
+			for v in [Vector2.ZERO,Vector2.from_angle(j*PI*.1)*.9,Vector2.from_angle((j+1)*PI*.1)*.9]:
+				surface.add_vertex(world._ground_point(corner.x+v.x,corner.y+v.y,.033))
 	for i in range(1,points.size()):
 		var a:Vector2=points[i-1]
 		var b:Vector2=points[i]

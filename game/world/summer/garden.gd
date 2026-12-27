@@ -20,6 +20,14 @@ func build(world,kit):
 		for i in n:
 			var v:=a.lerp(b,float(i)/n)
 			plant(w._ground_point(v.x,v.y),.5+.15*sin(i*.36)+r.randf()*.25,i)
+	# Plant the verge outside the paved turning and access envelopes.
+	for pair in [[-26.6,5.9,-29.3,6.4],[-34,10,-34.1,15],[-21.8,2.45,-18.45,2.4],[-19.8,8.3,-18.3,8.9],[-8.9,-2.1,-9.6,4.6]]:
+		var a:=Vector2(pair[0],pair[1])
+		var b:=Vector2(pair[2],pair[3])
+		var count:=ceili(a.distance_to(b)/.35)
+		for i in count:
+			var v:=a.lerp(b,float(i)/count)
+			plant(w._ground_point(v.x,v.y),r.randf_range(.38,.69),i)
 	for i in 37:
 		var z:float=-69+i*2.6
 		var x:=r.randf_range(-82,-59)
@@ -89,10 +97,10 @@ func crown(site:Vector2,h:float):
 			var tip:=mid+h*(radial*(.22-.11*y)+Vector3.UP*(.06+.13*y+r.randf()*.11))
 			limb(mid,tip,h*.014)
 			var shade:=Color("#79943b").darkened(.38*r.randf())
-			k.piece(tip,Vector3(.124,.117,.127)*h,shade.darkened(.38),"leaf",Basis.IDENTITY,"round",154)
+			k.piece(tip,Vector3(.117,.101,.114)*h,shade.darkened(.38),"leaf",Basis.IDENTITY,"round",154)
 			for t in 8:
 				var axis:=Vector3(cos(t*2.4),r.randf_range(-1.4,1.4),sin(t*2.4)).normalized()
-				var q:=tip+axis*.067*h
+				var q:=tip+axis*.072*h
 				k.piece(q,Vector3.ONE*(.141*h),shade.lightened(.11*maxf(0,axis.y)),"leaf",Basis(Vector3.UP,t+i),"bough",88)
 
 func spray(count:int) -> ArrayMesh:
