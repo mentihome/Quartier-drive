@@ -25,8 +25,6 @@ func setup(w: Node3D) -> void:
 	for i in range(4):
 		var z := -82.4+i*3.55
 		world._box(Vector3(-.54,y+1.1,z),Vector3(.09,2.12,3.0),Color("#665b4b"))
-		for stripe in range(6):
-			world._box(Vector3(-.60,y+1.1,z-1.2+stripe*.48),Vector3(.03,2.08,.025),Color("#413b33"))
 	forecourt(y)
 	# Tree near middle, common garden west of lane.
 	preload("res://world/summer/landscape.gd").new().build(w,kit)
@@ -35,7 +33,7 @@ func setup(w: Node3D) -> void:
 	table(-22,12)
 	grill(-28,1)
 	screen(-30,-4)
-	# Simple outdoor objects: terrace, ice cream cart, laundry, accessible ramp.
+	# Keep the existing cart collision and laundry positions.
 	var cart: Vector3 = world._ground_point(-1,10)
 	world._box(cart+Vector3(0,.55,0),Vector3(1.8,1.1,.8),Color("#493b43"),true)
 	world._box(cart+Vector3(0,1.18,0),Vector3(1.85,.16,.85),Color("#e6d9c3"))
@@ -110,10 +108,12 @@ func stage(x:float,z:float) -> void:
 	world._box(p+Vector3(0,.3,0),Vector3(5,.6,3.6),Color("#a38155"),true)
 	for a in [-2.35,2.35]:
 		for b in [-1.6,1.6]:
-			world._box(p+Vector3(a,1.7,b),Vector3(.13,2.8,.13),Color("#a38155"))
-	world._box(p+Vector3(0,3.1,0),Vector3(5.0,.12,.2),Color("#a38155"))
+			kit.piece(p+Vector3(a,1.7,b),Vector3(.13,2.8,.13),WOOD,"timber")
+	kit.piece(p+Vector3(0,3.1,0),Vector3(5.0,.12,.2),WOOD,"timber")
 
 	kit.piece(p+Vector3.UP*3.18,Vector3(5.6,.16,4.1),WOOD,"timber")
+	for i in 19:
+		kit.piece(p+Vector3(0,.608,i*.19-1.71),Vector3(5,.04,.18),WOOD,"timber")
 	for i in 3:
 		kit.piece(p+Vector3(0,.1+i*.2,-2.6+i*.34),Vector3(2,.2,.36),WOOD,"timber")
 	for side in [-1,1]:
@@ -173,10 +173,10 @@ func forecourt(y:float):
 		for i in range(road.points.size()-1):
 			var a:=Vector2(road.points[i][0],road.points[i][1])
 			var b:=Vector2(road.points[i+1][0],road.points[i+1][1])
-			line(a,b,2.7,Color("#736f67"),.164,"gravel")
+			line(a,b,2.7,Color("#736f67"),.065,"gravel")
 			for side in [-1,1]:
 				var d:Vector2=(b-a).normalized().orthogonal()*1.37*side
-				line(a+d,b+d,.16,Color("#c3baa4"),.188)
+				line(a+d,b+d,.16,Color("#c3baa4"),.085)
 
 func garland(a:Vector3,b:Vector3):
 	var last:=a

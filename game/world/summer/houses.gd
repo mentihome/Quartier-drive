@@ -4,10 +4,8 @@ const WOOD := Color("#79472d")
 const IRON := Color("#394445")
 const IVORY := Color("#f6ecd6")
 var kit
-var world
 
 func build(w, k):
-	world=w
 	kit=k
 	# The map generator owns collisions. Dress its render surfaces before actors spawn.
 	for node in w.get_children():
@@ -19,7 +17,13 @@ func build(w, k):
 		elif node.mesh is ArrayMesh:
 			match color.to_html(false):
 				"729253": node.material_override=k.material("meadow",Color("#738e46"))
-				"4c5256": node.material_override=k.material("gravel",Color("#686562"))
+				"4c5256":
+					# The widened footway already follows this centreline. Avoid overlapping asphalt.
+					var center_road:Vector3=node.get_aabb().get_center()
+					if center_road.z>-63 and center_road.z<19 and absf(center_road.x+12.88+.051*center_road.z)<3:
+						node.hide()
+					else:
+						node.material_override=k.material("gravel",Color("#686562"))
 				"595854": node.material_override=k.material("clay",Color("#a6563a"))
 				"3e4d54":
 					node.material_override=k.material("glass",Color("#6593ac"))
@@ -74,6 +78,7 @@ func build(w, k):
 
 func frames(node:MeshInstance3D):
 	var vs:PackedVector3Array=node.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
+	if vs.size()%6!=0: return
 	for i in range(0,vs.size(),6):
 		var a:=vs[i]
 		var b:=vs[i+1]

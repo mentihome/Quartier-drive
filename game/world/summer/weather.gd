@@ -11,6 +11,10 @@ var minute:=-1
 var day_number:=-1
 var wet:=false
 var preset:=1
+var energy:=-1.
+var last_clock:=-1
+var transition:=0.
+var transition_start:=0
 
 func setup(w,k):
 	world=w
@@ -39,7 +43,7 @@ func setup(w,k):
 	rain.initial_velocity_max=12
 	var drop:=BoxMesh.new()
 	drop.size=Vector3(.011,.25,.011)
-	drop.material=kit.material("glass",Color("#afc6cd"))
+	drop.material=kit.material("lime",Color("#afc6cd"))
 	rain.mesh=drop
 	set_quality(0 if OS.has_feature("mobile") else 1)
 
@@ -59,16 +63,26 @@ func _unhandled_key_input(event:InputEvent):
 			mode=(mode+1)%3
 			minute=-1
 
-func _process(_dt:float):
+func _process(dt:float):
 	var summer=world.life.summer
 	var state:Dictionary=summer.state
 	var inside:bool=world.life.zone!="outside"
+	# The story clock jumps between night watch and morning. Animate light only.
+	var clock:=int(state.minutes)
+	if last_clock>=1200 and clock<600:
+		transition_start=328
+		transition=5.
+	elif last_clock>=0 and last_clock<1200 and clock>=1200:
+		transition_start=maxi(last_clock,1110)
+		transition=5.
+	last_clock=clock
+	transition=maxf(transition-dt,0.)
+	var shown:=roundi(lerpf(transition_start,clock,1.-smoothstep(0.,5.,transition))) if transition>0 else clock
+	if minute!=shown or day_number!=state.day or not is_equal_approx(sun.light_energy,energy):
+		update_sky(shown,state.day)
 	rain.position=world.camera.position+Vector3.UP*7
 	rain.emitting=wet and not inside
-	if minute==state.minutes and day_number==state.day and is_equal_approx(sun.light_energy,energy): return
-	update_sky(state.minutes,state.day)
 
-var energy:=-1.
 func update_sky(minutes:int,number:int):
 	minute=minutes
 	day_number=number

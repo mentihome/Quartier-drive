@@ -40,6 +40,17 @@ func run():
 	weather.update_sky(1260,1)
 	assert(not weather.wet and kit.lights.front().visible)
 	assert(kit.material("glass").get_shader_parameter("glow")>.5)
+	weather._process(.1)
+	summer.state.minutes=1260
+	weather._process(.1)
+	assert(weather.transition>0 and weather.minute<1200)
+	weather._process(5.)
+	assert(weather.minute==1260)
+	summer.state.minutes=480
+	weather._process(.1)
+	assert(weather.minute<360 and summer.state.minutes==480)
+	weather._process(5.)
+	assert(weather.minute==480)
 	for tournament in [false,true]:
 		w.life.football.start(tournament,0)
 		await process_frame

@@ -19,11 +19,15 @@ func _init():
 	var sphere := SphereMesh.new()
 	sphere.radial_segments = 8
 	sphere.rings = 4
+	var trunk := CylinderMesh.new()
+	trunk.radial_segments = 10
+	trunk.top_radius = .34
+	trunk.height = 1
 	var pine := CylinderMesh.new()
 	pine.radial_segments = 9
 	pine.top_radius = 0
 	pine.height = 1
-	meshes = {"box":BoxMesh.new(), "round":sphere, "pine":pine}
+	meshes = {"box":BoxMesh.new(), "round":sphere, "pine":pine, "trunk":trunk}
 
 func material(kind:String, color:Color = Color.WHITE) -> ShaderMaterial:
 	var key := kind + color.to_html()
@@ -50,6 +54,7 @@ func piece(p:Vector3, size:Vector3, color:Color, kind:="lime", rot:=Basis.IDENTI
 	groups_pending[key][3].append([Transform3D(rot.scaled_local(size),p),color.srgb_to_linear()])
 
 func bar(a:Vector3,b:Vector3,width:float,color:Color,kind:="timber",reach:=65):
+	if a.is_equal_approx(b): return
 	var dir := (b-a).normalized()
 	var side := Vector3.FORWARD if absf(dir.y)>.98 else Vector3.UP
 	var rot := Basis.looking_at(dir,side)

@@ -27,6 +27,8 @@ func build(world,kit):
 				bush(p,i)
 		for j in 12:
 			bush(start+Vector2(-.03*j,.48*j+8),i)
+	for j in 17:
+		bush(Vector2(-.1+j*.49,-85.4),j%3)
 	for j in 34:
 		bush(Vector2(-16.3,-1-j*.57),j%4)
 	for i in 11500:
@@ -66,7 +68,10 @@ func bush(pos:Vector2,index:int):
 func tree(x:float,z:float,h:float):
 	var p:Vector3=w._ground_point(x,z)
 	var fork:=p+Vector3.UP*h*.32
-	k.bar(p,fork,h*.069,BARK,"timber",175)
+	k.piece((p+fork)*.5,Vector3(.096,.33,.096)*h,BARK,"timber",Basis.IDENTITY,"trunk",175)
+	for i in 6:
+		var v:=Vector3.RIGHT.rotated(Vector3.UP,i*TAU/6)
+		k.bar(p+Vector3.UP*h*.078,p+v*h*.086,.029*h,BARK,"timber",50)
 	for i in 13:
 		var a:=i*2.4
 		var out:=Vector3(cos(a),0,sin(a))
@@ -82,7 +87,7 @@ func tree(x:float,z:float,h:float):
 			k.piece(q,Vector3(.19,.17,.19)*h,tone.lightened(rng.randf()*.14),"leaf",Basis(Vector3.UP,a+j),"sprig",70)
 
 func fir(p:Vector3,h:float):
-	k.bar(p,p+Vector3.UP*h*.6,.26,BARK,"timber",330)
+	k.piece(p+Vector3.UP*h*.3,Vector3(.42,.6*h,.42),BARK,"timber",Basis.IDENTITY,"trunk",330)
 	for i in 3:
 		var width:=h*(.41-i*.075)
 		k.piece(p+Vector3.UP*h*(.37+i*.2),Vector3(width,h*.52,width),Color("#345437").lightened(.04*i),"leaf",Basis.IDENTITY,"pine",330)
