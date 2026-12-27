@@ -93,7 +93,7 @@ static func load_model(path: String) -> Node3D:
 			return null
 	for clip in player.get_animation_list():
 		player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
-	if rigs[0].find_bone("WheelL") >= 0:
+	if rigs[0].find_bone("WheelL") >= 0 or (player.has_animation("Grill") and rigs[0].find_bone("Tongs") >= 0):
 		var push := preload("res://scripts/grip.gd").new()
 		push.motion = player
 		rigs[0].add_child(push)

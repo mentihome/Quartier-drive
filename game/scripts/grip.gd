@@ -13,7 +13,20 @@ func _process_modification() -> void:
 		return
 	if motion:
 		weight = 0
-		_push(sk)
+		if motion.current_animation=="Grill":
+			var handle:=sk.find_bone("Tongs")
+			if handle<0:return
+			# Wait for the tool to unfold before acquiring it during a cross-fade.
+			var tool:=sk.get_bone_global_pose(handle)
+			targets={".R":sk.to_global(tool.origin)}
+			weight=smoothstep(.85,1.,tool.basis.get_scale().y)
+			var wing:=sk.find_bone("Wing")
+			if wing>=0 and weight>0:
+				var food:=sk.get_bone_global_pose(wing)
+				food.origin=food.origin.lerp(tool*Vector3(0,-.23,0),weight)
+				sk.set_bone_global_pose(wing,food)
+		elif sk.find_bone("WheelL")>=0:
+			_push(sk)
 	if squat > 0.0:
 		_bend_down(sk)
 	if weight <= 0.0:

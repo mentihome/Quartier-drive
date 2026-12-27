@@ -61,7 +61,7 @@ Godot 4.8 Stable, GL Compatibility, Linux, Xvfb, Mesa llvmpipe (LLVM 19.1.7), vi
 | Hoch | 30 | 16,755 | 1,79 | 729,07 |
 | Ultra · PC | 30 | 51,118 | 0,59 | 2119,00 |
 
-Die kleine Stichprobe erlaubt keine Rangfolge zwischen Niedrig und Mittel. Ultra verarbeitet hier 1 379 253 Dreiecke über alle Figuren. Die zwölf reduzierten Dateien enthalten zusammen 107 923 Dreiecke. Im Spiel bleibt die gewählte Person auch bei Niedrig in voller Auflösung. Weder ein Android-Gerät noch eine physische GPU stand für die Zielmessungen zur Verfügung.
+Die kleine Stichprobe erlaubt keine Rangfolge zwischen Niedrig und Mittel. Ultra verarbeitet hier 1 379 253 Dreiecke über alle Figuren. Die zwölf reduzierten Dateien enthalten zusammen 107 924 Dreiecke. Im Spiel bleibt die gewählte Person auch bei Niedrig in voller Auflösung. Weder ein Android-Gerät noch eine physische GPU stand für die Zielmessungen zur Verfügung.
 
 ### Bodenkontakt
 
@@ -70,3 +70,11 @@ blender -b /privat/neu/source/01.blend -t 2 --python-exit-code 1 -P tools/charac
 ```
 
 Der Test ermittelt pro ganzzahligem Blender-Frame nach dem Skinning die niedrigste Stelle der Schuhe auf der horizontalen Ebene. Nach der Umstellung auf einen IK-Schlüssel pro Bild lagen die Minima beim Gehen über 28 Frames bei 0,32 bis 1,01 mm und beim Rennen über 20 Frames bei 1,01 bis 22,63 mm einschliesslich der Flugphase. Geprüft ist der stehende Referenzslot, keine abschliessende Aussage zu Zwischenbildern, Steigungen, Fussgleiten oder Objektkontakten.
+
+Der abschliessende Test über alle zehn gehenden Profile umfasst 440 ganze Blender-Bilder. Rollstuhl und Krabbeln sind aus diesem Test ausgenommen.
+
+Für den Grill bindet Godot die rechte Handfläche mit der vorhandenen Arm-IK an den Griff. Das Grillgut wird während der Aktion an der Spitze geführt. Der Test misst die Handfläche gegen die Griffachse und den Mittelpunkt des Grillguts gegen die Spitze. Bei sechs spielbaren Figuren und je 85 Zeitpunkten müssen beide Abstände unter 5 mm bleiben. Diese Kontrolle erfasst weder die Silhouette der Finger noch die Kollision mit dem Rost.
+
+```sh
+godot --headless --path game --script ../tests/grill.gd
+```
