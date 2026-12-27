@@ -1,9 +1,14 @@
 extends CanvasLayer
 
 signal chosen(model: Node3D)
-const DIRECTORY := "user://characters/"
+static func directory() -> String:
+	# A portable editor-only review bundle keeps GLBs outside res://.
+	if OS.has_feature("editor") and ProjectSettings.get_setting("review/local_bundle",false):
+		return ProjectSettings.globalize_path("res://").path_join("../runtime/").simplify_path().trim_suffix("/") + "/"
+	return "user://characters/"
 const LABELS := {"Idle":"Atmen", "Walk":"Gehen", "Run":"Rennen", "Sit":"Sitzen",
-	"Gesture":"Gestikulieren", "Carry":"Tragen", "Grill":"Grillieren"}
+	"Gesture":"Gestikulieren", "Carry":"Tragen", "Grill":"Grillieren", "Talk":"Gespräch",
+	"Reach":"Greifen", "Eat":"Essen", "Drink":"Trinken"}
 
 var slots: Array[String] = []
 var current := 0
@@ -23,8 +28,9 @@ static func load_model(path: String) -> Node3D:
 	var model := doc.generate_scene(state, 24.0, true, false) as Node3D
 	if not model:
 		return null
+	var rigs := model.find_children("*", "Skeleton3D", true, false)
 	var players := model.find_children("*", "AnimationPlayer", true, false)
-	if players.is_empty():
+	if players.is_empty() or rigs.is_empty():
 		model.free()
 		return null
 	var player: AnimationPlayer = players[0]
@@ -34,12 +40,17 @@ static func load_model(path: String) -> Node3D:
 			return null
 	for clip in player.get_animation_list():
 		player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+	if rigs[0].find_bone("WheelL") >= 0:
+		var push := preload("res://scripts/grip.gd").new()
+		push.motion = player
+		rigs[0].add_child(push)
 	model.set_meta(&"motion_player", player)
+	model.set_meta(&"slot", path.get_file().left(2))
 	return model
 
 static func animate(model: Node3D, clip: String, blend := 0.0) -> void:
 	var player: AnimationPlayer = model.get_meta(&"motion_player")
-	if player.current_animation != clip:
+	if player.has_animation(clip) and player.current_animation != clip:
 		player.play(clip, blend)
 
 func _button(parent: Container, caption: String, action: Callable) -> Button:
@@ -53,7 +64,7 @@ func _button(parent: Container, caption: String, action: Callable) -> Button:
 func _ready() -> void:
 	layer = 3
 	for i in range(1, 13):
-		var path := DIRECTORY + "%02d.glb" % i
+		var path := directory() + "%02d.glb" % i
 		if FileAccess.file_exists(path):
 			slots.append(path)
 	if slots.is_empty():
@@ -98,7 +109,7 @@ func _ready() -> void:
 	clips = OptionButton.new()
 	clips.custom_minimum_size.x = 165
 	bar.add_child(clips)
-	clips.item_selected.connect(func(i: int): animate(preview, clips.get_item_metadata(i)))
+	clips.item_selected.connect(func(i: int): animate(preview, clips.get_item_metadata(i), 0.18))
 	_button(bar, "›", _select.bind(1)).disabled = slots.size() < 2
 	confirm = _button(bar, "  Spielen  ", _accept)
 	_button(bar, "  Überspringen  ", _finish.bind(null))

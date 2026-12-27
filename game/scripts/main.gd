@@ -14,6 +14,11 @@ const Characters = preload("res://scripts/characters.gd")
 var avatar: Node3D
 var selecting := false
 var animated := false
+var action_clip := ""
+var movement_locked := false
+var camera_distance := 6.0
+var action_speed := 1.0
+var in_court := false
 
 func _ready() -> void:
 	var sun := DirectionalLight3D.new()
@@ -48,6 +53,9 @@ func _choose(model: Node3D) -> void:
 		player.add_child(avatar)
 		animated = true
 		Characters.animate(avatar, "Idle")
+		match model.get_meta(&"slot"):
+			"03": action_speed = 0.58
+			"05": action_speed = 0.18
 
 func _material(color: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -164,6 +172,14 @@ func _make_hud() -> void:
 	status.text = "QUARTIER DRIVE  •  " + str(map_data.get("name","Testwelt"))
 	status.add_theme_font_size_override("font_size",24)
 	layer.add_child(status)
+	var travel := Button.new()
+	travel.text = "   Bärau   " if in_court else "   Testhof   "
+	layer.add_child(travel)
+	travel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	travel.position += Vector2(-175, 16)
+	travel.custom_minimum_size = Vector2(150, 54)
+	travel.pressed.connect(func():
+		get_tree().change_scene_to_file("res://world/main.tscn" if in_court else "res://world/court.tscn"))
 	var credit := Label.new()
 	credit.text = "© OpenStreetMap contributors • © swisstopo" if map_data.has("sources") else "Fiktive Testkarte"
 	credit.position = Vector2(24,54)
@@ -216,18 +232,28 @@ func _physics_process(delta: float) -> void:
 	var keyboard := Vector2(
 		float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),
 		float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W)))
-	var direction := (keyboard+move_touch).limit_length(1.0)
+	var direction := Vector2.ZERO if movement_locked else (keyboard+move_touch).limit_length(1.0)
 	var local := Vector3(direction.x,0,direction.y).rotated(Vector3.UP,heading)
 	var walking := Input.is_key_pressed(KEY_SHIFT) or direction.length() < 0.55
 	var speed := 1.65 if walking and keyboard.length_squared() > 0 else 5.5
+	speed *= action_speed
 	player.velocity.x = local.x * speed
 	player.velocity.z = local.z * speed
 	if animated:
 		var clip := "Idle"
 		if local.length_squared() > 0.001:
-			avatar.rotation.y = atan2(local.x, local.z)
+			avatar.rotation.y = lerp_angle(avatar.rotation.y, atan2(local.x, local.z), 1.0-exp(-14.0*delta))
 			clip = "Walk" if walking else "Run"
-		Characters.animate(avatar, clip, 0.16)
+		Characters.animate(avatar, clip if action_clip.is_empty() else action_clip, 0.19)
+		var animator: AnimationPlayer = avatar.get_meta(&"motion_player")
+		var pace := local.length() * speed
+		animator.speed_scale = 1.0
+		if action_clip.is_empty() and clip != "Idle":
+			if avatar.get_meta(&"slot") == "03":
+				animator.speed_scale = maxf(0.1,pace * animator.current_animation_length / (TAU*0.325*0.792))
+			else:
+				var nominal := 1.65 if walking else 5.5
+				animator.speed_scale = clampf(pace/(nominal*action_speed),0.28,1.45)
 	if not player.is_on_floor():
 		player.velocity.y -= 19*delta
 	else:
@@ -237,7 +263,7 @@ func _physics_process(delta: float) -> void:
 
 func _update_camera(delta: float) -> void:
 	var target := player.global_position+Vector3.UP*0.8
-	var offset := Vector3(0,0,6).rotated(Vector3.RIGHT,pitch).rotated(Vector3.UP,heading)
+	var offset := Vector3(0,0,camera_distance).rotated(Vector3.RIGHT,pitch).rotated(Vector3.UP,heading)
 	offset.y += 1.5
 	var desired := target+offset
 	var query := PhysicsRayQueryParameters3D.create(target,desired)
