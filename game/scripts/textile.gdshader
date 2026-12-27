@@ -33,6 +33,7 @@ void fragment() {
 			NORMAL_MAP_DEPTH = 0.36;
 		}
 	} else if (surface_id < 6.0) {
+		ALBEDO *= vec3(0.91, 0.93, 0.96);
 		ROUGHNESS = 0.57;
 		SPECULAR = 0.31;
 	} else if (surface_id < 9.0) {
@@ -53,11 +54,11 @@ void light() {
 	vec3 width = mix(vec3(0.04), vec3(0.34, 0.24, 0.20), skin);
 	vec3 irradiance = max(vec3(0.0), (ndl + width) / (1.0 + width));
 	vec3 radiance = LIGHT_COLOR * ATTENUATION / PI;
-	DIFFUSE_LIGHT += irradiance * radiance;
+	DIFFUSE_LIGHT += irradiance * radiance * mix(0.84, 0.65, skin);
 	if (detail && ndl > 0.0) {
 		float gloss = 1.0 - ROUGHNESS;
 		float power = mix(12.0, 170.0, gloss * gloss);
 		float highlight = pow(max(dot(NORMAL, normalize(VIEW + LIGHT)), 0.0), power);
-		SPECULAR_LIGHT += radiance * ndl * highlight * gloss * gloss * 0.43;
+		SPECULAR_LIGHT += radiance * ndl * highlight * gloss * gloss * 0.30;
 	}
 }
