@@ -1,0 +1,100 @@
+extends Node3D
+
+var world
+var kit
+var env:Environment
+var sun:DirectionalLight3D
+var sky:=ShaderMaterial.new()
+var rain:=CPUParticles3D.new()
+var mode:=0
+var minute:=-1
+var day_number:=-1
+var wet:=false
+var preset:=1
+
+func setup(w,k):
+	world=w
+	kit=k
+	env=w.find_children("*","WorldEnvironment",false,false)[0].environment
+	sun=w.find_children("*","DirectionalLight3D",false,false)[0]
+	sky.shader=preload("res://world/summer/sky.gdshader")
+	sky.set_shader_parameter("noise_map",k.DATA.lime)
+	env.sky=Sky.new()
+	env.sky.sky_material=sky
+	env.sky.radiance_size=Sky.RADIANCE_SIZE_64
+	env.background_mode=Environment.BG_SKY
+	env.fog_enabled=true
+	env.fog_density=.00185
+	env.fog_sky_affect=.08
+	env.fog_aerial_perspective=.28
+	add_child(rain)
+	rain.emitting=false
+	rain.amount=850
+	rain.lifetime=1
+	rain.emission_shape=CPUParticles3D.EMISSION_SHAPE_BOX
+	rain.emission_box_extents=Vector3(8,2,8)
+	rain.direction=Vector3(.1,-1,0)
+	rain.spread=3
+	rain.initial_velocity_min=10
+	rain.initial_velocity_max=12
+	var drop:=BoxMesh.new()
+	drop.size=Vector3(.011,.25,.011)
+	drop.material=kit.material("glass",Color("#afc6cd"))
+	rain.mesh=drop
+	set_quality(0 if OS.has_feature("mobile") else 1)
+
+func set_quality(level:int):
+	preset=clampi(level,0,2)
+	kit.set_quality(preset)
+	sun.shadow_enabled=preset>0
+	sun.directional_shadow_max_distance=[24.,58.,105.][preset]
+	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	rain.amount=[300,850,1400][preset]
+	minute=-1
+
+func _unhandled_key_input(event:InputEvent):
+	if event.pressed and not event.is_echo():
+		if event.keycode==KEY_F7: set_quality((preset+1)%3)
+		if event.keycode==KEY_F8:
+			mode=(mode+1)%3
+			minute=-1
+
+func _process(_dt:float):
+	var summer=world.life.summer
+	var state:Dictionary=summer.state
+	var inside:bool=world.life.zone!="outside"
+	rain.position=world.camera.position+Vector3.UP*7
+	rain.emitting=wet and not inside
+	if minute==state.minutes and day_number==state.day and is_equal_approx(sun.light_energy,energy): return
+	update_sky(state.minutes,state.day)
+
+var energy:=-1.
+func update_sky(minutes:int,number:int):
+	minute=minutes
+	day_number=number
+	var phase:float=(minute-360.)/840.*PI
+	var direction:=Vector3(cos(phase),sin(phase)*.94,-.32).normalized()
+	var day:=smoothstep(-.14,.19,direction.y)
+	var evening:=1.-smoothstep(.01,.32,absf(direction.y))
+	wet=mode==2 or (mode==0 and (number*7+int(minute/90.))%13==0)
+	var cloud:=.8 if wet else .0
+	sky.set_shader_parameter("sun_dir",direction)
+	sky.set_shader_parameter("day",day)
+	sky.set_shader_parameter("evening",evening)
+	sky.set_shader_parameter("storm",cloud)
+	sun.look_at(sun.global_position-direction if direction.y>0 else sun.global_position+direction)
+	sun.light_color=Color("#9eb7ff").lerp(Color("#fff0d6").lerp(Color("#ff9950"),evening),day)
+	energy=lerpf(.18,1.15,day)*(1.-cloud)
+	sun.light_energy=energy
+	env.ambient_light_color=Color("#93abef").lerp(Color("#ebeefa"),day)
+	env.ambient_light_energy=lerpf(.32,.66,day)-cloud*.11
+	env.fog_light_color=Color("#15254a").lerp(Color("#bccddc").lerp(Color("#efaf83"),evening),day)
+	env.fog_density=.00175+cloud*.003
+	for lamp in kit.lights:
+		lamp.light_energy=(1.-day)*3.4+evening*1.5
+		lamp.visible=lamp.light_energy>.1
+	for key in kit.materials:
+		var m:ShaderMaterial=kit.materials[key]
+		if key.begins_with("glass"): m.set_shader_parameter("glow",.86*(1.-day)+.24*evening)
+		if key.begins_with("bulb"): m.set_shader_parameter("glow",1.6-day)
+		if key.begins_with("gravel"): m.set_shader_parameter("wet",cloud)
