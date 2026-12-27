@@ -1,0 +1,603 @@
+{
+  "schema": 1,
+  "missions": [
+    {
+      "id": "M01",
+      "requires": [],
+      "status": "playable",
+      "steps": [
+        {
+          "action": "read",
+          "target": "fest",
+          "prompt": "Gah zum grosse Boum und lies dr Brief vom Turnier.",
+          "choices": {
+            "Brief einstecken": "Dr Brief chunnt mit."
+          },
+          "dialog": "Lueg mau! Es Grümpelturnier z Trubschache. Mir hei e Wise, e Grill und sechs Meinige – aber no ke FC. Bringe mir das hi?"
+        },
+        {
+          "action": "meet",
+          "target": "adult",
+          "prompt": "Red mit zwöi verschiedene Erwachsene über dr Brief.",
+          "speakers": {
+            "adult0": "Für d Flügeli bini parat. Aber fürs Goal müesse mir no trainiere.",
+            "adult1": "I ha e Chischte Trikots ide Garage gseh. Hol sie doch!",
+            "adult2": "I ha nume chli wöue mähe. Itz bruuche mir wohl e Sportplatz.",
+            "adult3": "Wenn mir schon es Team hei, denn mit Wimpel und ere richtige Feier!",
+            "adult4": "Gmüetlech. Mir fange doch mit eim Ball a.",
+            "adult5": "Zersch ds Loub wäg, när d Tore uufstelle. Und de git's Torte."
+          },
+          "question": "Hesch dr Turnierbrief scho gseh?",
+          "reply": "{line}"
+        },
+        {
+          "action": "pick",
+          "target": "ball",
+          "prompt": "Hol dr Trainingsball bi dr Quartierstrass."
+        },
+        {
+          "action": "bring",
+          "target": "fest",
+          "prompt": "Bring dr Ball zum Boum und leg ne ab."
+        },
+        {
+          "action": "pick",
+          "target": "kit",
+          "prompt": "Gah i d Garage am Iigang und hol d Trikotchischte."
+        },
+        {
+          "action": "bring",
+          "target": "fest",
+          "prompt": "Stell d Trikotchischte bim Boum ab."
+        }
+      ]
+    },
+    {
+      "id": "M02",
+      "requires": [
+        "M01"
+      ],
+      "status": "playable",
+      "steps": [
+        {
+          "action": "plan",
+          "target": "child0",
+          "prompt": "Frag {npc}, wie mir am beste spiele.",
+          "dialog": "I ha e Idee: Mir spiele über d Syte. I cha öich d freie Rüüm zeige. Fraget drü Erwachsene, öb si mitmache!"
+        },
+        {
+          "action": "invite",
+          "target": "adult",
+          "prompt": "Frag drü Erwachsene, öb si bi üsem FC mitmache.",
+          "speakers": {
+            "adult0": "Nach em Match git's garantiert öppis vom Grill.",
+            "adult1": "I luege, dass mir aui Trikots hei.",
+            "adult2": "I baue ds Tor. Versproche – nid grad es Stadion.",
+            "adult3": "I mach d Mannschaftsfahne und organisiere d Lüüt.",
+            "adult4": "Mir trainiere, aber ohni Stress.",
+            "adult5": "I bringe Farbe is Spiel. U vielleicht e Torte."
+          },
+          "question": "Bisch bi üsem FC derbi?",
+          "reply": "I bi derbi! {line}"
+        },
+        {
+          "action": "strip",
+          "target": "fest",
+          "prompt": "Suech mit em Team d Trikotfarb us.",
+          "choices": {
+            "Gold": "Gold – richtig sommerlech.",
+            "Blau": "Blau – schön ruhig."
+          },
+          "dialog": "Gold wie dr Summer oder Blau wie dr Abighimu? Was passt zu üsem FC?"
+        },
+        {
+          "action": "badge",
+          "target": "fest",
+          "prompt": "Wähl bim Boum ds Vereinswappe.",
+          "choices": {
+            "★ Stern": "Dr Stern.",
+            "◆ Raute": "D Raute."
+          },
+          "dialog": "Es Wappe muess nid gross sii. Me muess es nume wiedererkenne."
+        }
+      ]
+    },
+    {
+      "id": "M03",
+      "requires": [
+        "M02"
+      ],
+      "status": "playable",
+      "steps": [
+        {
+          "action": "help",
+          "target": "garden",
+          "prompt": "Entscheid uf dr Wise, wär mit apackt.",
+          "choices": {
+            "Zusammen": "Mir packe zäme a.",
+            "Alleine": "I probiere's sälber."
+          },
+          "dialog": "D Wise isch gross, dr Tag churz. Zäme hei mir meh Zyt fürs Spiue. Alleini chasch dis Handwärk üebe."
+        },
+        {
+          "action": "game",
+          "target": "garden",
+          "prompt": "Mähe vier Bahne uf dr Wise."
+        },
+        {
+          "action": "game",
+          "target": "leaves",
+          "prompt": "Ruum ds Loub am Spiufäudrand wäg."
+        },
+        {
+          "action": "goals",
+          "target": "pitch",
+          "prompt": "Stell d Tore uf – jetzt cha s Training afah.",
+          "choices": {
+            "Tore aufstellen": "Itz stöh d Tore!"
+          }
+        }
+      ]
+    },
+    {
+      "id": "M04",
+      "requires": [
+        "M03"
+      ],
+      "status": "simplified",
+      "steps": [
+        {
+          "action": "game",
+          "target": "pass",
+          "prompt": "Trainiere gezielte Pässe."
+        },
+        {
+          "action": "game",
+          "target": "dribble",
+          "prompt": "Übe den Richtungswechsel am Kegel."
+        },
+        {
+          "action": "game",
+          "target": "shoot",
+          "prompt": "Schiesse den Ball ins Tor."
+        }
+      ]
+    },
+    {
+      "id": "M05",
+      "requires": [
+        "M04"
+      ],
+      "status": "simplified",
+      "steps": [
+        {
+          "action": "check",
+          "target": "gate1",
+          "prompt": "Garage-Cup · Starte den Lauf auf der Wiese.",
+          "choices": {
+            "Checkpoint bestätigen": "Checkpoint bestätigen"
+          }
+        },
+        {
+          "action": "check",
+          "target": "gate2",
+          "prompt": "Garage-Cup · Erreiche die zweite Fahne.",
+          "choices": {
+            "Checkpoint bestätigen": "Checkpoint bestätigen"
+          }
+        },
+        {
+          "action": "check",
+          "target": "gate3",
+          "prompt": "Garage-Cup · Durchs Ziel!",
+          "choices": {
+            "Checkpoint bestätigen": "Checkpoint bestätigen"
+          }
+        }
+      ]
+    },
+    {
+      "id": "M06",
+      "requires": [
+        "M05"
+      ],
+      "status": "simplified",
+      "steps": [
+        {
+          "action": "match",
+          "target": "pitch",
+          "prompt": "Spiele dein erstes Derby. Jede Teilnahme zählt."
+        }
+      ]
+    },
+    {
+      "id": "M07",
+      "requires": [
+        "M06"
+      ],
+      "status": "simplified",
+      "steps": [
+        {
+          "action": "missing",
+          "target": "fest",
+          "prompt": "Untersuche den leeren Pokalsockel.",
+          "choices": {
+            "Pfeil untersuchen": "Pfeil untersuchen"
+          },
+          "dialog": "Der Wanderpokal ist weg. Am Sockel hängt ein blauer Pfeil aus Stoff."
+        }
+      ]
+    },
+    {
+      "id": "M08",
+      "requires": [
+        "M07"
+      ],
+      "status": "simplified",
+      "steps": [
+        {
+          "action": "game",
+          "target": "wash",
+          "prompt": "Sortiere die Wäsche und suche den Festwimpel."
+        },
+        {
+          "action": "colour",
+          "target": "child1",
+          "prompt": "Frag {npc} nach dem Stoffstreifen.",
+          "dialog": "Das ist derselbe blaue Stoff wie am Pfeil!"
+        },
+        {
+          "action": "clue",
+          "target": "child0",
+          "prompt": "Vergleiche den Wimpel mit dem Hinweis von {npc}.",
+          "dialog": "Vom Pokal aus zeigte der Pfeil zum Schuppen bei den Garagen."
+        }
+      ]
+    },
+    {
+      "id": "M09",
+      "requires": [
+        "M08"
+      ],
+      "status": "simplified",
+      "steps": [
+        {
+          "action": "knock",
+          "target": "shed",
+          "prompt": "Klopf am Schuppen an und bitte um Einlass."
+        },
+        {
+          "action": "pot",
+          "target": "pot",
+          "prompt": "Untersuche den vermeintlichen Pokal im Schuppen."
+        }
+      ]
+    },
+    {
+      "id": "M10",
+      "requires": [
+        "M09"
+      ],
+      "status": "simplified",
+      "steps": [
+        {
+          "action": "find",
+          "target": "tree2",
+          "prompt": "Folge dem Pfeil zum Versteck der Rivalin.",
+          "choices": {
+            "Versöhnen": "Versöhnen",
+            "Rätselduell": "Rätselduell",
+            "Gegenstreich": "Gegenstreich"
+          },
+          "dialog": "Die Kapitänin der Tal-Kicker grinst. «Es war eine Schatzsuche. Da ist euer Pokal!»"
+        }
+      ]
+    },
+    {
+      "id": "M11",
+      "requires": [
+        "M10"
+      ],
+      "status": "simplified",
+      "steps": [
+        {
+          "action": "game",
+          "target": "grill",
+          "prompt": "Lade beide Teams zum Grillabend ein."
+        }
+      ]
+    },
+    {
+      "id": "M12",
+      "requires": [
+        "M11"
+      ],
+      "status": "simplified",
+      "steps": [
+        {
+          "action": "build",
+          "target": "stage",
+          "prompt": "Bestimme die Grösse der Bühne.",
+          "choices": {
+            "Kleine Bühne": "Kleine Bühne",
+            "Grosse Bühne": "Grosse Bühne"
+          }
+        }
+      ]
+    },
+    {
+      "id": "M13",
+      "requires": [
+        "M12"
+      ],
+      "status": "simplified",
+      "steps": [
+        {
+          "action": "game",
+          "target": "party",
+          "prompt": "Bring die Lichter an."
+        }
+      ]
+    },
+    {
+      "id": "M14",
+      "requires": [
+        "M13"
+      ],
+      "status": "simplified",
+      "steps": [
+        {
+          "action": "game",
+          "target": "band",
+          "prompt": "Probiert die Einsätze der Band."
+        }
+      ]
+    },
+    {
+      "id": "M15",
+      "requires": [
+        "M14"
+      ],
+      "status": "simplified",
+      "steps": [
+        {
+          "action": "game",
+          "target": "dance",
+          "prompt": "Karaoke-Duell · Triff die Rhythmusmarken."
+        }
+      ]
+    },
+    {
+      "id": "M16",
+      "requires": [
+        "M15"
+      ],
+      "status": "simplified",
+      "steps": [
+        {
+          "action": "game",
+          "target": "cake",
+          "prompt": "Bereite das Festbuffet vor."
+        },
+        {
+          "action": "game",
+          "target": "gelato",
+          "prompt": "Bediene den Glacestand."
+        }
+      ]
+    },
+    {
+      "id": "M17",
+      "requires": [
+        "M16"
+      ],
+      "status": "simplified",
+      "steps": [
+        {
+          "action": "game",
+          "target": "dance",
+          "prompt": "Bring das Quartier zum Tanzen."
+        }
+      ]
+    },
+    {
+      "id": "M18",
+      "requires": [
+        "M17"
+      ],
+      "status": "simplified",
+      "steps": [
+        {
+          "action": "lights",
+          "target": "stage",
+          "prompt": "Wähle die Lichtshow.",
+          "choices": {
+            "Violett": "Violett",
+            "Türkis": "Türkis"
+          }
+        }
+      ]
+    },
+    {
+      "id": "M19",
+      "requires": [
+        "M18"
+      ],
+      "status": "simplified",
+      "steps": [
+        {
+          "action": "alert",
+          "target": "fest",
+          "prompt": "Rauch am Festplatz! Ruf die Spiel-Feuerwehr.",
+          "choices": {
+            "Feuerwehr rufen": "Feuerwehr rufen"
+          }
+        },
+        {
+          "action": "clear",
+          "target": "gate1",
+          "prompt": "Halte den Sammelplatz frei und bestätige die Ankunft.",
+          "choices": {
+            "Sammelplatz freigeben": "Sammelplatz freigeben"
+          },
+          "dialog": "Die Spiel-Feuerwehr ist eingetroffen. Alle sind am Sammelplatz."
+        }
+      ]
+    },
+    {
+      "id": "M20",
+      "requires": [
+        "M19"
+      ],
+      "status": "simplified",
+      "steps": [
+        {
+          "action": "council",
+          "target": "fest",
+          "prompt": "Entscheidet beim Baum, wie es weitergeht.",
+          "choices": {
+            "Arbeitseinsatz": "Arbeitseinsatz",
+            "Benefizfest": "Benefizfest",
+            "Entschuldigung": "Entschuldigung"
+          }
+        }
+      ]
+    },
+    {
+      "id": "M21",
+      "requires": [
+        "M20"
+      ],
+      "status": "simplified",
+      "steps": [
+        {
+          "action": "game",
+          "target": "leaves",
+          "prompt": "Räumt gemeinsam den Festplatz auf."
+        }
+      ]
+    },
+    {
+      "id": "M22",
+      "requires": [
+        "M21"
+      ],
+      "status": "simplified",
+      "steps": [
+        {
+          "action": "match",
+          "target": "pitch",
+          "prompt": "Spiele die letzte Trainingspartie."
+        }
+      ]
+    },
+    {
+      "id": "M23",
+      "requires": [
+        "M22"
+      ],
+      "status": "simplified",
+      "steps": [
+        {
+          "action": "depart",
+          "target": "bus",
+          "prompt": "Bestätige die Mannschaft beim Treffpunkt.",
+          "choices": {
+            "Mannschaft bestätigen": "Mannschaft bestätigen"
+          }
+        }
+      ]
+    },
+    {
+      "id": "M24",
+      "requires": [
+        "M23"
+      ],
+      "status": "simplified",
+      "steps": [
+        {
+          "action": "cup",
+          "target": "bus",
+          "prompt": "Spiele drei Turnierpartien in Trubschachen."
+        }
+      ]
+    },
+    {
+      "id": "M25",
+      "requires": [
+        "M24"
+      ],
+      "status": "simplified",
+      "steps": [
+        {
+          "action": "final",
+          "target": "bus",
+          "prompt": "Spiele das Finale oder das Platzierungsspiel."
+        }
+      ]
+    },
+    {
+      "id": "M26",
+      "requires": [
+        "M25"
+      ],
+      "status": "simplified",
+      "steps": [
+        {
+          "action": "home",
+          "target": "fest",
+          "prompt": "Zeige dem Quartier eure Auszeichnung.",
+          "choices": {
+            "Auszeichnung zeigen": "Auszeichnung zeigen"
+          }
+        }
+      ]
+    },
+    {
+      "id": "M27",
+      "requires": [
+        "M26"
+      ],
+      "status": "simplified",
+      "steps": [
+        {
+          "action": "game",
+          "target": "party",
+          "prompt": "Eröffne das Sommerfest für alle."
+        }
+      ]
+    }
+  ],
+  "night": [
+    {
+      "id": "N01",
+      "status": "pending"
+    },
+    {
+      "id": "N02",
+      "status": "pending"
+    },
+    {
+      "id": "N03",
+      "status": "report",
+      "target": "watch",
+      "title": "Schatten bei den Garagen",
+      "dialog": "Eine fremde Spielfigur trägt die Clubtasche weg. Die Garage steht offen.",
+      "choice": "Standort der Spiel-Polizei melden",
+      "outro": "Die Spiel-Polizei hat die Tasche zurückgebracht. +45 QF · +5 Ruf",
+      "prompt": "Melde die offene Garage beim Eingang."
+    },
+    {
+      "id": "N04",
+      "status": "pending"
+    },
+    {
+      "id": "N05",
+      "status": "pending"
+    },
+    {
+      "id": "N06",
+      "status": "pending"
+    }
+  ]
+}

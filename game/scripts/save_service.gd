@@ -1,28 +1,139 @@
 extends RefCounted
-const PATH="user://summer_v2.json"
+
+const PATH = "user://summer_v2.json"
+const LEGACY = "neighbors_story_v1.json"
+const ITEMS = ["crate","basket","decor","tool","snack","ball","kit","pot","bowl"]
+
+static func _number(x:Variant) -> bool:
+	return (x is int or x is float) and is_finite(x)
+
+static func _integer(x:Variant, low:int=0, high:int=2147483647) -> bool:
+	return _number(x) and x >= low and x <= high and floor(x) == x
+
+static func _counts(values:Variant) -> bool:
+	if not values is Dictionary: return false
+	for key in values:
+		if not key is String or not _integer(values[key]): return false
+	return true
+
+static func _errands(v:Dictionary) -> bool:
+	if not _integer(v.get("mission"),0,7): return false
+	for key in ["matches","reputation","trophies"]:
+		if not _integer(v.get(key,0)): return false
+	if not _counts(v.get("skills",{})) or not v.get("side_done",[]) is Array: return false
+	for id in v.get("side_done",[]):
+		if not id in ["tool","snack"]: return false
+	return true
+
+static func _summer(s:Dictionary) -> bool:
+	if not _integer(s.get("step"),0,47) or not _integer(s.get("owned"),-1,5): return false
+	if not _integer(s.get("day"),1) or not _integer(s.get("minutes"),0,1439): return false
+	if not s.get("night") in ["off","hint","called","done"]: return false
+	for key in ["club","unity","rival"]:
+		if not _integer(s.get(key)): return false
+	for key in ["strip","badge"]:
+		if not s.get(key) is String: return false
+	if not s.get("help") is bool or not s.get("champion",false) is bool: return false
+	if not _integer(s.get("rounds",0),0,3) or not _integer(s.get("wins",0),0,s.get("rounds",0)): return false
+	# Between the first gate and the finish M05 reads the running clock.
+	if s.step in [18,19] and not s.has("clock"): return false
+	if s.step == 44 and not s.has("wins"): return false
+	for key in ["best","clock"]:
+		if not _number(s.get(key,0)) or s.get(key,0)<0: return false
+	if not s.get("wallet") is Array or s.wallet.size()!=6: return false
+	for amount in s.wallet:
+		if not _integer(amount): return false
+	if not s.get("ledger") is Array: return false
+	for line in s.ledger:
+		if not line is String: return false
+	for key in ["team","seen"]:
+		if not s.get(key) is Array: return false
+		for member in s[key]:
+			if not _integer(member,0,5) or s[key].count(member)!=1: return false
+	for key in ["experience","friends","rewarded","choices"]:
+		if not s.get(key) is Dictionary: return false
+	for id in s.experience.keys()+s.friends.keys():
+		if not id in ["0","1","2","3","4","5"]: return false
+	if not _counts(s.friends): return false
+	for stats in s.experience.values():
+		if not _counts(stats): return false
+	for paid in s.rewarded.values():
+		if not paid is bool: return false
+	for choice in s.choices.values():
+		if choice!=null and not (choice is String or choice is bool or _number(choice)): return false
+	return s.choices.get("M12-build","") is String
+
+static func _position(d:Variant, length:int, carried:bool=false) -> bool:
+	if not d is Array or d.size()!=length: return false
+	for i in range(1,length):
+		if not _number(d[i]) or abs(d[i])>1000000: return false
+	if not d[0] in ["outside","room0","room1","room2","room3","room4","room5"]: return false
+	# 0.4 carried objects retain their previous room until dropped.
+	if carried: return true
+	if d[0]=="outside": return abs(d[1])<=250 and abs(d[3])<=250 and abs(d[2])<150
+	return abs(d[1]+90)<=5 and abs(d[3])<=6 and abs(d[2]-180)<=5
+
+static func valid(v:Dictionary) -> bool:
+	if not _integer(v.get("version"),2,2) or not _errands(v): return false
+	for key in ["matches","reputation","trophies","skills","side_done"]:
+		if not v.has(key): return false
+	if not v.get("summer") is Dictionary or not _summer(v.summer): return false
+	if not _integer(v.get("selected"),0,5) or not _integer(v.get("held"),-1,ITEMS.size()-1): return false
+	if not _position(v.get("location"),4) or not v.get("objects") is Dictionary: return false
+	for i in ITEMS.size():
+		var id:String=ITEMS[i]
+		var d:Variant=v.objects.get(id)
+		if id=="bowl" and v.summer.owned==-1:
+			if i==v.held or not d is Array or d.size()!=6 or d[0]!="stock": return false
+			for n in d.slice(1):
+				if not _number(n): return false
+		elif not _position(d,6,i==v.held): return false
+	if v.held>=0:
+		var id:String=ITEMS[int(v.held)]
+		if id in v.side_done or (v.held<3 and v.mission>v.held+1): return false
+		if id=="ball" and v.summer.step>=4 or id=="kit" and v.summer.step>=6: return false
+	return true
+
+static func _parse(path:String) -> Dictionary:
+	var j:=JSON.new()
+	if FileAccess.file_exists(path) and j.parse(FileAccess.get_file_as_string(path))==OK and j.data is Dictionary:
+		return j.data
+	return {}
 
 static func read_file(path:String) -> Dictionary:
-	if FileAccess.file_exists(path):
-		var j:=JSON.new()
-		if j.parse(FileAccess.get_file_as_string(path))==OK and j.data is Dictionary:
-			var v:Dictionary=j.data
-			if v.get("version")==2 and v.get("summer") is Dictionary and v.get("objects") is Dictionary and v.summer.get("wallet") is Array and v.summer.wallet.size()==6 and v.summer.get("step") is float:
-				return v
-	return {}
+	var data:=_parse(path)
+	return data if valid(data) else {}
 
 static func restore() -> Dictionary:
 	var v:=read_file(PATH)
 	return read_file(PATH+".bak") if v.is_empty() else v
 
+static func legacy() -> Dictionary:
+	var paths:=["user://"+LEGACY]
+	if not OS.has_feature("mobile"):
+		var parent:=ProjectSettings.globalize_path("user://").trim_suffix("/").get_base_dir()
+		paths.append(parent.path_join("Quartier Drive").path_join(LEGACY))
+	for path in paths:
+		var v:=_parse(path)
+		if _integer(v.get("version",1),1,1) and _errands(v): return v
+	return {}
+
 static func write(data:Dictionary) -> bool:
+	if not valid(data): return false
 	var path:=ProjectSettings.globalize_path(PATH)
 	var f:=FileAccess.open(path+".tmp",FileAccess.WRITE)
 	if not f: return false
-	f.store_string(JSON.stringify(data))
+	var encoded:=JSON.stringify(data)
+	var stored:=f.store_string(encoded)
 	f.flush()
+	var ok:=stored and f.get_error()==OK
 	f.close()
-	if read_file(path+".tmp").is_empty(): return false
-	if not read_file(path).is_empty():
-		if DirAccess.copy_absolute(path,path+".prev")!=OK: return false
-		if DirAccess.rename_absolute(path+".prev",path+".bak")!=OK: return false
+	if not ok or FileAccess.get_file_as_string(path+".tmp")!=encoded or read_file(path+".tmp").is_empty(): return false
+	if FileAccess.file_exists(path):
+		if read_file(path).is_empty():
+			var archive:=path+".corrupt-"+str(int(Time.get_unix_time_from_system()))+"-"+str(Time.get_ticks_usec())
+			if FileAccess.file_exists(archive) or DirAccess.copy_absolute(path,archive)!=OK: return false
+		else:
+			if DirAccess.copy_absolute(path,path+".prev")!=OK or read_file(path+".prev").is_empty(): return false
+			if DirAccess.rename_absolute(path+".prev",path+".bak")!=OK: return false
 	return DirAccess.rename_absolute(path+".tmp",path)==OK

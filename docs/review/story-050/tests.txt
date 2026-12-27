@@ -1,0 +1,162 @@
+7f17ba796d46e7b65cbe0852cf536137d3b0e837 · Linux x86_64 · Godot 4.8
+Lokale Testauszüge mit isoliertem XDG_DATA_HOME je Test
+
+=== python ===
+test_area (test_map.MapTest.test_area) ... ok
+test_attribution (test_map.MapTest.test_attribution) ... ok
+test_content (test_map.MapTest.test_content) ... ok
+test_terrain (test_map.MapTest.test_terrain) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.010s
+
+OK
+
+=== import ===
+[ DONE ] first_scan_filesystem
+[ DONE ] update_scripts_classes
+[ DONE ] loading_editor_layout
+
+=== start ===
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+
+=== story_registry ===
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+STORY REGISTRY PASS
+
+=== story_film ===
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+FILM PASS · C00 pause, ESC, input, menu, restore, no rewards
+
+=== chapter_one ===
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+0 read destination outside
+1 meet npc outside
+1.0 meet npc outside
+2.0 pick item outside
+4.0 pick door outside
+4.0 pick item room4
+5.0 bring exit room4
+6.0 plan npc outside
+7.0 invite npc outside
+7.0 invite npc outside
+7.0 invite npc outside
+8.0 strip destination outside
+9.0 badge destination outside
+10.0 help destination outside
+11.0 game destination outside
+12.0 game destination outside
+13.0 goals destination outside
+14.0 game destination outside
+8.0 strip destination outside
+9.0 badge destination outside
+10.0 help destination outside
+11.0 game destination outside
+12.0 game destination outside
+13.0 goals destination outside
+14.0 game destination outside
+CHAPTER ONE PASS · both paths, duplicate rewards blocked
+
+=== recovery ===
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+MIGRATION, BACKUP, INSUFFICIENT FUNDS, TOUCH PASS
+
+=== route ===
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+(-12.0, 1.0) (-11.97192, 0.598058, 0.039069) true
+(-24.0, 4.0) (-23.06014, -0.161767, 3.690305) true
+(-12.0, 1.0) (-12.95481, 0.552218, 1.232399) true
+(-10.0, -69.0) (-10.05216, 0.414482, -68.05202) true
+(-2.0, -72.0) (-2.877422, 0.990189, -71.57006) true
+
+=== smoke ===
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+NEIGHBORS STORY SMOKE PASS: dialogue, carry/drop, interior, goals, tournament, save
+
+=== summer ===
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+0 M01 · Gah zum grosse Boum und lies dr Brief vom Turnier. outside
+Grosser Baum · Festplatz
+Treffpunkt · Trubschachen
+51 M26 · Zeige dem Quartier eure Auszeichnung. outside
+Grosser Baum · Festplatz
+52 M27 · Eröffne das Sommerfest für alle. outside
+Festdekoration
+53 Frei · Sommerfest · Freies Spiel und weitere Turniere outside
+SUMMER PASS
+
+=== dot ===
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+0 M01 · Gah zum grosse Boum und lies dr Brief vom Turnier. outside
+Grosser Baum · Festplatz
+Treffpunkt · Trubschachen
+51 M26 · Zeig em Quartier öii Uszeichnig. outside
+Grosser Baum · Festplatz
+52 M27 · Eröffne ds Sommerfescht für alli. outside
+Festdekoration
+53 Frei · Sommerfest · Freies Spiel und weitere Turniere outside
+SUMMER PASS
+
+=== verification ===
+ERROR: No project icon specified. Please specify one in the Project Settings under Application -> Config -> Icon
+cannot connect to daemon at tcp:5037: Connection refused
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+zipalign pass
+registry identical
+    11304  2026-12-27 15:18   assets/scripts/story_film.gdc
+package: name='ch.mentihome.quartierdrive' versionCode='4' versionName='0.4.0' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+native-code: 'arm64-v8a'
+
+=== capture_story ===
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+C00 19
+step 0 frame 726
+0 read destination outside
+1 meet npc outside
+1.0 meet npc outside
+2.0 pick item outside
+4.0 pick door outside
+4.0 pick item room4
+5.0 bring exit room4
+6.0 plan npc outside
+7.0 invite npc outside
+7.0 invite npc outside
+7.0 invite npc outside
+8.0 strip destination outside
+9.0 badge destination outside
+10.0 help destination outside
+11.0 game destination outside
+12.0 game destination outside
+step 13 frame 824
+13.0 goals destination outside
+step 14 frame 1055
+14.0 game destination outside
+end 1208
+8.0 strip destination outside
+9.0 badge destination outside
+10.0 help destination outside
+11.0 game destination outside
+12.0 game destination outside
+13.0 goals destination outside
+14.0 game destination outside
+CHAPTER ONE PASS · both paths, duplicate rewards blocked

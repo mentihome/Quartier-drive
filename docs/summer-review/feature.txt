@@ -1,0 +1,21 @@
+test_area (test_map.MapTest.test_area) ... ok
+test_attribution (test_map.MapTest.test_attribution) ... ok
+test_content (test_map.MapTest.test_content) ... ok
+test_terrain (test_map.MapTest.test_terrain) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 0.003s
+
+OK
+route OK
+(-2.0, -72.0) (-2.877422, 0.990189, -71.57006) true
+world_corridor OK
+WORLD CORRIDOR PASS
+world_graphics OK
+WORLD GRAPHICS PASS
+smoke OK
+NEIGHBORS STORY SMOKE PASS: dialogue, carry/drop, interior, goals, tournament, save
+recovery OK
+MIGRATION, BACKUP, INSUFFICIENT FUNDS, TOUCH PASS
+summer OK
+SUMMER PASS
