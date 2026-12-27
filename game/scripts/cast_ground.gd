@@ -1,0 +1,45 @@
+extends RefCounted
+# The 0.4 street surface has no collision and spans two triangles per segment.
+# Only move the visual mesh, leaving the shared physics and save positions alone.
+const CELL := 10.
+var cells := {}
+
+func _init(world) -> void:
+	for road in world.map_data.get("roads",[]):
+		for i in range(1,road.points.size()):
+			var a:=Vector2(road.points[i-1][0],road.points[i-1][1])
+			var b:=Vector2(road.points[i][0],road.points[i][1])
+			var length:=a.distance_to(b)
+			var width:=float(road.width)
+			if length<.02 or width<=0:continue
+			var side:=(b-a).normalized().orthogonal()*width/2
+			var corners:=[a+side,a-side,b+side,b-side]
+			var heights:=PackedFloat32Array()
+			for p in corners:heights.append(world._height(p.x,p.y)+.15)
+			var bounds:=Rect2(a,Vector2.ZERO).expand(b).grow(width/2)
+			var first:=_key(bounds.position)
+			var last:=_key(bounds.end)
+			var segment:=[a+side,(b-a)/(length*length),-2*side/(width*width),heights]
+			for x in range(first.x,last.x+1):
+				for y in range(first.y,last.y+1):
+					var key:=Vector2i(x,y)
+					if not cells.has(key):cells[key]=[]
+					cells[key].append(segment)
+
+func _key(point:Vector2) -> Vector2i:
+	return Vector2i((point/CELL).floor())
+
+func lift(position:Vector3,foot:float) -> float:
+	var point:=Vector2(position.x,position.z)
+	var top:=foot
+	for segment in cells.get(_key(point),[]):
+		var offset:Vector2=point-segment[0]
+		var u:=offset.dot(segment[1])
+		var v:=offset.dot(segment[2])
+		if minf(u,v)<0 or maxf(u,v)>1:continue
+		var h:PackedFloat32Array=segment[3]
+		if u+v<=1:
+			top=maxf(top,h[0]+u*(h[2]-h[0])+v*(h[1]-h[0]))
+		else:
+			top=maxf(top,h[3]+(1-u)*(h[1]-h[3])+(1-v)*(h[2]-h[3]))
+	return clampf(top-foot,0,.55)
