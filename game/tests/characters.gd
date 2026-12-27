@@ -39,6 +39,10 @@ func run() -> void:
 	if actors:
 		assert(rider.motion.current_animation=="Walk")
 		assert(rider.motion.speed_scale>0.)
+		var wheel:int=rider.skeleton.find_bone("WheelL")
+		var start:Quaternion=rider.skeleton.get_bone_pose_rotation(wheel)
+		for frame in 8:await process_frame
+		assert(not start.is_equal_approx(rider.skeleton.get_bone_pose_rotation(wheel)))
 		life.talk(1)
 		for frame in 3:await process_frame
 		assert(world.avatar.motion.current_animation=="Talk")
@@ -75,6 +79,17 @@ func run() -> void:
 	world.life.activity.start("grill")
 	for i in 4:await process_frame
 	if actors:assert(world.avatar.motion.current_animation=="Grill")
+	for i in 4:
+		world.life.activity.phase=.65
+		world.life.activity.action()
+	world._open_menu()
+	await process_frame
+	if actors:
+		var menu=world.menu.get_node("CastPreview")
+		assert(menu.skill.text.contains("grillieren · 1"))
+		world._select(1)
+		for i in 3:await process_frame
+		assert(not menu.skill.text.contains("grillieren · 1"))
 	print("CHARACTERS PASS, full roster = ",actors)
 	world.queue_free()
 	await process_frame

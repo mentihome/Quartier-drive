@@ -89,7 +89,16 @@ func part(parent: Node3D,pos: Vector3,size: Vector3,color: Color,round_part:=fal
 
 func animate(delta: float,speed: float) -> void:
 	if model:
-		pace=speed
+		if controlled:
+			pace=speed
+		else:
+			# Sample on world physics ticks. Rendering may be faster than the NPC update.
+			var distance:=global_position.distance_to(last_point)
+			last_point=global_position
+			if distance>=1:
+				pace=0.
+			else:
+				pace=lerpf(pace,distance/maxf(.001,delta),1.-exp(-16.*delta))
 		return
 	phase += delta*(2.2+speed*2.5)
 	var power := clampf(speed/2.8,0,1)
@@ -152,6 +161,7 @@ func _bind() -> void:
 		var panel=world.menu.get_node_or_null("CastPreview")
 		if not panel:
 			panel=Preview.new()
+			panel.world=world
 			world.menu.add_child(panel)
 		panel.select(role)
 	else:
@@ -248,11 +258,7 @@ func _process(delta:float) -> void:
 	var height:float=ground.lift(global_position,global_position.y-pivot) if life.zone=="outside" else 0.
 	lift=move_toward(lift,height,delta*2.8)
 	model.position.y=(lift-pivot)/scale.y
-	if not controlled:
-		# The shared NPC system owns routes and schedules. Measure actual wheel travel.
-		var distance:=global_position.distance_to(last_point)
-		last_point=global_position
-		pace=distance/maxf(.001,delta) if distance<1 else 0.
+	if not controlled and life.dialog_open:pace=0.
 	var clip:=_player_clip(delta,life) if controlled else ""
 	gesturing=false
 	if _dialogue(life) and clip=="":clip="Talk"
