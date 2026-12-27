@@ -20,7 +20,7 @@ func _ready() -> void:
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
 	env.environment.background_mode = Environment.BG_COLOR
-	env.environment.background_color = Color("#acc4d3")
+	env.environment.background_color = Color("#b6c3cb")
 	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.environment.ambient_light_color = Color("#e5e7df")
 	env.environment.ambient_light_energy = 0.72
@@ -87,29 +87,132 @@ func _building(data: Dictionary) -> void:
 		floor_y = minf(floor_y,_height(p.x,p.y))
 		top_y = maxf(top_y,_height(p.x,p.y))
 	var height := top_y + float(data.height)
+	var ridge := _gable_ridge(outline,height,float(data.height))
+	var eaves := height
+	if not ridge.is_empty():
+		eaves = ridge[2].y
+	var wall_colors := [Color("#d0c6b4"),Color("#dedad2"),Color("#c8c3b6"),Color("#b4b6cb"),Color("#c1b09b"),Color("#b8c5af")]
+	var palette_index := posmod(int(round(outline[0].x*13+outline[0].y*17)),wall_colors.size())
+	var wall_color: Color = wall_colors[palette_index]
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in range(0,indices.size(),3):
 		for j in [0,1,2]:
 			var p := outline[indices[i+j]]
-			surface.add_vertex(Vector3(p.x,height,p.y))
+			surface.add_vertex(Vector3(p.x,eaves,p.y))
 	for i in outline.size():
 		var a := outline[i]
 		var b := outline[(i+1)%outline.size()]
 		var av := Vector3(a.x,floor_y-0.3,a.y)
 		var bv := Vector3(b.x,floor_y-0.3,b.y)
-		var at := Vector3(a.x,height,a.y)
-		var bt := Vector3(b.x,height,b.y)
+		var at := Vector3(a.x,eaves,a.y)
+		var bt := Vector3(b.x,eaves,b.y)
 		for v in [av,bv,at,bv,bt,at]:
 			surface.add_vertex(v)
 	surface.generate_normals()
 	var mesh := MeshInstance3D.new()
 	mesh.mesh = surface.commit()
-	var m := _material(Color("#c8bba7"))
+	var m := _material(wall_color)
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mesh.material_override = m
 	add_child(mesh)
 	mesh.create_trimesh_collision()
+	if not ridge.is_empty():
+		_make_gable(outline,ridge,wall_color)
+	_make_windows(outline,top_y,eaves)
+
+# Rectangular footprints can receive a simplified local-style pitched roof.
+# Irregular footprints retain their original flat top instead of inventing a roof.
+func _gable_ridge(outline: PackedVector2Array,height: float,building_height: float) -> PackedVector3Array:
+	if outline.size()!=4 or building_height<4.0:
+		return PackedVector3Array()
+	var lengths := PackedFloat32Array()
+	for i in range(4):
+		var a := outline[(i+1)%4]-outline[i]
+		var b := outline[(i+2)%4]-outline[(i+1)%4]
+		if a.length()<2.5 or absf(a.normalized().dot(b.normalized()))>0.18:
+			return PackedVector3Array()
+		lengths.append(a.length())
+	var short_side := 0 if lengths[0]<lengths[1] else 1
+	var width := lengths[short_side]
+	if absf(lengths[short_side]-lengths[(short_side+2)%4])>width*0.2:
+		return PackedVector3Array()
+	var a := (outline[short_side]+outline[(short_side+1)%4])/2
+	var b := (outline[(short_side+2)%4]+outline[(short_side+3)%4])/2
+	var rise := minf(clampf(width*0.35,0.9,3.0),building_height-2.6)
+	return PackedVector3Array([Vector3(a.x,height,a.y),Vector3(b.x,height,b.y),Vector3(float(short_side),height-rise,0)])
+
+func _make_gable(outline: PackedVector2Array,ridge: PackedVector3Array,wall_color: Color) -> void:
+	var idx := int(ridge[2].x)
+	var eaves := ridge[2].y
+	var corners := PackedVector3Array()
+	for i in range(4):
+		var p := outline[(idx+i)%4]
+		corners.append(Vector3(p.x,eaves,p.y))
+	var roof := SurfaceTool.new()
+	roof.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for v in [corners[1],corners[2],ridge[0],corners[2],ridge[1],ridge[0],corners[3],corners[0],ridge[1],corners[0],ridge[0],ridge[1]]:
+		roof.add_vertex(v)
+	roof.generate_normals()
+	var roof_mesh := MeshInstance3D.new()
+	roof_mesh.mesh = roof.commit()
+	var roof_mat := _material(Color("#595854"))
+	roof_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	roof_mesh.material_override = roof_mat
+	add_child(roof_mesh)
+	var ends := SurfaceTool.new()
+	ends.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for v in [corners[0],corners[1],ridge[0],corners[2],corners[3],ridge[1]]:
+		ends.add_vertex(v)
+	ends.generate_normals()
+	var end_mesh := MeshInstance3D.new()
+	end_mesh.mesh = ends.commit()
+	var end_mat := _material(wall_color)
+	end_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	end_mesh.material_override = end_mat
+	add_child(end_mesh)
+
+func _make_windows(outline: PackedVector2Array,ground_y: float,eaves: float) -> void:
+	if eaves-ground_y<2.5:
+		return
+	var area := 0.0
+	for i in outline.size():
+		area += outline[i].cross(outline[(i+1)%outline.size()])
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var count := 0
+	for i in outline.size():
+		var a := outline[i]
+		var b := outline[(i+1)%outline.size()]
+		var edge := b-a
+		if edge.length()<3.2:
+			continue
+		var along := edge.normalized()
+		var outward := Vector2(along.y,-along.x)* (1.0 if area>0 else -1.0)
+		var columns := mini(5,maxi(1,int(edge.length()/3.0)))
+		var levels := mini(3,maxi(1,int((eaves-ground_y)/2.6)))
+		for level in range(levels):
+			var bottom := ground_y+1.1+level*2.5
+			var top := bottom+1.05
+			if top>eaves-0.25:
+				continue
+			for column in range(columns):
+				var center := a+edge*(float(column+1)/float(columns+1))+outward*0.035
+				var left := center-along*0.45
+				var right := center+along*0.45
+				for v in [Vector3(left.x,bottom,left.y),Vector3(right.x,bottom,right.y),Vector3(left.x,top,left.y),Vector3(right.x,bottom,right.y),Vector3(right.x,top,right.y),Vector3(left.x,top,left.y)]:
+					surface.add_vertex(v)
+				count+=1
+	if count==0:
+		return
+	surface.generate_normals()
+	var mesh := MeshInstance3D.new()
+	mesh.mesh = surface.commit()
+	var glass := _material(Color("#3e4d54"))
+	glass.cull_mode = BaseMaterial3D.CULL_DISABLED
+	glass.roughness = 0.45
+	mesh.material_override = glass
+	add_child(mesh)
 
 func _make_player() -> void:
 	player = CharacterBody3D.new()
@@ -251,7 +354,7 @@ func _make_terrain() -> void:
 	surface.generate_normals()
 	var mesh := MeshInstance3D.new()
 	mesh.mesh = surface.commit()
-	var m := _material(Color("#78935f"))
+	var m := _material(Color("#729253"))
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mesh.material_override = m
 	add_child(mesh)
@@ -272,7 +375,7 @@ func _road_segment(a: Vector2,b: Vector2,width: float) -> void:
 	surface.generate_normals()
 	var mesh := MeshInstance3D.new()
 	mesh.mesh = surface.commit()
-	var m := _material(Color("#545858"))
+	var m := _material(Color("#4c5256"))
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mesh.material_override = m
 	add_child(mesh)
