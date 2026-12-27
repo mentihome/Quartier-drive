@@ -88,6 +88,9 @@ func part(parent: Node3D,pos: Vector3,size: Vector3,color: Color,round_part:=fal
 	parent.add_child(m)
 
 func animate(delta: float,speed: float) -> void:
+	if model:
+		pace=speed
+		return
 	phase += delta*(2.2+speed*2.5)
 	var power := clampf(speed/2.8,0,1)
 	body.position.y = sin(phase*2)*.022*power
@@ -101,5 +104,151 @@ func animate(delta: float,speed: float) -> void:
 
 
 func gesture(time_left:float) -> void:
+	if model:
+		gesturing=true
+		return
 	for i in arms.size():
 		arms[i].rotation.x=-.8+sin(time_left*9+i*1.7)*.45
+
+const Library = preload("res://scripts/characters.gd")
+const Preview = preload("res://scripts/cast_menu.gd")
+const Grip = preload("res://scripts/grip.gd")
+const ACTIVITIES := {
+	"grill":"Grill", "garden":"Garden", "leaves":"Garden", "party":"Dance",
+	"dance":"Dance", "band":"Gesture", "wash":"Craft", "cake":"Craft",
+	"gelato":"Reach", "pass":"Football", "dribble":"Football", "shoot":"Football"
+}
+var role := ""
+var model: Node3D
+var motion: AnimationPlayer
+var skeleton: Skeleton3D
+var world
+var controlled := false
+var pace := 0.0
+var gesturing := false
+var last_point := Vector3.ZERO
+var held_mesh: MeshInstance3D
+var grip: SkeletonModifier3D
+var previous_zone := ""
+var transition := ""
+var remaining := 0.0
+var last_held := -1
+
+func _ready() -> void:
+	# Summer assigns the stable IDs after the avatars enter the scene.
+	_bind.call_deferred()
+
+func _bind() -> void:
+	if not is_inside_tree() or is_queued_for_deletion():return
+	controlled=get_parent() is CharacterBody3D
+	world=get_parent().get_parent() if controlled else get_parent()
+	if not world or not "npcs" in world:return
+	if controlled:
+		if world.avatar!=self:return
+		role="adult"+str(world.selected)
+		var panel=world.menu.get_node_or_null("CastPreview")
+		if not panel:
+			panel=Preview.new()
+			world.menu.add_child(panel)
+		panel.select(role)
+	else:
+		for npc in world.npcs:
+			if npc.node==self:
+				role=npc.get("id","")
+				break
+	if role.is_empty():return
+	model=Library.load_id(role,not controlled)
+	if not model:return
+	for part_node in get_children():
+		if part_node is Node3D and not part_node is Label3D:part_node.hide()
+	add_child(model)
+	# The old shell uses a scaled centre pivot. The GLB has a metric sole pivot.
+	model.scale=Vector3.ONE/scale.y
+	model.position.y=-.85 if controlled else -.76
+	model.rotation.y=PI
+	skeleton=model.find_children("*","Skeleton3D",true,false)[0]
+	motion=model.get_meta("motion_player")
+	last_point=global_position
+	Library.animate(model,"Idle")
+	if controlled:
+		grip=Grip.new()
+		skeleton.add_child(grip)
+		previous_zone=world.life.zone
+		last_held=world.life.held
+
+func _release() -> void:
+	if is_instance_valid(held_mesh):held_mesh.position=Vector3.ZERO
+	held_mesh=null
+	if is_instance_valid(grip):grip.weight=0
+
+func _exit_tree() -> void:
+	_release()
+
+func _hold(item:Dictionary) -> void:
+	# Offset only the rendered box. Ownership, world transform and saves stay in Life.
+	held_mesh=item.node.get_child(0)
+	var centre:=global_position+global_basis*Vector3(0,.19,-.42)
+	held_mesh.global_position=centre
+	var half:float=item.size.x*.5
+	grip.targets={".L":centre-global_basis.x*half,".R":centre+global_basis.x*half}
+	grip.weight=1.0
+
+func _player_clip(dt:float, life) -> String:
+	remaining=maxf(0,remaining-dt)
+	if life.zone!=previous_zone:
+		previous_zone=life.zone
+		if life.zone!="football":
+			transition="OpenDoor"
+			remaining=.6
+	if last_held!=life.held:
+		_release()
+		last_held=life.held
+		transition="Pickup" if last_held>=0 else "PutDown"
+		remaining=.55
+	if life.held>=0:
+		_hold(life.items[life.held])
+		if remaining>0 and transition=="Pickup":return "Pickup"
+		return "Carry"
+	if life.activity.active:return ACTIVITIES.get(life.activity.kind,"Gesture")
+	if life.football.active:
+		if life.football.cooldown>.12 and life.football.ball_velocity.length()>0:return "Football"
+	elif remaining>0:return transition
+	if gesturing:return "Gesture"
+	return ""
+
+func _dialogue(life) -> bool:
+	var gaze=model.get_meta("gaze")
+	gaze.partner=null
+	if not life.dialog_open or life.dialog_box.get_child_count()==0:return false
+	var title=life.dialog_box.get_child(0).text
+	for npc in world.npcs:
+		if npc.name!=title or not npc.node.visible:continue
+		if not controlled and npc.node!=self:continue
+		var other= npc.node if controlled else world.avatar
+		gaze.partner=other.skeleton
+		return true
+	return false
+
+func _process(delta:float) -> void:
+	if not model or not is_instance_valid(world.life):return
+	motion.active=is_visible_in_tree() and world.playing
+	if not motion.active:return
+	var life=world.life
+	if not controlled:
+		# The shared NPC system owns routes and schedules. Measure actual wheel travel.
+		var distance:=global_position.distance_to(last_point)
+		last_point=global_position
+		pace=distance/maxf(.001,delta) if distance<1 else 0.
+	var clip:=_player_clip(delta,life) if controlled else ""
+	gesturing=false
+	if _dialogue(life) and clip=="":clip="Talk"
+	if clip=="":
+		clip="Idle" if pace<.05 else ("Run" if pace>3.6 else "Walk")
+	if not motion.has_animation(clip):clip="Idle"
+	Library.animate(model,clip,.16)
+	motion.speed_scale=1
+	if clip in ["Walk","Run"]:
+		if chair:
+			motion.speed_scale=pace*motion.current_animation_length/(TAU*.325*skeleton.global_basis.get_scale().y)
+		else:
+			motion.speed_scale=Library.playback(model,clip,pace,1.)
