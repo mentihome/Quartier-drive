@@ -12,3 +12,6 @@ Godot 4.8 stable, exakte geprüfte SHAs. Automatisierter Test ist kein physische
 
 ## Abnahme 0.5 noch erforderlich
 Nach Zusammenführung #7/#14 + Save-Fix: vollständige Godot-Regression, tatsächliche Bewegung/Dialogszenen, Figurwechsel/Carry/Room/Restore, Story/Reward, Fussball/Turnier, APK aus sauberem Checkout, App-Upgrade ohne Datenverlust, Screenshots/Gameplayclips, Android-Gerät und PC testen. Kein Release/Store ohne Freigabe.
+
+## Kombinierte lokale Integrationsprobe 27.12., 15:47 CH
+#7 72c21fb2bbfd3ac2f1bb11ae135f6df8fb585cee + #14 b5273d0dc1ddfc7fe2ec7170a908f318628fdd17 + #15 cc4a5049ff186e320f235c0e393fd86519383064 ohne Git-Konflikte im lokalen Checkout, Merge-Commit ec6bf0bc468e08cf8258715fd4f75be73f509bfe nicht gepusht. Godot-Import clean; 9/9 Python und story_registry/chapter_one/smoke/recovery/route/summer/characters/world_graphics alle Exit 0, keine SCRIPT ERROR/ERROR. Characters: full roster=false (generische Fixtures, kein privates GLB-Set). character_studio nicht durchgeführt: Test verlangt --test-studio plus separates leeres Atelier mit CC0-Basisdatei; beim fehlenden Setup Exit 2. Kein privater Asset-/Geräte- oder kombinierter APK-Test. Kein GitHub-Merge; erneute Prüfung nach Save-Fix #8 / aktuellem Head.
