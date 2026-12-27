@@ -19,7 +19,6 @@ jobs:
         scene: [baseline, terrace, derby]
     env:
       LIBGL_ALWAYS_SOFTWARE: '1'
-      CORRIDOR_CAPTURE: ${{ runner.temp }}/views
     steps:
       - uses: actions/checkout@v4
         with:
@@ -35,7 +34,7 @@ jobs:
           git rev-parse HEAD
           test ! -e game/world/private_profiles.json
           test ! -e game/private
-          mkdir -p "$CORRIDOR_CAPTURE"
+          mkdir -p "$RUNNER_TEMP/views"
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb xauth libgl1-mesa-dri ffmpeg
           curl -fL --retry 3 https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip -o "$RUNNER_TEMP/godot.zip"
@@ -44,6 +43,7 @@ jobs:
           "$RUNNER_TEMP/godot" --headless --path game --editor --import --quit
       - name: Run Godot in the shared scene with synthetic defaults
         run: |
+          export CORRIDOR_CAPTURE="$RUNNER_TEMP/views"
           export XDG_DATA_HOME=$(mktemp -d)
           mode=views
           size=1152x648
