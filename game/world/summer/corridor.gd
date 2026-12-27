@@ -108,3 +108,27 @@ func shot(id:String,progress:float) -> Transform3D:
 		var ahead:=curve.sample_baked(minf(distance+14.,curve.get_baked_length()),true)
 		target=ahead.lerp(world._ground_point(TRUNK.x,TRUNK.y,1.65),smoothstep(.76,1.,progress))
 	return Transform3D(Basis.IDENTITY,eye).looking_at(target)
+
+# PR #7 owns playback. Bind only the opening establishing shot of each sequence,
+# after StoryFilm has staged the actors. No second timer, camera or input handler.
+var film:Node
+const ESTABLISHING_SECONDS := {"C00":6.0,"C03":5.5}
+
+func _ready():
+	set_process(false)
+	call_deferred("_bind_film")
+
+func _bind_film():
+	if not is_inside_tree() or not world.life: return
+	var story = world.life.summer
+	if not "film" in story: return
+	film=story.film
+	process_priority=film.process_priority+1
+	set_process(true)
+
+func _process(_delta:float):
+	if not is_instance_valid(film) or not ESTABLISHING_SECONDS.has(film.scene_id): return
+	var duration:float=ESTABLISHING_SECONDS[film.scene_id]
+	if film.elapsed>=duration or not film.camera.current: return
+	if film.scene_id=="C03" and not world.life.summer.built: return
+	film.camera.global_transform=shot(film.scene_id,film.elapsed/duration)

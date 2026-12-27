@@ -35,7 +35,7 @@ func build(w, k, lane_centers:Dictionary):
 				"3e4d54":
 					node.material_override=k.material("glass",Color("#6593ac"))
 					node.visibility_range_end=155
-					if node.get_aabb().get_center().length()<95: frames(node)
+					if node.get_aabb().get_center().length()<73: frames(node)
 				_: node.material_override=k.material("lime",color)
 		elif node.mesh is BoxMesh:
 			node.material_override=k.material("timber",color)
@@ -73,6 +73,8 @@ func build(w, k, lane_centers:Dictionary):
 		var rot:=Basis(Vector3.UP,-angle)
 		if rot.x.x<0: rot=rot.rotated(Vector3.UP,PI)
 		roof(p,rot,rect.size,near_home)
+		if near_home:
+			trim(outline,p.y)
 		if near_home and mid.x<8:
 			balcony(p,rot,rect.size)
 	for i in 4:
@@ -103,9 +105,12 @@ func frames(node:MeshInstance3D):
 		for pair in [[a,b],[a,c],[b,d],[c,d],[(a+b)/2,(c+d)/2]]:
 			kit.bar(pair[0],pair[1],.067,IVORY)
 		kit.bar(a-.1*dir,b+.1*dir,.15,WOOD)
+		var tint:Color=[Color("#315553"),Color("#854c39"),Color("#4c6342"),Color("#3d4756")][posmod(roundi(node.get_aabb().get_center().z/22.),4)]
+		if a.x<15 and a.x>-12 and a.y<5 and (i/6)%2==0:
+			flower_box((a+b)*.5,dir)
 		for side in [-1,1]:
 			var mid:Vector3=(a+d)*.5+dir*.69*side
-			kit.piece(mid,Vector3(.39,1.13,.083),Color("#49615a"),"timber",Basis.looking_at(dir.cross(Vector3.UP)))
+			kit.piece(mid,Vector3(.39,1.13,.083),tint,"timber",Basis.looking_at(dir.cross(Vector3.UP)))
 			for h in [-.42,.42]:
 				kit.bar(mid-.2*dir+Vector3.UP*h,mid+.2*dir+Vector3.UP*h,.10,IRON,"timber",35)
 
@@ -113,14 +118,22 @@ func roof(p:Vector3,r:Basis,size:Vector2,detail:bool):
 	var half:=size.y*.5+.63
 	var rise:=minf(half*.58,4.4)
 	var span:=size.x+1.5
-	var shade:=Color("#a95035") if int(p.z)%3 else Color("#63423a")
+	var shade:Color=[Color("#aa5539"),Color("#754237"),Color("#975538"),Color("#664d48")][posmod(roundi(p.z*.12),4)]
 	for side in [-1,1]:
 		var slope:=r*Basis(Vector3.RIGHT,side*atan2(rise,half))
 		kit.piece(p+r.z*side*half*.5+Vector3.UP*rise*.5,Vector3(span,.23,Vector2(half,rise).length()),shade,"clay",slope,"box",440)
 		var lip:Vector3=p+r.z*side*half
 		kit.bar(lip-r.x*span*.5,lip+r.x*span*.5,.16,IRON,"lime",120)
+		if detail:
+			for j in range(1,ceili(span)):
+				var tail:Vector3=lip+r.x*(j-span*.5)-Vector3.UP*.15
+				kit.bar(tail,tail-r.z*.79*side,.11,WOOD,"timber",53)
+			for j in range(1,ceili(half*3.)):
+				var row:Vector3=lip-r.z*j*side/3.+Vector3.UP*(.13+rise*j/(half*3.))
+				kit.bar(row-r.x*span*.5,row+r.x*span*.5,.052,shade.darkened(.18),"clay",54)
 		var drain:Vector3=lip-r.z*side*.6-r.x*(size.x*.5-.2)
-		kit.bar(drain,drain-Vector3.UP*7,.105,IRON,"lime",85)
+		if detail:
+			kit.bar(drain,drain+r.z*.6*side,.105,IRON,"lime",85)
 		var end:Vector3=p+r.x*side*size.x*.5
 		var rows:=16 if detail else 5
 		for i in rows:
@@ -131,7 +144,9 @@ func roof(p:Vector3,r:Basis,size:Vector2,detail:bool):
 				kit.bar(beam+r.z*half*s,beam+Vector3.UP*rise,.22,WOOD,"timber",130)
 			kit.piece(end+Vector3.UP*1.15+r.x*.1*side,Vector3(.14,1.45,1.24),IRON,"glass",r)
 	kit.piece(p+Vector3.UP*rise,Vector3(span,.21,.26),shade,"clay",r,"box",320)
-	kit.piece(p+r.x*2+Vector3.UP*rise,Vector3(.8,2,.65),IVORY,"lime",r,"box",165)
+	var flue:=p+r.x*minf(2.,size.x*.3)+Vector3.UP*rise
+	kit.piece(flue,Vector3(.8,2,.65),IVORY,"lime",r,"box",165)
+	kit.piece(flue+Vector3.UP,Vector3(1,.14,.85),IRON,"lime",r,"box",100)
 
 func balcony(p:Vector3,r:Basis,size:Vector2):
 	var q:=p-r.x*(size.x*.5+.56)-Vector3.UP*3.56
@@ -144,3 +159,26 @@ func balcony(p:Vector3,r:Basis,size:Vector2):
 		kit.bar(a,a-Vector3.UP*5,.18,WOOD)
 		kit.bar(a,a+Vector3.UP,.13,WOOD)
 		kit.bar(a+Vector3.UP-r.x*.76,a+Vector3.UP+r.x*.76,.13,WOOD)
+
+
+func trim(outline:PackedVector2Array,eave:float):
+	for i in outline.size():
+		var v:=outline[i]
+		var next:=outline[(i+1)%outline.size()]
+		var a:=Vector3(v.x,eave,v.y)
+		var b:=Vector3(next.x,eave,next.y)
+		kit.bar(a,b,.27,WOOD,"timber",130)
+		kit.bar(a-Vector3.UP*.36,b-Vector3.UP*.36,.16,WOOD,"timber",95)
+		kit.bar(a-Vector3.UP*6.48,b-Vector3.UP*6.48,.17,Color("#998774"),"gravel",90)
+		if (next-v).length()>5:
+			var pipe:=a+(b-a).normalized()*.2
+			kit.bar(pipe,pipe-Vector3.UP*7,.14,IRON,"lime",85)
+
+func flower_box(p:Vector3,dir:Vector3):
+	var rot:=Basis.looking_at(dir.cross(Vector3.UP))
+	kit.piece(p-Vector3.UP*.16,Vector3(1.12,.23,.56),Color("#995133"),"timber",rot,"box",50)
+	for j in 7:
+		var center:=p+dir*(j-3)*.145
+		kit.piece(center,Vector3(.27,.24,.58),Color("#506634"),"leaf",rot,"round",43)
+		var bloom:Color=[Color("#e54963"),Color("#f8c8a5"),Color("#b72843")][j%3]
+		kit.piece(center+Vector3.UP*(.12+.06*sin(j)),Vector3(.145,.17,.54),bloom,"leaf",rot,"round",37)

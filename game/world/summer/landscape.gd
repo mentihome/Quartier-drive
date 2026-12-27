@@ -11,6 +11,7 @@ func build(world,kit,corridor):
 	rng.seed=742
 	k.meshes["tuft"]=tuft()
 	k.meshes["sprig"]=sprig()
+	k.meshes["fir"]=conifer()
 	hills()
 	tree(-25,4,9.8)
 	for v in [Vector2(-27,17),Vector2(-21,-10),Vector2(25,-42),Vector2(25,-20),Vector2(22,5),Vector2(23,26),Vector2(-47,19),Vector2(-48,3),Vector2(-17,-56),Vector2(-16,-17),Vector2(-16,-43),Vector2(-17,18)]:
@@ -89,14 +90,13 @@ func tree(x:float,z:float,h:float):
 
 func fir(p:Vector3,h:float):
 	k.piece(p+Vector3.UP*h*.3,Vector3(.42,.6*h,.42),BARK,"timber",Basis.IDENTITY,"trunk",330)
-	for i in 3:
-		var width:=h*(.41-i*.075)
-		k.piece(p+Vector3.UP*h*(.37+i*.2),Vector3(width,h*.52,width),Color("#345437").lightened(.04*i),"leaf",Basis.IDENTITY,"pine",330)
+	var shade:=Color("#294e3e").lerp(Color("#526c36"),.5+.45*sin(p.z*1.47))
+	k.piece(p,Vector3(h,h,h),shade,"leaf",Basis(Vector3.UP,p.x),"fir",410)
 
 func elevation(x:float,z:float) -> float:
 	var blend:=smoothstep(250,510,maxf(absf(x),absf(z)))
 	var base:float=w._height(x,z)
-	var hill:=72+52*sin(x*.01+sin(z*.013))+24*cos(z*.021)+16*sin(x*.028+z*.012)
+	var hill:=58+37*sin(x*.009+sin(z*.011))+18*cos(z*.018)+9*sin(x*.024+z*.013)+5*cos(x*.037-z*.021)
 	return lerpf(base,hill,blend)
 
 func hills():
@@ -110,9 +110,22 @@ func hills():
 				var px:float=x+v.x
 				var pz:float=z+v.y
 				var y:=elevation(px,pz)
-				if maxf(absf(px),absf(pz))==250: y-=3
+				if maxf(absf(px),absf(pz))==250: y-=.24
 				st.set_color(Color("#496637") if sin(px*.034)+cos(pz*.053)>.66 else Color("#95a753"))
 				st.add_vertex(Vector3(px,y,pz))
+	# Join the 10 m survey edge to the 20 m horizon mesh, including odd samples.
+	for edge in 4:
+		for i in range(-250,250,20):
+			var a:=Vector2(i,250).rotated(edge*PI*.5).round()
+			var b:=Vector2(i+20,250).rotated(edge*PI*.5).round()
+			var c:=(a+b)*.5
+			var left:Vector3=w._ground_point(a.x,a.y)
+			var mid:Vector3=w._ground_point(c.x,c.y)
+			var right:Vector3=w._ground_point(b.x,b.y)
+			var low:=left-Vector3.UP*.24
+			var end:=right-Vector3.UP*.24
+			st.set_color(Color("#597235"))
+			for v in [left,mid,low,low,mid,end,mid,right,end]: st.add_vertex(v)
 	st.generate_normals()
 	var mesh:=MeshInstance3D.new()
 	mesh.mesh=st.commit()
@@ -124,7 +137,10 @@ func hills():
 		if maxf(absf(x),absf(z))<275: continue
 		var p:=Vector3(x,elevation(x,z),z)
 		if sin(x*.034)+cos(z*.053)>.55:
-			k.piece(p+Vector3.UP*4,Vector3(12,23,12),Color("#355536"),"leaf",Basis.IDENTITY,"pine",790)
+			for j in 3:
+				var q:=p+Vector3(j*5,0,sin(x+j)*6.)
+				q.y=elevation(q.x,q.z)-1
+				k.piece(q,Vector3.ONE*(13.+4.*cos(z+j)),Color("#34553b"),"leaf",Basis(Vector3.UP,x),"fir",790)
 		elif i%18==0:
 			k.piece(p,Vector3(17,15,10),Color("#ebd5ae"),"lime",Basis.IDENTITY,"box",780)
 			for s in [-1,1]:
@@ -133,7 +149,7 @@ func hills():
 func sprig() -> ArrayMesh:
 	var st:=SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in 45:
+	for i in 24:
 		var angle:=i*2.4
 		var dir:=Vector3(cos(angle),rng.randf_range(-.9,.9),sin(angle)).normalized()
 		var center:=dir*rng.randf_range(.16,.51)
@@ -142,4 +158,23 @@ func sprig() -> ArrayMesh:
 		for point in [-edge,tip,edge,-edge,edge,-tip]:
 			st.set_normal((dir+Vector3.UP).normalized())
 			st.add_vertex(center+point)
+	return st.commit()
+
+
+func conifer() -> ArrayMesh:
+	var st:=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for level in 5:
+		var radius:=.215-level*.032
+		var y:=.14+level*.154
+		for i in 12:
+			var tips:=[Vector3.UP*(y+.26)]
+			for j in [i,i+1]:
+				var a:float=j*TAU/12.+level*.68
+				var spread:=radius*(1. if j%2==0 else .63)
+				tips.append(Vector3(cos(a)*spread,y+.042*(j%2),sin(a)*spread))
+			for v in tips:
+				st.set_color(Color.WHITE.darkened(.06*(4-level)))
+				st.set_normal(Vector3(v.x,.15,v.z).normalized())
+				st.add_vertex(v)
 	return st.commit()
