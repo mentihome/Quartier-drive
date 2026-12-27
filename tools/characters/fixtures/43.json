@@ -1,0 +1,5 @@
+{
+  "name":"Test C", "auto":false, "years":14, "height":1.5, "mobility":"wheel",
+  "base":"feminine", "bulk":0.3, "style":"short", "skin":"bd7f56", "haircol":"352523",
+  "outfit":"tee", "topcol":"725399", "jean":"323e44", "hem":0.24
+}
