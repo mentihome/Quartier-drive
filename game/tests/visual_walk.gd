@@ -13,6 +13,9 @@ func run():
 		return
 	RenderingServer.render_loop_enabled=false
 	await start()
+	# Silent capture with the dummy audio driver. Release the loop while the mixer is active.
+	w.ambience.stop()
+	w.ambience.stream=null
 	summer.state.minutes=1090
 	w.detail.weather.mode=1
 	w.detail.weather.set_quality(2)
