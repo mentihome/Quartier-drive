@@ -26,9 +26,15 @@ func run():
 	for i in 5: await RenderingServer.frame_post_draw
 	print("Backend ",RenderingServer.get_current_rendering_method()," on ",RenderingServer.get_video_adapter_name())
 	if still:
+		var samples:Array[float]=[]
+		for i in 12:
+			var start_us:=Time.get_ticks_usec()
+			await RenderingServer.frame_post_draw
+			samples.append((Time.get_ticks_usec()-start_us)/1000.)
+		samples.sort()
+		print("Mesa offscreen median ms=",samples[6]," max ms=",samples[-1]," static bytes=",Performance.get_monitor(Performance.MEMORY_STATIC)," draws=",Performance.get_monitor(Performance.RENDER_TOTAL_DRAW_CALLS_IN_FRAME))
 		assert(root.get_texture().get_image().save_jpg(folder.path_join("renderer.jpg"),.96)==OK)
-		w.queue_free()
-		await process_frame
+		await teardown()
 		quit()
 		return
 	RenderingServer.frame_post_draw.connect(record)
@@ -48,9 +54,17 @@ func run():
 	RenderingServer.frame_post_draw.disconnect(record)
 	times.sort()
 	print("WALK PASS frames=",frame," p95 wall ms incl readback/JPEG=",times[int(times.size()*.95)]," peak static bytes=",peak_bytes)
-	w.queue_free()
-	await process_frame
+	await teardown()
 	quit()
+
+func teardown():
+	# Release the level outside frame_post_draw and flush deferred render resources.
+	await physics_frame
+	w.queue_free()
+	w=null
+	game=null
+	summer=null
+	for i in 4: await process_frame
 
 func record():
 	var now:=Time.get_ticks_usec()
