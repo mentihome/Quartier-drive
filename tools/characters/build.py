@@ -160,10 +160,14 @@ def mesh(name, vs, fs, cs, ws):
                 weight = 0.0035 * exp(-(((z - 0.79) / 0.24) ** 2))
                 fold = sin(92 * x + 11 * z) + 0.48 * sin(175 * z + 39 * abs(x))
             elif 1.025 < z < 1.345 and abs(x) < 0.21:
-                weight = 0.006 * exp(-(((z - 1.119) / 0.107) ** 2))
+                weight = 0.006 * exp(-(((z - 1.119) / 0.107) ** 2)) * (0.62 + 0.38 * sin(19*x + 3*z))
                 fold = sin(106 * z + 4 * sin(17 * x) + 28 * abs(x)) + 0.46 * sin(
                     191 * z + 35 * x
                 )
+            elif outfit != "tank" and 1.35 < z < 1.51 and 0.175 < abs(x) < 0.29:
+                # A fan of tension folds running out from the armhole.
+                weight = 0.0033 * exp(-((abs(x)-0.228)/0.043)**2 - ((z-1.425)/0.065)**2)
+                fold = sin(145*z - 55*abs(x) + 9*y) + 0.36*sin(204*z + 102*abs(x))
             else:
                 continue
             vertex.co += normals[vertex.index] * (weight * (fold + 0.6))
@@ -368,6 +372,12 @@ for f in fbody:
                     -(((abs(x) - 0.043) / 0.026) ** 2) - ((z - 1.66) / 0.019) ** 2
                 )
                 c *= np.array([1 + 0.08 * warmth, 1 - 0.22 * warmth, 1 - 0.15 * warmth])
+                # Broad occlusion stays in rest space through facial expressions.
+                if y < -0.095:
+                    orbit = exp(-((abs(x) - 0.031) / 0.021) ** 2 - ((z - 1.691) / 0.011) ** 2)
+                    crease = exp(-((abs(x) - 0.011) / 0.006) ** 2 - ((z - 1.646) / 0.004) ** 2)
+                    c *= 1 - 0.39 * orbit - 0.47 * crease
+                c *= 1 - 0.38 * exp(-((z - 1.565) / 0.027) ** 2)
                 if h or b:
                     p += N[i] * (
                         (
@@ -483,7 +493,7 @@ for s, t in [(1, ".L"), (-1, ".R")]:
                 (0.057, -0.139, 1.707),
             ]
         ],
-        [0.001, 0.003, 0.003, 0.002, 0.0004],
+        [0.0008, 0.0024, 0.0023, 0.0016, 0.00025],
         rgb(haircol) * 0.68,
         "Brow",
     )
@@ -505,6 +515,16 @@ for s, t in [(1, ".L"), (-1, ".R")]:
             for h in range(3):
                 fs.append(last[h : h + 2] + row[h : h + 2][::-1])
         last = row
+    # Curved lash line and lower lid taper into both canthi.
+    for upper in (False, True):
+        points, widths = [], []
+        for q in np.linspace(-1, 1, 17):
+            arch = sqrt(max(0, 1 - q * q))
+            points.append((s * (0.03 + 0.013 * q), -0.1524 + 0.007 * q * q,
+                           1.689 + (0.0043 if upper else -0.0046) * arch))
+            widths.append(0.00014 + arch * (0.00052 if upper else 0.00061))
+        tube(points, widths, rgb(haircol if upper else skin) * 0.68,
+             "Blink" if upper else "head", n=5)
     # sneakers
     w = "foot" + t
     for i, (z, rx, ry, y, c) in enumerate(
@@ -1140,7 +1160,31 @@ for obj in sc.objects:
         uvcoord[:] = 0.02
     indices = np.empty(len(m.loops), dtype=np.int32)
     m.loops.foreach_get("vertex_index", indices)
-    uv.data.foreach_set("uv", uvcoord[indices].astype(np.float32).ravel())
+    # Put non-cloth polygons on integer-offset UV islands. The shader reads
+    # the island per face, avoiding interpolation between cloth and skin.
+    # Multiples of one preserve repeat sampling in other glTF viewers.
+    uvloops = uvcoord[indices].copy()
+    if obj.name != "Denim":
+        centres = np.array([tuple(poly.center) for poly in m.polygons])
+        px, py, pz = centres.T
+        island = np.full(len(px), -12.)  # shoes, props, painted metal
+        if obj.name == "Henley":
+            island[:] = -4.  # skin
+            island[np.array([1.008 < z < 1.56 and tank(x, y, z) > 0
+                             for x, y, z in centres])] = 0.
+        elif obj.name in ("Groom and trainers", "Mobility"):
+            rest_z = 1.53 + (pz - 1.53) / head
+            rest_y = (py + 0.05) / head - 0.05
+            island[rest_z > 1.55] = -8.  # hair
+            island[(abs(rest_z - 1.689) < 0.013) & (rest_y < -0.126)
+                   & (abs(px) < 0.055 * head)] = -10.  # eyes
+        counts = np.empty(len(m.polygons), dtype=np.int32)
+        m.polygons.foreach_get("loop_total", counts)
+        tags = np.repeat(island, counts)
+        fixed = tags != 0
+        uvloops[fixed] = 0.02
+        uvloops[fixed, 0] += tags[fixed]
+    uv.data.foreach_set("uv", uvloops.astype(np.float32).ravel())
 
 rig.animation_data_create()
 for name, n in actions(chair, infant, grilling, years):
