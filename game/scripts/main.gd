@@ -18,6 +18,9 @@ var action_clip := ""
 var movement_locked := false
 var camera_distance := 6.0
 var action_speed := 1.0
+var life := preload("res://scripts/neighborhood.gd").new()
+var mobility := "walk"
+var jump_left := 0.0
 var in_court := false
 
 func _ready() -> void:
@@ -36,6 +39,7 @@ func _ready() -> void:
 	_load_map()
 	_make_player()
 	_make_hud()
+	add_child(life)
 	var selector := Characters.new()
 	selector.chosen.connect(_choose)
 	add_child(selector)
@@ -53,9 +57,11 @@ func _choose(model: Node3D) -> void:
 		player.add_child(avatar)
 		animated = true
 		Characters.animate(avatar, "Idle")
-		match model.get_meta(&"slot"):
-			"03": action_speed = 0.58
-			"05": action_speed = 0.18
+		mobility=Characters.mobility(model)
+		match mobility:
+			"wheel": action_speed = 0.58
+			"crawl": action_speed = 0.18
+		life.populate(self,avatar)
 
 func _material(color: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -169,7 +175,7 @@ func _make_hud() -> void:
 	add_child(layer)
 	status = Label.new()
 	status.position = Vector2(24,20)
-	status.text = "QUARTIER DRIVE  •  " + str(map_data.get("name","Testwelt"))
+	status.text = "NEIGHBORS  •  " + str(map_data.get("name","Testwelt"))
 	status.add_theme_font_size_override("font_size",24)
 	layer.add_child(status)
 	var travel := Button.new()
@@ -180,6 +186,14 @@ func _make_hud() -> void:
 	travel.custom_minimum_size = Vector2(150, 54)
 	travel.pressed.connect(func():
 		get_tree().change_scene_to_file("res://world/main.tscn" if in_court else "res://world/court.tscn"))
+	if OS.has_feature("editor"):
+		var atelier := Button.new()
+		layer.add_child(atelier)
+		atelier.text="Werkstatt"
+		atelier.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+		atelier.position+=Vector2(-335,16)
+		atelier.custom_minimum_size=Vector2(145,54)
+		atelier.pressed.connect(func():get_tree().change_scene_to_file("res://studio/editor.tscn"))
 	var credit := Label.new()
 	credit.text = "© OpenStreetMap contributors • © swisstopo" if map_data.has("sources") else "Fiktive Testkarte"
 	credit.position = Vector2(24,54)
@@ -229,6 +243,13 @@ func _input(event: InputEvent) -> void:
 func _physics_process(delta: float) -> void:
 	if selecting:
 		return
+	if animated:
+		life.tick(delta)
+		jump_left=maxf(0,jump_left-delta)
+		if Input.is_action_just_pressed("ui_accept") and player.is_on_floor() and not movement_locked and mobility=="walk" and avatar.get_meta("motion_player").has_animation("Jump"):
+			jump_left=0.78
+			player.velocity.y=5.8
+			life.event("Jump")
 	var keyboard := Vector2(
 		float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),
 		float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W)))
@@ -244,17 +265,18 @@ func _physics_process(delta: float) -> void:
 		if local.length_squared() > 0.001:
 			avatar.rotation.y = lerp_angle(avatar.rotation.y, atan2(local.x, local.z), 1.0-exp(-14.0*delta))
 			clip = "Walk" if walking else "Run"
+		if jump_left>0 and action_clip.is_empty():clip="Jump"
 		Characters.animate(avatar, clip if action_clip.is_empty() else action_clip, 0.19)
 		var animator: AnimationPlayer = avatar.get_meta(&"motion_player")
 		var pace := local.length() * speed
 		animator.speed_scale = 1.0
-		if action_clip.is_empty() and clip != "Idle":
-			if avatar.get_meta(&"slot") == "03":
+		if action_clip.is_empty() and clip not in ["Idle","Jump"]:
+			if mobility=="wheel":
 				animator.speed_scale = maxf(0.1,pace * animator.current_animation_length / (TAU*0.325*0.792))
 			else:
 				var nominal := 1.65 if walking else 5.5
 				animator.speed_scale = clampf(pace/(nominal*action_speed),0.28,1.45)
-	if not player.is_on_floor():
+	if not player.is_on_floor() or player.velocity.y>0:
 		player.velocity.y -= 19*delta
 	else:
 		player.velocity.y = -0.1

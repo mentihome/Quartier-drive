@@ -5,10 +5,40 @@ static func directory() -> String:
 	# A portable editor-only review bundle keeps GLBs outside res://.
 	if OS.has_feature("editor") and ProjectSettings.get_setting("review/local_bundle",false):
 		return ProjectSettings.globalize_path("res://").path_join("../runtime/").simplify_path().trim_suffix("/") + "/"
+	var local := ProjectSettings.globalize_path("user://atelier/runtime/")
+	if OS.has_feature("editor") and DirAccess.dir_exists_absolute(local) and not DirAccess.get_files_at(local).is_empty():
+		return local
 	return "user://characters/"
+
+static func roster() -> Array[String]:
+	var files: Array[String] = []
+	var folder := directory()
+	if DirAccess.dir_exists_absolute(folder):
+		for file in DirAccess.get_files_at(folder):
+			if file.ends_with(".glb") and file.get_basename().is_valid_int():
+				files.append(folder+file)
+	files.sort()
+	return files
+
+static func profile(path: String) -> Dictionary:
+	var key := path.get_basename().trim_suffix("_lod")
+	if FileAccess.file_exists(key+".json"):
+		var data = JSON.parse_string(FileAccess.get_file_as_string(key+".json"))
+		if data is Dictionary:
+			return data
+	# Preserve the original model-only bundle.
+	var slot := key.get_file()
+	return {"name":"Figur "+slot, "mobility":{"03":"wheel","05":"crawl"}.get(slot,"walk"),"playable":true}
+
+static func mobility(model: Node3D) -> String:
+	return model.get_meta(&"profile").get("mobility","walk")
+
+
 const LABELS := {"Idle":"Atmen", "Walk":"Gehen", "Run":"Rennen", "Sit":"Sitzen",
 	"Gesture":"Gestikulieren", "Carry":"Tragen", "Grill":"Grillieren", "Talk":"Gespräch",
-	"Reach":"Greifen", "Eat":"Essen", "Drink":"Trinken"}
+	"Reach":"Greifen", "Eat":"Essen", "Drink":"Trinken","Dance":"Tanzen","Craft":"Handwerk",
+	"Football":"Fussball","Jump":"Springen","Smile":"Lächeln","Garden":"Garten",
+	"Pickup":"Aufnehmen","PutDown":"Abstellen","Concern":"Sorge","OpenDoor":"Tür öffnen"}
 
 var slots: Array[String] = []
 var current := 0
@@ -45,7 +75,11 @@ static func load_model(path: String) -> Node3D:
 		push.motion = player
 		rigs[0].add_child(push)
 	model.set_meta(&"motion_player", player)
-	model.set_meta(&"slot", path.get_file().left(2))
+	model.set_meta(&"slot", path.get_file().get_basename().trim_suffix("_lod"))
+	model.set_meta(&"profile",profile(path))
+	var gaze := preload("res://scripts/gaze.gd").new()
+	rigs[0].add_child(gaze)
+	model.set_meta(&"gaze",gaze)
 	return model
 
 static func animate(model: Node3D, clip: String, blend := 0.0) -> void:
@@ -63,9 +97,8 @@ func _button(parent: Container, caption: String, action: Callable) -> Button:
 
 func _ready() -> void:
 	layer = 3
-	for i in range(1, 13):
-		var path := directory() + "%02d.glb" % i
-		if FileAccess.file_exists(path):
+	for path in roster():
+		if profile(path).get("playable",true):
 			slots.append(path)
 	if slots.is_empty():
 		queue_free()
@@ -99,6 +132,11 @@ func _ready() -> void:
 	title.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	title.position.y = 22
 	title.add_theme_font_size_override("font_size", 24)
+	if OS.has_feature("editor"):
+		var tools := HBoxContainer.new()
+		background.add_child(tools)
+		tools.position=Vector2(24,18)
+		_button(tools,"  Werkstatt  ",func():get_tree().change_scene_to_file("res://studio/editor.tscn"))
 	var bar := HBoxContainer.new()
 	background.add_child(bar)
 	bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
@@ -126,7 +164,7 @@ func _select(step: int) -> void:
 		title.text = "Modell nicht lesbar"
 		return
 	stage.add_child(preview)
-	title.text = "FIGUR %s    /    Zum Drehen ziehen" % slots[current].get_file().get_basename()
+	title.text = "%s    /    Zum Drehen ziehen" % preview.get_meta(&"profile").get("name","Figur")
 	var player: AnimationPlayer = preview.get_meta(&"motion_player")
 	for clip in player.get_animation_list():
 		if clip != "RESET":

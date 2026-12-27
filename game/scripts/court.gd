@@ -21,13 +21,16 @@ var end_yaw := 0.0
 var scale_factor := 1.0
 var initial_parcel := Vector3.ZERO
 var available := ""
-var chosen_slot := ""
-var rider: Node3D
-var ride_time := 0.0
+var info := Label.new()
+var activity := OptionButton.new()
+var performance := ""
+var duration := 0.0
+var props := preload("res://scripts/activity.gd").new()
 
 
 func _load_map() -> void:
 	in_court = true
+	add_child(props)
 	var sun: DirectionalLight3D = find_children("*","DirectionalLight3D",false,false)[0]
 	sun.light_energy = 0.57
 	sun.directional_shadow_max_distance = 24
@@ -42,9 +45,29 @@ func _load_map() -> void:
 
 func _make_hud() -> void:
 	super()
+	status.custom_minimum_size.x=790
+	status.add_theme_constant_override("outline_size",5)
+	status.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	status.add_theme_font_size_override("font_size",19)
+	for child in status.get_parent().get_children():
+		if child is Label and child.text=="Fiktive Testkarte":child.hide()
+	status.get_parent().add_child(info)
+	info.position=Vector2(24,92)
+	info.add_theme_constant_override("outline_size",5)
+	status.get_parent().add_child(activity)
+	activity.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	activity.position+=Vector2(-230,90)
+	activity.custom_minimum_size=Vector2(205,48)
+	activity.visible=false
+	for action in ["","Dance","Football","Craft","Garden","Gesture","Jump","Smile","Concern"]:
+		activity.add_item(Characters.LABELS.get(action,"Aktivität"))
+		activity.set_item_metadata(activity.item_count-1,action)
+	activity.item_selected.connect(func(i:int):
+		_perform(activity.get_item_metadata(i))
+		activity.select(0))
 	prompt = _action_button(0, _use)
-	eat = _action_button(-225, _begin.bind("Eat"))
-	drink = _action_button(225, _begin.bind("Drink"))
+	eat = _action_button(-225, _response.bind(true))
+	drink = _action_button(225, _response.bind(false))
 	eat.text = "F   Essen"
 	drink.text = "G   Trinken"
 	_controls()
@@ -63,34 +86,12 @@ func _choose(model: Node3D) -> void:
 	super(model)
 	if not model:
 		return
-	chosen_slot = model.get_meta(&"slot")
+	activity.visible=true
 	skeleton = avatar.find_children("*","Skeleton3D",true,false)[0]
 	grip = Grip.new()
 	skeleton.add_child(grip)
 	scale_factor = skeleton.global_basis.get_scale().y
-	for i in range(1,13):
-		var id := "%02d" % i
-		if id == chosen_slot:
-			continue
-		var path := Characters.directory() + id
-		var file := path + "_lod.glb" if FileAccess.file_exists(path+"_lod.glb") else path+".glb"
-		if not FileAccess.file_exists(file):
-			continue
-		var npc := Characters.load_model(file)
-		if not npc:
-			continue
-		add_child(npc)
-		var j := people.size()
-		var side := -1 if j%2 == 0 else 1
-		npc.position = Vector3(side*(1.65+j/2*0.81),0, -1.9 if j<6 else 2.9+j%3*0.56)
-		npc.rotation.y = -side*(0.48 if j<6 else 1.95)
-		people.append(npc)
-		if id == "03":
-			rider = npc
-			npc.position = Vector3(5.3,0,-1.2)
-		Characters.animate(npc,"Gesture" if j%4==0 else "Idle")
-		var animator: AnimationPlayer = npc.get_meta(&"motion_player")
-		animator.seek(0.21*j,true)
+	people = life.actors
 	status.text = "TESTHOF   /   %d Figuren" % (1+people.size())
 
 func _input(event: InputEvent) -> void:
@@ -99,16 +100,25 @@ func _input(event: InputEvent) -> void:
 	if event is InputEventKey and event.pressed and not event.echo:
 		match event.keycode:
 			KEY_E: _use()
-			KEY_F: _begin("Eat")
-			KEY_G: _begin("Drink")
+			KEY_F: _response(true)
+			KEY_G: _response(false)
 	if event is InputEventScreenTouch and event.pressed and event.position.y > get_viewport().get_visible_rect().size.y-100 and absf(event.position.x-get_viewport().get_visible_rect().size.x/2)<335:
 		return
 	super(event)
 
 func _controls() -> void:
 	var seated := mode == "Sit"
-	eat.visible = seated
-	drink.visible = seated
+	eat.visible = seated or mode=="Talk"
+	drink.visible = eat.visible
+	activity.disabled = not mode.is_empty() or carrying
+	if mode=="Talk":
+		var data: Dictionary=friend.get_meta("profile")
+		info.text="Haus %s  ·  %s  ·  %s" % [data.get("home","–"),life.states[friend].mood,data.get("favorites","")]
+		eat.text="F   "+str(data.get("accept","Gern!"))
+		drink.text="G   "+str(data.get("decline","Später"))
+	else:
+		eat.text="F   Essen"
+		drink.text="G   Trinken"
 	prompt.visible = not available.is_empty()
 	prompt.text = "E   " + available
 
@@ -120,13 +130,13 @@ func _find_action() -> String:
 	if carrying:
 		return "Abstellen"
 	var pos := player.position * Vector3(1,0,1)
-	if chosen_slot != "05" and pos.distance_to(yard.parcel.position * Vector3(1,0,1)) < 1.55:
+	if mobility!="crawl" and pos.distance_to(yard.parcel.position * Vector3(1,0,1)) < 1.55:
 		return "Greifen"
-	if chosen_slot != "05" and pos.distance_to(Vector3(0,0,-4)) < 1.75:
+	if mobility!="crawl" and pos.distance_to(Vector3(0,0,-4)) < 1.75:
 		return "Tür schliessen" if opened else "Tür öffnen"
-	if pos.distance_to(yard.stool.position)<1.42 and chosen_slot not in ["03","05"]:
+	if pos.distance_to(yard.stool.position)<1.42 and mobility=="walk":
 		return "Sitzen"
-	if pos.distance_to(yard.kettle.position)<1.5 and chosen_slot=="01":
+	if pos.distance_to(yard.kettle.position)<1.5 and avatar.get_meta("motion_player").has_animation("Grill"):
 		return "Grillieren"
 	var closest := 1.7
 	friend = null
@@ -172,14 +182,14 @@ func _begin(next: String) -> void:
 			end_yaw = 0
 			yard.stool.scale.y = scale_factor
 		"Grill":
-			destination = yard.kettle.position + Vector3(-0.23,0,0.695)
+			destination = yard.kettle.position + Vector3(-0.23,0,0.695)*scale_factor
 			end_yaw = PI
 			yard.kettle.hide()
 		"Talk":
 			end_yaw = atan2(friend.position.x-origin.x,friend.position.z-origin.z)
 			friend.rotation.y = end_yaw+PI
 			Characters.animate(friend,"Talk",0.22)
-			status.text = "«Hoi! Kommst du auch zum Grillfest?»"
+			status.text = life.talk(friend)
 	destination.y = origin.y
 	movement_locked = true
 	move_touch = Vector2.ZERO
@@ -191,6 +201,7 @@ func _begin(next: String) -> void:
 
 func _end() -> void:
 	if mode == "Talk":
+		life.finish()
 		Characters.animate(friend,"Idle",0.22)
 		status.text = "TESTHOF   /   %d Figuren" % (1+people.size())
 	if mode in ["Eat","Drink"]:
@@ -212,8 +223,8 @@ func _end() -> void:
 
 func _hold() -> void:
 	var offset := scale_factor * Vector3(0,1.09,0.39)
-	if chosen_slot in ["03","05"]:
-		offset.y = scale_factor*(0.69 if chosen_slot=="03" else 0.37)
+	if mobility!="walk":
+		offset.y = scale_factor*(0.69 if mobility=="wheel" else 0.37)
 	var rest := avatar.global_transform * offset
 	var t := smoothstep(0.43,1.16,elapsed)
 	var pos := rest
@@ -221,7 +232,7 @@ func _hold() -> void:
 		pos = initial_parcel.lerp(rest,t)
 	if mode=="Drop":
 		pos = rest.lerp(avatar.global_transform * Vector3(0,0.14,0.53),t)
-	if chosen_slot not in ["03","05"]:
+	if mobility=="walk":
 		grip.squat = (1.0-smoothstep(0.16,0.93,pos.y)) * smoothstep(0.0,0.39,elapsed)
 		if mode == "Drop":
 			grip.squat *= 1.0-smoothstep(1.26,1.68,elapsed)
@@ -234,6 +245,8 @@ func _hold() -> void:
 		grip.weight = 1.0-smoothstep(1.16,1.30,elapsed)
 	if elapsed>=1.69 and mode in ["Lift","Drop"]:
 		carrying = mode=="Lift"
+		if carrying:life.event("Lift")
+		elif yard.parcel.position.distance_to(yard.kettle.position)<1.85:life.event("Deliver")
 		_end()
 
 func _act(delta: float) -> void:
@@ -244,8 +257,12 @@ func _act(delta: float) -> void:
 		avatar.rotation.y = lerp_angle(start_yaw,end_yaw,t)
 	if carrying or mode in ["Lift","Drop"]:
 		_hold()
-	elif mode=="Talk" and elapsed>1.75:
-		status.text = "«Gern, bis gleich!»"
+	elif mode=="Performance" and elapsed>=duration:
+		life.event(performance)
+		props.clear()
+		_end()
+	elif mode=="Grill" and elapsed>=3.5 and elapsed-delta<3.5:
+		life.event("Grill")
 	elif mode=="Door":
 		var t := smoothstep(0.34,1.22,elapsed)
 		yard.hinge.rotation.y = (1-t if opened else t)*1.65
@@ -275,21 +292,24 @@ func _physics_process(delta: float) -> void:
 	if selecting:
 		return
 	if animated:
-		if rider and not (friend==rider and mode=="Talk"):
-			_ride(delta)
+		var seconds := int(life.clock*60)
+		info.text = "%02d:%02d   ·   %s" % [int(seconds/60.0),seconds%60,life.notification if life.flash>0 else life.mission.get("title","Freies Spiel")]
 		_act(delta)
 	super(delta)
 
-func _ride(delta: float) -> void:
-	# Wheel travel per cycle follows the circumference in the local model.
-	if rider.position.distance_to(player.position * Vector3(1,0,1)) < 1.35:
-		Characters.animate(rider,"Idle",0.18)
+
+func _response(accept: bool) -> void:
+	if mode=="Talk":
+		life.answer(accept)
+		_end()
+	elif mode=="Sit":
+		_begin("Eat" if accept else "Drink")
+
+func _perform(clip: String) -> void:
+	if not animated or carrying or mode!="" or not avatar.get_meta("motion_player").has_animation(clip):
 		return
-	var radius := 1.21
-	var speed := 1.02
-	ride_time += delta * speed / radius
-	rider.position = Vector3(5.3+radius*sin(ride_time),0,-1.2+radius*(1.0-cos(ride_time)))
-	rider.rotation.y = PI/2.0-ride_time
-	Characters.animate(rider,"Walk",0.21)
-	var motion: AnimationPlayer = rider.get_meta(&"motion_player")
-	motion.speed_scale = speed * motion.current_animation_length / (TAU*0.325*0.792)
+	_begin("Performance")
+	performance=clip
+	action_clip=clip
+	duration=avatar.get_meta("motion_player").get_animation(clip).length
+	props.play(avatar,clip)
