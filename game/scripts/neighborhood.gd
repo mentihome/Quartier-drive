@@ -8,6 +8,7 @@ const STEEL:=Color("#3c4748")
 const GOLD:=Color("#ffdd93")
 const WHITE:=Color("#fff6de")
 var corridor:=preload("res://world/summer/corridor.gd").new()
+var lane_centers:Dictionary={}
 var arena_visuals
 var score:Label3D
 
@@ -46,7 +47,7 @@ func setup(w: Node3D) -> void:
 		world._box(laundry+Vector3(-1.1+i*.7,1.33,0),Vector3(.48,.58,.04),[Color("#f4e6cf"),Color("#a4bbcc"),Color("#e3adbb"),Color("#ede1c3")][i])
 	
 	festival(cart)
-	preload("res://world/summer/houses.gd").new().build(w,kit)
+	preload("res://world/summer/houses.gd").new().build(w,kit,lane_centers)
 	kit.flush()
 	world.add_child(weather)
 	weather.setup(w,kit)
@@ -174,6 +175,7 @@ func forecourt(y:float):
 		for i in range(road.points.size()-1):
 			var a:=Vector2(road.points[i][0],road.points[i][1])
 			var b:=Vector2(road.points[i+1][0],road.points[i+1][1])
+			lane_centers[Vector2i(((a+b)*50.).round())]=true
 			line(a,b,2.7,Color("#736f67"),.065,"gravel")
 			for side in [-1,1]:
 				var d:Vector2=(b-a).normalized().orthogonal()*1.37*side

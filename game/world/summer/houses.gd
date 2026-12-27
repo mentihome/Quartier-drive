@@ -5,8 +5,9 @@ const IRON := Color("#394445")
 const IVORY := Color("#f6ecd6")
 var kit
 
-func build(w, k):
+func build(w, k, lane_centers:Dictionary):
 	kit=k
+	var roads:Dictionary={}
 	# The map generator owns collisions. Dress its render surfaces before actors spawn.
 	for node in w.get_children():
 		if not node is MeshInstance3D: continue
@@ -20,10 +21,16 @@ func build(w, k):
 				"4c5256":
 					# The widened footway already follows this centreline. Avoid overlapping asphalt.
 					var center_road:Vector3=node.get_aabb().get_center()
-					if center_road.z>-63 and center_road.z<19 and absf(center_road.x+12.88+.051*center_road.z)<3:
-						node.hide()
-					else:
-						node.material_override=k.material("gravel",Color("#686562"))
+					var lane:=lane_centers.has(Vector2i((Vector2(center_road.x,center_road.z)*100.).round()))
+					if not lane:
+						var cell:=Vector2i(floori(center_road.x/48.),floori(center_road.z/48.))
+						if not roads.has(cell):
+							var batch:=SurfaceTool.new()
+							batch.begin(Mesh.PRIMITIVE_TRIANGLES)
+							roads[cell]=batch
+						roads[cell].append_from(node.mesh,0,node.transform)
+					node.hide()
+					node.queue_free()
 				"595854": node.material_override=k.material("clay",Color("#a6563a"))
 				"3e4d54":
 					node.material_override=k.material("glass",Color("#6593ac"))
@@ -32,6 +39,14 @@ func build(w, k):
 				_: node.material_override=k.material("lime",color)
 		elif node.mesh is BoxMesh:
 			node.material_override=k.material("timber",color)
+	# Preserve the generator's triangles. Only its non-colliding road strips are batched.
+	for surface in roads.values():
+		var road:=MeshInstance3D.new()
+		road.mesh=surface.commit()
+		road.material_override=k.material("gravel",Color("#686562"))
+		road.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		road.add_to_group("road_tiles")
+		k.add_child(road)
 	for b in w.map_data.buildings:
 		var outline:=PackedVector2Array()
 		var y:=-INF

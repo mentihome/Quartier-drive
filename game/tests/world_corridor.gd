@@ -64,6 +64,16 @@ func clearance():
 	print("Camera sweeps and child0 wheel clearance pass")
 
 func collect_kit():
+	var strips:=0
+	var tiles:=get_nodes_in_group("road_tiles")
+	for tile in tiles:
+		strips+=tile.mesh.surface_get_array_len(0)/6
+	var expected:=0
+	for road in w.map_data.roads:
+		if road.type=="footway" and absf(road.points[0][0]+9.86)<.1: continue
+		expected+=road.points.size()-1
+	print("Original road segments retained: ",strips," expected=",expected," batches=",tiles.size())
+	assert(strips==expected and tiles.size()<100)
 	var ids:Dictionary={}
 	for d in game.destinations:
 		assert(not ids.has(d.id))
