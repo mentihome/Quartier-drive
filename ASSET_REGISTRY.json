@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "purpose": "Asset- und Datenschutzvertrag; keine privaten Dateinamen/Links.",
+  "assets": [
+    {
+      "id": "map",
+      "path": "game/world/quartier.json",
+      "status": "baseline",
+      "source": "OSM + swisstopo, attribution retained"
+    },
+    {
+      "id": "ambient_sound",
+      "path": "game/audio/neighborhood.ogg",
+      "status": "baseline",
+      "note": "verify actual provenance and public-use rights before release"
+    },
+    {
+      "id": "generic_avatar",
+      "path": "game/scripts/neighbor_avatar.gd",
+      "status": "baseline"
+    },
+    {
+      "id": "character_pipeline",
+      "status": "PR #14 pending; generic modules only"
+    },
+    {
+      "id": "private_models",
+      "status": "local_only",
+      "public_export": false
+    },
+    {
+      "id": "local_music",
+      "status": "local_only; authorized Frescoflow audio",
+      "public_export": false
+    },
+    {
+      "id": "private_reference_images",
+      "status": "local_only",
+      "public_export": false
+    },
+    {
+      "id": "local_saves",
+      "status": "local_only",
+      "public_export": false
+    }
+  ],
+  "build_policy": "Public artifact from clean checkout; exclude private data and verify contents. No protected soundtrack downloads; no third-party game assets."
+}
