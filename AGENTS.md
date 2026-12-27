@@ -8,4 +8,4 @@
 - Work in branches, small commits, PR with tests and limitations. Never overwrite main by force.
 - For new geodata areas obtain user approval before importing. For Bärau the user approved the specified centre.
 - Do not upload or publish APKs to Google Play without explicit request.
-- Full brief: docs/CODEX-AUFTRAG.md. Geodata: docs/GEODATEN.md.
+- Current binding game vision and next milestone: docs/NEIGBOURS-FC-GAME-DESIGN.md. Original technical brief: docs/CODEX-AUFTRAG.md. New vision overrides conflicting scope and title. Geodata: docs/GEODATEN.md.
