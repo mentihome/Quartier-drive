@@ -47,6 +47,11 @@ func portraits(actor,tag:String):
 func run():
 	w=load("res://world/main.tscn").instantiate()
 	root.add_child(w)
+	# The capture has no soundtrack. Release looping streams immediately,
+	# while the audio server is still processing, before the first shot.
+	for player in [w.ambience,w.music]:
+		player.stop()
+		player.stream=null
 	for i in 3:await process_frame
 	var g=w.life
 	var rider=w.npcs[6].node
