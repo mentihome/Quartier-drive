@@ -90,7 +90,7 @@ def rgb(c):
 def mesh(name, vs, fs, cs, ws):
     m = B.data.meshes.new(name)
     coords = np.array(vs)
-    if name not in ("Mobility", "Kitchen"):
+    if name not in ("Mobility", "Kitchen", "Fastening"):
         z = coords[:, 2]
         x = coords[:, 0]
         socket = np.exp(
@@ -423,6 +423,69 @@ for f in fbody:
         row.append(cache[key])
     fs.append(row)
 flush("Henley")
+
+
+def button_band(garment):
+    """Fit a folded front placket to the finished rest mesh and its weights."""
+    from mathutils.bvhtree import BVHTree
+    from mathutils.geometry import barycentric_transform
+
+    surface = garment.data
+    surface.calc_loop_triangles()
+    triangles = [tuple(t.vertices) for t in surface.loop_triangles]
+    points = [v.co.copy() for v in surface.vertices]
+    tree = BVHTree.FromPolygons(points, triangles, all_triangles=True)
+
+    def fit(x, z):
+        hit, _, index, _ = tree.ray_cast(Vec((x, -0.55, z)), Vec((0, 1, 0)))
+        if hit is None:
+            return None
+        ids = triangles[index]
+        weights = barycentric_transform(
+            hit, *(points[i] for i in ids), Vec((1, 0, 0)), Vec((0, 1, 0)), Vec((0, 0, 1))
+        )
+        recipe = collections.defaultdict(float)
+        for i, amount in zip(ids, weights):
+            for entry in surface.vertices[i].groups:
+                recipe[garment.vertex_groups[entry.group].name] += max(0, amount) * entry.weight
+        return hit, dict(recipe) or "spine02"
+
+    # Hit each vertex separately so the seam tracks the collar and sternum.
+    cross_section = [(-.018, .001, .48), (-.016, .003, 1.48), (-.014, .003, .65),
+                     (-.002, .004, .88), (0., .005, .46), (.013, .004, .82),
+                     (.015, .004, 1.48), (.017, .001, .52)]
+    last = []
+    for z in np.linspace(1.538, 1.393, 35):
+        row = []
+        for x, depth, dye in cross_section:
+            sample = fit(x, z)
+            if sample is None:
+                return
+            p, groups = sample
+            row.append(add(p + Vec((0, -depth, 0)), rgb(topcol) * dye, groups))
+        for j in range(len(last) - 1):
+            fs.append([last[j], row[j], row[j+1], last[j+1]])
+        last = row
+    for z in (1.505, 1.461, 1.417):
+        sample = fit(0, z)
+        if sample is None:
+            return
+        p, groups = sample
+        oval(p + Vec((0, -.006, 0)), [.0078, .0024, .0078], "49352b", groups, 16, 5)
+        oval(p + Vec((0, -.007, 0)), [.0062, .002, .0062], "aa8661", groups, 12, 5)
+        for sign in (-1, 1):
+            oval(p + Vec((sign*.0017, -.009, 0)), [.001, .0005, .001], "332421", groups, 6, 4)
+
+
+default_band = "buttons" if outfit == "tee" and pattern == "plain" and years >= 18 else "none"
+if outfit != "tank" and profile.get("fastening", default_band) == "buttons":
+    button_band(sc.objects["Henley"])
+    if fs:
+        flush("Fastening")
+    else:
+        vs.clear()
+        cs.clear()
+        ws.clear()
 # Keep the shorts hem and piping skinned to the same vertices.
 boundary = collections.Counter()
 
@@ -1275,7 +1338,7 @@ export("")
 # same bind mesh and weights, and the middle level retains all action tracks.
 originals = {}
 for o in list(sc.objects):
-    if o.type != "MESH" or o.name in ("EyeDetail", "Kitchen"):
+    if o.type != "MESH" or o.name in ("EyeDetail", "Kitchen", "Fastening"):
         continue
     originals[o] = o.data
     o.data = o.data.copy()
