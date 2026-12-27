@@ -33,13 +33,13 @@ func _initialize():
 	registry.load_data(file)
 	assert(registry.error == "" and registry.steps.size()==47)
 	assert(registry.entries[8].choices.Gold=="Sonnengelb" and registry.report.prompt=="Zur Garage")
-	for bad in [{"action":"skip"},{"choices":{"Grün":"Falsch"}},{"choices":{"Blau":"Gold"}},{"prompt":42}]:
+	for bad in [{"action":"skip"},{"choices":{"Grün":"Falsch"}},{"choices":{"Blau":"Gold – richtig sommerlech."}},{"prompt":42}]:
 		var copy: Dictionary = base.duplicate(true)
 		var bad_patch := patch.duplicate(true)
 		bad_patch.texts["M02/3"].merge(bad,true)
 		assert(registry._overlay(copy,bad_patch)!="" or registry.validate(copy)!="")
 	registry.load_data(file+".missing")
-	assert(registry.entries[8].choices.Gold=="Gold" and registry.steps.size()==47)
+	assert(registry.entries[8].choices.Gold==base.missions[1].steps[2].choices.Gold and registry.steps.size()==47)
 	DirAccess.remove_absolute(file)
 	print("STORY REGISTRY PASS")
 	quit()

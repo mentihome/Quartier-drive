@@ -17,7 +17,11 @@ func start():
 	root.add_child(w)
 	g = w.life
 	s = g.summer
-	w._start_play()
+	for b in w.menu.find_children("*","Button",true,false):
+		if b.pressed.is_connected(w._start_play):
+			b.pressed.emit()
+			break
+	assert(w.playing)
 	await physics_frame
 
 func restart():
@@ -52,11 +56,15 @@ func walk(via = null):
 	quit(1)
 	await process_frame
 
+func read_dialog():
+	await process_frame
+
 func action(choice := 0):
 	await walk()
 	print(s.state.step," ",s.current()[1]," ",g.nearest().get("kind")," ",g.zone)
 	key(KEY_E)
 	if g.dialog_open:
+		await read_dialog()
 		g.dialog_box.get_child(2+choice).pressed.emit()
 		if g.dialog_open: key(KEY_ESCAPE)
 	while g.activity.active:
@@ -65,10 +73,19 @@ func action(choice := 0):
 
 func run():
 	await start()
+	assert(s.film.scene_id=="C00")
+	while s.film.scene_id!="": await process_frame
+	assert(w.camera.current and w.is_physics_processing())
 	await walk(Vector2(-12,1))
 	await action()
 	await action()
 	assert(s.state.seen.size()==1)
+	var contact=s.state.seen.front()
+	var score=s.state.friends[str(contact)]
+	key(KEY_E)
+	assert(g.dialog_open and g.dialog_box.get_child(1).text.contains("scho"))
+	key(KEY_ESCAPE)
+	assert(s.state.seen.size()==1 and s.state.friends[str(contact)]==score)
 	key(KEY_ESCAPE)
 	w._select(2)
 	w._start_play()
@@ -127,6 +144,15 @@ func run():
 		assert(s.state.experience.get("2",{}).get("Handwerk",0)==option)
 		assert(s.state.choices["M03-help"]==["Zusammen","Alleine"][option])
 		for i in 3: await action()
+		assert(s.film.scene_id=="C03")
+		if option==0:
+			s.film.skip_button.pressed.emit()
+		else:
+			while s.film.scene_id!="": await process_frame
+		assert(w.camera.current and w.is_physics_processing())
+		assert(s.current()[0]=="M04")
+		await action()
+		assert(s.current()[2]=="dribble")
 		for i in 2:
 			await restart()
 			assert(s.current()[0]=="M04" and s.built)

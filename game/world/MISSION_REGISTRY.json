@@ -9,46 +9,46 @@
         {
           "action": "read",
           "target": "fest",
-          "prompt": "Lies den Turnierbrief am grossen Baum.",
+          "prompt": "Gah zum grosse Boum und lies dr Brief vom Turnier.",
           "choices": {
-            "Brief einstecken": "Brief einstecken"
+            "Brief einstecken": "Dr Brief chunnt mit."
           },
-          "dialog": "In einer Woche steigt das Grümpelturnier in Trubschachen! Ihr habt eine Wiese, aber noch keinen Verein. Wer macht mit?"
+          "dialog": "Lueg mau! Es Grümpelturnier z Trubschache. Mir hei e Wise, e Grill und sechs Meinige – aber no ke FC. Bringe mir das hi?"
         },
         {
           "action": "meet",
           "target": "adult",
-          "prompt": "Sprich mit zwei verschiedenen Erwachsenen über den Brief.",
+          "prompt": "Red mit zwöi verschiedene Erwachsene über dr Brief.",
           "speakers": {
-            "adult0": "Die Flügeli übernehme ich. Aber wer bringt die Trikots?",
-            "adult1": "Die Trikots liegen in der Garage am Eingang.",
-            "adult2": "Ich wollte nur kurz mähen. Jetzt bauen wir einen Club!",
-            "adult3": "Ich bringe die Wimpel zum Baum.",
-            "adult4": "Wir fangen zu dritt an. Der Rest kommt von selbst.",
-            "adult5": "Laub weg, Tore hin. Und danach gibt es Torte."
+            "adult0": "Für d Flügeli bini parat. Aber fürs Goal müesse mir no trainiere.",
+            "adult1": "I ha e Chischte Trikots ide Garage gseh. Hol sie doch!",
+            "adult2": "I ha nume chli wöue mähe. Itz bruuche mir wohl e Sportplatz.",
+            "adult3": "Wenn mir schon es Team hei, denn mit Wimpel und ere richtige Feier!",
+            "adult4": "Gmüetlech. Mir fange doch mit eim Ball a.",
+            "adult5": "Zersch ds Loub wäg, när d Tore uufstelle. Und de git's Torte."
           },
-          "question": "Hast du den Turnierbrief gesehen?",
+          "question": "Hesch dr Turnierbrief scho gseh?",
           "reply": "{line}"
         },
         {
           "action": "pick",
           "target": "ball",
-          "prompt": "Hol den Trainingsball bei der Quartierstrasse."
+          "prompt": "Hol dr Trainingsball bi dr Quartierstrass."
         },
         {
           "action": "bring",
           "target": "fest",
-          "prompt": "Bring den Ball zum Baum und lege ihn ab."
+          "prompt": "Bring dr Ball zum Boum und leg ne ab."
         },
         {
           "action": "pick",
           "target": "kit",
-          "prompt": "Öffne die Garage und hol die Trikotkiste."
+          "prompt": "Gah i d Garage am Iigang und hol d Trikotchischte."
         },
         {
           "action": "bring",
           "target": "fest",
-          "prompt": "Stell die Trikotkiste beim Baum ab."
+          "prompt": "Stell d Trikotchischte bim Boum ab."
         }
       ]
     },
@@ -62,43 +62,43 @@
         {
           "action": "plan",
           "target": "child0",
-          "prompt": "Frag {npc} nach einer Spielidee.",
-          "dialog": "Spielt über die Seiten! Ich markiere euch die freien Räume. Frag drei Erwachsene, wer mitmacht."
+          "prompt": "Frag {npc}, wie mir am beste spiele.",
+          "dialog": "I ha e Idee: Mir spiele über d Syte. I cha öich d freie Rüüm zeige. Fraget drü Erwachsene, öb si mitmache!"
         },
         {
           "action": "invite",
           "target": "adult",
-          "prompt": "Gewinne drei Erwachsene für den Quartier-FC.",
+          "prompt": "Frag drü Erwachsene, öb si bi üsem FC mitmache.",
           "speakers": {
-            "adult0": "Die Flügeli übernehme ich. Aber wer bringt die Trikots?",
-            "adult1": "Die Trikots liegen in der Garage am Eingang.",
-            "adult2": "Ich wollte nur kurz mähen. Jetzt bauen wir einen Club!",
-            "adult3": "Ich bringe die Wimpel zum Baum.",
-            "adult4": "Wir fangen zu dritt an. Der Rest kommt von selbst.",
-            "adult5": "Laub weg, Tore hin. Und danach gibt es Torte."
+            "adult0": "Nach em Match git's garantiert öppis vom Grill.",
+            "adult1": "I luege, dass mir aui Trikots hei.",
+            "adult2": "I baue ds Tor. Versproche – nid grad es Stadion.",
+            "adult3": "I mach d Mannschaftsfahne und organisiere d Lüüt.",
+            "adult4": "Mir trainiere, aber ohni Stress.",
+            "adult5": "I bringe Farbe is Spiel. U vielleicht e Torte."
           },
-          "question": "Spielst du für unseren FC?",
-          "reply": "Ich bin dabei! {line}"
+          "question": "Bisch bi üsem FC derbi?",
+          "reply": "I bi derbi! {line}"
         },
         {
           "action": "strip",
           "target": "fest",
-          "prompt": "Wähle beim Baum eure Trikots.",
+          "prompt": "Suech mit em Team d Trikotfarb us.",
           "choices": {
-            "Gold": "Gold",
-            "Blau": "Blau"
+            "Gold": "Gold – richtig sommerlech.",
+            "Blau": "Blau – schön ruhig."
           },
-          "dialog": "Welche Farbe sollen unsere Trikots haben?"
+          "dialog": "Gold wie dr Summer oder Blau wie dr Abighimu? Was passt zu üsem FC?"
         },
         {
           "action": "badge",
           "target": "fest",
-          "prompt": "Gib dem Verein beim Baum ein Wappen.",
+          "prompt": "Wähl bim Boum ds Vereinswappe.",
           "choices": {
-            "★ Stern": "★ Stern",
-            "◆ Raute": "◆ Raute"
+            "★ Stern": "Dr Stern.",
+            "◆ Raute": "D Raute."
           },
-          "dialog": "Welches Zeichen soll auf die Trikots?"
+          "dialog": "Es Wappe muess nid gross sii. Me muess es nume wiedererkenne."
         }
       ]
     },
@@ -112,29 +112,29 @@
         {
           "action": "help",
           "target": "garden",
-          "prompt": "Entscheide auf der Wiese, wer mit anpackt.",
+          "prompt": "Entscheid uf dr Wise, wär mit apackt.",
           "choices": {
-            "Zusammen": "Zusammen",
-            "Alleine": "Alleine"
+            "Zusammen": "Mir packe zäme a.",
+            "Alleine": "I probiere's sälber."
           },
-          "dialog": "Wer packt mit an? Gemeinsam stärkt ihr den Zusammenhalt. Alleine übst du Handwerk."
+          "dialog": "D Wise isch gross, dr Tag churz. Zäme hei mir meh Zyt fürs Spiue. Alleini chasch dis Handwärk üebe."
         },
         {
           "action": "game",
           "target": "garden",
-          "prompt": "Mähe auf der Wiese vier Bahnen."
+          "prompt": "Mähe vier Bahne uf dr Wise."
         },
         {
           "action": "game",
           "target": "leaves",
-          "prompt": "Räum das Laub am Spielfeldrand weg."
+          "prompt": "Ruum ds Loub am Spiufäudrand wäg."
         },
         {
           "action": "goals",
           "target": "pitch",
-          "prompt": "Stell die Tore am Platz auf.",
+          "prompt": "Stell d Tore uf – jetzt cha s Training afah.",
           "choices": {
-            "Tore aufstellen": "Tore aufstellen"
+            "Tore aufstellen": "Itz stöh d Tore!"
           }
         }
       ]

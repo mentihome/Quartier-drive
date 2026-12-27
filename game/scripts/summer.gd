@@ -6,6 +6,7 @@ var state:Dictionary={
 	"day":1,"minutes":510,"night":"off","rewarded":{},"experience":{},"friends":{},
 	"strip":"","badge":"","help":false,"unity":0,"rival":0,"choices":{},"owned":-1
 }
+var film := preload("res://scripts/story_film.gd").new()
 var registry := preload("res://scripts/story_registry.gd").new()
 # Existing item handling also reads STEPS when a carried object has been put down.
 var STEPS: Array = []
@@ -78,8 +79,15 @@ func setup(life:Node) -> void:
 	letter.position=w._ground_point(-25,4,1.4)
 	for side in [-1,1]:
 		w.detail.shape(letter,Vector3(0,0,side*.3),Vector3(.44,.57,.02),Color.CORNSILK,false)
-		for j in 4:
-			w.detail.shape(letter,Vector3(0,.14-j*.08,side*.32),Vector3(.31,.015,.01),Color.DARK_SLATE_GRAY,false)
+		var print_text := Label3D.new()
+		print_text.text="FC   /   TRUBSCHACHEN\n____________________\n\nGRÜMPELTURNIER\n\n  ★  WANDERPOKAL  ★\n\nAnmälde bis Sunntig"
+		print_text.font_size=28
+		print_text.pixel_size=.00115
+		print_text.modulate=Color("164239")
+		print_text.outline_size=0
+		print_text.position=Vector3(0,0,side*.32)
+		print_text.rotation.y=PI if side<0 else 0
+		letter.add_child(print_text)
 	for i in 4:
 		var row:=Node3D.new()
 		w.add_child(row)
@@ -131,6 +139,8 @@ func setup(life:Node) -> void:
 	beacon=OmniLight3D.new()
 	w.add_child(beacon)
 	beacon.position=smoke.position+Vector3.UP*3
+	add_child(film)
+	film.setup(self)
 	beacon.omni_range=12
 
 func current() -> Array:
@@ -235,6 +245,7 @@ func event(action:String,value:Variant=null) -> void:
 		g.notify(a[0]+" geschafft · +10 Ruf · +5 QF Clubkasse")
 	refresh()
 	g.save_progress()
+	if action=="goals": film.play("C03")
 
 func practice(key:String) -> void:
 	var id:String=str(w.selected)
@@ -332,15 +343,20 @@ func talk(i:int) -> bool:
 	var entry:Dictionary=registry.entries[int(state.step)]
 	var n:Dictionary=w.npcs[i]
 	if i<6 and a[1] in ["meet","invite"]:
+		var group: Array=state.seen if a[1]=="meet" else state.team
+		if i in group:
+			var reminder := "Dr Brief? Dä hesch mir scho zeigt." if a[1]=="meet" else "I bi scho im Team!"
+			g._open_dialog(n.name,reminder+" Frag no öpper angers.",[["Witeri Frage",func(): g.talk(i,true)]])
+			return true
 		var line:String=entry.speakers[n.id]
 		g._open_dialog(n.name,line,[[entry.question,func():
 			event(a[1],i)
 			g._open_dialog(n.name,entry.reply.replace("{line}",line),[["Weiter",g.close_dialog]])
-		],["Weitere Fragen",func(): g.talk(i,true)]])
+		],["Witeri Frage",func(): g.talk(i,true)]])
 		return true
 	if n.id==a[2] and a[1] in ["plan","colour","clue"]:
 		var answer:String=entry.dialog
-		g._open_dialog(n.name,answer,[["Hinweis merken",func(): event(a[1]); g.close_dialog()]])
+		g._open_dialog(n.name,answer,[["I merke mir das",func(): event(a[1]); g.close_dialog()]])
 		return true
 	return false
 

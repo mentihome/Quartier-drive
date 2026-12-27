@@ -1,0 +1,315 @@
+extends CanvasLayer
+
+# Story-only staging. No changes to the save schema, rewards or item ownership.
+const DURATIONS := {"C00":30.0,"C03":10.0}
+var scene_id := ""
+var elapsed := 0.0
+var paused := false
+var world
+var story
+var camera := Camera3D.new()
+var caption := Label.new()
+var title := Label.new()
+var pause_button := Button.new()
+var skip_button := Button.new()
+var veil := ColorRect.new()
+var hidden: Array[Node] = []
+var poses := {}
+var actors := {}
+var ball: Node3D
+var props := Node3D.new()
+var blower := Node3D.new()
+var displaced: Array[Node3D] = []
+var return_view: Transform3D
+var previous_focus: Control
+var input_enabled := true
+var physics_enabled := true
+
+func setup(owner_story: Node) -> void:
+	story = owner_story
+	world = story.w
+	layer = 32
+	visible = false
+	world.add_child(camera)
+	world.add_child(props)
+	props.hide()
+	world.add_child(blower)
+	blower.hide()
+	for npc in world.npcs:
+		actors[npc.id] = npc.node
+	for item in story.g.items:
+		if item.id=="ball": ball=item.node
+	# Connect after the existing entry callback. A new game is persisted by
+	# that callback, even when playback is interrupted before the first goal.
+	if not FileAccess.file_exists(story.g.Saves.PATH) and not FileAccess.file_exists(story.g.Saves.PATH+".bak") and not FileAccess.file_exists(story.g.SAVE_PATH):
+		for button in world.menu.find_children("*","Button",true,false):
+			if button.pressed.is_connected(world._start_play):
+				button.pressed.connect(_enter,CONNECT_ONE_SHOT)
+	_build_overlay()
+	_build_tools()
+
+func _enter() -> void:
+	if not world.playing or world.menu.visible: return
+	if story.state.step==0: play("C00")
+
+func _label(label: Label, size: int, y: float) -> void:
+	add_child(label)
+	label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	label.anchor_top=y
+	label.anchor_bottom=y
+	label.offset_top=-55
+	label.offset_bottom=55
+	label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size",size)
+	label.add_theme_constant_override("outline_size",6)
+	label.mouse_filter=Control.MOUSE_FILTER_IGNORE
+
+func _build_overlay() -> void:
+	for y in [0.0,0.87]:
+		var bar:=ColorRect.new()
+		add_child(bar)
+		bar.color=Color("101819")
+		bar.anchor_right=1
+		bar.anchor_top=y
+		bar.anchor_bottom=0.1 if y==0 else 1.0
+	_label(caption,24,0.933)
+	_label(title,42,0.32)
+	title.modulate=Color("ffdf92")
+	add_child(veil)
+	veil.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	veil.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	for button in [pause_button,skip_button]:
+		add_child(button)
+		button.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+		button.offset_left=-364 if button==pause_button else -216
+		button.offset_right=button.offset_left+(134 if button==pause_button else 196)
+		button.offset_top=8
+		button.offset_bottom=62
+		button.focus_mode=Control.FOCUS_NONE
+	pause_button.pressed.connect(toggle_pause)
+	skip_button.text="Überspringen   Esc"
+	skip_button.pressed.connect(finish)
+
+func _build_tools() -> void:
+	var kit=world.detail
+	kit.shape(props,Vector3(0,.15,-.68),Vector3(.58,.24,.68),Color("b64126"),false)
+	for side in [-1,1]:
+		for z in [-.45,-.91]:
+			kit.shape(props,Vector3(.3*side,.12,z),Vector3(.12,.24,.24),Color("202728"),true)
+		kit.shape(props,Vector3(side*.27,.54,-.48),Vector3(.035,.97,.035),Color("496163"),false)
+		props.get_child(-1).rotation.x=.52
+
+	kit.shape(blower,Vector3.ZERO,Vector3(.24,.23,.27),Color("eb7025"),false)
+	kit.shape(blower,Vector3(0,-.1,-.38),Vector3(.13,.13,.68),Color("293836"),false)
+	for i in 12:
+		var leaf:=Node3D.new()
+		world.add_child(leaf)
+		kit.shape(leaf,Vector3.ZERO,Vector3(.15,.024,.1),Color("cc7132") if i%2 else Color("f5c338"),false)
+		leaf.hide()
+		displaced.append(leaf)
+
+func _hide_tools() -> void:
+	props.hide()
+	blower.hide()
+	for leaf in displaced: leaf.hide()
+
+func _input(event: InputEvent) -> void:
+	if scene_id=="" or not event is InputEventKey: return
+	get_viewport().set_input_as_handled()
+	if not event.pressed or event.echo: return
+	match event.keycode:
+		KEY_ESCAPE: finish()
+		KEY_SPACE,KEY_P: toggle_pause()
+
+func toggle_pause() -> void:
+	if scene_id=="": return
+	paused=not paused
+	pause_button.text="Weiter" if paused else "Pause"
+
+func play(id: String) -> void:
+	if scene_id!="" or not DURATIONS.has(id): return
+	scene_id=id
+	elapsed=0
+	paused=false
+	pause_button.text="Pause"
+	previous_focus=get_viewport().gui_get_focus_owner()
+	if previous_focus: previous_focus.release_focus()
+	physics_enabled=world.is_physics_processing()
+	input_enabled=world.is_processing_unhandled_input()
+	world.set_physics_process(false)
+	world.set_process_unhandled_input(false)
+	world.move_id=-1
+	world.look_id=-1
+	world.move_touch=Vector2.ZERO
+	world.player.velocity=Vector3.ZERO
+	for child in world.get_children():
+		if child is CanvasLayer and child.visible:
+			hidden.append(child)
+			child.hide()
+	for node in world.find_children("*","Label3D",true,false):
+		if node.visible and node.get_parent()!=story.letter:
+			hidden.append(node)
+			node.hide()
+	# Also hide the life UI, which is a child of the life node.
+	if story.g.ui.visible:
+		hidden.append(story.g.ui)
+		story.g.ui.hide()
+	for actor in actors.values()+[ball,world.avatar]:
+		poses[actor]=[actor.transform,actor.visible]
+		actor.hide()
+	return_view=world.camera.global_transform
+	camera.current=true
+	visible=true
+	_sample()
+
+func finish() -> void:
+	if scene_id=="": return
+	scene_id=""
+	visible=false
+	paused=false
+	_hide_tools()
+	for actor in poses:
+		actor.transform=poses[actor][0]
+		actor.visible=poses[actor][1]
+		if actor.has_method("animate"):
+			actor.body.rotation.x=0
+			for arm in actor.arms: arm.rotation.z=0
+			actor.animate(0,0)
+	poses.clear()
+	for node in hidden:
+		if is_instance_valid(node): node.show()
+	hidden.clear()
+	world.camera.current=true
+	world.set_physics_process(physics_enabled)
+	world.set_process_unhandled_input(input_enabled)
+	if is_instance_valid(previous_focus) and previous_focus.is_visible_in_tree(): previous_focus.grab_focus()
+	story.g._refresh()
+
+func _process(delta: float) -> void:
+	if scene_id=="": return
+	if not world.playing:
+		finish()
+		return
+	if paused: return
+	elapsed+=delta
+	if elapsed>=DURATIONS[scene_id]:
+		finish()
+		return
+	_sample()
+
+func _p(x: float,z: float,y:=0.0) -> Vector3:
+	return world._ground_point(x,z,y)
+
+func _beat(start: float, length: float) -> float:
+	return smoothstep(start,start+length,elapsed)
+
+func _shot(eye: Vector3,focus: Vector3,fov:=47.0) -> void:
+	camera.global_position=eye
+	camera.look_at(focus)
+	camera.fov=fov
+
+func _pose(id: String,x: float,z: float,look: Vector3,gesture:=0.0) -> Node3D:
+	var actor=actors[id]
+	actor.show()
+	actor.position=_p(x,z,.76*actor.scale.y)
+	actor.look_at(Vector3(look.x,actor.position.y,look.z))
+	actor.animate(0,0)
+	actor.body.position.y=.008*sin(elapsed*3.0)
+	actor.arms[1].rotation.x=gesture
+	return actor
+
+func _sample() -> void:
+	for actor in actors.values(): actor.hide()
+	world.avatar.hide()
+	ball.hide()
+	_hide_tools()
+	title.text=""
+	caption.text=""
+	actors.adult4.body.rotation.x=0
+	for arm in actors.adult4.arms: arm.rotation.z=0
+	var duration: float=DURATIONS[scene_id]
+	veil.color=Color(0,0,0,1.0-_beat(0,.45))
+	if scene_id=="C00": _morning()
+	else: _pitch()
+	if elapsed>duration-2.0:
+		world.avatar.show()
+		var weight:=_beat(duration-2.0,2.0)
+		camera.global_transform=camera.global_transform.interpolate_with(return_view,weight)
+		camera.fov=lerpf(camera.fov,world.camera.fov,weight)
+
+func _morning() -> void:
+	if elapsed<6:
+		var t:=elapsed/6
+		_shot(_p(-10-3*t,-82+67*t,16-4*t),_p(-11-14*t,-54+61*t,1),57)
+		if elapsed>.45:
+			title.text="N E I G H B O R S"
+			caption.text="UNITED BY THE FENCE   /   Der Sommer, der alles verändert"
+	elif elapsed<13:
+		var t:=_beat(6,7)
+		var mower:=_pose("adult2",-35,24-2*t,_p(-35,20))
+		mower.arms[0].rotation.x=1.18
+		mower.arms[1].rotation.x=1.18
+		for i in 2: mower.legs[i].rotation.x=sin(elapsed*4+PI*i)*.22
+		props.show()
+		props.position=_p(-35,24-2*t)
+		props.rotation.x=atan2(world._height(-35,23-2*t)-props.position.y,1.0)
+		blower.show()
+		blower.position=_p(-36.75,22.45,.73)
+		blower.rotation=Vector3(-.39,-2.1+.36*sin(elapsed*3),0)
+		for i in displaced.size():
+			var leaf:=displaced[i]
+			leaf.show()
+			var f:=fmod(elapsed*.65+i*.37,1.0)
+			leaf.rotation=Vector3(7*f,i+6*f,4*f)
+			leaf.position=_p(-36.1+f*1.6,22.7-f*(1.2+i*.08),.09+.55*sin(PI*f))
+		_pose("adult5",-37,22,_p(-35,23),1.1+.1*sin(elapsed*3))
+		_pose("adult0",-32,25,_p(-28,1))
+		for i in [1,3]:
+			_pose("child"+str(i),-32-i,28,_p(-33,27),.7)
+		ball.show()
+		ball.position=_p(-34+.65*sin(2*elapsed),27.65,.23)
+		ball.rotation.z=-3*sin(2*elapsed)
+		_shot(_p(-32-3*t,19,2.0),_p(-35.7,23-t,1),50)
+		caption.text="I ha nume chli wöue mähe." if elapsed<9.5 else "De muesch aber zersch ds Loub wäg näh!"
+	elif elapsed<18:
+		var lift:=_beat(14.5,1.6)
+		var hand:=_pose("adult4",-23,14,_p(-21,14),1.2*lift)
+		hand.body.rotation.x=-.58*sin(lift*PI)
+		hand.arms[0].rotation.x=hand.arms[1].rotation.x
+		hand.arms[0].rotation.z=.24*lift
+		hand.arms[1].rotation.z=-.24*lift
+		_pose("child0",-21,14,hand.position,.6+.4*sin(elapsed*4))
+		ball.show()
+		ball.position=_p(-22.45,11.8+2.2*_beat(13,1.7),.23+.72*lift)
+		ball.position=ball.position.lerp(hand.position+Vector3(.43,.11,0),lift)
+		ball.rotation.x=9*_beat(13,1.7)
+		_shot(_p(-22,10.85+.22*lift,1.52+.1*lift),_p(-22,14,.85),45)
+		caption.text="Mir spiele über d Syte. I zeige öich d freie Rüüm."
+	elif elapsed<21:
+		var t:=_beat(18,3)
+		_pose("adult1",-26,5,_p(-25,4),1.45)
+		_pose("adult3",-24,5,_p(-26,5),1+.45*sin(elapsed*5))
+		_shot(_p(-25.2,8.5-t*.55,1.55),_p(-25,4.7,1.12),46)
+		caption.text="Wenn mir scho mitmache, denn mache mir ou es Fescht!"
+	elif elapsed<25:
+		_shot(story.letter.position+Vector3(0,0,1.55-.24*_beat(21,4)),story.letter.position,42)
+		caption.text="Grümpelturnier z Trubschache   ·   No eini Wuche bis zum Wanderpokal!"
+	else:
+		var focus: Vector3=world.player.position+Vector3.UP*.8
+		_shot(focus+Vector3(3,5,-9),focus,58)
+		world.avatar.show()
+		caption.text="Gah zum grosse Boum und lies dr Turnierbrief."
+
+func _pitch() -> void:
+	if elapsed<5.5:
+		var t:=_beat(0,5.5)
+		_shot(_p(-30-6*t,28-2*t,5.6-3.5*t),_p(-41,26,.7),58)
+		caption.text="Zäme hei mir das gschafft." if story.state.help else "Vier Bahne. U ke Blättli meh."
+	elif elapsed<8:
+		_pose("adult4",-39.9,25,_p(-38,24),1.15+.45*sin(elapsed*4))
+		_shot(_p(-37,24,1.42),_p(-40,25.25,1),43)
+		caption.text="So. Itz chöi mir ändlech tschutte."
+	else:
+		_shot(return_view.origin+Vector3.UP*1.5,world.player.position+Vector3.UP*.8,60)
+		caption.text="Ab is Training   ·   Dr erscht Pass"
