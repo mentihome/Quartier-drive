@@ -35,6 +35,8 @@ static func _summer(s:Dictionary) -> bool:
 		if not s.get(key) is String: return false
 	if not s.get("help") is bool or not s.get("champion",false) is bool: return false
 	if not _integer(s.get("rounds",0),0,3) or not _integer(s.get("wins",0),0,s.get("rounds",0)): return false
+	# Between the first gate and the finish M05 reads the running clock.
+	if s.step in [18,19] and not s.has("clock"): return false
 	if s.step == 44 and not s.has("wins"): return false
 	for key in ["best","clock"]:
 		if not _number(s.get(key,0)) or s.get(key,0)<0: return false

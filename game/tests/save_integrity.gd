@@ -49,6 +49,10 @@ func run():
 		var bad:=v.duplicate(true)
 		bad.summer[pair[0]]=pair[1]
 		assert(not Saves.valid(bad))
+	for step in [18,19,44]:
+		var bad:=v.duplicate(true)
+		bad.summer.step=step
+		assert(not Saves.valid(bad))
 	v.objects.kit=["room4",0]
 	assert(not Saves.write(v))
 	assert(DirAccess.make_dir_absolute(Saves.PATH+".tmp")==OK)
@@ -62,6 +66,24 @@ func run():
 	file.close()
 	assert(Saves.restore().reputation==73)
 	assert(g.save_progress() and Saves.read_file(Saves.PATH+".bak").reputation==73)
+	# Save in the garage, walk out with the kit and reload it outdoors.
+	g.summer.state.step=4
+	g.enter_room(4)
+	g.pick(6)
+	assert(g.held==6 and g.summer.state.step==5 and g.save_progress())
+	for zone in ["room4","outside"]:
+		w.queue_free()
+		await process_frame
+		w=load("res://world/main.tscn").instantiate()
+		root.add_child(w)
+		await process_frame
+		w._start_play()
+		g=w.life
+		assert(g.zone==zone and g.held==6 and g.summer.state.step==5)
+		if zone=="room4":
+			g.leave_room()
+			for i in 3: await physics_frame
+			assert(g.save_progress())
 	w.queue_free()
 	await process_frame
 	print("SAVE INTEGRITY PASS")
