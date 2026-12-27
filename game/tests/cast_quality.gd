@@ -55,8 +55,10 @@ func run():
 		if step[1] in ["meet","invite"]:
 			for npc in [2,3,4]:s.event(step[1],npc)
 		elif step[1]=="bring":s.event("bring",s.STEPS[index-1][2])
+		elif s.registry.entries[index].has("choices"):s.event(step[1],s.registry.entries[index].choices.keys()[0])
 		else:s.event(step[1],step[2])
 		assert(s.state.step==index+1)
+		if s.film.scene_id=="C03":s.film.skip_button.pressed.emit()
 		if index in [5,9,13]:
 			w._open_menu()
 			w._select(1 if w.selected==0 else -1)
