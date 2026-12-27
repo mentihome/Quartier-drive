@@ -1,0 +1,7 @@
+game/.godot/
+game/build/
+data/raw/
+*.keystore
+*.jks
+__pycache__/
+.env
