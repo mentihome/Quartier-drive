@@ -10,7 +10,10 @@ var move_id := -1
 var look_id := -1
 var status: Label
 var map_data: Dictionary
-var avatar: MeshInstance3D
+const Characters = preload("res://scripts/characters.gd")
+var avatar: Node3D
+var selecting := false
+var animated := false
 
 func _ready() -> void:
 	var sun := DirectionalLight3D.new()
@@ -28,6 +31,20 @@ func _ready() -> void:
 	_load_map()
 	_make_player()
 	_make_hud()
+	var selector := Characters.new()
+	selector.chosen.connect(_choose)
+	add_child(selector)
+	selecting = not selector.slots.is_empty()
+
+func _choose(model: Node3D) -> void:
+	selecting = false
+	if model:
+		avatar.queue_free()
+		avatar = model
+		avatar.position.y = -0.85
+		player.add_child(avatar)
+		animated = true
+		Characters.animate(avatar, "Idle")
 
 func _material(color: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -121,12 +138,13 @@ func _make_player() -> void:
 	var collision := CollisionShape3D.new()
 	collision.shape = capsule
 	player.add_child(collision)
-	avatar = MeshInstance3D.new()
+	var fallback := MeshInstance3D.new()
+	avatar = fallback
 	var shape := CapsuleMesh.new()
 	shape.radius = 0.4
 	shape.height = 1.7
-	avatar.mesh = shape
-	avatar.material_override = _material(Color("#d79a47"))
+	fallback.mesh = shape
+	fallback.material_override = _material(Color("#d79a47"))
 	player.add_child(avatar)
 	add_child(player)
 	camera = Camera3D.new()
@@ -164,6 +182,8 @@ func _make_hud() -> void:
 	layer.add_child(right)
 
 func _input(event: InputEvent) -> void:
+	if selecting:
+		return
 	if event is InputEventScreenTouch:
 		if event.pressed:
 			if event.position.x < get_viewport().get_visible_rect().size.x/2 and move_id == -1:
@@ -188,13 +208,23 @@ func _input(event: InputEvent) -> void:
 		pitch = clampf(pitch-event.relative.y*0.004,-0.75,0.15)
 
 func _physics_process(delta: float) -> void:
+	if selecting:
+		return
 	var keyboard := Vector2(
 		float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),
 		float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W)))
 	var direction := (keyboard+move_touch).limit_length(1.0)
 	var local := Vector3(direction.x,0,direction.y).rotated(Vector3.UP,heading)
-	player.velocity.x = local.x*5.5
-	player.velocity.z = local.z*5.5
+	var walking := Input.is_key_pressed(KEY_SHIFT) or direction.length() < 0.55
+	var speed := 1.65 if walking and keyboard.length_squared() > 0 else 5.5
+	player.velocity.x = local.x * speed
+	player.velocity.z = local.z * speed
+	if animated:
+		var clip := "Idle"
+		if local.length_squared() > 0.001:
+			avatar.rotation.y = atan2(local.x, local.z)
+			clip = "Walk" if walking else "Run"
+		Characters.animate(avatar, clip, 0.16)
 	if not player.is_on_floor():
 		player.velocity.y -= 19*delta
 	else:

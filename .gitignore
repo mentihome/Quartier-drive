@@ -5,3 +5,11 @@ data/raw/
 *.jks
 __pycache__/
 .env
+
+# Keep personal artwork and reference material out of version control.
+/private/
+/game/private/
+*.blend
+*.blend[0-9]*
+*.glb
+*.gltf

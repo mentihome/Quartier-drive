@@ -1,0 +1,146 @@
+extends CanvasLayer
+
+signal chosen(model: Node3D)
+const DIRECTORY := "user://characters/"
+const LABELS := {"Idle":"Atmen", "Walk":"Gehen", "Run":"Rennen", "Sit":"Sitzen",
+	"Gesture":"Gestikulieren", "Carry":"Tragen", "Grill":"Grillieren"}
+
+var slots: Array[String] = []
+var current := 0
+var preview: Node3D
+var stage: SubViewport
+var title: Label
+var clips: OptionButton
+var confirm: Button
+var turning := true
+
+static func load_model(path: String) -> Node3D:
+	var doc := GLTFDocument.new()
+	var state := GLTFState.new()
+	if doc.append_from_file(path, state) != OK:
+		return null
+	var model := doc.generate_scene(state) as Node3D
+	if not model:
+		return null
+	var players := model.find_children("*", "AnimationPlayer", true, false)
+	if players.is_empty():
+		model.free()
+		return null
+	var player: AnimationPlayer = players[0]
+	for clip in ["Idle", "Walk", "Run"]:
+		if not player.has_animation(clip):
+			model.free()
+			return null
+	for clip in player.get_animation_list():
+		player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+	return model
+
+static func animate(model: Node3D, clip: String, blend := 0.0) -> void:
+	var player: AnimationPlayer = model.find_children("*", "AnimationPlayer", true, false)[0]
+	if player.current_animation != clip:
+		player.play(clip, blend)
+
+func _button(parent: Container, caption: String, action: Callable) -> Button:
+	var button := Button.new()
+	button.text = caption
+	button.custom_minimum_size = Vector2(80, 58)
+	button.pressed.connect(action)
+	parent.add_child(button)
+	return button
+
+func _ready() -> void:
+	layer = 3
+	for i in range(1, 13):
+		var path := DIRECTORY + "%02d.glb" % i
+		if FileAccess.file_exists(path):
+			slots.append(path)
+	if slots.is_empty():
+		queue_free()
+		return
+	var background := ColorRect.new()
+	background.color = Color("#18222b")
+	background.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	add_child(background)
+	var surface := SubViewportContainer.new()
+	background.add_child(surface)
+	surface.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	surface.stretch = true
+	surface.gui_input.connect(_drag)
+	stage = SubViewport.new()
+	stage.own_world_3d = true
+	stage.transparent_bg = true
+	surface.add_child(stage)
+	var camera := Camera3D.new()
+	stage.add_child(camera)
+	camera.position = Vector3(0, 1.25, 3.65)
+	camera.look_at(Vector3(0, 0.86, 0))
+	camera.fov = 39
+	for angle in [-35, 135]:
+		var light := DirectionalLight3D.new()
+		light.rotation_degrees = Vector3(-32, angle, 0)
+		light.light_energy = 1.45 if angle < 0 else 0.8
+		stage.add_child(light)
+	title = Label.new()
+	background.add_child(title)
+	title.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	title.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	title.position.y = 22
+	title.add_theme_font_size_override("font_size", 24)
+	var bar := HBoxContainer.new()
+	background.add_child(bar)
+	bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	bar.offset_bottom = -20
+	_button(bar, "‹", _select.bind(-1)).disabled = slots.size() < 2
+	clips = OptionButton.new()
+	clips.custom_minimum_size.x = 165
+	bar.add_child(clips)
+	clips.item_selected.connect(func(i: int): animate(preview, clips.get_item_metadata(i)))
+	_button(bar, "›", _select.bind(1)).disabled = slots.size() < 2
+	confirm = _button(bar, "  Spielen  ", _accept)
+	_button(bar, "  Überspringen  ", _finish.bind(null))
+	_select(0)
+
+func _select(step: int) -> void:
+	current = wrapi(current + step, 0, slots.size())
+	if preview:
+		preview.free()
+	clips.clear()
+	preview = load_model(slots[current])
+	confirm.disabled = preview == null
+	if not preview:
+		title.text = "Modell nicht lesbar"
+		return
+	stage.add_child(preview)
+	title.text = "FIGUR %s    /    Zum Drehen ziehen" % slots[current].get_file().get_basename()
+	var player: AnimationPlayer = preview.find_children("*", "AnimationPlayer", true, false)[0]
+	for clip in player.get_animation_list():
+		if clip != "RESET":
+			clips.add_item(LABELS.get(clip, clip))
+			clips.set_item_metadata(clips.item_count - 1, clip)
+			if clip == "Idle":
+				clips.select(clips.item_count - 1)
+	animate(preview, "Idle")
+	turning = true
+
+func _process(delta: float) -> void:
+	if preview and turning:
+		preview.rotate_y(delta * 0.35)
+
+func _drag(event: InputEvent) -> void:
+	if preview and (event is InputEventScreenDrag or (
+			event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT)):
+		turning = false
+		preview.rotate_y(event.relative.x * 0.012)
+
+func _accept() -> void:
+	animate(preview, "Idle")
+	preview.rotation = Vector3.ZERO
+	stage.remove_child(preview)
+	_finish(preview)
+
+func _finish(model: Node3D) -> void:
+	set_process(false)
+	chosen.emit(model)
+	queue_free()
