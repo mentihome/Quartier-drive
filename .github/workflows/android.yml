@@ -56,11 +56,8 @@ jobs:
           export/android/debug_keystore_user = "androiddebugkey"
           export/android/debug_keystore_pass = "android"
           SETTINGS
-      - name: Import and smoke test
-        run: |
-          godot --headless --path game --editor --import --quit
-          godot --headless --path game --quit-after 120 2>&1 | tee smoke.log
-          if grep -E "SCRIPT ERROR|^ERROR:" smoke.log; then exit 1; fi
+      - name: Import, start and run isolated game tests
+        run: bash tools/check_game.sh
       - name: Export installable debug APK
         run: |
           mkdir -p game/build

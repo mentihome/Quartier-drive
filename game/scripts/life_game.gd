@@ -1,6 +1,5 @@
 extends Node
 # Local-only game state; original fictional story.
-const SAVE_PATH = "user://neighbors_story_v1.json"
 const Avatar = preload("res://scripts/neighbor_avatar.gd")
 const Football = preload("res://scripts/football.gd")
 const Activities = preload("res://scripts/activities.gd")
@@ -176,7 +175,7 @@ func _make_ui() -> void:
 	_button(actions,"Ablegen / Schuss",drop_or_shoot)
 	_button(actions,"Sprint",func(): sprint=not sprint)
 	_button(actions,"Aufträge",journal)
-	_button(actions,"Speichern",func(): notify("Spielstand gespeichert."); save_progress())
+	_button(actions,"Speichern",_manual_save)
 	dialog=PanelContainer.new()
 	dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	dialog.offset_left=-350
@@ -604,7 +603,10 @@ func match_finished(won:bool,tournament:bool) -> void:
 		_open_dialog("Match beendet","Sieg!" if won else "Gut gespielt. Versuche es erneut.",[])
 	save_progress()
 
-func save_progress() -> void:
+func _manual_save() -> void:
+	if save_progress(): notify("Spielstand gespeichert.")
+
+func save_progress() -> bool:
 	var data:Dictionary={"mission":mission,"reputation":reputation,"trophies":trophies,"matches":matches,"side_done":side_done,"skills":skills}
 	data.version=2
 	data.summer=summer.state
@@ -616,7 +618,9 @@ func save_progress() -> void:
 		data.objects[it.id]=[it.zone,p.x,p.y,p.z,it.node.rotation.y,it.get("angle",0)]
 	var pos:Vector3=football.return_pos if football.active else world.player.position
 	data.location=[zone if zone!="football" else "outside",pos.x,pos.y,pos.z]
-	if not Saves.write(data): notify("Speichern fehlgeschlagen!")
+	if Saves.write(data): return true
+	notify("Speichern fehlgeschlagen!")
+	return false
 
 func _load_progress() -> void:
 	var v:Variant=Saves.restore()
@@ -640,8 +644,8 @@ func _load_progress() -> void:
 			world.player.position=doors[index].pos+Vector3.UP
 			enter_room(index)
 		world.player.position=Vector3(loc[1],loc[2],loc[3])
-	elif FileAccess.file_exists(SAVE_PATH):
-		v=JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
+	else:
+		v=Saves.legacy()
 	if v is Dictionary:
 		mission=clampi(int(v.get("mission",0)),0,7)
 		reputation=maxi(0,int(v.get("reputation",0)))
