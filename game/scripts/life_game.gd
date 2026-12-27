@@ -29,6 +29,7 @@ var football: Node
 var activity: Node
 var skills: Dictionary = {}
 var marker: Label3D
+var world_labels:Array[Label3D]=[]
 var notice := ""
 var map_view:Control
 var notice_time := 0.0
@@ -63,6 +64,7 @@ func _label3(text_value:String,p:Vector3) -> Label3D:
 	l.text=text_value
 	l.position=p
 	l.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+	world_labels.append(l)
 	l.font_size=40
 	l.outline_size=10
 	l.modulate=Color("#fff4cf")
@@ -85,6 +87,7 @@ func _build_doors() -> void:
 		l.font_size=32
 		l.outline_size=8
 		l.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+		world_labels.append(l)
 		world.npcs[i].node.add_child(l)
 		world.npcs[i].label=l
 
@@ -112,6 +115,7 @@ func _make_item(id:String,n:String,p:Vector3,size:Vector3,c:Color,z:String) -> v
 	l.font_size=30
 	l.outline_size=7
 	l.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+	world_labels.append(l)
 	root.add_child(l)
 	items.append({"id":id,"name":n,"node":root,"home":p,"zone":z,"initial_zone":z,"size":size,"done":false})
 
@@ -163,7 +167,7 @@ func _build_destinations() -> void:
 	]:
 		var p:Vector3=world._ground_point(data[2].x,data[2].y)
 		destinations.append({"id":data[0],"name":data[1],"pos":p,"label":_label3(data[1],p+Vector3.UP*2)})
-	
+
 func _make_ui() -> void:
 	ui=CanvasLayer.new()
 	ui.layer=4
@@ -589,11 +593,21 @@ func _refresh_visibility() -> void:
 	for d in doors: d.label.visible=zone=="outside"
 	for d in destinations: d.label.visible=zone=="outside"
 
+# Cap projected text size when walking past a sign or turning beside an NPC.
+# Use view depth so labels at the screen edges cannot grow across the player.
+func _size_world_labels() -> void:
+	var view:Transform3D=world.camera.global_transform.affine_inverse()
+	for label in world_labels:
+		var depth:float=-(view*label.global_position).z
+		var factor:float=clampf(depth/6.0,0.0,1.0)*smoothstep(1.2,2.5,depth)
+		label.scale=Vector3.ONE*maxf(.001,factor)
+
 func tick(delta:float) -> void:
 	if not world.playing:
 		ui.hide()
 		return
 	ui.show()
+	_size_world_labels()
 	summer.tick(delta)
 	map_view.visible=not football.active
 	score_label.visible=not football.active
