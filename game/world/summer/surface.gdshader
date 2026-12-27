@@ -10,6 +10,7 @@ uniform bool lawn = false;
 uniform bool glass = false;
 uniform bool roof = false;
 uniform bool windy = false;
+uniform bool bark = false;
 uniform bool boards = false;
 varying vec3 p;
 varying vec3 n;
@@ -27,6 +28,7 @@ void fragment(){
 	vec2 uv = axis.y > max(axis.x,axis.z) ? p.xz : (axis.x > axis.z ? p.zy : p.xy);
 	if(roof && length(n.xz)>.1) uv = vec2(dot(p.xz,normalize(vec2(-n.z,n.x))),p.y*2.25);
 	if(boards && axis.y<.5) uv.x += .019*sin(uv.y*2.4+uv.x*.76);
+	if(bark) uv=vec2(uv.x*3.8+.06*sin(p.y*3.+uv.x*5.),uv.y*1.3);
 	vec4 packed_data = texture(surface_data,uv*frequency);
 	vec3 base = tint*COLOR.rgb*(.24+packed_data.b);
 	if(lawn){
@@ -36,8 +38,14 @@ void fragment(){
 		base *= mix(vec3(1.),mix(vec3(.62,.77,.68),vec3(1.12,1.,.74),smoothstep(-.5,.55,meadow)),pasture);
 		float verge = smoothstep(32.,65.,length(p.xz+vec2(9.,20.)));
 		float stripe = smoothstep(-.22,.22,sin((p.z+p.x*.3)*2.55));
-		base *= mix(.81+stripe*.16,1.,verge) * (.56+.64*patch);
+		base *= mix(.81+stripe*.16,1.,verge) * (.61+.54*patch);
+		float tree = length(p.xz-vec2(-25.,4.));
+		base *= mix(.48,1.,smoothstep(.35,2.4,tree));
+		base *= mix(1.,.74,smoothstep(32.,110.,length(p.xz)));
 		base *= mix(vec3(.87,1.,.82),vec3(1.09,1.02,.81),smoothstep(.48,.76,patch));
+	}
+	if (windy) {
+		base *= vec3(.94,1.,.81)*(.81+.21*sin(p.x*21.+p.z*12.));
 	}
 	if(boards && axis.y<.35) {
 		float seam = smoothstep(.0,.065,fract(uv.x*5.3));
@@ -47,8 +55,15 @@ void fragment(){
 	ROUGHNESS = glass ? .12 : mix(packed_data.a,.08,wet);
 	METALLIC = glass ? .58 : 0.;
 	vec3 normal = FRONT_FACING ? NORMAL : -NORMAL;
-	vec3 bump = (VIEW_MATRIX*vec4(packed_data.rg-.5,0.,0.)).xyz;
+	vec2 relief = packed_data.rg-.5;
+	vec3 bump_world = axis.y>max(axis.x,axis.z) ? vec3(relief.x,0.,relief.y) : (axis.x>axis.z ? vec3(0.,relief.y,relief.x) : vec3(relief,0.));
+	vec3 bump = (VIEW_MATRIX*vec4(bump_world,0.)).xyz;
 	NORMAL = normalize(normal + bump*(glass ? .04 : 1.-wet*.75));
+	if (bark) ALBEDO *= .65+packed_data.b*.48;
+	if (windy) {
+		NORMAL = normalize(mix(NORMAL,VIEW_MATRIX[1].xyz,.47));
+		BACKLIGHT = ALBEDO*.55;
+	}
 	float lamp = glow;
 	if(glass) {
 		float variation = fract(sin(dot(floor(p/vec3(3.,2.5,3.)),vec3(1.67,5.3,3.3)))*417.);
