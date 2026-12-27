@@ -53,6 +53,9 @@ func set_quality(level:int):
 	sun.shadow_enabled=preset>0
 	sun.directional_shadow_max_distance=[24.,58.,105.][preset]
 	var high:=preset==2
+	# Avoid multisampled software rasterization on CPU-only review hosts.
+	var adapter:=RenderingServer.get_video_adapter_name().to_lower()
+	var software:bool="llvmpipe" in adapter or "lavapipe" in adapter or "swiftshader" in adapter
 	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if high else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_blend_splits=high
 	sun.shadow_bias=.055 if high else .1
@@ -66,7 +69,7 @@ func set_quality(level:int):
 	env.tonemap_mode=Environment.TONE_MAPPER_ACES if high else Environment.TONE_MAPPER_LINEAR
 	env.tonemap_exposure=1.12 if high else 1.
 	env.tonemap_white=5.
-	world.get_viewport().msaa_3d=Viewport.MSAA_4X if high else Viewport.MSAA_DISABLED
+	world.get_viewport().msaa_3d=Viewport.MSAA_4X if high and not software else Viewport.MSAA_DISABLED
 	rain.amount=[300,850,1400][preset]
 	minute=-1
 
