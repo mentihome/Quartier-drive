@@ -52,7 +52,21 @@ func set_quality(level:int):
 	kit.set_quality(preset)
 	sun.shadow_enabled=preset>0
 	sun.directional_shadow_max_distance=[24.,58.,105.][preset]
-	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	var high:=preset==2
+	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if high else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_blend_splits=high
+	sun.shadow_bias=.055 if high else .1
+	sun.shadow_normal_bias=1.1 if high else 2.
+	var forward:=RenderingServer.get_current_rendering_method()=="forward_plus"
+	if forward:
+		env.ssao_enabled=high
+		env.ssao_radius=1.2
+		env.ssao_intensity=1.45
+		env.ssao_detail=.5
+	env.tonemap_mode=Environment.TONE_MAPPER_ACES if high else Environment.TONE_MAPPER_LINEAR
+	env.tonemap_exposure=1.12 if high else 1.
+	env.tonemap_white=5.
+	world.get_viewport().msaa_3d=Viewport.MSAA_4X if high else Viewport.MSAA_DISABLED
 	rain.amount=[300,850,1400][preset]
 	minute=-1
 
@@ -103,7 +117,7 @@ func update_sky(minutes:int,number:int):
 	env.ambient_light_color=Color("#93abef").lerp(Color("#ebeefa"),day)
 	env.ambient_light_energy=lerpf(.36,.52,day)-cloud*.11
 	env.fog_light_color=Color("#15254a").lerp(Color("#bccddc").lerp(Color("#efaf83"),evening),day)
-	env.fog_density=.0011+cloud*.003
+	env.fog_density=(.0026 if preset==2 else .0011)+cloud*.003
 	for lamp in kit.lights:
 		lamp.light_energy=(1.-day)*3.4+evening*1.5
 		lamp.visible=lamp.light_energy>.1
