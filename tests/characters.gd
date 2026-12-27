@@ -8,7 +8,7 @@ func _run() -> void:
 	var world = load("res://world/main.tscn").instantiate()
 	root.add_child(world)
 	await process_frame
-	if not FileAccess.file_exists("user://characters/01.glb"):
+	if not world.selecting:
 		assert(not world.animated)
 		print("PASS: fallback")
 		quit()

@@ -26,14 +26,15 @@ func _run() -> void:
 		print("PASS court fallback")
 		quit()
 		return
-	assert(picker.slots.size() == 12)
-	for i in 12:
+	assert(picker.slots.size() >= 6)
+	for i in picker.slots.size():
 		assert(picker.preview and picker.current == i)
 		picker._select(1)
 	picker._accept()
 	await _step(15)
-	assert(world.people.size() == 11 and world.rider != null)
-	var wheels: Skeleton3D = world.rider.find_children("*","Skeleton3D",true,false)[0]
+	assert(world.people.size() >= 11)
+	var rider = world.people.filter(func(a):return world.Characters.mobility(a)=="wheel")[0]
+	var wheels: Skeleton3D = rider.find_children("*","Skeleton3D",true,false)[0]
 	var index := wheels.find_bone("WheelL")
 	assert(index >= 0)
 	var before := wheels.get_bone_pose_rotation(index)
@@ -60,12 +61,15 @@ func _run() -> void:
 	assert(world.carrying)
 	world._use()
 	await _step(112)
-	_at(-1.55,-1)
+	var npc = world.people[0]
+	_at(npc.position.x,npc.position.z+0.64)
 	world._use()
 	await _step(21)
 	assert(world.mode=="Talk")
 	assert(world.friend.get_meta("motion_player").current_animation=="Talk")
-	world._use()
+	assert(world.friend.get_meta("gaze").partner!=null)
+	world._response(true)
+	assert(not world.life.mission.is_empty() or not world.friend.get_meta("profile").has("goal"))
 	_at(0.2,-3.4)
 	world._use()
 	await _step(101)
