@@ -1,6 +1,14 @@
 # NEIGHBORS – Der Sommer, der alles verändert
 
-Stand auf Basis von c507e74 für #5. Die Geschichte läuft in der Hauptszene von game/. Das [Missionsregister](game/world/MISSION_REGISTRY.json) enthält alle 47 bestehenden Schritte der 27 Hauptmissionen in der Reihenfolge von 0.4.0. M04–M27 sind vereinfachte Abläufe. Unter den sechs Nacht-IDs ist N03 als Meldevariante spielbar. N01, N02 und N04–N06 sind reserviert. Das Register übernimmt den vorhandenen Spielinhalt. Die vollständige Zuordnung zu acht Kapiteln steht aus.
+Stand auf Basis von c507e74 für #5. Die Geschichte läuft in der Hauptszene von game/. Das [Missionsregister](game/world/MISSION_REGISTRY.json) enthält alle 47 bestehenden Schritte der 27 Hauptmissionen in der Reihenfolge von 0.4.0. M04–M27 sind vereinfachte Abläufe. Unter den sechs Nacht-IDs ist N03 als Meldevariante spielbar. N01, N02 und N04–N06 sind reserviert. Das Register übernimmt den vorhandenen Spielinhalt. Die acht Kapitel folgen dem [Drehbuch in #16](https://github.com/mentihome/Quartier-drive/blob/095fa56/docs/story/CAMPAIGN.md). Nur die ersten drei Missionen sind Gegenstand der Filmabnahme.
+
+## Film und Steuerung
+
+[Aufnahmen, Testprotokoll und Grenzen](docs/review/story-050/README.md)
+
+Bei einem neuen Profil startet **Quartier betreten** den 30-sekündigen Morgen im Quartier (C00). Die Kamera zeigt die Quartierstrasse, die Arbeiten auf der Wiese, die Spielidee von child0 und den Turnierbrief. Nach dem Aufstellen der Tore folgt der 10-sekündige Übergang C03. Der erste Untertitel reagiert auf die Wahl in M03. Danach ist der erste Pass das aktive Ziel.
+
+Die Schaltflächen **Pause** und **Überspringen** sind während des Films verfügbar. Am PC pausieren Leertaste oder P. Escape überspringt die Szene. Die Spielkamera und die Bewegungssteuerung kehren zur gewählten Figur zurück. Ein vorhandener Spielstand überspringt C00. C03 beginnt beim Übergang von M03 nach M04. Das Spiel speichert den Fortschritt vor der Kamerafahrt. Auch ein Abbruch der Wiedergabe führt beim nächsten Laden direkt zum Missionsziel. Der Film selbst schreibt keine Prämie.
 
 ## Kapitel 1 spielen
 
@@ -12,7 +20,7 @@ Am PC bewegt WASD die Figur. E löst die Aktion aus, J öffnet das Auftragsbuch.
 
 ## Texte von Dot importieren
 
-Die [Vorlage](docs/dot.example.json) als UTF-8 unter `user://dot.json` speichern und das Spiel neu starten. Im Godot-Editor lässt sich der Benutzerdatenordner über das Projektmenü öffnen. Lokale Inhalte bleiben ausserhalb des Repositories. Nach Entfernen der Datei gelten beim nächsten Start wieder die Originaltexte.
+Die Schweizerdeutsch-Texte für M01–M03 stammen aus dem [Dot-Paket aus #16](https://github.com/mentihome/Quartier-drive/blob/095fa56/docs/story/dot.de-CH.json). Das vollständige Paket übersetzt auch die späteren Schritte und N03. Die [Vorlage](docs/dot.example.json) als UTF-8 unter `user://dot.json` speichern und das Spiel neu starten. Im Godot-Editor lässt sich der Benutzerdatenordner über das Projektmenü öffnen. Lokale Inhalte bleiben ausserhalb des Repositories. Nach Entfernen der Datei gelten beim nächsten Start wieder die Originaltexte.
 
 - Unter `texts` verweist M01/2 auf den zweiten Schritt von M01. Die Zählung beginnt pro Mission bei 1. N03 hat einen eigenen Eintrag.
 - Nur vorhandene Textfelder überschreiben. `prompt` ist der Zieltext, `dialog` der Gesprächseinstieg. `question`, `reply` und `speakers` gehören zu den Gesprächen mit adult0 bis adult5. {npc} und {line} werden in den dafür vorgesehenen Feldern ersetzt.
@@ -28,7 +36,7 @@ Nach Import mit Godot 4.8 unter Linux jeweils ein leeres Datenverzeichnis verwen
 ```sh
 python -m unittest discover -s tests -v
 godot --headless --path game --editor --import --quit
-for t in story_registry chapter_one summer recovery route smoke; do
+for t in story_registry story_film chapter_one summer recovery route smoke; do
   XDG_DATA_HOME=$(mktemp -d) timeout 150 godot --headless --fixed-fps 60 --path game -s tests/$t.gd || exit 1
 done
 ```
