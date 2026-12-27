@@ -26,7 +26,7 @@ func setup(w,k):
 	env.fog_enabled=true
 	env.fog_density=.00185
 	env.fog_sky_affect=.08
-	env.fog_aerial_perspective=.28
+	env.fog_aerial_perspective=.11
 	add_child(rain)
 	rain.emitting=false
 	rain.amount=850
@@ -84,12 +84,12 @@ func update_sky(minutes:int,number:int):
 	sky.set_shader_parameter("storm",cloud)
 	sun.look_at(sun.global_position-direction if direction.y>0 else sun.global_position+direction)
 	sun.light_color=Color("#9eb7ff").lerp(Color("#fff0d6").lerp(Color("#ff9950"),evening),day)
-	energy=lerpf(.18,1.15,day)*(1.-cloud)
+	energy=lerpf(.18,.72,day)*(1.-cloud)
 	sun.light_energy=energy
 	env.ambient_light_color=Color("#93abef").lerp(Color("#ebeefa"),day)
-	env.ambient_light_energy=lerpf(.32,.66,day)-cloud*.11
+	env.ambient_light_energy=lerpf(.36,.52,day)-cloud*.11
 	env.fog_light_color=Color("#15254a").lerp(Color("#bccddc").lerp(Color("#efaf83"),evening),day)
-	env.fog_density=.00175+cloud*.003
+	env.fog_density=.0011+cloud*.003
 	for lamp in kit.lights:
 		lamp.light_energy=(1.-day)*3.4+evening*1.5
 		lamp.visible=lamp.light_energy>.1

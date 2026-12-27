@@ -1,17 +1,23 @@
 extends Node
 # Approximate hand-authored playable detail over the 500 m source map.
 var world: Node3D
-var foliage: Array[Node3D] = []
-var rng := RandomNumberGenerator.new()
+var kit:=preload("res://world/summer/kit.gd").new()
+var weather:=preload("res://world/summer/weather.gd").new()
+const WOOD:=Color("#90592e")
+const STEEL:=Color("#3c4748")
+const GOLD:=Color("#ffdd93")
+const WHITE:=Color("#fff6de")
+var arena_visuals
+var score:Label3D
 
 func setup(w: Node3D) -> void:
 	world=w
-	rng.seed=112
+	world.add_child(kit)
 	# Four short spur lanes on the uphill side. Existing OSM path is retained.
 	for p in [Vector2(-10.5,-54.9),Vector2(-11.5,-32.6),Vector2(-12.5,-10.6),Vector2(-12.9,12.2)]:
-		world._road_segment(p,p+Vector2(16,-4.7),2.25)
+		line(p,p+Vector2(16,-4.7),2.25,Color("#736f67"),.11,"gravel")
 	# Entrance garage forecourt. Geometry is approximate, not cadastral.
-	world._road_segment(Vector2(-9,-69),Vector2(-1,-72),9.0)
+	line(Vector2(-9,-69),Vector2(-1,-72),6.0,Color("#716e68"),.1,"gravel")
 	var base: Vector3 = world._ground_point(3,-77)
 	var y := base.y
 	world._box(Vector3(3,y+1.25,-77),Vector3(7,2.5,15),Color("#c1b9a8"),true)
@@ -21,23 +27,14 @@ func setup(w: Node3D) -> void:
 		world._box(Vector3(-.54,y+1.1,z),Vector3(.09,2.12,3.0),Color("#665b4b"))
 		for stripe in range(6):
 			world._box(Vector3(-.60,y+1.1,z-1.2+stripe*.48),Vector3(.03,2.08,.025),Color("#413b33"))
-	for i in range(5):
-		var z := -84.0+i*3.5
-		world._road_segment(Vector2(-7.3,z),Vector2(-3.7,z),.075)
+	forecourt(y)
 	# Tree near middle, common garden west of lane.
-	tree(-25,4,7.4)
+	preload("res://world/summer/landscape.gd").new().build(w,kit)
 	table(-22,1)
 	table(-26,9)
 	table(-22,12)
 	grill(-28,1)
 	screen(-30,-4)
-	# Goals appear after clearing the field.
-	for p in [Vector2(-27,17),Vector2(-21,-10),Vector2(25,-42),Vector2(25,-20),Vector2(22,5),Vector2(23,26),Vector2(-42,20),Vector2(-48,3)]:
-		tree(p.x,p.y,rng.randf_range(3.5,5.8))
-	for i in range(36):
-		var z := rng.randf_range(-59,28)
-		var x := rng.randf_range(22,31)
-		shrub(x,z)
 	# Simple outdoor objects: terrace, ice cream cart, laundry, accessible ramp.
 	var cart: Vector3 = world._ground_point(-1,10)
 	world._box(cart+Vector3(0,.55,0),Vector3(1.8,1.1,.8),Color("#493b43"),true)
@@ -49,22 +46,29 @@ func setup(w: Node3D) -> void:
 	for i in range(4):
 		world._box(laundry+Vector3(-1.1+i*.7,1.33,0),Vector3(.48,.58,.04),[Color("#f4e6cf"),Color("#a4bbcc"),Color("#e3adbb"),Color("#ede1c3")][i])
 	
-func tree(x:float,z:float,h:float) -> void:
-	var root := Node3D.new()
-	root.position=world._ground_point(x,z)
-	world.add_child(root)
-	shape(root,Vector3(0,h*.30,0),Vector3(.55,h*.6,.55),Color("#64523d"),false)
-	var crown:=Node3D.new()
-	crown.position=Vector3(0,h*.62,0)
-	root.add_child(crown)
-	foliage.append(crown)
-	for i in range(7):
-		var a:=float(i)*TAU/7
-		shape(crown,Vector3(cos(a)*h*.19,rng.randf_range(-.3,.7),sin(a)*h*.19),Vector3(h*.58,h*.36,h*.56),Color("#61823d").lightened(rng.randf_range(0,.12)),true)
-	shape(crown,Vector3(0,h*.2,0),Vector3(h*.55,h*.37,h*.55),Color("#789644"),true)
+	festival(cart)
+	preload("res://world/summer/houses.gd").new().build(w,kit)
+	kit.flush()
+	world.add_child(weather)
+	weather.setup(w,kit)
 
 func shape(parent:Node3D,pos:Vector3,size:Vector3,color:Color,sphere:bool) -> void:
 	var m:=MeshInstance3D.new()
+	# Mowing rows remain children of their mission toggles. Fit each patch to the hill.
+	if size.is_equal_approx(Vector3(1.02,.05,1.94)):
+		var ground:=SurfaceTool.new()
+		ground.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for i in 4:
+			for j in 8:
+				for d in [Vector2.ZERO,Vector2.RIGHT,Vector2.DOWN,Vector2.RIGHT,Vector2.ONE,Vector2.DOWN]:
+					var x:float=pos.x-.5+(i+d.x)*.25
+					var z:float=pos.z-1+(j+d.y)*.25
+					ground.add_vertex(world._ground_point(x,z,.044))
+		ground.generate_normals()
+		m.mesh=ground.commit()
+		m.material_override=kit.material("meadow",color.darkened(.17))
+		parent.add_child(m)
+		return
 	if sphere:
 		var s:=SphereMesh.new()
 		s.radius=.5
@@ -77,12 +81,9 @@ func shape(parent:Node3D,pos:Vector3,size:Vector3,color:Color,sphere:bool) -> vo
 		var b:=BoxMesh.new()
 		b.size=size
 		m.mesh=b
-	m.material_override=world._material(color)
+	m.material_override=kit.material("lime",color)
 	m.position=pos
 	parent.add_child(m)
-
-func shrub(x:float,z:float) -> void:
-	shape(world,world._ground_point(x,z,.3),Vector3(.8,.65,.8),Color("#74944f"),true)
 
 func table(x:float,z:float) -> void:
 	var p:Vector3=world._ground_point(x,z)
@@ -112,22 +113,199 @@ func stage(x:float,z:float) -> void:
 			world._box(p+Vector3(a,1.7,b),Vector3(.13,2.8,.13),Color("#a38155"))
 	world._box(p+Vector3(0,3.1,0),Vector3(5.0,.12,.2),Color("#a38155"))
 
+	kit.piece(p+Vector3.UP*3.18,Vector3(5.6,.16,4.1),WOOD,"timber")
+	for i in 3:
+		kit.piece(p+Vector3(0,.1+i*.2,-2.6+i*.34),Vector3(2,.2,.36),WOOD,"timber")
+	for side in [-1,1]:
+		kit.piece(p+Vector3(side*1.97,1,-1.37),Vector3(.56,.91,.5),STEEL)
+		kit.piece(p+Vector3(side*1.97,1,-1.64),Vector3(.42,.42,.085),Color("#1d2626"),"lime",Basis.IDENTITY,"round")
+		garland(p+Vector3(side*2.4,3,-1.81),world._ground_point(-25,4,4.1))
+	kit.light(p+Vector3.UP*2.4,7)
+	kit.flush()
+	weather.minute=-1
+
 func screen(x:float,z:float) -> void:
 	var p:Vector3=world._ground_point(x,z)
 	world._box(p+Vector3(0,1.6,0),Vector3(3.6,2.0,.08),Color("#edece3"))
 	for a in [-1.84,1.84]:
 		world._box(p+Vector3(a,1.2,0),Vector3(.08,2.4,.08),Color("#65523d"))
 
-func pitch(x:float,z:float) -> void:
-	for i in [-1,1]:
-		world._road_segment(Vector2(x-6,z+i*4),Vector2(x+6,z+i*4),.055)
-		world._road_segment(Vector2(x+i*6,z-4),Vector2(x+i*6,z+4),.055)
-		var p:Vector3=world._ground_point(x+i*6,z)
-		for j in [-1,1]:
-			world._box(p+Vector3(0,.65,j*.85),Vector3(.07,1.3,.07),Color("#ffffff"))
-		world._box(p+Vector3(0,1.3,0),Vector3(.07,.07,1.75),Color("#ffffff"))
+func line(a:Vector2,b:Vector2,width:float,color:Color,lift:=.17,kind:="lime"):
+	var count:=ceili(a.distance_to(b))
+	for i in count:
+		var u:=a.lerp(b,float(i)/count)
+		var v:=a.lerp(b,float(i+1)/count)
+		var p:Vector3=world._ground_point(u.x,u.y,lift)
+		var q:Vector3=world._ground_point(v.x,v.y,lift)
+		kit.piece((p+q)*.5,Vector3(width,.023,p.distance_to(q)+.02),color,kind,Basis.looking_at(q-p))
 
-func _process(_delta:float) -> void:
-	var t:=Time.get_ticks_msec()*.001
-	for i in foliage.size():
-		foliage[i].rotation.z=sin(t*.95+i)*.018
+func forecourt(y:float):
+	kit.piece(Vector3(3,y+2.5,-77),Vector3(7.6,.22,15.65),STEEL)
+	kit.piece(Vector3(3,y+2.78,-77),Vector3(7.28,.16,15.3),Color("#839653"),"meadow")
+	var park:Vector3=world._ground_point(-6.6,-85)
+	kit.bar(park,park+Vector3.UP*2,.075,STEEL)
+	kit.piece(park+Vector3.UP*2,Vector3(.07,.78,.64),Color("#1455ac"))
+	var label:=Label3D.new()
+	label.text="P"
+	label.position=park+Vector3(-.05,2,0)
+	label.rotation.y=-PI/2
+	label.font_size=142
+	kit.add_child(label)
+	for i in 15:
+		line(Vector2(-7,-84+i),Vector2(-.4,-84+i),1.02,Color("#716e68"),.17,"gravel")
+	for i in 5:
+		var z:float=-84.2+i*3.55
+		line(Vector2(-7,z),Vector2(-1,z),.093,WHITE,.24)
+		var a:=Vector3(-.64,y,z)
+		kit.bar(a,a+Vector3.UP*2.49,.23,WHITE,"lime")
+		kit.piece(a+Vector3(-.13,2.19,0),Vector3(.18,.32,.17),GOLD,"bulb")
+		if i==4: break
+		for j in 14:
+			kit.piece(a+Vector3(-.02,1.11,.33+.224*j),Vector3(.08,2.13,.208),WOOD.lightened((j%3)*.045),"timber")
+		kit.piece(a+Vector3(-.06,2.16,1.78),Vector3(.12,.095,3.12),STEEL)
+		kit.piece(a+Vector3(.11,-.15,1.78),Vector3(.28,.42,3.61),STEEL)
+		for j in 4:
+			kit.piece(a+Vector3(-.08,1.77,.68+.73*j),Vector3(.052,.25,.58),STEEL,"glass")
+		kit.piece(a+Vector3(-.09,.64,1.78),Vector3(.08,.09,.48),STEEL)
+	kit.light(world._ground_point(-2,-77,2.65),9)
+	for road in world.map_data.roads:
+		if road.type!="footway" or absf(road.points[0][0]+9.86)>.1: continue
+		for i in range(road.points.size()-1):
+			var a:=Vector2(road.points[i][0],road.points[i][1])
+			var b:=Vector2(road.points[i+1][0],road.points[i+1][1])
+			line(a,b,2.7,Color("#736f67"),.164,"gravel")
+			for side in [-1,1]:
+				var d:Vector2=(b-a).normalized().orthogonal()*1.37*side
+				line(a+d,b+d,.16,Color("#c3baa4"),.188)
+
+func garland(a:Vector3,b:Vector3):
+	var last:=a
+	var n:=ceili(a.distance_to(b)*1.75)
+	for i in range(1,n+1):
+		var t:=float(i)/n
+		var q:=a.lerp(b,t)-Vector3.UP*sin(t*PI)*.55
+		kit.bar(last,q,.022,STEEL)
+		kit.piece(q-Vector3.UP*.08,Vector3(.115,.165,.115),GOLD,"bulb",Basis.IDENTITY,"round")
+		if i%2==0:
+			var tone:Color=[Color("#ec6755"),Color("#70b7a7"),GOLD][i%3]
+			kit.piece(q-Vector3.UP*.24,Vector3(.31,.38,.12),tone,"lime",Basis(Vector3.RIGHT,PI),"pine")
+		last=q
+
+func festival(cart:Vector3):
+	var tree:Vector3=world._ground_point(-25,4,4.2)
+	for v in [Vector2(-19,-3),Vector2(-32,0),Vector2(-19,14)]:
+		var p:Vector3=world._ground_point(v.x,v.y)
+		kit.bar(p,p+Vector3.UP*3.25,.11,WOOD)
+		garland(tree,p+Vector3.UP*3.25)
+		kit.light(p+Vector3.UP*2.7,8)
+	for i in 12:
+		var p:Vector3=world._ground_point(-11.9-i*.29,-60+i*5.9)
+		kit.bar(p,p+Vector3.UP*.91,.115,STEEL)
+		kit.piece(p+Vector3.UP*.94,Vector3(.16,.23,.16),GOLD,"bulb")
+		if i%2==0: kit.light(p+Vector3.UP,4)
+	for side in [-1,1]:
+		kit.bar(cart+Vector3(side*.84,1,0),cart+Vector3(side*.84,2.25,0),.055,STEEL)
+		for z in [-.42,.42]:
+			kit.piece(cart+Vector3(side*.63,.26,z),Vector3(.49,.49,.09),STEEL,"lime",Basis.IDENTITY,"round")
+	for i in 11:
+		kit.piece(cart+Vector3((i-5)*.2,2.28,0),Vector3(.2,.13,1.5),WHITE if i%2 else Color("#db5b57"))
+	var center:Vector3=world._ground_point(-35,-4,.81)
+	kit.piece(center,Vector3(4,.14,4),STEEL,"lime",Basis.IDENTITY,"round")
+	for i in 32:
+		var a:=center+Vector3.RIGHT.rotated(Vector3.UP,TAU*i/32)*2
+		var b:=center+Vector3.RIGHT.rotated(Vector3.UP,TAU*(i+1)/32)*2
+		kit.bar(a,b,.14,Color("#3988ad"))
+		kit.bar(a+Vector3.UP*1.8,b+Vector3.UP*1.8,.04,STEEL)
+		if i%4==0: kit.bar(world._ground_point(a.x,a.z),a+Vector3.UP*1.8,.06,STEEL)
+		for j in 4:
+			var point:=a.lerp(b,j*.25)
+			kit.bar(point,point+Vector3.UP*1.8,.012,STEEL,"lime",24)
+	for i in 10:
+		var p:Vector3=world._ground_point(-28,1,.9)
+		kit.bar(p+Vector3(i*.08-.36,0,-.32),p+Vector3(i*.08-.36,0,.32),.024,STEEL)
+
+func pitch(x:float,z:float):
+	var center:=Vector2(x,z)
+	for side in [-1,1]:
+		line(center+Vector2(-6,side*4),center+Vector2(6,side*4),.085,WHITE,.098)
+		line(center+Vector2(side*6,-4),center+Vector2(side*6,4),.085,WHITE,.098)
+		var p:Vector3=world._ground_point(x+side*6,z,.12)
+		for j in [-1,1]:
+			var post:=p+Vector3(0,0,j*.89)
+			kit.bar(post,post+Vector3.UP*1.45,.079,WHITE,"lime")
+			kit.bar(post+Vector3.UP*1.45,post+Vector3(side*.73,1.45,0),.05,WHITE)
+			var mast:Vector3=world._ground_point(x+side*6.6,z+j*4.65)
+			kit.bar(mast,mast+Vector3.UP*5,.13,STEEL)
+			kit.piece(mast+Vector3.UP*5,Vector3(1.2,.54,.24),WHITE,"bulb")
+			kit.light(mast+Vector3.UP*4.9,10,Color("#eff6ff"))
+		kit.bar(p+Vector3(0,1.45,-.9),p+Vector3(0,1.45,.9),.08,WHITE)
+		var back:Vector3=p+Vector3.RIGHT*side*.73
+		for i in 14:
+			var q:=back+Vector3(0,.11*i,-.89)
+			kit.bar(q,q+Vector3.BACK*1.78,.014,WHITE)
+			for j in [0.,1.78]:
+				kit.bar(q+Vector3.BACK*j,q+Vector3.BACK*j+Vector3.LEFT*side*.73,.014,WHITE)
+		for i in 17:
+			var q:=back+Vector3.BACK*(i-8)*.11
+			kit.bar(q,q+Vector3.UP*1.45,.014,WHITE)
+		var seat:Vector3=world._ground_point(x+side*2.6,z+5.65)
+		bench(kit,seat)
+		bench(kit,world._ground_point(x+side*2.6,z-5.54))
+	var board:Vector3=world._ground_point(x,z+6.38,2.5)
+	scoreboard(kit,board,"FC   0 : 0   GÄSTE")
+	line(center+Vector2(0,-4),center+Vector2(0,4),.07,WHITE,.098)
+	for i in 36:
+		line(center+Vector2.from_angle(i*TAU/36)*1.36,center+Vector2.from_angle((i+1)*TAU/36)*1.36,.069,WHITE,.098)
+	garland(world._ground_point(x-6.6,z+4.65,4.7),world._ground_point(x+6.6,z+4.65,4.7))
+	kit.flush()
+	weather.minute=-1
+
+func bench(k,p:Vector3):
+	for side in [-1,1]:
+		k.bar(p+Vector3(side,0,0),p+Vector3(side,.5,0),.11,STEEL)
+		k.bar(p+Vector3(side,0,.21),p+Vector3(side,.92,.21),.08,STEEL)
+	for i in 3:
+		k.piece(p+Vector3(0,.48,i*.16-.16),Vector3(2.54,.08,.14),WOOD,"timber")
+		k.piece(p+Vector3(0,.65+i*.13,.23),Vector3(2.54,.11,.06),WOOD,"timber")
+
+func scoreboard(k,p:Vector3,value:String) -> Label3D:
+	for side in [-1,1]:
+		k.bar(p+Vector3(side*1.54,0,0),p+Vector3(side*1.54,-3.5,0),.13,STEEL)
+	k.piece(p,Vector3(4.32,1.18,.18),Color("#12282b"))
+	var label:=Label3D.new()
+	label.position=p+Vector3.FORWARD*.12
+	label.rotation.y=PI
+	label.font_size=96
+	label.modulate=GOLD
+	label.text=value
+	k.add_child(label)
+	return label
+
+func _process(_delta:float):
+	var match_game=world.life.football
+	if not match_game.active: return
+	if not is_instance_valid(arena_visuals) or arena_visuals.get_parent()!=match_game.arena:
+		arena_visuals=preload("res://world/summer/kit.gd").new()
+		match_game.arena.add_child(arena_visuals)
+		arena_visuals.position=match_game.CENTER
+		for node in match_game.arena.get_children():
+			if node is MeshInstance3D and node.mesh is BoxMesh:
+				var c:Color=node.material_override.albedo_color
+				node.material_override=kit.material("meadow" if c.g>c.r else "lime",c)
+		for side in [-1,1]:
+			for j in 5:
+				bench(arena_visuals,Vector3(10*side,0,j*4-8))
+			for end in [-1,1]:
+				var mast:=Vector3(side*8.9,0,end*11.6)
+				arena_visuals.bar(mast,mast+Vector3.UP*6,.17,STEEL)
+				arena_visuals.piece(mast+Vector3.UP*6,Vector3(2,.78,.3),WHITE,"bulb")
+				arena_visuals.light(mast+Vector3.UP*5.8,15,Color("#fff8ed"))
+				for i in 14:
+					var a:=Vector3(side*match_game.GOAL_WIDTH,i*.17,end*11)
+					arena_visuals.bar(a,a+Vector3.BACK*1.1*end,.02,WHITE)
+			for i in 29:
+				var tone:Color=GOLD if i%2 else Color("#c54132")
+				arena_visuals.piece(Vector3(side*8.14,.8,(i-14)*.84),Vector3(.06,.47,.77),tone)
+		score=scoreboard(arena_visuals,Vector3(0,4,13.45),"")
+		arena_visuals.flush()
+	score.text="FC   %d : %d   GÄSTE"%[match_game.goals,match_game.cpu_goals]

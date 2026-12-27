@@ -12,12 +12,13 @@ func build(w, k):
 	# The map generator owns collisions. Dress its render surfaces before actors spawn.
 	for node in w.get_children():
 		if not node is MeshInstance3D: continue
+		if not node.material_override is StandardMaterial3D: continue
 		var color:Color=node.material_override.albedo_color
 		if node.mesh is BoxMesh and node.mesh.size.y==250:
 			node.hide() # keep the map boundary colliders
 		elif node.mesh is ArrayMesh:
 			match color.to_html(false):
-				"729253": node.material_override=k.material("meadow",Color("#91ac51"))
+				"729253": node.material_override=k.material("meadow",Color("#738e46"))
 				"4c5256": node.material_override=k.material("gravel",Color("#686562"))
 				"595854": node.material_override=k.material("clay",Color("#a6563a"))
 				"3e4d54":
@@ -77,7 +78,7 @@ func frames(node:MeshInstance3D):
 		var a:=vs[i]
 		var b:=vs[i+1]
 		var c:=vs[i+2]
-		var d:=vs[i+5]
+		var d:=vs[i+4]
 		var dir:=(b-a).normalized()
 		for pair in [[a,b],[a,c],[b,d],[c,d],[(a+b)/2,(c+d)/2]]:
 			kit.bar(pair[0],pair[1],.067,IVORY)
@@ -96,17 +97,17 @@ func roof(p:Vector3,r:Basis,size:Vector2,detail:bool):
 	for side in [-1,1]:
 		var slope:=r*Basis(Vector3.RIGHT,side*atan2(rise,half))
 		kit.piece(p+r.z*side*half*.5+Vector3.UP*rise*.5,Vector3(span,.23,Vector2(half,rise).length()),shade,"clay",slope,"box",440)
-		var lip:=p+r.z*side*half
+		var lip:Vector3=p+r.z*side*half
 		kit.bar(lip-r.x*span*.5,lip+r.x*span*.5,.16,IRON,"lime",120)
-		var drain:=lip-r.z*side*.6-r.x*(size.x*.5-.2)
+		var drain:Vector3=lip-r.z*side*.6-r.x*(size.x*.5-.2)
 		kit.bar(drain,drain-Vector3.UP*7,.105,IRON,"lime",85)
-		var end:=p+r.x*side*size.x*.5
+		var end:Vector3=p+r.x*side*size.x*.5
 		var rows:=16 if detail else 5
 		for i in rows:
 			kit.piece(end+Vector3.UP*rise*(i+.43)/rows,Vector3(.16,rise/rows+.02,2*half*(1.-float(i)/rows)),WOOD,"timber",r,"box",440)
 		if detail:
 			for s in [-1,1]:
-				var beam:=end+r.x*.65*side
+				var beam:Vector3=end+r.x*.65*side
 				kit.bar(beam+r.z*half*s,beam+Vector3.UP*rise,.22,WOOD,"timber",130)
 			kit.piece(end+Vector3.UP*1.15+r.x*.1*side,Vector3(.14,1.45,1.24),IRON,"glass",r)
 	kit.piece(p+Vector3.UP*rise,Vector3(span,.21,.26),shade,"clay",r,"box",320)
@@ -119,7 +120,7 @@ func balcony(p:Vector3,r:Basis,size:Vector2):
 		kit.piece(q-r.x*.76+r.z*(i-13)*.2+Vector3.UP*.51,Vector3(.11,1,.14),WOOD,"timber",r)
 	kit.piece(q-r.x*.76+Vector3.UP*1.04,Vector3(.17,.12,5.65),WOOD,"timber",r)
 	for side in [-1,1]:
-		var a:=q+r.z*2.65*side
+		var a:Vector3=q+r.z*2.65*side
 		kit.bar(a,a-Vector3.UP*5,.18,WOOD)
 		kit.bar(a,a+Vector3.UP,.13,WOOD)
 		kit.bar(a+Vector3.UP-r.x*.76,a+Vector3.UP+r.x*.76,.13,WOOD)

@@ -26,13 +26,13 @@ void fragment(){
 	vec2 uv = axis.y > max(axis.x,axis.z) ? p.xz : (axis.x > axis.z ? p.zy : p.xy);
 	if(roof) uv = vec2(dot(p.xz,vec2(.956,-.294)),p.y*2.25);
 	vec4 packed_data = texture(surface_data,uv*frequency);
-	vec3 base = tint*COLOR.rgb*(.34+packed_data.b);
+	vec3 base = tint*COLOR.rgb*(.24+packed_data.b);
 	if(lawn){
 		float patch = texture(surface_data,p.xz*.021).b;
 		float verge = smoothstep(32.,65.,length(p.xz+vec2(9.,20.)));
 		float stripe = smoothstep(-.22,.22,sin((p.z+p.x*.3)*2.55));
-		base *= mix(.81+stripe*.16,1.,verge) * (.48+patch);
-		base *= mix(vec3(.87,1.,.82),vec3(1.23,1.02,.7),smoothstep(.48,.76,patch));
+		base *= mix(.81+stripe*.16,1.,verge) * (.56+.64*patch);
+		base *= mix(vec3(.87,1.,.82),vec3(1.09,1.02,.81),smoothstep(.48,.76,patch));
 	}
 	ALBEDO = base*(1.-.42*wet);
 	ROUGHNESS = glass ? .12 : mix(packed_data.a,.08,wet);

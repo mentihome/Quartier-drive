@@ -10,10 +10,11 @@ func build(world,kit):
 	k=kit
 	rng.seed=742
 	k.meshes["tuft"]=tuft()
+	k.meshes["sprig"]=sprig()
 	hills()
 	tree(-25,4,9.8)
 	for v in [Vector2(-27,17),Vector2(-21,-10),Vector2(25,-42),Vector2(25,-20),Vector2(22,5),Vector2(23,26),Vector2(-47,19),Vector2(-48,3),Vector2(-17,-56),Vector2(-16,-17),Vector2(-16,-43),Vector2(-17,18)]:
-		tree(v.x,v.y,rng.randf_range(4.8,7.3))
+		tree(v.x,v.y,rng.randf_range(5.4,7.3))
 	for i in 460:
 		var v:=Vector2(rng.randf_range(38,145),rng.randf_range(-59,110))
 		if sin(v.x*.089)+cos(v.y*.114)<-.35: continue
@@ -64,7 +65,7 @@ func bush(pos:Vector2,index:int):
 
 func tree(x:float,z:float,h:float):
 	var p:Vector3=w._ground_point(x,z)
-	var fork:=p+Vector3.UP*h*.28
+	var fork:=p+Vector3.UP*h*.32
 	k.bar(p,fork,h*.069,BARK,"timber",175)
 	for i in 13:
 		var a:=i*2.4
@@ -73,12 +74,12 @@ func tree(x:float,z:float,h:float):
 		var tip:=limb+(out*rng.randf_range(.02,.23)+Vector3.UP*rng.randf_range(.07,.4))*h
 		k.bar(fork,limb,.035*h,BARK,"timber",175)
 		k.bar(limb,tip,.021*h,BARK,"timber",175)
-		var tone:=Color("#739033").darkened(rng.randf()*.37)
-		k.piece(tip,Vector3(.43,.32,.43)*h,tone,"leaf",Basis.IDENTITY,"round",175)
+		var tone:=Color("#78983f").darkened(rng.randf()*.37)
+		k.piece(tip,Vector3(.34,.26,.34)*h,tone,"leaf",Basis.IDENTITY,"round",175)
 		for j in 27:
 			var v:=Vector3(rng.randf()-.5,rng.randf()-.5,rng.randf()-.5).normalized()
 			var q:=tip+v*Vector3(.21,.15,.21)*h
-			k.piece(q,Vector3(.14,.12,.17)*h,tone.lightened(rng.randf()*.14),"leaf",Basis(Vector3.UP,a),"round",70)
+			k.piece(q,Vector3(.19,.17,.19)*h,tone.lightened(rng.randf()*.14),"leaf",Basis(Vector3.UP,a+j),"sprig",70)
 
 func fir(p:Vector3,h:float):
 	k.bar(p,p+Vector3.UP*h*.6,.26,BARK,"timber",330)
@@ -122,3 +123,17 @@ func hills():
 			k.piece(p,Vector3(17,15,10),Color("#ebd5ae"),"lime",Basis.IDENTITY,"box",780)
 			for s in [-1,1]:
 				k.piece(p+Vector3(0,8,s*3),Vector3(20,1,7),Color("#80432f"),"clay",Basis(Vector3.RIGHT,s*.47),"box",780)
+
+func sprig() -> ArrayMesh:
+	var st:=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for i in 45:
+		var angle:=i*2.4
+		var dir:=Vector3(cos(angle),rng.randf_range(-.9,.9),sin(angle)).normalized()
+		var center:=dir*rng.randf_range(.16,.51)
+		var edge:=dir.cross(Vector3.UP)*.072
+		var tip:=dir*.18+Vector3.UP*rng.randf_range(-.12,.15)
+		for point in [-edge,tip,edge,-edge,edge,-tip]:
+			st.set_normal((dir+Vector3.UP).normalized())
+			st.add_vertex(center+point)
+	return st.commit()
