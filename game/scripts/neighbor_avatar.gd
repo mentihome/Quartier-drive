@@ -133,6 +133,9 @@ var previous_zone := ""
 var transition := ""
 var remaining := 0.0
 var last_held := -1
+var ground:RefCounted
+var kitchen:Node3D
+var lift:=0.0
 
 func _ready() -> void:
 	# Summer assigns the stable IDs after the avatars enter the scene.
@@ -162,6 +165,11 @@ func _bind() -> void:
 	for part_node in get_children():
 		if part_node is Node3D and not part_node is Label3D:part_node.hide()
 	add_child(model)
+	kitchen=model.find_child("Kitchen",true,false)
+	if kitchen:kitchen.hide()
+	if not world.has_meta("cast_ground"):
+		world.set_meta("cast_ground",preload("res://scripts/cast_ground.gd").new(world))
+	ground=world.get_meta("cast_ground")
 	# The old shell uses a scaled centre pivot. The GLB has a metric sole pivot.
 	model.scale=Vector3.ONE/scale.y
 	model.position.y=-.85 if controlled else -.76
@@ -187,7 +195,7 @@ func _exit_tree() -> void:
 func _hold(item:Dictionary) -> void:
 	# Offset only the rendered box. Ownership, world transform and saves stay in Life.
 	held_mesh=item.node.get_child(0)
-	var centre:=global_position+global_basis*Vector3(0,.19,-.42)
+	var centre:=global_position+global_basis*Vector3(0,.19+lift,-.42)
 	held_mesh.global_position=centre
 	var half:float=item.size.x*.5
 	grip.targets={".L":centre-global_basis.x*half,".R":centre+global_basis.x*half}
@@ -208,6 +216,8 @@ func _player_clip(dt:float, life) -> String:
 	if life.held>=0:
 		_hold(life.items[life.held])
 		if remaining>0 and transition=="Pickup":return "Pickup"
+		# The upper body stays constrained while the legs continue their stride.
+		if pace>.1:return "Run" if pace>3.6 else "Walk"
 		return "Carry"
 	if life.activity.active:return ACTIVITIES.get(life.activity.kind,"Gesture")
 	if life.football.active:
@@ -234,6 +244,10 @@ func _process(delta:float) -> void:
 	motion.active=is_visible_in_tree() and world.playing
 	if not motion.active:return
 	var life=world.life
+	var pivot:=.85 if controlled else .76*scale.y
+	var height:float=ground.lift(global_position,global_position.y-pivot) if life.zone=="outside" else 0.
+	lift=move_toward(lift,height,delta*2.8)
+	model.position.y=(lift-pivot)/scale.y
 	if not controlled:
 		# The shared NPC system owns routes and schedules. Measure actual wheel travel.
 		var distance:=global_position.distance_to(last_point)
@@ -245,6 +259,7 @@ func _process(delta:float) -> void:
 	if clip=="":
 		clip="Idle" if pace<.05 else ("Run" if pace>3.6 else "Walk")
 	if not motion.has_animation(clip):clip="Idle"
+	if kitchen:kitchen.visible=clip=="Grill"
 	Library.animate(model,clip,.16)
 	motion.speed_scale=1
 	if clip in ["Walk","Run"]:
