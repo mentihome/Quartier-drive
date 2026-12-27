@@ -33,10 +33,11 @@ static func load_model(path: String) -> Node3D:
 			return null
 	for clip in player.get_animation_list():
 		player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+	model.set_meta(&"motion_player", player)
 	return model
 
 static func animate(model: Node3D, clip: String, blend := 0.0) -> void:
-	var player: AnimationPlayer = model.find_children("*", "AnimationPlayer", true, false)[0]
+	var player: AnimationPlayer = model.get_meta(&"motion_player")
 	if player.current_animation != clip:
 		player.play(clip, blend)
 
@@ -114,7 +115,7 @@ func _select(step: int) -> void:
 		return
 	stage.add_child(preview)
 	title.text = "FIGUR %s    /    Zum Drehen ziehen" % slots[current].get_file().get_basename()
-	var player: AnimationPlayer = preview.find_children("*", "AnimationPlayer", true, false)[0]
+	var player: AnimationPlayer = preview.get_meta(&"motion_player")
 	for clip in player.get_animation_list():
 		if clip != "RESET":
 			clips.add_item(LABELS.get(clip, clip))

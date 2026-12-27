@@ -35,9 +35,12 @@ func _ready() -> void:
 	selector.chosen.connect(_choose)
 	add_child(selector)
 	selecting = not selector.slots.is_empty()
+	if selecting:
+		camera.cull_mask = 0
 
 func _choose(model: Node3D) -> void:
 	selecting = false
+	camera.cull_mask = 0xfffff
 	if model:
 		avatar.queue_free()
 		avatar = model
