@@ -275,6 +275,10 @@ func _make_player() -> void:
 	camera = Camera3D.new()
 	camera.current = true
 	camera.fov = 70
+	camera.near=.08
+	_boom.radius=.19
+	_camera_sweep.shape=_boom
+	_camera_sweep.exclude=[player.get_rid()]
 	add_child(camera)
 	_update_camera(1.0)
 
@@ -387,19 +391,36 @@ func _physics_process(delta: float) -> void:
 	if life: life.tick(delta)
 	_update_camera(delta)
 
+# One camera for walking, rooms and football. StoryFilm suspends the physics loop.
+var _boom:=SphereShape3D.new()
+var _camera_sweep:=PhysicsShapeQueryParameters3D.new()
+var _arm_length:=0.0
+
 func _update_camera(delta: float) -> void:
-	var target := player.global_position+Vector3.UP*0.8
-	var offset := Vector3(0,0,6).rotated(Vector3.RIGHT,pitch).rotated(Vector3.UP,heading)
-	offset.y += 1.5
-	var desired := target+offset
-	var query := PhysicsRayQueryParameters3D.create(target,desired)
-	query.exclude = [player.get_rid()]
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	if not hit.is_empty():
-		desired = hit.position+(target-hit.position).normalized()*0.25
-	camera.global_position = camera.global_position.lerp(desired,minf(delta*12,1))
-	if camera.global_position.distance_to(target)>0.01:
-		camera.look_at(target)
+	var outside:=life!=null and life.zone=="outside"
+	var arena:=life!=null and life.zone=="football"
+	var target:=player.global_position+Vector3.UP*(.55 if outside else .8)
+	var distance:=3.65 if outside else (6. if arena else 3.15)
+	var speed:=Vector2(player.velocity.x,player.velocity.z).length()
+	var fov:=58.0+smoothstep(3.5,5.5,speed)*4.0 if outside else 70.0
+	camera.fov=lerpf(camera.fov,fov,1.-exp(-delta*7.))
+	var orbit:=Vector3.BACK.rotated(Vector3.RIGHT,pitch)*distance
+	orbit.y+=1.5 if arena else .15
+	orbit.x=.52 if outside else 0.
+	orbit=orbit.rotated(Vector3.UP,heading)
+	# Sweep a sphere around the near plane. Retract immediately, ease out after a wall.
+	_camera_sweep.transform=Transform3D(Basis.IDENTITY,target)
+	_camera_sweep.motion=orbit
+	var fractions:=get_world_3d().direct_space_state.cast_motion(_camera_sweep)
+	var safe:=orbit.length()
+	if fractions.size()==2 and fractions[0]<1.:
+		safe=maxf(.04,safe*fractions[0]-.04)
+	if _arm_length==0. or safe<_arm_length: _arm_length=safe
+	else: _arm_length=lerpf(_arm_length,safe,1.-exp(-delta*8.))
+	camera.global_position=target+orbit.normalized()*_arm_length
+	var shoulder:=Vector3.RIGHT.rotated(Vector3.UP,heading)
+	var aim:=target+shoulder*orbit.dot(shoulder)*(_arm_length/orbit.length())
+	camera.look_at(aim)
 
 func _height(x: float,z: float) -> float:
 	if not map_data.has("terrain"):
