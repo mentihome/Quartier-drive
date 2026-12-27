@@ -123,3 +123,7 @@ V[:, 1] -= (
     * np.exp(-(((V[:, 2] - 1.647) / 0.014) ** 2) - (V[:, 0] / 0.013) ** 2)
     * (V[:, 1] < -0.14)
 )
+
+from sculpt import sculpt
+
+sculpt(V, profile, D)

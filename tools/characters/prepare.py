@@ -1,4 +1,5 @@
 """Extract only the CC0 mesh, rig and morph files from a local MakeHuman checkout."""
+
 import argparse
 import itertools
 from pathlib import Path
@@ -6,6 +7,12 @@ import shutil
 
 
 def assets():
+    if __package__:
+        from .sculpt import targets
+    else:
+        from sculpt import targets
+    for _, path in targets():
+        yield path
     yield "3dobjs/base.obj"
     yield "rigs/default.mhskel"
     yield "rigs/default_weights.mhw"

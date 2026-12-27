@@ -54,3 +54,15 @@ class CharacterEngine(unittest.TestCase):
         self.assertTrue(profile["assumptions"])
         self.assertNotEqual(complete(dict(years=8, favorites="Grill"))["activity"], "Grill")
         self.assertEqual(complete(dict(years=26, activity="Craft", skills="Tanzen"))["activity"], "Craft")
+
+    def test_registered_landmarks(self):
+        import numpy as np
+        from tools.characters.sculpt import fit_front
+
+        plain = np.full((300,300,3),180)
+        self.assertEqual(fit_front(plain), {})
+        for distance, sign in [(45,-1),(55,1)]:
+            image = plain.copy()
+            for x in (150-distance,150+distance):
+                image[131:141,x-6:x+6]=28
+            self.assertGreater(sign*fit_front(image)["eye_spacing"],0)

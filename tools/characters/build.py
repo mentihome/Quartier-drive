@@ -62,7 +62,7 @@ for b in (
     if b.startswith("Wheel"):
         e.head = (0.296 if b == "WheelL" else -0.296, 0.016, 0.325)
         e.tail = e.head + Vec((0, 0.1, 0))
-for b in ["Jaw", "Cheeks", "Brow"]:
+for b in ["Jaw", "Cheeks", "Brow", "Blink"]:
     e = bones.new(b)
     e.head = (0, -0.08, 1.63 if b != "Brow" else 1.70)
     e.tail = e.head + Vec((0, 0, 0.02))
@@ -92,6 +92,11 @@ def mesh(name, vs, fs, cs, ws):
     coords = np.array(vs)
     if name not in ("Mobility", "Kitchen"):
         z = coords[:, 2]
+        x = coords[:, 0]
+        socket = np.exp(
+            -(((abs(x) - 0.030) / 0.026) ** 4) - ((z - 1.69) / 0.031) ** 4
+        ) * (coords[:, 1] < -0.098)
+        coords[:, 0] += socket * np.sign(x) * float(profile.get("eye_spacing", 0))
         f = np.clip((z - 1.505) / 0.064, 0, 1)
         coords[:, 0] *= 1 + f * (head * profile.get("face_width", 1) - 1)
         coords[:, 1] += (coords[:, 1] + 0.05) * f * (head - 1)
@@ -110,6 +115,11 @@ def mesh(name, vs, fs, cs, ws):
             x, y, z = vs[i]
             x = abs(x)
             influence = {
+                "Blink": (
+                    exp(-(((z - 1.694) / 0.0045) ** 2) - ((x - 0.03) / 0.014) ** 4)
+                    if y < -0.14 and z > 1.689
+                    else 0
+                ),
                 "Jaw": 0.85 * exp(-(((z - 1.597) / 0.021) ** 2) - (x / 0.048) ** 4),
                 "Cheeks": 0.96
                 * exp(-(((z - 1.617) / 0.012) ** 2) - ((x - 0.024) / 0.014) ** 2),
@@ -137,6 +147,27 @@ def mesh(name, vs, fs, cs, ws):
     bm.free()
     for f in m.polygons:
         f.use_smooth = True
+    if name in ("Henley", "Denim"):
+        B.context.view_layer.objects.active = o
+        smooth = o.modifiers.new("Tailoring", "SUBSURF")
+        smooth.levels = 1
+        B.ops.object.modifier_apply(modifier=smooth.name)
+        # Drape after subdivision to keep the folds continuous across quad boundaries.
+        normals = [v.normal.copy() for v in m.vertices]
+        for vertex in m.vertices:
+            x, y, z = vertex.co
+            if name == "Denim":
+                weight = 0.0035 * exp(-(((z - 0.79) / 0.24) ** 2))
+                fold = sin(92 * x + 11 * z) + 0.48 * sin(175 * z + 39 * abs(x))
+            elif 1.025 < z < 1.345 and abs(x) < 0.21:
+                weight = 0.006 * exp(-(((z - 1.119) / 0.107) ** 2))
+                fold = sin(106 * z + 4 * sin(17 * x) + 28 * abs(x)) + 0.46 * sin(
+                    191 * z + 35 * x
+                )
+            else:
+                continue
+            vertex.co += normals[vertex.index] * (weight * (fold + 0.6))
+        m.update()
     o.parent = rig
     o.modifiers.new("Skin", "ARMATURE").object = rig
     return o
@@ -208,21 +239,21 @@ N /= np.maximum(np.linalg.norm(N, axis=1)[:, None], 1e-9)
 
 def face(x, y, z):
     x = abs(x)
-    hair = z > 1.746 - 0.087 * min(1, max(0, (y + 0.122) / 0.15)) + 0.009 * sin(
-        65 * x
-    ) and (x < 0.079 or z > 1.71)
+    hair = z > 1.743 + profile.get("hairline", 0) - 0.087 * min(
+        1, max(0, (y + 0.122) / 0.15)
+    ) + 0.004 * sin(65 * x) and (x < 0.079 or z > 1.71)
     beard = (
-        y < -0.052
-        and z > 1.536
-        and z < 1.604 + 0.052 * (x / 0.075) ** 1.7
-        and x < 0.078
-        and (x > 0.027 or z < 1.601)
+        y < -0.066
+        and z > 1.573 + 0.012 * min(1, x / 0.072)
+        and z < 1.609 + 0.064 * (x / 0.075) ** 1.7
+        and x < 0.077
+        and (x > 0.023 or z < 1.604)
         and y < -0.094 + x * 0.51
     )
-    moust = y < -0.151 and 1.617 - 4 * x * x < z < 1.633 - 9 * x * x and x < 0.034
+    moust = y < -0.151 and 1.622 - 4 * x * x < z < 1.632 - 9 * x * x and x < 0.034
     return (
         hair and style != "bald" and (style != "fine" or z > 1.774),
-        beard and bearded,
+        (beard or moust) and bearded,
     )
 
 
@@ -232,7 +263,7 @@ def tank(x, y, z):
         return min(1.542 - z, (0.49 if outfit in ("long", "dress") else 0.312) - x)
     return min(
         0.154 + 0.054 * min(1, max(0, (1.46 - z) / 0.15)) - x + max(0, 1.34 - z),
-        (1.397 if y < -0.04 else 1.472) + 0.148 * (x / 0.105) ** 2 - z,
+        (1.428 + 0.037 * tanh((y + 0.04) * 22)) + 0.148 * (x / 0.105) ** 2 - z,
         1.56 - z,
     )
 
@@ -274,24 +305,33 @@ def trim(f):
         if side > 0 and len(edge) == 2:
             rim = [
                 add(p + d * n, rgb(topcol) * 0.56, ww)
-                for d in [-0.001, 0.008]
+                for d in [0, 0.007]
                 for p, n, ww in edge
             ]
             fs.append([rim[i] for i in [0, 1, 3, 2]])
+            welt = []
+            for p, n, ww in edge:
+                welt.append(
+                    [
+                        add(p + n * d, rgb(topcol) * tint, ww)
+                        for d, tint in [(0.007, 0.54), (0.008, 1.24)]
+                    ]
+                )
+            fs.append(welt[0] + welt[1][::-1])
 
 
 cache = {}
 for f in fbody:
     x, y, z = V[f].mean(0)
-    if z < 0.103 or (hem + 0.045 < z < 1.035 and abs(x) < 0.24):
+    if z < 0.103 or (hem + 0.045 < z < 1.008 and abs(x) < 0.24):
         continue
-    if 1.29 < z < 1.57 and abs(x) < 0.245 and outfit == "tank":
+    if 1.285 < z < 1.58 and (abs(x) < 0.245 if outfit == "tank" else True):
         vals = [tank(*V[i]) for i in f]
         if min(vals) < 0 < max(vals):
             trim(f)
             continue
     shirt = (
-        1.035 <= z < 1.557
+        1.008 <= z < 1.557
         and abs(x)
         < (
             0.221
@@ -324,12 +364,24 @@ for f in fbody:
                 if pattern == "vest" and abs(x) > 0.206:
                     c = rgb("686558")
             elif z > 1.53:
+                warmth = exp(
+                    -(((abs(x) - 0.043) / 0.026) ** 2) - ((z - 1.66) / 0.019) ** 2
+                )
+                c *= np.array([1 + 0.08 * warmth, 1 - 0.22 * warmth, 1 - 0.15 * warmth])
                 if h or b:
                     p += N[i] * (
-                        (0.008 if h else 0.002 if beard == "stubble" else 0.009)
+                        (
+                            0.006
+                            if h
+                            else (
+                                0.001
+                                if beard == "stubble"
+                                else 0.002 if z > 1.614 else 0.008
+                            )
+                        )
                         + random.random() * 0.0016
                     )
-                    c = rgb(haircol) * (0.55 + random.random() * 0.8)
+                    c = rgb(haircol) * (0.65 + random.random() * 0.46)
                 elif abs(x) < 0.031 and 1.605 < z < 1.623 and y < -0.154:
                     c = rgb("a85549")
                 elif abs(x) < 0.053 and 1.675 < z < 1.704 and y < -0.132:
@@ -338,12 +390,16 @@ for f in fbody:
         row.append(cache[key])
     fs.append(row)
 flush("Henley")
+# Keep the shorts hem and piping skinned to the same vertices.
+boundary = collections.Counter()
+
 # shorts from fitted garment topology
 cache = {}
 for f in F["helper-tights"]:
     x, y, z = V[f].mean(0)
     if not hem < z < 1.08 or abs(x) > 0.26:
         continue
+    boundary.update(tuple(sorted((i, f[k - 1]))) for k, i in enumerate(f))
     row = []
     for i in f:
         if i not in cache:
@@ -368,12 +424,45 @@ for f in F["helper-tights"]:
             cache[i] = add(p, c, W[i] or "root")
         row.append(cache[i])
     fs.append(row)
+for (i, j), count in boundary.items():
+    if count != 1:
+        continue
+    rows = []
+    for idx in (i, j):
+        x, y, z = vs[cache[idx]]
+        vertical = 1 if z < 0.9 else -1
+        normal = Vec(
+            (x - (copysign(0.128, x) if z < 0.9 else 0), y + 0.02, 0)
+        ).normalized()
+        rows.append(
+            [
+                add(
+                    Vec((x, y, z + vertical * dz)) + normal * thick,
+                    rgb(jean) * k,
+                    W[idx] or "root",
+                )
+                for dz, thick, k in [
+                    (0, 0, 0.75),
+                    (0.002, 0.004, 0.85),
+                    (0.012, 0.005, 1.1),
+                    (0.014, 0.0055, 1.66),
+                    (0.016, 0.003, 0.6),
+                    (0.018, 0, 1),
+                ]
+            ]
+        )
+    for k in range(len(rows[0]) - 1):
+        fs.append(rows[0][k : k + 2] + rows[1][k : k + 2][::-1])
 flush("Denim")
 for s, t in [(1, ".L"), (-1, ".R")]:
     p = joint("eye" + t)
     oval(p, [0.015, 0.0165, 0.014], "e1caba", n=20, k=12)
-    for y, r, c in [(-0.148, 0.0062, iris), (-0.149, 0.0032, "1c1312")]:
-        oval([s * 0.030, y, 1.689], [r, 0.0016, r], c)
+    for y, r, c in [
+        (-0.1477, 0.0063, "372422"),
+        (-0.1483, 0.0056, iris),
+        (-0.149, 0.0032, "1c1312"),
+    ]:
+        oval([s * 0.030, y, 1.689], [r, 0.0013, r], c)
     oval([s * 0.030 + 0.001, -0.1506, 1.691], [0.001] * 3, "ffffff", n=6, k=4)
     tube(
         [
@@ -390,17 +479,24 @@ for s, t in [(1, ".L"), (-1, ".R")]:
         rgb(haircol) * 0.68,
         "Brow",
     )
-    for j in range(21 if bearded else 0):
-        x = j * 0.0009
-        tube(
-            [
-                (s * x, -0.167 + x * 0.28, 1.631 - x * 0.21),
-                (s * (x + 0.007), -0.169 + x * 0.36, 1.625 - x * 0.25),
-                (s * (x + 0.014), -0.165 + x * 0.63, 1.62 - x * 0.48),
-            ],
-            [0.001, 0.003, 0.0006],
-            random.choice(["40271e", "573527", "34211a"]),
-        )
+    # A thin upper eyelid sweeps over the cornea during a blink.
+    for k, x in enumerate(np.linspace(-0.013, 0.013, 17)):
+        curve = sqrt(max(0, 1 - (x / 0.013) ** 2))
+        y = -0.152 + 0.007 * (x / 0.013) ** 2
+        z = 1.689 + 0.0043 * curve
+        row = [
+            add((s * 0.03 + x, y + dy, z + dz), c, w)
+            for dy, dz, c, w in [
+                (0, 0, "59322a", "Blink"),
+                (0, 0.00075, rgb(skin) * 0.67, "Blink"),
+                (0.0003, 0.004, skin, {"Blink": 0.65, "head": 0.35}),
+                (0.003, 0.009, skin, "head"),
+            ]
+        ]
+        if k:
+            for h in range(3):
+                fs.append(last[h : h + 2] + row[h : h + 2][::-1])
+        last = row
     # sneakers
     w = "foot" + t
     for i, (z, rx, ry, y, c) in enumerate(
@@ -460,39 +556,80 @@ for s, t in [(1, ".L"), (-1, ".R")]:
             "b3a18f",
             w,
         )
-# combed locks
-for i in np.unique(fbody):
-    x, y, z = V[i]
-    h, b = face(x, y, z)
-    if h and z > 1.69 and i % 3 != 0:
-        if style == "coils" and i % 2:
-            oval(
-                V[i] + N[i] * 0.013,
-                [0.016, 0.016, 0.017],
-                rgb(haircol) * random.uniform(0.64, 1.33),
-                n=7,
-                k=5,
+# Surface rooted, opaque tapered hair ribbons. Tangent comb direction follows
+# the scalp on both sides. No transparency sorting or per-strand draw calls.
+for face_indices in fbody:
+    center = V[face_indices].mean(0)
+    if center[2] < 1.53:
+        continue
+    h, b = face(*center)
+    if not (h or b):
+        continue
+    if style == "coils" and h:
+        oval(
+            center + N[face_indices].mean(0) * 0.011,
+            [0.013, 0.013, 0.014],
+            haircol,
+            n=7,
+            k=5,
+        )
+        continue
+    area = (
+        np.linalg.norm(
+            np.cross(
+                V[face_indices[2]] - V[face_indices[0]],
+                V[face_indices[3]] - V[face_indices[1]],
             )
-        for j in range(1):
-            p = (
-                V[i]
-                + N[i] * 0.008
-                + np.array(
-                    [
-                        random.uniform(-0.006, 0.006),
-                        random.uniform(-0.004, 0.004),
-                        random.uniform(-0.002, 0.002),
-                    ]
+        )
+        * 0.5
+    )
+    for _ in range(min(38, 1 + int(area * 31000))):
+        u, v = random.random(), random.random()
+        bary = np.array([(1 - u) * (1 - v), u * (1 - v), u * v, (1 - u) * v])
+        p = Vec(bary @ V[face_indices])
+        normal = Vec(bary @ N[face_indices]).normalized()
+        hair, beard_here = face(*p)
+        if not (hair or beard_here):
+            continue
+        short = p.z > 1.614
+        length = (
+            (0.035 if p.z > 1.754 else 0.015)
+            if hair
+            else (0.003 if beard == "stubble" else 0.007 if short else 0.015)
+        )
+        length *= random.uniform(0.76, 1.18)
+        comb = (
+            Vec((-0.6, 1, -0.22 if p.z > 1.75 else -1))
+            if hair
+            else Vec((copysign(0.65, p.x) if short else -0.15 * p.x, 0, -1))
+        )
+        comb.x += random.uniform(-0.22, 0.22)
+        along = (comb - normal * comb.dot(normal)).normalized()
+        across = normal.cross(along).normalized()
+        base = (
+            0.005
+            if hair
+            else 0.001 if beard == "stubble" else 0.002 if short else 0.006
+        )
+        width = random.uniform(0.00054, 0.00165) if hair else 0.00064
+        tint = rgb(haircol) * random.uniform(0.42, 1.52)
+        for t, r in [(0, 0.72), (0.38, 1), (0.78, 0.54), (1, 0.035)]:
+            mid = (
+                p
+                + along * length * t
+                + normal * (base + length * (0.17 * sin(pi * t) - 0.14 * t * t))
+            )
+            row = [
+                add(
+                    mid + across * width * r * sign,
+                    tint * (0.76 + 0.27 * sin(t * pi)),
+                    "head",
                 )
-            )
-            a = Vec((-0.037, 0.019, 0.002))
-            a -= Vec(N[i]) * a.dot(Vec(N[i]))
-            tube(
-                [p, p + a * 0.45 + N[i] * 0.003, p + a],
-                [0.002, 0.0036, 0.0003],
-                rgb(haircol) * random.uniform(0.61, 1.38),
-                n=5,
-            )
+                for sign in [-1, 1]
+            ]
+            if t:
+                fs.append(last + row[::-1])
+            last = row
 
 
 def rot(axis, d):
@@ -541,21 +678,21 @@ def pose(name, t):
         "head": Z(4 * u + wave * 9 * v)
         @ X(grill * (18 + g * 8) + wave * 4 * sin(2 * ph)),
     }
+    sway = 0.019 * bulk + 0.006
+    lift = (0.07 * v * v - 0.090) if run else (-0.016 - 0.054 * u * u)
     rig.pose.bones["root"].location = arm.bones[
         "root"
     ].matrix_local.to_quaternion().inverted() @ Vec(
         (
-            0.009 * u,
+            -sway * v if walk or run else 0.009 * u,
             0,
             (-0.84 if infant and not moving else -0.45 * sit)
             + (0 if chair or infant else bounce(name, g, u))
-            - 0.023 * walk * u * u
-            + run * (0.062 * v * v - 0.046)
-            + 0.002 * u,
+            + (lift if walk or run else 0.002 * u),
         )
     )
     for s, h in [(1, ".L"), (-1, ".R")]:
-        swing = s * u * (0.77 if years < 12 else 1)
+        swing = -s * u if walk or run else s * u * (0.77 if years < 12 else 1)
         thigh = (walk * 26 + run * 49) * swing + sit * 91 + run * 16 + walk * 5
         knee = -(
             walk * (9 + 31 * max(0, s * v)) + run * (35 + 64 * max(0, s * v)) + sit * 91
@@ -563,6 +700,39 @@ def pose(name, t):
         A["upperleg01" + h] = X(-thigh) @ Y(s * 3)
         A["lowerleg01" + h] = X(-thigh - knee) @ Y(s * 3)
         A["foot" + h] = X(max(0, -thigh) * 0.7)
+        if walk or run:
+            stance = 0.26 if run else 0.54
+            phase = (t + stance / 2 + (0.5 if s > 0 else 0)) % 1
+            stride = (0.375 if run else 0.303) * (
+                1 - 0.12 * (years < 12) - 0.045 * bulk
+            )
+            profile["run_cycle" if run else "walk_cycle"] = (
+                2 * stride / stance * height / 1.81
+            )
+            swing_phase = max(0, (phase - stance) / (1 - stance))
+            travel = (
+                2 * phase / stance - 1 if phase <= stance else cos(pi * swing_phase)
+            )
+            rise = sin(pi * swing_phase) ** 2
+            hip, knee, ankle = [
+                Vec(joint(b + h)) for b in ("upperleg01", "lowerleg01", "foot")
+            ]
+            delta = Vec((-sway * v, 0, lift))
+            target = (
+                ankle
+                + Vec((0, travel * stride, rise * (0.256 if run else 0.089)))
+                - delta
+            )
+            axis = (target - hip).normalized()
+            a_len, b_len = (knee - hip).length, (ankle - knee).length
+            d = min((target - hip).length, a_len + b_len - 0.00001)
+            projection = (a_len * a_len - b_len * b_len + d * d) / (2 * d)
+            pole = Vec((s * 0.09, -1, 0))
+            bend = (pole - axis * pole.dot(axis)).normalized()
+            mid = axis * projection + bend * sqrt(max(0, a_len * a_len - projection**2))
+            A["upperleg01" + h] = (knee - hip).rotation_difference(mid)
+            A["lowerleg01" + h] = (ankle - knee).rotation_difference(axis * d - mid)
+            A["foot" + h] = X(rise * (36 if run else 15) * (1 + travel))
         a = -(walk * 23 + run * 48) * swing - 5
         b = a + (run * 76 + walk * 16 + 15)
         spread = 0.405
@@ -932,6 +1102,22 @@ mix.inputs[0].default_value = 1
 nt.links.new(tex.outputs[0], mix.inputs[1])
 nt.links.new(node.outputs[0], mix.inputs[2])
 nt.links.new(mix.outputs[0], shader.inputs[0])
+# Tangent-space twill map. Reserve a flat patch for untextured surfaces.
+normal_image = B.data.images.new("Twill normals", width=128, height=128, alpha=False)
+normal_image.colorspace_settings.name = "Non-Color"
+dx = 0.13 * np.cos(tau * (x + y) / 4) + noise
+dy = 0.12 * np.sin(tau * y / 8) + dx
+normals = np.stack([dx, dy, np.ones_like(x)], axis=2)
+normals /= np.linalg.norm(normals, axis=2, keepdims=True)
+normals[:6, :6] = [0, 0, 1]
+rgba = np.concatenate([0.5 + 0.5 * normals, np.ones((*x.shape, 1))], axis=2)
+normal_image.pixels.foreach_set(rgba.astype(np.float32).ravel())
+normal_image.pack()
+texture = nt.nodes.new("ShaderNodeTexImage")
+texture.image = normal_image
+mapper = nt.nodes.new("ShaderNodeNormalMap")
+nt.links.new(texture.outputs[0], mapper.inputs["Color"])
+nt.links.new(mapper.outputs[0], shader.inputs["Normal"])
 for obj in sc.objects:
     if obj.type != "MESH":
         continue
@@ -940,7 +1126,8 @@ for obj in sc.objects:
     pos = np.array([tuple(v.co) for v in m.vertices])
     uvcoord = np.column_stack([(pos[:, 0] + 0.31 * pos[:, 1]) * 3.3, pos[:, 2] * 3.3])
     if obj.name == "Henley":
-        uvcoord[(pos[:, 2] > 1.52) | (abs(pos[:, 0]) > 0.28)] = 0.02
+        cloth = np.array([1.008 < z < 1.56 and tank(x, y, z) > 0 for x, y, z in pos])
+        uvcoord[~cloth] = 0.02
     if obj.name not in ("Denim", "Henley"):
         uvcoord[:] = 0.02
     indices = np.empty(len(m.loops), dtype=np.int32)
@@ -960,7 +1147,10 @@ for name, n in actions(chair, infant, grilling, years):
         wrist = pb["wrist.R"].head + A["wrist.R"] @ Vec((0.009, -0.104, -0.06))
         q = X(24 + 27 * (1 - cos(t * tau))) @ Y(90 * (1 - cos(t * tau)))
         tip = wrist + q @ Vec((0, -0.23, 0))
-        for key, offset in expression(name, t, profile.get("smile", 0.65)).items():
+        offsets = expression(name, t, profile.get("smile", 0.65))
+        blink = max(0, 1 - abs(frame - 2 * round(0.32 * n)) / 2.6) if n >= 48 else 0
+        offsets["Blink"] = (0, -0.0006 * blink, -0.009 * blink)
+        for key, offset in offsets.items():
             pb[key].location = arm.bones[
                 key
             ].matrix_local.to_quaternion().inverted() @ Vec(offset)
@@ -1012,7 +1202,11 @@ for o in list(sc.objects):
         continue
     B.context.view_layer.objects.active = o
     md = o.modifiers.new("Budget", "DECIMATE")
-    md.ratio = 0.29 if o.name == "Mobility" else 0.23
+    md.ratio = (
+        0.29
+        if o.name == "Mobility"
+        else 0.069 if o.name in ("Henley", "Denim") else 0.115
+    )
     B.ops.object.modifier_move_to_index(modifier=md.name, index=0)
     B.ops.object.modifier_apply(modifier=md.name)
     o.data.validate()

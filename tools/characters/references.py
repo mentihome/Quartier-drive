@@ -59,6 +59,11 @@ def sample(images):
 
     if "front" in images:
         a = images["front"]
+        if __package__:
+            from .sculpt import fit_front
+        else:
+            from sculpt import fit_front
+        result.update(fit_front(a))
         result.update(
             skin=tone(a, 0.38, 0.59),
             haircol=tone(a, 0.51, 0.12),
