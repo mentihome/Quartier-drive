@@ -1,4 +1,4 @@
-# Garagenhof bis Trainingsplatz · PR #15
+# Frühere Abnahme bei da79ca2 · [Aktuelle Aufnahmen](../summer-review/README.md)
 
 Godot 4.8 Stable, GL Compatibility, Linux, Mesa llvmpipe. Fiktive Spielfiguren der gemeinsamen Basis. © OpenStreetMap contributors (ODbL) und © swisstopo, [Lizenz und Kartendaten](../../game/world/DATA-LICENSE.md).
 

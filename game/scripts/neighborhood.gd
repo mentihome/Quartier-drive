@@ -8,6 +8,7 @@ const STEEL:=Color("#3c4748")
 const GOLD:=Color("#ffdd93")
 const WHITE:=Color("#fff6de")
 var corridor:=preload("res://world/summer/corridor.gd").new()
+var dressing:=preload("res://world/summer/festival.gd").new()
 var lane_centers:Dictionary={}
 var arena_visuals
 var score:Label3D
@@ -15,6 +16,7 @@ var score:Label3D
 func setup(w: Node3D) -> void:
 	world=w
 	world.add_child(kit)
+	dressing.setup(world,kit)
 	# Four short spur lanes on the uphill side. Existing OSM path is retained.
 	for p in [Vector2(-10.5,-54.9),Vector2(-11.5,-32.6),Vector2(-12.5,-10.6),Vector2(-12.9,12.2)]:
 		line(p,p+Vector2(16,-4.7),2.25,Color("#736f67"),.11,"gravel")
@@ -82,6 +84,9 @@ func shape(parent:Node3D,pos:Vector3,size:Vector3,color:Color,sphere:bool) -> vo
 		b.size=size
 		m.mesh=b
 	m.material_override=kit.material("lime",color)
+	# Keep both faces of the mission letter on the outside of the thicker trunk.
+	if world.life and world.life.summer and parent==world.life.summer.letter:
+		pos.z+=signf(pos.z)*.155
 	m.position=pos
 	parent.add_child(m)
 
@@ -96,8 +101,7 @@ func table(x:float,z:float) -> void:
 
 func grill(x:float,z:float) -> void:
 	var p:Vector3=world._ground_point(x,z)
-	shape(world,p+Vector3(0,.54,0),Vector3(1.25,.65,1.25),Color("#443734"),true)
-	shape(world,p+Vector3(0,.82,0),Vector3(.75,.13,.75),Color("#e08031"),true)
+	dressing.kettle(p)
 	var light:=OmniLight3D.new()
 	light.position=p+Vector3(0,1.2,0)
 	light.light_color=Color("#ff9c49")
@@ -122,15 +126,14 @@ func stage(x:float,z:float) -> void:
 		kit.piece(p+Vector3(side*1.97,1,-1.37),Vector3(.56,.91,.5),STEEL)
 		kit.piece(p+Vector3(side*1.97,1,-1.64),Vector3(.42,.42,.085),Color("#1d2626"),"lime",Basis.IDENTITY,"round")
 		garland(p+Vector3(side*2.4,3,-1.81),world._ground_point(-25,4,4.1))
+	dressing.platform(p,world.life.summer.stage_size=="Grosse Bühne")
 	kit.light(p+Vector3.UP*2.4,7)
 	kit.flush()
 	weather.minute=-1
 
 func screen(x:float,z:float) -> void:
 	var p:Vector3=world._ground_point(x,z)
-	world._box(p+Vector3(0,1.6,0),Vector3(3.6,2.0,.08),Color("#edece3"))
-	for a in [-1.84,1.84]:
-		world._box(p+Vector3(a,1.2,0),Vector3(.08,2.4,.08),Color("#65523d"))
+	dressing.projector_screen(p)
 
 func line(a:Vector2,b:Vector2,width:float,color:Color,lift:=.17,kind:="lime"):
 	var count:=ceili(a.distance_to(b))
@@ -195,6 +198,7 @@ func garland(a:Vector3,b:Vector3):
 		last=q
 
 func festival(cart:Vector3):
+	dressing.cart(cart)
 	var tree:Vector3=world._ground_point(-25,4,4.2)
 	for v in [Vector2(-19,-3),Vector2(-32,0),Vector2(-19,14)]:
 		var p:Vector3=world._ground_point(v.x,v.y)
@@ -213,7 +217,7 @@ func festival(cart:Vector3):
 	for i in 11:
 		kit.piece(cart+Vector3((i-5)*.2,2.28,0),Vector3(.2,.13,1.5),WHITE if i%2 else Color("#db5b57"))
 	var center:Vector3=world._ground_point(-35,-4,.81)
-	kit.piece(center,Vector3(4,.14,4),STEEL,"lime",Basis.IDENTITY,"round")
+	kit.piece(center,Vector3(4,.12,4),STEEL,"lime",Basis.IDENTITY,"drum")
 	for i in 32:
 		var a:=center+Vector3.RIGHT.rotated(Vector3.UP,TAU*i/32)*2
 		var b:=center+Vector3.RIGHT.rotated(Vector3.UP,TAU*(i+1)/32)*2
@@ -223,9 +227,11 @@ func festival(cart:Vector3):
 		for j in 4:
 			var point:=a.lerp(b,j*.25)
 			kit.bar(point,point+Vector3.UP*1.8,.012,STEEL,"lime",24)
-	for i in 10:
-		var p:Vector3=world._ground_point(-28,1,.9)
-		kit.bar(p+Vector3(i*.08-.36,0,-.32),p+Vector3(i*.08-.36,0,.32),.024,STEEL)
+		for j in range(1,8):
+			var offset:=Vector3.UP*j*.224
+			kit.bar(a+offset,b+offset,.009,STEEL,"lime",26)
+		if i%4==0:
+			kit.bar(a-Vector3.UP*.09,b-Vector3.UP*.09,.078,STEEL,"lime",42)
 
 func pitch(x:float,z:float):
 	var center:=Vector2(x,z)

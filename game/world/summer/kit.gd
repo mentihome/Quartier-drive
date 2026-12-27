@@ -39,6 +39,7 @@ func material(kind:String, color:Color = Color.WHITE) -> ShaderMaterial:
 	m.set_shader_parameter("surface_data",DATA[texture_name])
 	m.set_shader_parameter("tint",color)
 	m.set_shader_parameter("glass",kind=="glass")
+	m.set_shader_parameter("boards",kind=="timber")
 	m.set_shader_parameter("lawn",kind=="meadow")
 	m.set_shader_parameter("roof",kind=="clay")
 	m.set_shader_parameter("windy",kind in ["grass","leaf"])
@@ -73,10 +74,10 @@ func flush():
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = mm
 		node.material_override = material(group[0])
-		if group[0]=="grass" or group[2]>300:
+		if group[0]=="grass" or group[1]=="sprig" or group[2]>300:
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(node)
-		batches.append([node,group[2]])
+		batches.append([node,group[2],group[1]])
 	groups_pending.clear()
 	set_quality(quality)
 
@@ -85,6 +86,9 @@ func set_quality(level:int):
 	for item in batches:
 		item[0].visibility_range_end = item[1]*[.55,1.,1.5][level] if item[1]<400 else item[1]
 		item[0].visibility_range_end_margin = 2.
+		if item[2] in ["sprig","tuft"]:
+			var mm:MultiMesh=item[0].multimesh
+			mm.visible_instance_count=ceili(mm.instance_count*[.44,.78,1.][level])
 
 func light(p:Vector3, radius:float, color:=Color("#ffbb69")):
 	var lamp := OmniLight3D.new()

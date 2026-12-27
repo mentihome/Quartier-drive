@@ -61,6 +61,17 @@ func clearance():
 		for table in w.detail.corridor.PICNIC:
 			var offset:Vector2=(p-table).abs()
 			assert(maxf(offset.x,offset.y)>1.48)
+	if "route" in chair.node and chair.node.route:
+		var trip=chair.node.route
+		assert(trip.planned and trip.arrivals>0)
+		for i in 25:
+			var at:Vector2=trip.home.lerp(trip.end,i/24.)
+			query.transform=Transform3D(Basis.IDENTITY,w._ground_point(at.x,at.y,.8))
+			assert(space.intersect_shape(query,1).is_empty())
+			for table in w.detail.corridor.PICNIC:
+				var delta:Vector2=(at-table).abs()
+				assert(maxf(delta.x,delta.y)>1.48)
+		print("child0 route ",trip.home," to ",trip.end)
 	print("Camera sweeps and child0 wheel clearance pass")
 
 func collect_kit():
@@ -102,6 +113,9 @@ func collect_kit():
 
 func run():
 	await start()
+	if "film" in summer:
+		summer.film.play("C00")
+		await verify_shot("C00")
 	await collect_kit()
 	await walk(Vector2(-12.9,4))
 	await walk(Vector2(-23.7,4))
@@ -121,6 +135,9 @@ func run():
 	assert(game.dialog_open)
 	game.dialog_box.get_child(2).pressed.emit()
 	assert(summer.built and summer.state.step==14)
+	if "film" in summer:
+		assert(summer.film.scene_id=="C03")
+		await verify_shot("C03")
 
 	game.save_progress()
 	w.queue_free()
@@ -146,8 +163,36 @@ func run():
 	await process_frame
 	await start()
 	assert(summer.stage_size=="Kleine Bühne" and summer.built)
+	if "route" in w.npcs[6].node:
+		for i in 225: await physics_frame
 	clearance()
 	print("WORLD CORRIDOR PASS")
 	w.queue_free()
 	await process_frame
 	quit()
+
+
+func verify_shot(id:String):
+	var film=summer.film
+	for time in [540,1280]:
+		summer.state.minutes=time
+		summer.refresh()
+		w.detail.weather.last_clock=-1
+		if film.scene_id=="": film.play(id)
+		var span:float=w.detail.corridor.ESTABLISHING_SECONDS[id]
+		for i in 5:
+			film.elapsed=span*(i+.25)/5.
+			await process_frame
+			await process_frame
+			assert(film.camera.current)
+			assert(film.camera.global_transform.is_equal_approx(w.detail.corridor.shot(id,film.elapsed/span)))
+		film.finish()
+		var rider=w.npcs[6].node
+		if "route" in rider and rider.route:
+			assert(is_finite(rider.route.speed),"Zero-time film pose advanced child0")
+			for wheel in rider.wheel: assert(wheel.transform.is_finite())
+		assert(w.camera.current and w.is_physics_processing())
+		print("StoryFilm ",id," at ",time," minutes, shared camera returned")
+	summer.state.minutes=540
+	summer.refresh()
+	w.detail.weather.last_clock=-1

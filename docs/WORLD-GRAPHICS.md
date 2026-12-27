@@ -1,5 +1,6 @@
 # Quartiergrafik für die gemeinsame Spielwelt
 
+Die [aktuelle Prüfung mit StoryFilm und zwölf Testfiguren](summer-review/README.md) enthält die Aufnahmen und die beiden nötigen Anpassungen für die Integration.
 Grundlage ist c507e74 in integration/0.5.0 (Issue #5). F5 startet die bestehende Hauptszene. Das Quartier ergänzt sie im vorhandenen Aufruf von neighborhood.gd. Es gibt keine eigenen Missions-, Profil- oder Speicherdateien.
 
 ## Bedienung
