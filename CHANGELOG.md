@@ -1,4 +1,7 @@
 # Changelog
+- **0.5.0 · Teststand #17** – integrierte Story, Welt und Figuren, geprüfte V2-Spielstände, Filmrouten, M04-Ballübungen, 3 gegen 3 und einmalige Parcours- und Derbyprämien. [Stand und Grenzen](DEVELOPMENT_STATUS.md).
+
+## Frühere Stände
 - **0.5.0 (in Entwicklung, nicht freigegeben):** #5 gemeinsame Entwicklung; #6 Release-Draft. #7 Missionsregister und Textimport/Storytests auf Feature-Branch; #14 Phase-3-Figurenintegration auf Feature-Branch. Noch nicht zusammengeführt. Projektleitungsauftrag #8–#13, Registry-Verträge und kreative Texte vorgeschlagen.
 - **0.4.0 (c507e74, integration/0.5.0):** öffentliches gemeinsames Godot-Spiel mit generischen sechs Erwachsenen/sechs NPCs, begehbare Welt, Dialog, Items/Räume, vereinfachte Story, 1v1-Fussball, Turnier, QF-Shop, N03-Meldevariante, lokale Speicherung; kein Gerätetest bestätigt.
 - **Vorherige Arbeitsstände:** main = 0.1-Prototyp, #1 visuelle Änderungen eingearbeitet, #2 frühere Designvision, #4 Figuren-Pipeline als wiederverwendbare Referenz. Kein alter Branch direkt in main mergen.

@@ -1,4 +1,6 @@
 # Prüfbericht – 27.12.2026
+Die gemeinsame Version aus #17 hat einen [eigenen Prüfbericht](docs/review/integration-050/README.md). Die folgende Tabelle bleibt als Historie erhalten.
+
 Godot 4.8 stable, exakte geprüfte SHAs. Automatisierter Test ist kein physischer Gerätetest.
 
 | Basis | Ergebnis | Grenzen |

@@ -1,4 +1,6 @@
 # NEIGHBORS – Project status
+Aktueller [Integrationsstand #17](DEVELOPMENT_STATUS.md) mit neuerem Weltstand und Prüfprotokoll. Die folgenden Tabellen dokumentieren den früheren Ausgangsstand.
+
 Stand 27.12.2026, 15:49 CH. Gemeinsamer Auftrag #5; Release-Draft #6. Repo öffentlich, private Referenzen separat. Kein weiterer Projektordner oder Paketname.
 
 ## Basis und Arbeitsstände
