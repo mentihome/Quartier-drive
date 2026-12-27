@@ -313,6 +313,21 @@ def trim(f):
                 for p, n, ww in edge
             ]
             fs.append([rim[i] for i in [0, 1, 3, 2]])
+            # Rib binding follows the exact neckline and its blend weights.
+            if outfit != "tank" and all(abs(p[0]) < 0.18 and p[2] > 1.53 for p, _, _ in edge):
+                rib = []
+                for p, n, ww in edge:
+                    down = np.array([0., 0., -1.]) + n[2] * n
+                    down /= max(np.linalg.norm(down), 0.001)
+                    rib.append([
+                        add(p + n * lift + down * width, rgb(topcol) * tint, ww)
+                        for width, lift, tint in [
+                            (0., .007, .48), (.002, .010, .94), (.014, .012, .64),
+                            (.016, .012, 1.37), (.017, .011, .48), (.019, .003, .48),
+                        ]
+                    ])
+                for k in range(len(rib[0]) - 1):
+                    fs.append(rib[0][k:k+2] + rib[1][k:k+2][::-1])
             welt = []
             for p, n, ww in edge:
                 welt.append(
@@ -354,7 +369,7 @@ for f in fbody:
             c = rgb(skin) * (0.96 + random.random() * 0.07)
             if shirt:
                 p += N[i] * (0.009 if outfit == "tank" else 0.003)
-                c = rgb(topcol) * (0.93 + 0.09 * sin(x * 125 + z * 14))
+                c = rgb(topcol) * (0.91 + 0.035 * sin(x * 125 + z * 14))
                 # patterns follow the mesh
                 if pattern == "check":
                     c *= 0.34 if int(z * 35) % 2 or int(abs(x) * 32) % 2 else 1.3
@@ -525,6 +540,9 @@ for s, t in [(1, ".L"), (-1, ".R")]:
             widths.append(0.00014 + arch * (0.00052 if upper else 0.00061))
         tube(points, widths, rgb(haircol if upper else skin) * 0.68,
              "Blink" if upper else "head", n=5)
+# Protect eyelids, lashes and pupils from the garment and hair decimator.
+flush("EyeDetail")
+for s, t in [(1, ".L"), (-1, ".R")]:
     # sneakers
     w = "foot" + t
     for i, (z, rx, ry, y, c) in enumerate(
@@ -1115,7 +1133,7 @@ image = B.data.images.new("Cotton", width=128, height=128, alpha=False)
 y, x = np.mgrid[:128, :128]
 noise = np.random.default_rng(7).uniform(-0.035, 0.035, x.shape)
 weave = (
-    0.908 + 0.034 * np.cos(tau * (x + y) / 4) + 0.019 * np.cos(tau * y / 8) + noise
+    0.91 + 0.015 * np.cos(tau * (x + y) / 4) + 0.009 * np.cos(tau * y / 8) + noise
 ).clip(0, 1)
 weave[:5, :5] = 1
 image.pixels.foreach_set(
@@ -1133,8 +1151,8 @@ nt.links.new(mix.outputs[0], shader.inputs[0])
 # Tangent-space twill map. Reserve a flat patch for untextured surfaces.
 normal_image = B.data.images.new("Twill normals", width=128, height=128, alpha=False)
 normal_image.colorspace_settings.name = "Non-Color"
-dx = 0.13 * np.cos(tau * (x + y) / 4) + noise
-dy = 0.12 * np.sin(tau * y / 8) + dx
+dx = 0.058 * np.cos(tau * (x + y) / 4) + noise
+dy = 0.064 * np.sin(tau * y / 8) + dx
 normals = np.stack([dx, dy, np.ones_like(x)], axis=2)
 normals /= np.linalg.norm(normals, axis=2, keepdims=True)
 normals[:6, :6] = [0, 0, 1]
@@ -1152,7 +1170,7 @@ for obj in sc.objects:
     m = obj.data
     uv = m.uv_layers.new(name="Weave")
     pos = np.array([tuple(v.co) for v in m.vertices])
-    uvcoord = np.column_stack([(pos[:, 0] + 0.31 * pos[:, 1]) * 3.3, pos[:, 2] * 3.3])
+    uvcoord = np.column_stack([(pos[:, 0] + 0.31 * pos[:, 1]) * 6.0, pos[:, 2] * 6.0])
     if obj.name == "Henley":
         cloth = np.array([1.008 < z < 1.56 and tank(x, y, z) > 0 for x, y, z in pos])
         uvcoord[~cloth] = 0.02
@@ -1164,6 +1182,7 @@ for obj in sc.objects:
     # the island per face, avoiding interpolation between cloth and skin.
     # Multiples of one preserve repeat sampling in other glTF viewers.
     uvloops = uvcoord[indices].copy()
+    uvloops[:, 0] += 4.0  # Keep repeating material coordinates clear of ID islands.
     if obj.name != "Denim":
         centres = np.array([tuple(poly.center) for poly in m.polygons])
         px, py, pz = centres.T
@@ -1172,7 +1191,7 @@ for obj in sc.objects:
             island[:] = -4.  # skin
             island[np.array([1.008 < z < 1.56 and tank(x, y, z) > 0
                              for x, y, z in centres])] = 0.
-        elif obj.name in ("Groom and trainers", "Mobility"):
+        elif obj.name in ("Groom and trainers", "Mobility", "EyeDetail"):
             rest_z = 1.53 + (pz - 1.53) / head
             rest_y = (py + 0.05) / head - 0.05
             island[rest_z > 1.55] = -8.  # hair
@@ -1248,8 +1267,28 @@ def export(suffix):
 
 
 export("")
+# Apply the modifier on temporary mesh copies. Both budgets start with the
+# same bind mesh and weights, and the middle level retains all action tracks.
+originals = {}
+for o in list(sc.objects):
+    if o.type != "MESH" or o.name in ("EyeDetail", "Kitchen"):
+        continue
+    originals[o] = o.data
+    o.data = o.data.copy()
+    B.context.view_layer.objects.active = o
+    md = o.modifiers.new("Mid", "DECIMATE")
+    md.ratio = 0.44 if o.name in ("Henley", "Mobility") else 0.25
+    B.ops.object.modifier_move_to_index(modifier=md.name, index=0)
+    B.ops.object.modifier_apply(modifier=md.name)
+export("_mid")
+for o, source in originals.items():
+    temporary = o.data
+    o.data = source
+    B.data.meshes.remove(temporary)
 for o in list(sc.objects):
     if o.type != "MESH":
+        continue
+    if o.name == "EyeDetail":
         continue
     if o.name == "Kitchen":
         B.data.objects.remove(o, do_unlink=True)
@@ -1288,6 +1327,7 @@ export("_lod")
 for folder, suffix in [
     ("source", ".blend"),
     ("runtime", ".glb"),
+    ("runtime", "_mid.glb"),
     ("runtime", "_lod.glb"),
     ("runtime", ".json"),
 ]:
