@@ -422,7 +422,7 @@ func drop_or_shoot() -> void:
 
 func destination(i:int) -> void:
 	var id:String=destinations[i].id
-	if not (id=="fest" and mission==6) and summer.interact(id): return
+	if summer.interact(id): return
 	if id in activity.names:
 		if held>=0:
 			notify("Lege zuerst deinen Gegenstand ab.")

@@ -10,7 +10,7 @@ check_game() {
 }
 check_game import --editor --import --quit
 check_game start --quit-after 120
-for test in save_integrity recovery smoke route summer story_registry story_film chapter_one; do
+for test in save_integrity recovery smoke story_registry story_film chapter_one summer route characters cast_quality world_graphics world_corridor; do
     echo "Testing $test"
     check_game "$test" --fixed-fps 60 -s "tests/$test.gd"
 done

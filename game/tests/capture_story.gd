@@ -36,12 +36,12 @@ func start():
 
 func action(choice:=0):
 	var step:=int(s.state.step)
-	recording=step in [0,13,14] and (step<2 or not s.state.help)
+	recording=step in [0,1,5,13,14] and (step<2 or not s.state.help)
 	if recording: print("step ",step," frame ",frame)
 	await super.action(choice)
 	if step==0:
 		for i in 10: await physics_frame
-	if step==0: recording=false
+	if step in [0,1,5]: recording=false
 	if recording and step==14:
 		for i in 15: await physics_frame
 		print("end ",frame)

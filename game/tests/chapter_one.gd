@@ -149,6 +149,7 @@ func run():
 		assert(s.state.choices["M03-help"]==["Zusammen","Alleine"][option])
 		for i in 3: await action()
 		assert(s.film.scene_id=="C03")
+		assert(s.film.camera.global_transform.is_equal_approx(w.detail.corridor.shot("C03",s.film.elapsed/5.5)))
 		if option==0:
 			s.film.skip_button.pressed.emit()
 		else:

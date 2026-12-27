@@ -88,7 +88,7 @@ func part(parent: Node3D,pos: Vector3,size: Vector3,color: Color,round_part:=fal
 	parent.add_child(m)
 
 func animate(delta: float,speed: float) -> void:
-	if route:
+	if route and delta > 0:
 		route.advance(self,world,delta)
 		speed=route.speed
 	if model:

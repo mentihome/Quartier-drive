@@ -80,6 +80,12 @@ func run() -> void:
 			f.tick(.016)
 		g.close_dialog()
 	assert(g.mission==6 and g.trophies==1)
+	# The shared tree gives priority to the active campaign interaction.
+	g.destination(0)
+	assert(g.mission==6 and g.dialog_open)
+	g.dialog_box.get_child(2).pressed.emit()
+	g.close_dialog()
+	assert(g.summer.state.step==1)
 	g.destination(0)
 	assert(g.mission==7)
 	g.close_dialog()

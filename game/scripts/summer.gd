@@ -278,7 +278,7 @@ func refresh() -> void:
 	for i in 4:
 		lawn[i].visible=state.step>=12
 		leaves[i].visible=state.step<13
-	var ready_pitch:bool=state.step>=14 or g.mission>=4
+	var ready_pitch:bool=state.step>=14
 	if ready_pitch and not built:
 		w.detail.pitch(-35,26)
 		built=true

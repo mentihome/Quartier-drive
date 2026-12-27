@@ -241,8 +241,8 @@ func _sample() -> void:
 
 func _morning() -> void:
 	if elapsed<6:
-		var t:=elapsed/6
-		_shot(_p(-10-3*t,-82+67*t,16-4*t),_p(-11-14*t,-54+61*t,1),57)
+		camera.global_transform=world.detail.corridor.shot("C00",elapsed/6.0)
+		camera.fov=57
 		if elapsed>.45:
 			title.text="N E I G H B O R S"
 			caption.text="UNITED BY THE FENCE   /   Der Sommer, der alles verändert"
@@ -304,8 +304,10 @@ func _morning() -> void:
 
 func _pitch() -> void:
 	if elapsed<5.5:
-		var t:=_beat(0,5.5)
-		_shot(_p(-30-6*t,28-2*t,5.6-3.5*t),_p(-41,26,.7),58)
+		camera.global_transform=world.detail.corridor.shot("C03",elapsed/5.5)
+		camera.fov=58
+		_pose("adult4",-36,25,_p(-34,27),.8)
+		_pose("child0",-34,27,_p(-36,25),.5)
 		caption.text="Zäme hei mir das gschafft." if story.state.help else "Vier Bahne. U ke Blättli meh."
 	elif elapsed<8:
 		_pose("adult4",-39.9,25,_p(-38,24),1.15+.45*sin(elapsed*4))
