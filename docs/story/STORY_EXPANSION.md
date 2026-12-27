@@ -1,6 +1,8 @@
 # NEIGHBORS – Der Sommer, der alles verändert
 Kreativkonzept für den öffentlichen Entwicklungsstand: fiktive Rollen adult0–5 / child0–5; persönliche Profile und konkrete Familienzuordnungen bleiben privat. #7 hat das tatsächliche Missionsregister und STORY.md; diese Ergänzung definiert Inhalt und geplante Konsequenzen, **nicht eine zweite Laufzeit oder neue Save-IDs**. [Dialogpaket](dot.de-CH.json) ist mit dem #7-Loader kompatibel und kann offline als user://dot.json getestet werden. 47 Steps + N03; bestehende Schlüssel sind unverändert. Die folgenden Erweiterungen sind Planungsinhalt, bis Codex sie einzeln implementiert und getestet hat.
 
+**Aktuelle verbindliche kreative Langfassung:** [Kampagne und Film-Drehbuch](CAMPAIGN.md): 27 Hauptmissionen, sechs Nachtmissionen, sechs Charakter-Nebenhandlungen, 17 Cinematics, Festkassenkrimi, Fussballkontakte/Preisgeld, Karaoke-Setlist. Diese Übersicht bleibt Referenz; bei neueren Handlungsdetails gilt die Langfassung.
+
 ## Acht Kapitel
 | Kapitel | IDs | Handlung und Einsatz | Konsequenzziel |
 |---|---|---|---|
