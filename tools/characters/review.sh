@@ -60,6 +60,16 @@ PY
         XDG_DATA_HOME="$work/test" godot --headless --path game --fixed-fps 60 -s res://tests/cast_quality.gd --quit-after 600 -- --fixtures | tee "$work/qa"
         grep -q "CAST QUALITY PASS" "$work/qa"
     fi
+    # The film casts adult4 opposite child0. Assign B there for this disposable
+    # capture only, after the ordinary adult0/adult1 registry tests.
+    python3 - "$atelier/bindings.json" <<'PY'
+from pathlib import Path
+import json, sys
+path = Path(sys.argv[1])
+bindings = json.loads(path.read_text())
+bindings["adult4"] = bindings.pop("adult1")
+path.write_text(json.dumps(bindings))
+PY
     timeout 650 godot --verbose --path game --resolution 960x540 --audio-driver Dummy --disable-vsync --fixed-fps 20 --quit-after 580 -s "$PWD/tools/characters/character_review.gd" -- "$dir" "$work/old.gdshader" "$version" 2>&1 | tee "$work/run"
     # Small JPEG proof sheet for non-desktop CI review. Only synthetic frames.
     if [[ -f "$dir/c-face.png" ]]; then
