@@ -17,12 +17,14 @@ func setup(match_game):
 	roles=[(original+1)%6,(original+2)%6]
 	for i in 4:
 		var actor=Avatar.new()
-		actor.setup(game.world.profiles[roles[i]] if i<2 else {"shirt":"#c64c42","pants":"#343c47"})
+		actor.setup(game.world.profiles[roles[i]] if i<2 else {"shirt":"#ff9100","pants":"#343c47"})
 		game.arena.add_child(actor)
 		players.append(actor)
 		if i<2:
 			var label:=Label3D.new()
 			label.text="FC"
+			label.modulate=Color.GOLD
+			label.outline_size=9
 			label.position.y=1.3
 			label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 			actor.add_child(label)

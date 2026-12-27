@@ -41,6 +41,8 @@ func run():
 	w.move_touch=Vector2.UP
 	for i in 12: await physics_frame
 	w.move_touch=Vector2.ZERO
+	assert(g.swap_button.get_global_rect().end.y<=root.get_visible_rect().size.y-90)
+	assert(not g.map_view.visible and not g.score_label.visible)
 	g.pass_button.pressed.emit()
 	for i in 19: await physics_frame
 	assert(w.selected!=0)

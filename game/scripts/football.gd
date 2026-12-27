@@ -113,7 +113,7 @@ func start(is_tournament:bool,r:int,exercise:="",teams:=false) -> void:
 		patch.material_override=world._material(Color("#333b3b"))
 		ball.add_child(patch)
 	opponent=Avatar.new()
-	opponent.setup({"shirt":"#c64c42","pants":"#343c47","hair":"#594330"})
+	opponent.setup({"shirt":"#ff9100","pants":"#343c47","hair":"#594330"})
 	arena.add_child(opponent)
 	if drill!="":
 		opponent.visible=drill=="pass"

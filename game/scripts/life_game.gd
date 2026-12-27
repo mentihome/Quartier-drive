@@ -173,6 +173,7 @@ func _make_ui() -> void:
 	actions.offset_right=-15
 	actions.offset_top=-294
 	actions.offset_bottom=-95
+	actions.grow_vertical=Control.GROW_DIRECTION_BEGIN
 	ui.add_child(actions)
 	_button(actions,"Ablegen / Schuss",drop_or_shoot)
 	_button(actions,"Sprint",func(): sprint=not sprint)
@@ -563,6 +564,8 @@ func tick(delta:float) -> void:
 		return
 	ui.show()
 	summer.tick(delta)
+	map_view.visible=not football.active
+	score_label.visible=not football.active
 	pass_button.visible=football.squad!=null
 	swap_button.visible=football.squad!=null
 	if held>=0:

@@ -49,6 +49,12 @@ func walk(via = null):
 		var p: Vector3 = s.target()
 		var point: Vector2 = via if via != null else Vector2(p.x,p.z)
 		var diff := point - Vector2(w.player.position.x,w.player.position.z)
+		if via==null and s.current()[2]=="adult" and diff.length()<1.25:
+			var nearby:Dictionary=g.nearest()
+			if nearby.get("kind")=="npc" and w.npcs[nearby.index].node.position.is_equal_approx(p):
+				origin.pressed=false
+				w._unhandled_input(origin)
+				return
 		if diff.length() < 0.55:
 			origin.pressed = false
 			w._unhandled_input(origin)
@@ -125,8 +131,14 @@ func run():
 	await action()
 	for i in 3:
 		if i in [1,2]: await walk(Vector2(-12,1))
+		if i==2:
+			await walk(Vector2(-21,7))
+			await walk(Vector2(-26,7))
 		await action()
 	assert(s.state.team.size()==3)
+	await walk(Vector2(-26,7))
+	await walk(Vector2(-22,7))
+	assert(g.save_progress())
 	# Replay the same pre-choice save through both branches, with the real save service.
 	var checkpoint: Dictionary = g.Saves.restore()
 	assert(checkpoint.summer.step==8)
@@ -140,6 +152,9 @@ func run():
 		assert(s.state.step==10 and s.state.club==260)
 		s.event("help","invalid")
 		assert(s.state.step==10 and s.state.unity==0)
+		# Walk round the solid tree trunk before heading across the meadow.
+		await walk(Vector2(-21,7))
+		await walk(Vector2(-24,10))
 		await action(option)
 		await restart()
 		assert(s.state.strip==["Gold","Blau"][option])
@@ -176,5 +191,7 @@ func run():
 		s.time_jump()
 		assert(s.state.day==2 and s._pay_lawn_once())
 		assert(not s._pay_lawn_once() and s.state.wallet[2]==170)
+	w.queue_free()
+	await process_frame
 	print("CHAPTER ONE PASS · both paths, duplicate rewards blocked")
 	quit()
