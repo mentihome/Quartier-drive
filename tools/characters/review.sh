@@ -72,6 +72,10 @@ PY
             echo "Preview-$group $(base64 -w0 "$work/$group-$version.jpg")"
         done
     fi
+    if [[ -f "$dir/C03.png" ]]; then
+        ffmpeg -loglevel error -pattern_type glob -i "$dir/C0?.png" -vf 'scale=480:270,tile=1x2' -frames:v 1 -q:v 5 "$work/camera-$version.jpg"
+        echo "Preview-film $(base64 -w0 "$work/camera-$version.jpg")"
+    fi
     grep -q 'REVIEW PASS' "$work/run"
     ffmpeg -loglevel error -framerate 20 -i "$dir/frames/%04d.png" -an -pix_fmt yuv420p -c:v libx264 -crf 18 -movflags +faststart "review/$version-walk.mp4"
     ffprobe -v error -show_entries stream=nb_frames,duration "review/$version-walk.mp4"
