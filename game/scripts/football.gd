@@ -1,0 +1,225 @@
+extends Node
+# Arcade football: player-controlled shooting, ball friction, CPU opponent,
+# goals, match timer, and three distinct knockout rounds.
+const Avatar=preload("res://scripts/neighbor_avatar.gd")
+var life: Node
+var world: Node3D
+var arena: Node3D
+var ball: MeshInstance3D
+var opponent: Node3D
+var active:=false
+var tournament:=false
+var round_index:=0
+var ball_pos:=Vector2.ZERO
+var ball_velocity:=Vector2.ZERO
+var cpu_pos:=Vector2.ZERO
+var goals:=0
+var cpu_goals:=0
+var timer:=90.0
+var cooldown:=0.0
+var ai_cooldown:=0.0
+var return_pos:=Vector3.ZERO
+var return_heading:=0.0
+const CENTER=Vector3(70,155,0)
+const HALF_WIDTH=7.0
+const HALF_LENGTH=11.0
+const GOAL_WIDTH=2.25
+
+func setup(g:Node,w:Node3D) -> void:
+	life=g
+	world=w
+
+func _box(p:Vector3,size:Vector3,col:Color,solid:=false) -> void:
+	var m:=MeshInstance3D.new()
+	var b:=BoxMesh.new()
+	b.size=size
+	m.mesh=b
+	m.material_override=world._material(col)
+	m.position=CENTER+p
+	arena.add_child(m)
+	if solid:
+		var body:=StaticBody3D.new()
+		body.position=m.position
+		var collision:=CollisionShape3D.new()
+		var sh:=BoxShape3D.new()
+		sh.size=size
+		collision.shape=sh
+		body.add_child(collision)
+		arena.add_child(body)
+
+func start(is_tournament:bool,r:int) -> void:
+	if active: return
+	active=true
+	tournament=is_tournament
+	round_index=r
+	goals=0
+	cpu_goals=0
+	timer=90
+	return_pos=world.player.position
+	return_heading=world.heading
+	arena=Node3D.new()
+	world.add_child(arena)
+	_box(Vector3(0,-.2,0),Vector3(17,.4,26),Color("#608e45"),true)
+	for i in range(6):
+		_box(Vector3(0,.01,-10+i*4),Vector3(14,.025,2.0),Color("#739d53"))
+	for side in [-1,1]:
+		_box(Vector3(side*HALF_WIDTH,.045,0),Vector3(.065,.035,22),Color.WHITE)
+		_box(Vector3(0,.045,side*HALF_LENGTH),Vector3(14,.035,.065),Color.WHITE)
+		_box(Vector3(side*8.3,.55,0),Vector3(.25,1.1,25),Color("#647466"),true)
+		_box(Vector3(0,.55,side*12.9),Vector3(17,1.1,.25),Color("#647466"),true)
+		for x in [-GOAL_WIDTH,GOAL_WIDTH]:
+			_box(Vector3(x,1.15,side*HALF_LENGTH),Vector3(.12,2.3,.12),Color.WHITE)
+		_box(Vector3(0,2.3,side*HALF_LENGTH),Vector3(GOAL_WIDTH*2,.12,.12),Color.WHITE)
+		for j in range(9):
+			_box(Vector3(-GOAL_WIDTH+j*GOAL_WIDTH/4,1.15,side*12.1),Vector3(.025,2.3,.025),Color("#d0ddd0"))
+		for j in range(5):
+			_box(Vector3(0,j*.5+.15,side*12.1),Vector3(4.5,.025,.025),Color("#d0ddd0"))
+	_box(Vector3(0,.05,0),Vector3(14,.035,.06),Color.WHITE)
+	for i in range(32):
+		var a:=i*TAU/32
+		_box(Vector3(cos(a)*2.0,.045,sin(a)*2.0),Vector3(.12,.035,.12),Color.WHITE)
+	var signboard:=Label3D.new()
+	signboard.position=CENTER+Vector3(0,3.5,-12.5)
+	signboard.text="TRUBSCHACHEN · GRÜMPELTURNIER" if tournament else "NEIGHBORS · QUARTIERFUSSBALL"
+	signboard.font_size=60
+	signboard.outline_size=12
+	arena.add_child(signboard)
+	ball=MeshInstance3D.new()
+	var sphere:=SphereMesh.new()
+	sphere.radius=.22
+	sphere.height=.44
+	ball.mesh=sphere
+	ball.material_override=world._material(Color("#f4f4df"))
+	arena.add_child(ball)
+	# dark ball patches to show rotation
+	for v in [Vector3.UP,Vector3.DOWN,Vector3.LEFT,Vector3.RIGHT,Vector3.FORWARD,Vector3.BACK]:
+		var patch:=MeshInstance3D.new()
+		var pm:=SphereMesh.new()
+		pm.radius=.09
+		pm.height=.12
+		patch.mesh=pm
+		patch.position=v*.172
+		patch.material_override=world._material(Color("#333b3b"))
+		ball.add_child(patch)
+	opponent=Avatar.new()
+	opponent.setup({"shirt":"#c64c42","pants":"#343c47","hair":"#594330"})
+	arena.add_child(opponent)
+	life.zone="football"
+	life._refresh_visibility()
+	world.heading=0
+	reset_positions()
+	world.camera.position=world.player.position+Vector3(0,2,5)
+
+func reset_positions() -> void:
+	ball_pos=Vector2.ZERO
+	ball_velocity=Vector2.ZERO
+	cpu_pos=Vector2(0,-4)
+	world.player.position=CENTER+Vector3(0,1,4)
+	world.player.velocity=Vector3.ZERO
+	cooldown=.5
+	ai_cooldown=1.0
+	_move_ball(0.0)
+
+func title_text() -> String:
+	var team:String=["Tal-Kicker","Dorf-Elf","Emmental-Freunde"][clampi(round_index,0,2)] if tournament else "Nachbar"
+	return ("Trubschachen · "+["Vorrunde","Halbfinal","Final"][clampi(round_index,0,2)] if tournament else "Quartier-Fussball")+"  |  DU "+str(goals)+" : "+str(cpu_goals)+" "+team+"  |  "+str(ceili(timer))+" s"
+
+func kick() -> void:
+	if not active or cooldown>0: return
+	var p:=Vector2(world.player.position.x-CENTER.x,world.player.position.z-CENTER.z)
+	var distance:=p.distance_to(ball_pos)
+	if distance>1.65:
+		life.notify("Gehe näher zum Ball.")
+		return
+	var face:=Vector3(0,0,-1).rotated(Vector3.UP,world.avatar.rotation.y)
+	var dir:=Vector2(face.x,face.z).normalized()
+	if distance>.25:
+		var radial:Vector2=(ball_pos-p).normalized()
+		dir=(dir*.7+radial*.3).normalized()
+	# Slight goal assist only when already facing the correct half.
+	if dir.y<-.5:
+		dir=(dir*.65+(Vector2(0,-HALF_LENGTH)-ball_pos).normalized()*.35).normalized()
+	ball_velocity=dir*12.5
+	world.action_timer=.5
+	cooldown=.45
+	ai_cooldown=maxf(ai_cooldown,.45)
+
+func tick(delta:float) -> void:
+	if not active: return
+	timer=maxf(0,timer-delta)
+	cooldown=maxf(0,cooldown-delta)
+	ai_cooldown=maxf(0,ai_cooldown-delta)
+	var p:=Vector2(world.player.position.x-CENTER.x,world.player.position.z-CENTER.z)
+	# Soft dribbling: moving into the ball nudges it ahead.
+	if p.distance_to(ball_pos)<.78 and cooldown<=0 and Vector2(world.player.velocity.x,world.player.velocity.z).length()>.5:
+		ball_velocity=Vector2(world.player.velocity.x,world.player.velocity.z)*.75
+		cooldown=.12
+	var target:=ball_pos
+	var to_ball:=target-cpu_pos
+	var cpu_speed:=2.45+float(round_index)*.38
+	if to_ball.length()>.60:
+		cpu_pos+=to_ball.normalized()*minf(cpu_speed*delta,to_ball.length())
+	cpu_pos.x=clampf(cpu_pos.x,-6.8,6.8)
+	cpu_pos.y=clampf(cpu_pos.y,-10.8,10.8)
+	opponent.position=CENTER+Vector3(cpu_pos.x,.76,cpu_pos.y)
+	if to_ball.length()>.05:
+		opponent.rotation.y=atan2(-to_ball.x,-to_ball.y)
+	opponent.animate(delta,cpu_speed if to_ball.length()>.6 else 0.0)
+	if cpu_pos.distance_to(ball_pos)<.95 and ai_cooldown<=0:
+		var aim:=Vector2(sin(Time.get_ticks_msec()*.002)*1.6,HALF_LENGTH+.5)
+		ball_velocity=(aim-ball_pos).normalized()*(7.5+round_index*.8)
+		ai_cooldown=1.15
+	ball_pos+=ball_velocity*delta
+	ball_velocity=ball_velocity.move_toward(Vector2.ZERO,2.6*delta)
+	if absf(ball_pos.x)>HALF_WIDTH:
+		ball_pos.x=clampf(ball_pos.x,-HALF_WIDTH,HALF_WIDTH)
+		ball_velocity.x*=-.65
+	if ball_pos.y<-HALF_LENGTH:
+		if absf(ball_pos.x)<GOAL_WIDTH:
+			goals+=1
+			if goals>=3: finish(true); return
+			reset_positions()
+		else:
+			ball_pos.y=-HALF_LENGTH
+			ball_velocity.y=absf(ball_velocity.y)*.65
+	elif ball_pos.y>HALF_LENGTH:
+		if absf(ball_pos.x)<GOAL_WIDTH:
+			cpu_goals+=1
+			if cpu_goals>=3: finish(false); return
+			reset_positions()
+		else:
+			ball_pos.y=HALF_LENGTH
+			ball_velocity.y=-absf(ball_velocity.y)*.65
+	_move_ball(delta)
+	if timer<=0:
+		if goals==cpu_goals: timer=30.0
+		else: finish(goals>cpu_goals)
+
+func _move_ball(delta:float) -> void:
+	ball.position=CENTER+Vector3(ball_pos.x,.23,ball_pos.y)
+	if ball_velocity.length()>.1:
+		ball.rotate_x(ball_velocity.y*delta/.22)
+		ball.rotate_z(-ball_velocity.x*delta/.22)
+
+func finish(won:bool) -> void:
+	if not active: return
+	active=false
+	arena.queue_free()
+	world.player.position=return_pos+Vector3.UP*.2
+	world.player.velocity=Vector3.ZERO
+	world.heading=return_heading
+	world.camera.position=world.player.position+Vector3(0,2,3)
+	life.zone="outside"
+	life._refresh_visibility()
+	life.match_finished(won,tournament)
+
+func abandon() -> void:
+	if not active: return
+	active=false
+	arena.queue_free()
+	world.player.position=return_pos+Vector3.UP*.2
+	world.player.velocity=Vector3.ZERO
+	world.heading=return_heading
+	world.camera.position=world.player.position+Vector3(0,2,3)
+	life.zone="outside"
+	life._refresh_visibility()

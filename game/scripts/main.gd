@@ -2,7 +2,7 @@ extends Node3D
 
 var player: CharacterBody3D
 var camera: Camera3D
-var heading := 0.0
+var heading := PI
 var pitch := -0.28
 var move_touch := Vector2.ZERO
 var touch_start := Vector2.ZERO
@@ -10,24 +10,62 @@ var move_id := -1
 var look_id := -1
 var status: Label
 var map_data: Dictionary
-var avatar: MeshInstance3D
+var avatar: Node3D
+const Avatar = preload("res://scripts/neighbor_avatar.gd")
+const Detail = preload("res://scripts/neighborhood.gd")
+const Life = preload("res://scripts/life_game.gd")
+var life: Node
+var action_button:Button
+var profiles: Array = [
+	{"name":"Grillmeister","task":"Pouletflügeli grillieren","shirt":"#a34139","beard":true},
+	{"name":"Haushaltsprofi","task":"Wäsche waschen","shirt":"#e0e0df","long_hair":true},
+	{"name":"Handwerker","task":"Rasen und Umbau","shirt":"#537b66","beard":true},
+	{"name":"Partyplanerin","task":"Glacestand und Feste","shirt":"#aa87bd","hair":"#d0b178","long_hair":true},
+	{"name":"Familienvater","task":"Spielen und entspannen","shirt":"#314660","beard":true},
+	{"name":"Kreativprofi","task":"Backen und Garten","shirt":"#e4cfaa","hair":"#d3ba83","long_hair":true}
+]
+var selected := 0
+var menu: Control
+var menu_label: Label
+var task_label: Label
+var music_label: Label
+var music: AudioStreamPlayer
+var ambience: AudioStreamPlayer
+var playing := false
+var npcs: Array[Dictionary] = []
+var action_label: Label
+var action_timer := 0.0
+var detail: Node
+
 
 func _ready() -> void:
 	var sun := DirectionalLight3D.new()
-	sun.rotation_degrees = Vector3(-48, -30, 0)
+	sun.rotation_degrees = Vector3(-35, -65, 0)
+	sun.light_color = Color("#ffe0b0")
+	sun.light_energy = 1.1
 	sun.shadow_enabled = true
 	add_child(sun)
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
 	env.environment.background_mode = Environment.BG_COLOR
-	env.environment.background_color = Color("#acc4d3")
+	env.environment.background_color = Color("#b6c3cb")
 	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.environment.ambient_light_color = Color("#e5e7df")
 	env.environment.ambient_light_energy = 0.72
 	add_child(env)
+	_load_profiles()
 	_load_map()
+	detail = Detail.new()
+	add_child(detail)
+	detail.setup(self)
 	_make_player()
 	_make_hud()
+	_make_npcs()
+	_make_audio()
+	_make_menu()
+	life=Life.new()
+	add_child(life)
+	life.setup(self)
 
 func _material(color: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -69,6 +107,12 @@ func _load_map() -> void:
 			var b := Vector2(road.points[i+1][0], road.points[i+1][1])
 			_road_segment(a,b,float(road.width))
 	for building in map_data.get("buildings", []):
+		var center := Vector2.ZERO
+		for p in building.points:
+			center += Vector2(p[0],p[1])
+		center /= building.points.size()
+		if absf(center.x-3.3)<2 and absf(center.y+77.1)<2:
+			continue # replace approximate garage footprint
 		_building(building)
 	for edge in [-249.5,249.5]:
 		_box(Vector3(edge,0,0),Vector3(1,250,500),Color("#60795a"),true)
@@ -87,33 +131,136 @@ func _building(data: Dictionary) -> void:
 		floor_y = minf(floor_y,_height(p.x,p.y))
 		top_y = maxf(top_y,_height(p.x,p.y))
 	var height := top_y + float(data.height)
+	var ridge := _gable_ridge(outline,height,float(data.height))
+	var eaves := height
+	if not ridge.is_empty():
+		eaves = ridge[2].y
+	var wall_colors := [Color("#d0c6b4"),Color("#dedad2"),Color("#c8c3b6"),Color("#b4b6cb"),Color("#c1b09b"),Color("#b8c5af")]
+	var palette_index := posmod(int(round(outline[0].x*13+outline[0].y*17)),wall_colors.size())
+	var wall_color: Color = wall_colors[palette_index]
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in range(0,indices.size(),3):
 		for j in [0,1,2]:
 			var p := outline[indices[i+j]]
-			surface.add_vertex(Vector3(p.x,height,p.y))
+			surface.add_vertex(Vector3(p.x,eaves,p.y))
 	for i in outline.size():
 		var a := outline[i]
 		var b := outline[(i+1)%outline.size()]
 		var av := Vector3(a.x,floor_y-0.3,a.y)
 		var bv := Vector3(b.x,floor_y-0.3,b.y)
-		var at := Vector3(a.x,height,a.y)
-		var bt := Vector3(b.x,height,b.y)
+		var at := Vector3(a.x,eaves,a.y)
+		var bt := Vector3(b.x,eaves,b.y)
 		for v in [av,bv,at,bv,bt,at]:
 			surface.add_vertex(v)
 	surface.generate_normals()
 	var mesh := MeshInstance3D.new()
 	mesh.mesh = surface.commit()
-	var m := _material(Color("#c8bba7"))
+	var m := _material(wall_color)
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mesh.material_override = m
 	add_child(mesh)
 	mesh.create_trimesh_collision()
+	if not ridge.is_empty():
+		_make_gable(outline,ridge,wall_color)
+	_make_windows(outline,top_y,eaves)
+
+# Rectangular footprints can receive a simplified local-style pitched roof.
+# Irregular footprints retain their original flat top instead of inventing a roof.
+func _gable_ridge(outline: PackedVector2Array,height: float,building_height: float) -> PackedVector3Array:
+	if outline.size()!=4 or building_height<4.0:
+		return PackedVector3Array()
+	var lengths := PackedFloat32Array()
+	for i in range(4):
+		var a := outline[(i+1)%4]-outline[i]
+		var b := outline[(i+2)%4]-outline[(i+1)%4]
+		if a.length()<2.5 or absf(a.normalized().dot(b.normalized()))>0.18:
+			return PackedVector3Array()
+		lengths.append(a.length())
+	var short_side := 0 if lengths[0]<lengths[1] else 1
+	var width := lengths[short_side]
+	if absf(lengths[short_side]-lengths[(short_side+2)%4])>width*0.2:
+		return PackedVector3Array()
+	var a := (outline[short_side]+outline[(short_side+1)%4])/2
+	var b := (outline[(short_side+2)%4]+outline[(short_side+3)%4])/2
+	var rise := minf(clampf(width*0.35,0.9,3.0),building_height-2.6)
+	return PackedVector3Array([Vector3(a.x,height,a.y),Vector3(b.x,height,b.y),Vector3(float(short_side),height-rise,0)])
+
+func _make_gable(outline: PackedVector2Array,ridge: PackedVector3Array,wall_color: Color) -> void:
+	var idx := int(ridge[2].x)
+	var eaves := ridge[2].y
+	var corners := PackedVector3Array()
+	for i in range(4):
+		var p := outline[(idx+i)%4]
+		corners.append(Vector3(p.x,eaves,p.y))
+	var roof := SurfaceTool.new()
+	roof.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for v in [corners[1],corners[2],ridge[0],corners[2],ridge[1],ridge[0],corners[3],corners[0],ridge[1],corners[0],ridge[0],ridge[1]]:
+		roof.add_vertex(v)
+	roof.generate_normals()
+	var roof_mesh := MeshInstance3D.new()
+	roof_mesh.mesh = roof.commit()
+	var roof_mat := _material(Color("#595854"))
+	roof_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	roof_mesh.material_override = roof_mat
+	add_child(roof_mesh)
+	var ends := SurfaceTool.new()
+	ends.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for v in [corners[0],corners[1],ridge[0],corners[2],corners[3],ridge[1]]:
+		ends.add_vertex(v)
+	ends.generate_normals()
+	var end_mesh := MeshInstance3D.new()
+	end_mesh.mesh = ends.commit()
+	var end_mat := _material(wall_color)
+	end_mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	end_mesh.material_override = end_mat
+	add_child(end_mesh)
+
+func _make_windows(outline: PackedVector2Array,ground_y: float,eaves: float) -> void:
+	if eaves-ground_y<2.5:
+		return
+	var area := 0.0
+	for i in outline.size():
+		area += outline[i].cross(outline[(i+1)%outline.size()])
+	var surface := SurfaceTool.new()
+	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var count := 0
+	for i in outline.size():
+		var a := outline[i]
+		var b := outline[(i+1)%outline.size()]
+		var edge := b-a
+		if edge.length()<3.2:
+			continue
+		var along := edge.normalized()
+		var outward := Vector2(along.y,-along.x)* (1.0 if area>0 else -1.0)
+		var columns := mini(5,maxi(1,int(edge.length()/3.0)))
+		var levels := mini(3,maxi(1,int((eaves-ground_y)/2.6)))
+		for level in range(levels):
+			var bottom := ground_y+1.1+level*2.5
+			var top := bottom+1.05
+			if top>eaves-0.25:
+				continue
+			for column in range(columns):
+				var center := a+edge*(float(column+1)/float(columns+1))+outward*0.035
+				var left := center-along*0.45
+				var right := center+along*0.45
+				for v in [Vector3(left.x,bottom,left.y),Vector3(right.x,bottom,right.y),Vector3(left.x,top,left.y),Vector3(right.x,bottom,right.y),Vector3(right.x,top,right.y),Vector3(left.x,top,left.y)]:
+					surface.add_vertex(v)
+				count+=1
+	if count==0:
+		return
+	surface.generate_normals()
+	var mesh := MeshInstance3D.new()
+	mesh.mesh = surface.commit()
+	var glass := _material(Color("#3e4d54"))
+	glass.cull_mode = BaseMaterial3D.CULL_DISABLED
+	glass.roughness = 0.45
+	mesh.material_override = glass
+	add_child(mesh)
 
 func _make_player() -> void:
 	player = CharacterBody3D.new()
-	var spawn: Array = map_data.get("spawn",[0,10])
+	var spawn: Array = [-10.0,-59.0]
 	player.position = Vector3(float(spawn[0]),_height(float(spawn[0]),float(spawn[1]))+2,float(spawn[1]))
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.4
@@ -121,12 +268,8 @@ func _make_player() -> void:
 	var collision := CollisionShape3D.new()
 	collision.shape = capsule
 	player.add_child(collision)
-	avatar = MeshInstance3D.new()
-	var shape := CapsuleMesh.new()
-	shape.radius = 0.4
-	shape.height = 1.7
-	avatar.mesh = shape
-	avatar.material_override = _material(Color("#d79a47"))
+	avatar = Avatar.new()
+	avatar.setup(profiles[selected])
 	player.add_child(avatar)
 	add_child(player)
 	camera = Camera3D.new()
@@ -140,7 +283,7 @@ func _make_hud() -> void:
 	add_child(layer)
 	status = Label.new()
 	status.position = Vector2(24,20)
-	status.text = "QUARTIER DRIVE  •  " + str(map_data.get("name","Testwelt"))
+	status.text = "NEIGHBORS  •  " + str(map_data.get("name","Testwelt"))
 	status.add_theme_font_size_override("font_size",24)
 	layer.add_child(status)
 	var credit := Label.new()
@@ -149,12 +292,14 @@ func _make_hud() -> void:
 	credit.add_theme_font_size_override("font_size",14)
 	layer.add_child(credit)
 	var left := Label.new()
+	left.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	left.text = "LINKS ZIEHEN\nBewegen"
 	left.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	left.offset_left = 28
 	left.offset_top = -90
 	layer.add_child(left)
 	var right := Label.new()
+	right.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	right.text = "RECHTS ZIEHEN\nKamera"
 	right.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	right.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -163,7 +308,25 @@ func _make_hud() -> void:
 	right.offset_top = -90
 	layer.add_child(right)
 
-func _input(event: InputEvent) -> void:
+func _unhandled_input(event: InputEvent) -> void:
+	if not playing:
+		return
+	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
+		if life and life.dialog_open: life.close_dialog()
+		else: _open_menu()
+		return
+	if event is InputEventKey and event.pressed and event.keycode == KEY_E:
+		_do_action()
+		return
+	if life and event is InputEventKey and event.pressed:
+		if event.keycode == KEY_F:
+			life.drop_or_shoot()
+			return
+		if event.keycode == KEY_J:
+			life.journal()
+			return
+	if life and life.dialog_open:
+		return
 	if event is InputEventScreenTouch:
 		if event.pressed:
 			if event.position.x < get_viewport().get_visible_rect().size.x/2 and move_id == -1:
@@ -191,15 +354,34 @@ func _physics_process(delta: float) -> void:
 	var keyboard := Vector2(
 		float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),
 		float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W)))
-	var direction := (keyboard+move_touch).limit_length(1.0)
+	var direction := (keyboard+move_touch).limit_length(1.0) if playing and (not life or life.can_move()) else Vector2.ZERO
 	var local := Vector3(direction.x,0,direction.y).rotated(Vector3.UP,heading)
-	player.velocity.x = local.x*5.5
-	player.velocity.z = local.z*5.5
+	var run_speed:=5.5 if Input.is_physical_key_pressed(KEY_SHIFT) or (life and life.sprint) else 3.5
+	player.velocity.x = local.x*run_speed
+	player.velocity.z = local.z*run_speed
 	if not player.is_on_floor():
 		player.velocity.y -= 19*delta
 	else:
 		player.velocity.y = -0.1
 	player.move_and_slide()
+	var speed := Vector2(player.velocity.x,player.velocity.z).length()
+	if speed>.1:
+		avatar.rotation.y=lerp_angle(avatar.rotation.y,atan2(-local.x,-local.z),minf(delta*12,1))
+	avatar.animate(delta,speed)
+	for n in npcs:
+		if life and life.dialog_open: continue
+		var t := float(n.phase)+Time.get_ticks_msec()*.00055
+		var radius:=.19 if n.get("id","")=="child2" else (.65 if n.get("id","") in ["child4","child5"] else 1.3)
+		var p:Vector2=n.base+Vector2(sin(t),cos(t))*radius
+		n.node.position=_ground_point(p.x,p.y,.76*n.node.scale.y)
+		n.node.rotation.y=atan2(-cos(t),sin(t))
+		n.node.animate(delta,1.1)
+	if action_timer>0:
+		avatar.gesture(action_timer)
+		action_timer-=delta
+		if action_timer<=0:
+			action_label.text=""
+	if life: life.tick(delta)
 	_update_camera(delta)
 
 func _update_camera(delta: float) -> void:
@@ -251,7 +433,7 @@ func _make_terrain() -> void:
 	surface.generate_normals()
 	var mesh := MeshInstance3D.new()
 	mesh.mesh = surface.commit()
-	var m := _material(Color("#78935f"))
+	var m := _material(Color("#729253"))
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mesh.material_override = m
 	add_child(mesh)
@@ -272,7 +454,176 @@ func _road_segment(a: Vector2,b: Vector2,width: float) -> void:
 	surface.generate_normals()
 	var mesh := MeshInstance3D.new()
 	mesh.mesh = surface.commit()
-	var m := _material(Color("#545858"))
+	var m := _material(Color("#4c5256"))
 	m.cull_mode = BaseMaterial3D.CULL_DISABLED
 	mesh.material_override = m
 	add_child(mesh)
+
+func _load_profiles() -> void:
+	var path := "res://world/private_profiles.json"
+	if FileAccess.file_exists(path):
+		var names: Variant=JSON.parse_string(FileAccess.get_file_as_string(path))
+		if names is Array:
+			for i in mini(names.size(),profiles.size()):
+				profiles[i].name=str(names[i])
+
+func _make_npcs() -> void:
+	var coords := [Vector2(-21,9),Vector2(-11,-25),Vector2(-10,-40),Vector2(-26,5),Vector2(-11,-8),Vector2(-11,14)]
+	for i in profiles.size():
+		var a := Avatar.new()
+		a.setup(profiles[i])
+		add_child(a)
+		npcs.append({"node":a,"base":coords[i],"phase":i*1.3})
+	var kids := [
+		{"scale":.8,"chair":true,"shirt":"#b94b43"},
+		{"scale":.57,"shirt":"#e8a9b8","long_hair":true},
+		{"scale":.35,"shirt":"#b7c9df"},
+		{"scale":.55,"shirt":"#b8abd0","long_hair":true},
+		{"scale":.58,"shirt":"#418a9a"},
+		{"scale":.42,"shirt":"#83a798"}
+	]
+	for i in kids.size():
+		var a := Avatar.new()
+		a.setup(kids[i])
+		add_child(a)
+		npcs.append({"node":a,"base":Vector2(-23.5-i%3*3.3,13+i*2.2),"phase":i*1.9})
+	
+func _make_audio() -> void:
+	ambience=AudioStreamPlayer.new()
+	add_child(ambience)
+	if ResourceLoader.exists("res://audio/neighborhood.ogg"):
+		ambience.stream=load("res://audio/neighborhood.ogg")
+		ambience.stream.loop=true
+		ambience.volume_db=-12
+		if DisplayServer.get_name()!="headless": ambience.play()
+	music=AudioStreamPlayer.new()
+	add_child(music)
+	music.volume_db=-15
+	for path in ["res://audio/neighbors.ogg","user://neighbors.ogg","user://neighbors.mp3"]:
+		if path.begins_with("res://") and ResourceLoader.exists(path):
+			music.stream=load(path)
+		elif FileAccess.file_exists(path):
+			if path.ends_with(".mp3"):
+				music.stream=AudioStreamMP3.load_from_file(path)
+			else:
+				music.stream=AudioStreamOggVorbis.load_from_file(path)
+		if music.stream:
+			music.stream.loop=true
+			music.play()
+			break
+
+func _button(parent:Control,label:String,callback:Callable) -> Button:
+	var btn:=Button.new()
+	btn.text=label
+	btn.custom_minimum_size=Vector2(0,52)
+	btn.add_theme_font_size_override("font_size",21)
+	btn.pressed.connect(callback)
+	parent.add_child(btn)
+	return btn
+
+func _make_menu() -> void:
+	var ui:=CanvasLayer.new()
+	ui.layer=5
+	add_child(ui)
+	action_label=Label.new()
+	action_label.position=Vector2(28,90)
+	action_label.add_theme_font_size_override("font_size",24)
+	ui.add_child(action_label)
+	var controls:=HBoxContainer.new()
+	controls.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	controls.offset_left=-280
+	controls.offset_right=-20
+	controls.offset_top=18
+	ui.add_child(controls)
+	action_button=_button(controls,"Aktion / E",_do_action)
+	_button(controls,"Menü",_open_menu)
+	menu=Control.new()
+	ui.add_child(menu)
+	menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	if ResourceLoader.exists("res://world/private_menu.png"):
+		var backdrop:=TextureRect.new()
+		backdrop.texture=load("res://world/private_menu.png")
+		backdrop.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
+		backdrop.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		menu.add_child(backdrop)
+		backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var cover:=ColorRect.new()
+	cover.color=Color(0.07,0.12,0.11,.68)
+	menu.add_child(cover)
+	cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var center:=CenterContainer.new()
+	menu.add_child(center)
+	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	var box:=VBoxContainer.new()
+	box.custom_minimum_size=Vector2(480,0)
+	box.add_theme_constant_override("separation",12)
+	center.add_child(box)
+	var title:=Label.new()
+	title.text="NEIGHBORS"
+	title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	title.add_theme_font_size_override("font_size",58)
+	title.add_theme_color_override("font_color",Color("#efc879"))
+	box.add_child(title)
+	var sub:=Label.new()
+	sub.text="UNITED BY THE FENCE  •  BÄRAU"
+	sub.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(sub)
+	menu_label=Label.new()
+	menu_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	menu_label.add_theme_font_size_override("font_size",32)
+	box.add_child(menu_label)
+	task_label=Label.new()
+	task_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	box.add_child(task_label)
+	var select_row:=HBoxContainer.new()
+	select_row.alignment=BoxContainer.ALIGNMENT_CENTER
+	box.add_child(select_row)
+	_button(select_row,"‹  Zurück",func(): _select(-1))
+	_button(select_row,"Weiter  ›",func(): _select(1))
+	_button(box,"QUARTIER BETRETEN",_start_play)
+	music_label=Label.new()
+	music_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	music_label.text="Frescoflow · Neighbors" + ("  •  aktiv" if music.stream else "  •  Audiodatei fehlt")
+	box.add_child(music_label)
+	_button(box,"Umgebungston ein / aus",func(): ambience.stream_paused=not ambience.stream_paused)
+	_button(box,"Musik ein / aus",func(): music.stream_paused=not music.stream_paused)
+	_select(0)
+
+func _select(step:int) -> void:
+	if life and life.held>=0 and step!=0:
+		task_label.text="Vor dem Wechsel zuerst ablegen."
+		return
+	selected=posmod(selected+step,profiles.size())
+	menu_label.text=str(profiles[selected].name)
+	task_label.text=str(profiles[selected].task)
+	if avatar:
+		avatar.queue_free()
+	avatar=Avatar.new()
+	avatar.setup(profiles[selected])
+	player.add_child(avatar)
+	for i in npcs.size():
+		npcs[i].node.visible=(i!=selected)
+
+func _start_play() -> void:
+	if life.summer.current()[1]=="bring" and life.held<0: life.notify("Hol den abgelegten Gegenstand beim Zielmarker.")
+	playing=true
+	life.summer.refresh()
+	life.save_progress()
+	menu.hide()
+
+func _open_menu() -> void:
+	if life:
+		life.close_dialog()
+		life.save_progress()
+		if life.football.active: life.football.abandon()
+		if life.activity.active: life.activity.cancel()
+	playing=false
+	move_touch=Vector2.ZERO
+	move_id=-1
+	look_id=-1
+	menu.show()
+
+func _do_action() -> void:
+	if not playing:
+		return
+	if life: life.interact()

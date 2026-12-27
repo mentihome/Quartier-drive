@@ -1,0 +1,56 @@
+extends Control
+# Tiny offline map schematic of the playable core, independent of external map services.
+var world:Node3D
+var life:Node
+func setup(w:Node3D,g:Node) -> void:
+	world=w
+	life=g
+	mouse_filter=Control.MOUSE_FILTER_IGNORE
+	custom_minimum_size=Vector2(170,170)
+func _process(_delta:float) -> void:
+	if is_visible_in_tree(): queue_redraw()
+func point(x:float,z:float) -> Vector2:
+	return Vector2(82+(x+9)*1.35,85+(z+23)*1.25)
+func _draw() -> void:
+	if world==null or life==null: return
+	draw_style_box(_bg(),Rect2(Vector2.ZERO,size))
+	if life.zone!="outside":
+		draw_string(ThemeDB.fallback_font,Vector2(15,26),"INNEN / ARENA",HORIZONTAL_ALIGNMENT_LEFT,-1,17,Color("#f2d59a"))
+		return
+	var pts:=PackedVector2Array()
+	for p in [Vector2(-10,-82),Vector2(-9,-63),Vector2(-11,-31),Vector2(-13,10),Vector2(-10,21)]:
+		pts.append(point(p.x,p.y))
+	draw_polyline(pts,Color("#b7b7a7"),4.0,true)
+	for i in range(4):
+		var d:Vector3=life.doors[i].pos
+		var a:=point(d.x,d.z)
+		draw_line(a+Vector2(-7,0),a+Vector2(14,-5),Color("#c9c9b8"),2.5,true)
+		draw_rect(Rect2(a+Vector2(12,-10),Vector2(15,14)),Color("#d4bca0"))
+	draw_rect(Rect2(point(0,-77)-Vector2(4,4),Vector2(12,21)),Color("#c4c6bd"))
+	draw_circle(point(-25,4),8,Color("#6fbc78"))
+	draw_rect(Rect2(point(-41,22),Vector2(17,10)),Color("#7fa773"),false,1.5)
+	for n in world.npcs:
+		if n.node.visible:
+			var p:Vector3=n.node.position
+			var m:=point(p.x,p.z)
+			if Rect2(Vector2(4,4),size-Vector2(8,8)).has_point(m):
+				draw_circle(m,2.4,Color("#d1c9aa"))
+	if life.marker and life.marker.visible:
+		var d:Vector3=life.marker.position
+		draw_circle(point(d.x,d.z),5,Color("#ffcc49"))
+	var p:Vector3=world.player.position
+	var marker:=point(p.x,p.z)
+	marker=marker.clamp(Vector2(7,7),size-Vector2(7,7))
+	draw_circle(marker,5,Color("#6bd5fa"))
+	var direction:=Vector3(0,0,-1).rotated(Vector3.UP,world.heading)
+	draw_line(marker,marker+Vector2(direction.x,direction.z)*11,Color.WHITE,2.5,true)
+	draw_string(ThemeDB.fallback_font,Vector2(9,19),"N",HORIZONTAL_ALIGNMENT_LEFT,-1,15,Color.WHITE)
+func _bg() -> StyleBoxFlat:
+	var s:=StyleBoxFlat.new()
+	s.bg_color=Color("#18342e")
+	s.bg_color.a=.90
+	s.corner_radius_top_left=12
+	s.corner_radius_top_right=12
+	s.corner_radius_bottom_left=12
+	s.corner_radius_bottom_right=12
+	return s

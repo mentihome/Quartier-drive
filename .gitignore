@@ -5,3 +5,11 @@ data/raw/
 *.jks
 __pycache__/
 .env
+game/world/private_*
+game/audio/neighbors.*
+game/private/
+*.apk
+*.idsig
+*.aab
+*.blend
+*.glb

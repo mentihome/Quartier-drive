@@ -1,0 +1,664 @@
+extends Node
+# Local-only game state; original fictional story.
+const SAVE_PATH = "user://neighbors_story_v1.json"
+const Avatar = preload("res://scripts/neighbor_avatar.gd")
+const Football = preload("res://scripts/football.gd")
+const Activities = preload("res://scripts/activities.gd")
+const LocalMap = preload("res://scripts/local_map.gd")
+const Saves=preload("res://scripts/save_service.gd")
+var summer=preload("res://scripts/summer.gd").new()
+var world: Node3D
+var ui: CanvasLayer
+var objective: Label
+var hint: Label
+var score_label: Label
+var dialog: PanelContainer
+var dialog_box: VBoxContainer
+var dialog_open := false
+var mission := 0
+var reputation := 0
+var trophies := 0
+var matches := 0
+var items: Array[Dictionary] = []
+var doors: Array[Dictionary] = []
+var destinations: Array[Dictionary] = []
+var held := -1
+var zone := "outside"
+var return_point := Vector3.ZERO
+var room_root: Node3D
+var football: Node
+var activity: Node
+var skills: Dictionary = {}
+var marker: Label3D
+var notice := ""
+var map_view:Control
+var notice_time := 0.0
+var tournament_round := 0
+var side_done: Array[String] = []
+var sprint := false
+var room_index := -1
+
+func setup(w: Node3D) -> void:
+	world=w
+	_build_doors()
+	_build_items()
+	_build_destinations()
+	_make_ui()
+	football=Football.new()
+	add_child(football)
+	football.setup(self,world)
+	activity=Activities.new()
+	add_child(activity)
+	activity.setup(self,world)
+	add_child(summer)
+	summer.setup(self)
+	_load_progress()
+	_apply_progress()
+	summer.refresh()
+	_refresh()
+
+func _label3(text_value:String,p:Vector3) -> Label3D:
+	var l:=Label3D.new()
+	l.text=text_value
+	l.position=p
+	l.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+	l.font_size=40
+	l.outline_size=10
+	l.modulate=Color("#fff4cf")
+	l.no_depth_test=false
+	world.add_child(l)
+	return l
+
+func _build_doors() -> void:
+	for i in range(4):
+		var coords := [Vector2(-5,-54),Vector2(-6,-32),Vector2(-8,-10),Vector2(-8,12)]
+		var p:Vector3=world._ground_point(coords[i].x,coords[i].y)
+		var name_value:String=["Haus 1 · Küche","Haus 2 · Wohnzimmer","Haus 3 · Werkstatt","Haus 4 · Familienzimmer"][i]
+		var l:=_label3("⌂  "+name_value,p+Vector3.UP*2.3)
+		doors.append({"name":name_value,"pos":p,"label":l})
+	for i in range(world.npcs.size()):
+		world.npcs[i]["name"]=str(world.profiles[i].name) if i<world.profiles.size() else ["Teenager","Kind 1","Kleinkind","Kind 2","Kind 3","Kind 4"][i-6]
+		var l:=Label3D.new()
+		l.position=Vector3.UP*1.25
+		l.text=world.npcs[i].name
+		l.font_size=32
+		l.outline_size=8
+		l.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+		world.npcs[i].node.add_child(l)
+		world.npcs[i].label=l
+
+func _build_items() -> void:
+	_make_item("crate","Getränkekiste",world._ground_point(-8,-66,.28),Vector3(.62,.47,.43),Color("#bc8a42"),"outside")
+	_make_item("basket","Wäschekorb",Vector3(-90,180.35,-3),Vector3(.55,.45,.45),Color("#d9dfce"),"room0")
+	_make_item("decor","Festdekoration",world._ground_point(-9,-25,.24),Vector3(.54,.4,.54),Color("#9f72b0"),"outside")
+	_make_item("tool","Werkzeugkiste",Vector3(-90,180.35,-3),Vector3(.52,.43,.32),Color("#506d8d"),"room2")
+	_make_item("snack","Picknickkorb",world._ground_point(-24,8,.26),Vector3(.48,.4,.38),Color("#cfa067"),"outside")
+
+func _make_item(id:String,n:String,p:Vector3,size:Vector3,c:Color,z:String) -> void:
+	var root:=Node3D.new()
+	root.position=p
+	world.add_child(root)
+	var m:=MeshInstance3D.new()
+	var b:=BoxMesh.new()
+	b.size=size
+	m.mesh=b
+	m.material_override=world._material(c)
+	root.add_child(m)
+	var l:=Label3D.new()
+	l.text=n
+	l.position=Vector3.UP*.85
+	l.font_size=30
+	l.outline_size=7
+	l.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+	root.add_child(l)
+	items.append({"id":id,"name":n,"node":root,"home":p,"zone":z,"initial_zone":z,"size":size,"done":false})
+
+func _build_destinations() -> void:
+	for data in [
+		["fest","Grosser Baum · Festplatz",Vector2(-24,4)],
+		["laundry","Wäscheplatz",Vector2(-4,-12)],
+		["stage","Bühne · Dekoration abstellen",Vector2(-30,13)],
+		["pitch","Fussballplatz · Spielen",Vector2(-34,22)],
+		["bus","Treffpunkt · Trubschachen",Vector2(-10,-62)],
+		["work","Werkbank · Werkzeug",Vector2(-7,12)],
+		["picnic","Picknick · Korb abstellen",Vector2(-22,11)],
+		["grill","Grill · Flügeli",Vector2(-28,1)],
+		["wash","Wäsche sortieren",Vector2(-4,-15)],
+		["garden","Garten · Rasenmähen",Vector2(-42,10)],
+		["gelato","Glacestand",Vector2(-1,10)],
+		["cake","Tortenstation",Vector2(-26,9)],
+		["party","Festdekoration",Vector2(-28,15)]
+	]:
+		var p:Vector3=world._ground_point(data[2].x,data[2].y)
+		destinations.append({"id":data[0],"name":data[1],"pos":p,"label":_label3(data[1],p+Vector3.UP*2)})
+	
+func _make_ui() -> void:
+	ui=CanvasLayer.new()
+	ui.layer=4
+	add_child(ui)
+	objective=Label.new()
+	objective.position=Vector2(25,118)
+	objective.size=Vector2(1000,55)
+	objective.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	objective.add_theme_font_size_override("font_size",22)
+	objective.add_theme_color_override("font_color",Color("#fff1b4"))
+	objective.add_theme_constant_override("outline_size",7)
+	ui.add_child(objective)
+	hint=Label.new()
+	hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	hint.offset_top=-135
+	hint.offset_bottom=-98
+	hint.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	hint.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	hint.add_theme_font_size_override("font_size",22)
+	hint.add_theme_constant_override("outline_size",8)
+	ui.add_child(hint)
+	score_label=Label.new()
+	score_label.position=Vector2(25,176)
+	score_label.add_theme_font_size_override("font_size",18)
+	score_label.add_theme_constant_override("outline_size",6)
+	ui.add_child(score_label)
+	map_view=LocalMap.new()
+	map_view.setup(world,self)
+	map_view.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	map_view.offset_left=-190
+	map_view.offset_right=-20
+	map_view.offset_top=86
+	map_view.offset_bottom=256
+	ui.add_child(map_view)
+	var actions:=VBoxContainer.new()
+	actions.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	actions.offset_left=-180
+	actions.offset_right=-15
+	actions.offset_top=-294
+	actions.offset_bottom=-95
+	ui.add_child(actions)
+	_button(actions,"Ablegen / Schuss",drop_or_shoot)
+	_button(actions,"Sprint",func(): sprint=not sprint)
+	_button(actions,"Aufträge",journal)
+	_button(actions,"Speichern",func(): notify("Spielstand gespeichert."); save_progress())
+	dialog=PanelContainer.new()
+	dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	dialog.offset_left=-350
+	dialog.offset_right=350
+	dialog.offset_top=-480
+	dialog.offset_bottom=-25
+	var panel_style:=StyleBoxFlat.new()
+	panel_style.bg_color=Color("#162824")
+	panel_style.corner_radius_top_left=14
+	panel_style.corner_radius_top_right=14
+	panel_style.corner_radius_bottom_left=14
+	panel_style.corner_radius_bottom_right=14
+	panel_style.content_margin_left=24
+	panel_style.content_margin_right=24
+	panel_style.content_margin_top=18
+	panel_style.content_margin_bottom=18
+	dialog.add_theme_stylebox_override("panel",panel_style)
+	ui.add_child(dialog)
+	dialog_box=VBoxContainer.new()
+	dialog_box.add_theme_constant_override("separation",8)
+	dialog.add_child(dialog_box)
+	dialog.hide()
+
+func _button(parent:Control,text_value:String,fn:Callable) -> Button:
+	var b:=Button.new()
+	b.text=text_value
+	b.add_theme_font_size_override("font_size",19)
+	b.custom_minimum_size=Vector2(0,44)
+	b.pressed.connect(fn)
+	parent.add_child(b)
+	return b
+
+func can_move() -> bool:
+	return not dialog_open and (not activity or not activity.active)
+
+func _open_dialog(title:String,body:String,choices:Array) -> void:
+	for c in dialog_box.get_children():
+		dialog_box.remove_child(c)
+		c.queue_free()
+	var head:=Label.new()
+	head.text=title
+	head.add_theme_font_size_override("font_size",27)
+	head.add_theme_color_override("font_color",Color("#edc579"))
+	dialog_box.add_child(head)
+	var msg:=Label.new()
+	msg.text=body
+	msg.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	msg.custom_minimum_size=Vector2(600,48)
+	msg.add_theme_font_size_override("font_size",20)
+	dialog_box.add_child(msg)
+	for c in choices:
+		_button(dialog_box,c[0],c[1])
+	_button(dialog_box,"Schliessen",close_dialog)
+	dialog.show()
+	dialog_open=true
+	world.move_touch=Vector2.ZERO
+	world.move_id=-1
+	world.look_id=-1
+
+func close_dialog() -> void:
+	dialog.hide()
+	dialog_open=false
+
+func talk(i:int,extra:=false) -> void:
+	if not extra and summer.talk(i): return
+	if i>=6:
+		_open_dialog(world.npcs[i].name,["Ich zeichne unsere Laufwege auf.","Ich male Wimpel!","Das Baby winkt.","Ich helfe beim Schmücken.","Ich bin schneller mit dem Trotti!","Tock, tock!"][i-6],[])
+		return
+	var n:String=world.npcs[i].name
+	var greetings:=["Hesch scho Gluscht uf Pouletflügeli?","Heute gibt es noch viel zu erledigen.","Wir bringen das Quartier zusammen.","Wir planen ein Fest mit Musik und Glace.","Komm, wir spielen eine Runde Fussball.","Ich habe Ideen für die Dekoration."]
+	var response:String=greetings[i%6] if i<6 else "Hoi! Heute spielen wir draussen."
+	_open_dialog(n,response,[
+		["Was läuft heute im Quartier?",func(): _answer(n,_mission_text(),i)],
+		["Kann ich dir helfen?",func(): _offer_help(i)],
+		["Wie geht es dir?",func(): _answer(n,"Gut, danke! Schön, dass du da bist. Treffen wir uns später beim grossen Baum?",i)],
+		["Spielen wir Fussball?",func(): _answer(n,"Komm zum Fussballplatz. Dort kannst du ein Trainingsspiel gegen einen Nachbarn starten.",i)]
+	])
+
+func _answer(n:String,answer:String,i:int) -> void:
+	_open_dialog(n,answer,[["Weitere Fragen",func(): talk(i)]])
+
+func _offer_help(i:int) -> void:
+	var n:String=world.npcs[i].name
+	if mission==0:
+		advance("Das Quartierfest ist geplant! Hol die Getränkekiste.")
+		_answer(n,"Unser Sommerfest steht bevor. Hol die Getränkekiste bei den Garagen und stell sie beim Baum ab.",i)
+	else:
+		var extra:String=["Hilf am Grill, bring die Werkzeugkiste oder nimm den Picknickkorb mit.","Wäsche sortieren und an den Feststationen helfen.","Spiele eine Runde Fussball oder hilf am Glacestand."][i%3]
+		_answer(n,_mission_text()+"\nNebenauftrag: "+extra,i)
+
+func _legacy_text() -> String:
+	return [
+		"01 · Das Sommerfest: Sprich einen Nachbarn an und frage, ob du helfen kannst.",
+		"02 · Getränke holen: Kiste bei den Garagen nehmen und am Festplatz abstellen.",
+		"03 · Wäschekorb: Betritt Haus 1 und bring den Korb zum Wäscheplatz.",
+		"04 · Bühne vorbereiten: Dekoration beim zweiten Haus holen und zur Bühne bringen.",
+		"05 · Training: Spiele ein Fussballmatch gegen einen Nachbarn. Gewinne, um weiterzukommen.",
+		"06 · Grümpelturnier: Geh zum Treffpunkt und gewinne in Trubschachen drei Runden.",
+		"07 · Sommerfest: Kehre zurück zum Festplatz und feiere den Pokal.",
+		"Freies Spiel · Weitere Gespräche, Nebenaufträge und Fussballmatches."
+	][clampi(mission,0,7)]
+
+func _mission_text() -> String:
+	return summer.prompt()
+
+func ledger() -> void:
+	_open_dialog("Buchungen", "\n".join(summer.state.ledger.slice(-7)) if summer.state.ledger else "Noch keine Buchungen.",[["Zurück",journal]])
+
+func journal() -> void:
+	if not world.playing or football.active or activity.active:
+		return
+	var choices:Array=[["Kasse und Buchungen",ledger],["Nebenaufträge",func(): _open_dialog("Sommerfest",_legacy_text()+"\nLaden bei der zweiten Querstrasse · Grill, Wäsche und Picknick",[])]]
+	if summer.state.night!="called" and summer.state.step>=14 and zone=="outside" and summer.current()[0]!="M19":
+		choices.append(["Bis morgen schlafen" if summer.dark() else "Nachtwache starten",summer.time_jump])
+	if held>=0: choices.append(["Gegenstand drehen",func(): items[held].angle=float(items[held].get("angle",0))+PI/2; close_dialog()])
+	_open_dialog("Tag %d · "%summer.state.day+summer.clock_text(),_mission_text(),choices)
+
+func advance(message:String) -> void:
+	mission=mini(mission+1,7)
+	reputation+=10
+	save_progress()
+	notify(message)
+	_refresh()
+
+func notify(s:String) -> void:
+	notice=s
+	notice_time=4.5
+
+func _distance(p:Vector3) -> float:
+	return world.player.global_position.distance_to(p)
+
+func nearest() -> Dictionary:
+	var list:Array[Dictionary]=[]
+	if zone=="outside":
+		for i in range(world.npcs.size()):
+			var n:Dictionary=world.npcs[i]
+			if n.node.visible:
+				list.append({"kind":"npc","index":i,"pos":n.node.global_position,"name":"Mit "+str(n.name)+" reden"})
+		for i in range(doors.size()):
+			list.append({"kind":"door","index":i,"pos":doors[i].pos,"name":doors[i].name+" betreten"})
+		for i in range(destinations.size()):
+			list.append({"kind":"destination","index":i,"pos":destinations[i].pos,"name":destinations[i].name})
+	else:
+		list.append({"kind":"exit","index":0,"pos":Vector3(-90,180.7,4.5),"name":"Haus verlassen"})
+	for i in range(items.size()):
+		var it:Dictionary=items[i]
+		if it.zone==zone and not it.done and i!=held:
+			list.append({"kind":"item","index":i,"pos":it.node.global_position,"name":it.name+" nehmen"})
+	var best:Dictionary={}
+	var distance:=3.2
+	for c in list:
+		var d:=_distance(c.pos)
+		if (c.kind=="door" and summer.current()[2]=="kit" and c.index==4 or c.kind=="destination" and destinations[c.index].id==summer.current()[2]) and d<1.65 and held<0: return c
+		if d<distance:
+			distance=d
+			best=c
+	return best
+
+func interact() -> void:
+	if dialog_open or not world.playing:
+		return
+	if football.active:
+		football.kick()
+		return
+	if activity.active:
+		activity.action()
+		return
+	var c:=nearest()
+	if c.is_empty():
+		notify("Gehe näher zu einer Person, einem Haus oder Gegenstand.")
+		return
+	match c.kind:
+		"npc": talk(c.index)
+		"door":
+			if c.index==5 and summer.current()[1]=="knock":
+				_open_dialog("Am Schuppen","«Ja, ihr dürft nachschauen!»",[["Anklopfen und eintreten",func(): close_dialog(); summer.event("knock"); enter_room(5)]])
+			else: enter_room(c.index)
+		"exit": leave_room()
+		"item":
+			if c.index==summer.grill_index:
+				_open_dialog("Grillschale","Bereit zum Grillieren.",[["Grillieren",func(): close_dialog(); activity.start("grill")],["Mitnehmen",func(): close_dialog(); pick(c.index)]])
+			else: pick(c.index)
+		"destination": destination(c.index)
+
+func pick(i:int) -> void:
+	if held!=-1:
+		notify("Du trägst bereits etwas. Lege es zuerst ab.")
+		return
+	if items[i].id in ["kit","ball","pot"] and not (summer.current()[2]==items[i].id or (summer.current()[1]=="bring" and summer.STEPS[int(summer.state.step)-1][2]==items[i].id)):
+		notify("Das brauchen wir später.")
+		return
+	if items[i].id=="pot" and summer.current()[1]=="pot":
+		summer.event("pot")
+		_open_dialog("Falsche Spur","Nur ein Blumentopf! Der Pfeil am Boden zeigt zum Baum hinter der Bühne.",[])
+		return
+	held=i
+	summer.event("pick",items[i].id)
+	items[i].node.get_child(1).hide()
+	notify(str(items[i].name)+" aufgenommen.")
+
+func drop_or_shoot() -> void:
+	if dialog_open or not world.playing:
+		return
+	if football.active:
+		football.kick()
+		return
+	if activity.active:
+		activity.action()
+		return
+	if held<0:
+		notify("Du trägst keinen Gegenstand.")
+		return
+	var it:Dictionary=items[held]
+	var p:Vector3=world.player.global_position+Vector3(0,0,-1).rotated(Vector3.UP,world.avatar.rotation.y)
+	p.y=world._height(p.x,p.z)+float(it.size.y)/2+.04 if zone=="outside" else 180.0+float(it.size.y)/2+.04
+	if zone!="outside":
+		p.x=clampf(p.x,-94, -86)
+		p.z=clampf(p.z,-4.6,4.6)
+	it.node.position=p
+	it.zone=zone
+	it.node.get_child(1).show()
+	var id:String=it.id
+	held=-1
+	notify(str(it.name)+" abgestellt.")
+	if zone=="outside":
+		var required:Dictionary={"crate":"fest","basket":"laundry","decor":"stage","tool":"work","snack":"picnic"}
+		for d in destinations:
+			if d.id==required.get(id,"") and p.distance_to(d.pos)<4.0:
+				if (id=="crate" and mission==1) or (id=="basket" and mission==2) or (id=="decor" and mission==3):
+					it.done=true
+					it.node.get_child(1).hide()
+					advance("Auftrag erledigt! Weiter zum nächsten.")
+				elif id in ["tool","snack"] and not id in side_done:
+					side_done.append(id)
+					it.done=true
+					reputation+=5
+					save_progress()
+					notify("Nebenauftrag erfüllt! +5 Ruf")
+				break
+
+		if id in ["ball","kit"] and p.distance_to(destinations[0].pos)<4:
+			summer.event("bring",id)
+	save_progress()
+
+func destination(i:int) -> void:
+	var id:String=destinations[i].id
+	if not (id=="fest" and mission==6) and summer.interact(id): return
+	if id in activity.names:
+		if held>=0:
+			notify("Lege zuerst deinen Gegenstand ab.")
+			return
+		_open_dialog(str(activity.names[id]),str(activity.instructions[id]),[["Aufgabe beginnen",func(): close_dialog(); activity.start(id)]])
+		return
+	match id:
+		"pitch":
+			if held!=-1: notify("Lege zuerst den Gegenstand ab."); return
+			_open_dialog("Quartier-Fussball","Ein kurzes Spiel gegen einen Nachbarn. Steuere selbst, schiesse mit Aktion. Wer zuerst drei Tore erzielt, gewinnt.",[["Match starten",func(): close_dialog(); football.start(false,0)]])
+		"bus":
+			if held!=-1: notify("Lege zuerst den Gegenstand ab."); return
+			if mission<5 and summer.current()[1]!="free":
+				notify("Trainiere zuerst auf dem Quartier-Fussballplatz.")
+				return
+			_open_dialog("Grümpelturnier Trubschachen","Drei Runden gegen fiktive Quartierteams. Du reist direkt zum Turnierplatz.",[["Zum Turnier",func(): close_dialog(); tournament_round=0; football.start(true,0)]])
+		"fest":
+			if mission==6:
+				advance("Sommerfest gewonnen! Der Pokal gehört dem Quartier.")
+				_open_dialog("Ein Abend am grossen Baum","Alle Nachbarn kommen zusammen. Getränke, Grill und der Turnierpokal stehen bereit. Du kannst jetzt frei weiterspielen.",[])
+			elif held>=0: drop_or_shoot()
+			else: notify("Hier treffen sich alle zum Fest.")
+		_:
+			if held>=0: drop_or_shoot()
+			else: notify(str(destinations[i].name))
+
+func _room_box(pos:Vector3,size:Vector3,color:Color,solid:=false) -> void:
+	# Make room objects parented under one root, including physics.
+	var m:=MeshInstance3D.new()
+	var b:=BoxMesh.new()
+	b.size=size
+	m.mesh=b
+	m.material_override=world._material(color)
+	m.position=pos
+	room_root.add_child(m)
+	if solid:
+		var body:=StaticBody3D.new()
+		body.position=pos
+		var c:=CollisionShape3D.new()
+		var sh:=BoxShape3D.new()
+		sh.size=size
+		c.shape=sh
+		body.add_child(c)
+		room_root.add_child(body)
+
+func enter_room(i:int) -> void:
+	return_point=world.player.position
+	room_index=i
+	zone="room"+str(i)
+	room_root=Node3D.new()
+	world.add_child(room_root)
+	var p:=Vector3(-90,180,0)
+	_room_box(p+Vector3(0,-.15,0),Vector3(10,.3,11),Color("#ab9276"),true)
+	_room_box(p+Vector3(-5,1.3,0),Vector3(.2,2.6,11),Color("#e3d8c6"),true)
+	_room_box(p+Vector3(5,1.3,0),Vector3(.2,2.6,11),Color("#e3d8c6"),true)
+	_room_box(p+Vector3(0,1.3,-5.5),Vector3(10,2.6,.2),Color("#e3d8c6"),true)
+	_room_box(p+Vector3(0,1.3,5.5),Vector3(10,2.6,.2),Color("#e3d8c6"),true)
+	_room_box(p+Vector3(0,1.0,5.35),Vector3(1.5,2,.15),Color("#6c5441"))
+	_room_box(p+Vector3(-3,.55,-3.4),Vector3(2.5,1.1,1),Color("#9a6e4b"),true)
+	_room_box(p+Vector3(2,.42,-2.2),Vector3(2.4,.8,1.2),Color("#657b78"),true)
+	_room_box(p+Vector3(2,.68,-2.7),Vector3(2.4,.9,.25),Color("#798d86"))
+	_room_box(p+Vector3(0,.35,.1),Vector3(1.5,.7,.8),Color("#d1b88d"),true)
+	_room_box(p+Vector3(-3,1.4,-5.36),Vector3(2.4,1.1,.06),Color("#88a9b4"))
+	match i:
+		0:
+			# Kitchen, washing machine and open shelving.
+			_room_box(p+Vector3(3.8,.93,-3.6),Vector3(1.6,1.86,.8),Color("#e8e9e5"),true)
+			_room_box(p+Vector3(-3,.6,1.4),Vector3(.9,1.2,.95),Color("#e4e4dc"),true)
+			_room_box(p+Vector3(-2.52,.67,1.4),Vector3(.02,.55,.55),Color("#55696d"))
+			_room_box(p+Vector3(3,1.04,-3.5),Vector3(2.2,.12,.85),Color("#ddd0b4"))
+		1:
+			# Lounge with TV, carpet and low cabinet.
+			_room_box(p+Vector3(.4,.6,-4.8),Vector3(2.8,1.2,.5),Color("#896b51"),true)
+			_room_box(p+Vector3(.4,1.65,-4.8),Vector3(2.0,1.05,.13),Color("#273336"))
+			_room_box(p+Vector3(0,.018,1.4),Vector3(3.6,.035,2.9),Color("#ad7967"))
+		2:
+			# Workshop, pegboard and tools.
+			_room_box(p+Vector3(3.7,.55,-3.3),Vector3(2.0,1.1,1.2),Color("#63726a"),true)
+			_room_box(p+Vector3(3.7,1.6,-5.3),Vector3(2.5,1.2,.12),Color("#9b7958"))
+			for j in range(5):
+				_room_box(p+Vector3(2.7+j*.48,1.62,-5.15),Vector3(.08,.52,.08),Color("#c1c7c5"))
+		3:
+			# Family room with bed and toy chest.
+			_room_box(p+Vector3(3,.3,-3.4),Vector3(1.5,.6,2.2),Color("#a88769"),true)
+			_room_box(p+Vector3(3,.66,-3.4),Vector3(1.45,.15,2.05),Color("#bdaccd"))
+			_room_box(p+Vector3(3,.82,-4.1),Vector3(.9,.2,.45),Color("#e8dfdf"))
+			_room_box(p+Vector3(-3,.4,1.4),Vector3(1.4,.8,.65),Color("#bc9864"),true)
+	var l:=OmniLight3D.new()
+	l.position=p+Vector3(0,2.25,0)
+	l.light_energy=2.0
+	l.omni_range=12
+	room_root.add_child(l)
+	world.player.position=p+Vector3(0,1.0,3.5)
+	world.player.velocity=Vector3.ZERO
+	world.heading=0
+	world.camera.position=world.player.position+Vector3(0,2,2)
+	_refresh_visibility()
+	notify(doors[i].name)
+
+func leave_room() -> void:
+	zone="outside"
+	if room_root: room_root.queue_free()
+	world.player.position=return_point+Vector3.UP*.5
+	world.player.velocity=Vector3.ZERO
+	world.camera.position=world.player.position+Vector3(0,2,3)
+	_refresh_visibility()
+
+func _refresh_visibility() -> void:
+	for i in items.size():
+		items[i].node.visible=(items[i].zone==zone or held==i) and not items[i].done
+	for d in doors: d.label.visible=zone=="outside"
+	for d in destinations: d.label.visible=zone=="outside"
+
+func tick(delta:float) -> void:
+	if not world.playing:
+		ui.hide()
+		return
+	ui.show()
+	summer.tick(delta)
+	if held>=0:
+		var p:Vector3=world.player.global_position
+		items[held].node.position=p+Vector3(0,.12,-.72).rotated(Vector3.UP,world.avatar.rotation.y)
+		items[held].node.rotation.y=world.avatar.rotation.y+float(items[held].get("angle",0))
+		world.avatar.gesture(Time.get_ticks_msec()*.0003)
+	if football.active:
+		world.action_button.text="Schuss"
+		football.tick(delta)
+		objective.text=football.title_text()
+		hint.text="Aktion / E: Schuss  •  Links: bewegen  •  Rechts: Kamera"
+		if notice_time>0: hint.text=notice+"  |  "+hint.text
+		notice_time=maxf(0,notice_time-delta)
+	else:
+		objective.text=_mission_text()
+		var c:=nearest()
+		hint.text=("Aktion / E: "+str(c.name)) if not c.is_empty() else "Entdecke das Quartier"
+		if held>=0: hint.text+="  |  Du trägst: "+str(items[held].name)
+		if notice_time>0: hint.text=notice+"  |  "+hint.text
+		notice_time=maxf(0,notice_time-delta)
+		score_label.text=summer.clock_text()+"  ·  Ruf "+str(reputation)+"  •  Pokale "+str(trophies)+"  •  Spiele "+str(matches)
+		if activity.active: activity.tick(delta)
+		world.action_button.text="Treffen" if activity.active else ("Aktion" if c.is_empty() else {"npc":"Reden","item":"Nehmen","door":"Tür","exit":"Raus","destination":"Benutzen"}[c.kind])
+		_update_objective_marker()
+
+func _update_objective_marker() -> void:
+	var p:Vector3=summer.target()
+	var active:=true
+	if marker==null:
+		marker=_label3("◆ ZIEL",Vector3.ZERO)
+		marker.modulate=Color("#ffd44d")
+	marker.position=p+Vector3.UP*3
+	marker.visible=active
+	if active:
+		score_label.text+="  •  Ziel "+str(roundi(_distance(p)))+" m"
+
+func match_finished(won:bool,tournament:bool) -> void:
+	matches+=1
+	if won: reputation+=5
+	if tournament and summer.current()[1] in ["cup","final"]:
+		summer.event(summer.current()[1],won)
+		_open_dialog("Turnier · "+("Sieg" if won else "Niederlage"),summer.prompt(),[])
+		save_progress()
+		return
+	if not tournament: summer.event("match",won)
+	if tournament and won:
+		tournament_round+=1
+		if tournament_round<3:
+			_open_dialog("Runde gewonnen!","Nächste Runde: "+["Vorrunde","Halbfinal","Final"][tournament_round],[["Weiter",func(): close_dialog(); football.start(true,tournament_round)]])
+		else:
+			trophies+=1
+			if mission==5: advance("Gratulation zum Grümpelturnier! Zurück zum Baum.")
+			_open_dialog("Turniersieg!","Du hast drei Spiele gewonnen. Der Pokal gehört eurem Quartier.",[])
+	elif tournament:
+		_open_dialog("Turnier beendet","Dieses Mal hat der Gegner gewonnen. Du kannst am Treffpunkt erneut antreten.",[])
+	elif won and mission==4:
+		advance("Training geschafft. Das Grümpelturnier wartet!")
+		_open_dialog("Training gewonnen","Triff dich jetzt am Quartiereingang für das Turnier.",[])
+	else:
+		_open_dialog("Match beendet","Sieg!" if won else "Gut gespielt. Versuche es erneut.",[])
+	save_progress()
+
+func save_progress() -> void:
+	var data:Dictionary={"mission":mission,"reputation":reputation,"trophies":trophies,"matches":matches,"side_done":side_done,"skills":skills}
+	data.version=2
+	data.summer=summer.state
+	data.selected=world.selected
+	data.held=held
+	data.objects={}
+	for it in items:
+		var p:Vector3=it.node.position
+		data.objects[it.id]=[it.zone,p.x,p.y,p.z,it.node.rotation.y,it.get("angle",0)]
+	var pos:Vector3=football.return_pos if football.active else world.player.position
+	data.location=[zone if zone!="football" else "outside",pos.x,pos.y,pos.z]
+	if not Saves.write(data): notify("Speichern fehlgeschlagen!")
+
+func _load_progress() -> void:
+	var v:Variant=Saves.restore()
+	if not v.is_empty():
+		summer.state.merge(v.summer,true)
+		for key in ["seen","team"]:
+			for i in summer.state[key].size(): summer.state[key][i]=int(summer.state[key][i])
+		world._select(int(v.selected)-world.selected)
+		for it in items:
+			if not v.objects.has(it.id): continue
+			var d:Array=v.objects[it.id]
+			it.zone=d[0]
+			it.node.position=Vector3(d[1],d[2],d[3])
+			it.node.rotation.y=d[4]
+			it.angle=d[5]
+		held=int(v.held)
+		if held>=0: items[held].node.get_child(1).hide()
+		var loc:Array=v.location
+		if loc[0].begins_with("room"):
+			var index:=int(loc[0].right(1))
+			world.player.position=doors[index].pos+Vector3.UP
+			enter_room(index)
+		world.player.position=Vector3(loc[1],loc[2],loc[3])
+	elif FileAccess.file_exists(SAVE_PATH):
+		v=JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
+	if v is Dictionary:
+		mission=clampi(int(v.get("mission",0)),0,7)
+		reputation=maxi(0,int(v.get("reputation",0)))
+		trophies=maxi(0,int(v.get("trophies",0)))
+		matches=maxi(0,int(v.get("matches",0)))
+		if v.get("skills",{}) is Dictionary: skills=v.get("skills",{})
+		for id in v.get("side_done",[]): side_done.append(str(id))
+
+func _apply_progress() -> void:
+	for i in range(3):
+		if mission>i+1: items[i].done=true
+	for it in items:
+		if (it.id=="ball" and summer.state.step>=4) or (it.id=="kit" and summer.state.step>=6): it.done=true
+		if it.id in side_done: it.done=true
+	for i in items.size():
+		if items[i].done: items[i].node.hide()
+
+func _refresh() -> void:
+	_refresh_visibility()
+	objective.text=_mission_text()
