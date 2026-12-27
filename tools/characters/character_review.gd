@@ -65,7 +65,7 @@ func run():
 		assert(w.avatar.model.get_meta("slot")==str(41+i))
 		await portraits(w.avatar,"a" if i==0 else "b")
 	w._select(-1)
-	w.player.position=w._ground_point(-8,-61,.85)
+	w.player.position=w._ground_point(-15,-61,.85)
 	rider.position=w._ground_point(-8,-63.8,.76*rider.scale.y)
 	rider.rotation.y=0.
 	for frame in 10:await process_frame
@@ -120,6 +120,17 @@ func run():
 		series.sort()
 		print("P50 P95 MAX ",series[199]," ",series[379]," ",series[-1])
 	for clip in ["Walk","Run","Pickup","PutDown","Talk"]:assert(seen.has(clip),clip)
+	if OS.get_cmdline_user_args()[2]=="after":
+		var film=g.summer.film
+		for scene in ["C00","C03"]:
+			film.play(scene)
+			film.elapsed=15. if scene=="C00" else .2
+			for j in 9:await process_frame
+			assert(rider.motion.current_animation==("Talk" if scene=="C00" else "Gesture"))
+			await RenderingServer.frame_post_draw
+			record(scene)
+			film.finish()
+			assert(w.is_physics_processing() and w.camera.current)
 	w.queue_free()
 	for i in 3:await process_frame
 	print("REVIEW PASS")
