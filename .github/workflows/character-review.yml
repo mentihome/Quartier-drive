@@ -4,15 +4,19 @@ on:
     branches: [feature/character-fidelity-09]
     paths:
       - 'tools/characters/review.sh'
-      - 'game/tests/character_review.gd'
+      - 'tools/characters/character_review.gd'
 permissions:
   contents: read
 jobs:
   capture:
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [before, after]
+    timeout-minutes: 22
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
           persist-credentials: false
@@ -29,10 +33,10 @@ jobs:
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
           echo "$RUNNER_TEMP/blender-4.3.2-linux-x64" >> "$GITHUB_PATH"
       - name: Render synthetic fixtures only
-        run: xvfb-run -a bash tools/characters/review.sh
-      - uses: actions/upload-artifact@v4
+        run: xvfb-run -a bash tools/characters/review.sh ${{ matrix.version }}
+      - uses: actions/upload-artifact@v6
         with:
-          name: godot-character-review
+          name: godot-character-${{ matrix.version }}
           path: |
             review/before/*.png
             review/after/*.png
