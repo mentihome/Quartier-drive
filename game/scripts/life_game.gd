@@ -105,6 +105,7 @@ func _make_item(id:String,n:String,p:Vector3,size:Vector3,c:Color,z:String) -> v
 	m.mesh=b
 	m.material_override=world._material(c)
 	root.add_child(m)
+	if id=="kit": _dress_kit(m)
 	var l:=Label3D.new()
 	l.text=n
 	l.position=Vector3.UP*.85
@@ -113,6 +114,36 @@ func _make_item(id:String,n:String,p:Vector3,size:Vector3,c:Color,z:String) -> v
 	l.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 	root.add_child(l)
 	items.append({"id":id,"name":n,"node":root,"home":p,"zone":z,"initial_zone":z,"size":size,"done":false})
+
+func _kit_detail(parent:Node3D,at:Vector3,extent:Vector3,tint:Color) -> void:
+	var part:=MeshInstance3D.new()
+	var box:=BoxMesh.new()
+	box.size=extent
+	part.mesh=box
+	part.material_override=world._material(tint)
+	part.position=at
+	parent.add_child(part)
+
+func _dress_kit(mesh:MeshInstance3D) -> void:
+	# Parent detail under the existing mesh so rig grip offsets move every part.
+	var trim:=Color("#153c40")
+	var tape:=Color("#efb24d")
+	mesh.material_override=world._material(Color("#286567"))
+	_kit_detail(mesh,Vector3(0,.25,0),Vector3(.724,.06,.504),trim)
+	_kit_detail(mesh,Vector3(0,-.252,0),Vector3(.71,.05,.49),trim)
+	for side in [-1.,1.]:
+		_kit_detail(mesh,Vector3(.239*side,0,0),Vector3(.042,.57,.51),tape)
+		_kit_detail(mesh,Vector3(.36*side,.04,0),Vector3(.03,.09,.2),trim)
+		_kit_detail(mesh,Vector3(0,.02,.243*side),Vector3(.265,.123,.009),Color("#f4e8c7"))
+		var label:=Label3D.new()
+		label.text="FC  •  01"
+		label.font_size=40
+		label.pixel_size=.0012
+		label.modulate=trim
+		label.outline_size=0
+		label.position=Vector3(0,.02,.25*side)
+		label.rotation.y=PI if side<0 else 0.
+		mesh.add_child(label)
 
 func _build_destinations() -> void:
 	for data in [
@@ -570,9 +601,15 @@ func tick(delta:float) -> void:
 	swap_button.visible=football.squad!=null
 	if held>=0:
 		var p:Vector3=world.player.global_position
-		items[held].node.position=p+Vector3(0,.12,-.72).rotated(Vector3.UP,world.avatar.rotation.y)
+		var offset:=Vector3(0,.12,-.72)
+		if items[held].id=="kit" and not world.avatar.model:
+			offset=Vector3(0,.07+world.avatar.body.position.y,-.425)
+		items[held].node.position=p+offset.rotated(Vector3.UP,world.avatar.rotation.y)
 		items[held].node.rotation.y=world.avatar.rotation.y+float(items[held].get("angle",0))
-		world.avatar.gesture(Time.get_ticks_msec()*.0003)
+		if items[held].id=="kit" and not world.avatar.model:
+			for arm in world.avatar.arms: arm.rotation.x=1.06
+		else:
+			world.avatar.gesture(Time.get_ticks_msec()*.0003)
 	if football.active:
 		world.action_button.text={"pass":"Pass","dribble":"Führen"}.get(football.drill,"Schuss")
 		football.tick(delta)
