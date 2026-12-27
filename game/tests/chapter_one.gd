@@ -12,11 +12,15 @@ func _initialize():
 	Engine.physics_ticks_per_second = 15
 	run.call_deferred()
 
+func menu_ready():
+	for i in 12: await physics_frame
+
 func start():
 	w = load("res://world/main.tscn").instantiate()
 	root.add_child(w)
 	g = w.life
 	s = g.summer
+	await menu_ready()
 	for b in w.menu.find_children("*","Button",true,false):
 		if b.pressed.is_connected(w._start_play):
 			b.pressed.emit()

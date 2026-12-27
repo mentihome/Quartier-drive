@@ -158,6 +158,7 @@ func play(id: String) -> void:
 	for actor in actors.values()+[ball,world.avatar]:
 		poses[actor]=[actor.transform,actor.visible]
 		actor.hide()
+	if id=="C00": world.avatar.rotation.y=world.heading
 	return_view=world.camera.global_transform
 	camera.current=true
 	visible=true
