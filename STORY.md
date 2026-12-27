@@ -34,3 +34,5 @@ done
 ```
 
 chapter_one simuliert Ziehen und Tasten über die Eingabehandler, löst Dialogbuttons aus und wartet auf die tatsächlichen Aktionsfenster. Es lädt die Szene über den gespeicherten Zustand neu. summer setzt Positionen, Timing und Tore gezielt für die vollständige Ablaufprüfung. Beide Tests ersetzen keinen Gerätetest.
+
+Der Kapiteltest spielt beide Varianten ab demselben Speicherpunkt vor der Trikotwahl. Er vergleicht Gold/Stern/Zusammen und Blau/Raute/Alleine, lädt das Ergebnis jeweils zweimal und prüft Buchungen sowie die Prämie am Folgetag. Alte Tagesprämien mit der Endung „Tag 1.0“ zählen wie „Tag 1“. Vorhandene Buchungstexte bleiben erhalten.

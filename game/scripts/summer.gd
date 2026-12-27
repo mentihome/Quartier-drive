@@ -241,9 +241,17 @@ func practice(key:String) -> void:
 	if not state.experience.has(id): state.experience[id]={}
 	state.experience[id][key]=int(state.experience[id].get(key,0))+1
 
+func _pay_lawn_once() -> bool:
+	# Godot restores JSON numbers as floats. Older saves may already have paid
+	# under either "Tag 1" or "Tag 1.0". Keep the ledger intact.
+	var payment_id := "Rasen · Tag %d" % int(state.day)
+	if state.rewarded.has(payment_id+".0"):
+		return false
+	return book(payment_id,35,w.selected)
+
 func skill(key:String) -> void:
 	practice(key)
-	if key=="garden" and book("Rasen · Tag "+str(state.day),35,w.selected): g.notify("Rasen gemäht · +35 QF")
+	if key=="garden" and _pay_lawn_once(): g.notify("Rasen gemäht · +35 QF")
 	event("game",key)
 
 func refresh() -> void:
