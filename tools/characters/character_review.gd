@@ -9,10 +9,14 @@ var primitives:Array[int]=[]
 
 func _initialize():
 	var args=OS.get_cmdline_user_args()
-	if args.size()!=1 or FileAccess.file_exists("user://summer_v2.json") or FileAccess.file_exists("res://world/private_profiles.json"):
+	if args.size()!=3 or FileAccess.file_exists("user://summer_v2.json") or FileAccess.file_exists("res://world/private_profiles.json"):
 		quit(2)
 		return
 	output=args[0]
+	if args[2]=="before":
+		var baseline:Shader=preload("res://scripts/textile.gdshader")
+		baseline.code=FileAccess.get_file_as_string(args[1])
+		set_meta("baseline",baseline)
 	run.call_deferred()
 
 func shot(where:Vector3,focus:Vector3,fov:float):
