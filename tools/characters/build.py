@@ -237,6 +237,7 @@ def tube(points, r, c, w="head", n=6):
 
 
 def oval(p, r, c, w="head", n=12, k=8):
+    p = np.asarray(p, dtype=float)
     for i, t in enumerate(np.linspace(-1.57, 1.57, k + 1)):
         row = [
             add(p + np.array(r) * [cos(t) * cos(a), cos(t) * sin(a), sin(t)], c, w)
