@@ -3,7 +3,6 @@ on:
   push:
     branches: [feature/character-fidelity-09]
     paths:
-      - 'tools/characters/review.sh'
       - 'tools/characters/character_review.gd'
 permissions:
   contents: read
@@ -13,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        version: [before, after]
+        version: [after]
     timeout-minutes: 22
     steps:
       - uses: actions/checkout@v5
@@ -35,6 +34,7 @@ jobs:
       - name: Render synthetic fixtures only
         run: xvfb-run -a bash tools/characters/review.sh ${{ matrix.version }}
       - uses: actions/upload-artifact@v6
+        if: always()
         with:
           name: godot-character-${{ matrix.version }}
           path: |
