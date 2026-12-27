@@ -5,7 +5,7 @@ var k
 var rng:=RandomNumberGenerator.new()
 const BARK:=Color("#71442a")
 
-func build(world,kit):
+func build(world,kit,corridor):
 	w=world
 	k=kit
 	rng.seed=742
@@ -38,6 +38,7 @@ func build(world,kit):
 		if absf(x-lane)<1.78 or (z < -62 and x>-13): continue
 		if x>lane and fposmod(z+54.9+(x-lane)*.294+1.8,22)<4: continue
 		if x>-19 and x<20 and z>8 and z<21: continue
+		if x<-12 and z>2 and z<24 and corridor.on_path(Vector2(x,z)): continue
 		var h:=rng.randf_range(.08,.28)
 		if x>-44 and x<-17 and z>-10 and z<34: h*=.35
 		k.piece(w._ground_point(x,z),Vector3(.43,h,.43),Color("#9eb846").darkened(rng.randf()*.3),"grass",Basis(Vector3.UP,rng.randf()*TAU),"tuft",32)

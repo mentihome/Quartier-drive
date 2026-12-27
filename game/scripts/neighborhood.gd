@@ -7,6 +7,7 @@ const WOOD:=Color("#90592e")
 const STEEL:=Color("#3c4748")
 const GOLD:=Color("#ffdd93")
 const WHITE:=Color("#fff6de")
+var corridor:=preload("res://world/summer/corridor.gd").new()
 var arena_visuals
 var score:Label3D
 
@@ -27,10 +28,10 @@ func setup(w: Node3D) -> void:
 		world._box(Vector3(-.54,y+1.1,z),Vector3(.09,2.12,3.0),Color("#665b4b"))
 	forecourt(y)
 	# Tree near middle, common garden west of lane.
-	preload("res://world/summer/landscape.gd").new().build(w,kit)
-	table(-22,1)
-	table(-26,9)
-	table(-22,12)
+	world.add_child(corridor)
+	corridor.setup(world,kit)
+	preload("res://world/summer/landscape.gd").new().build(w,kit,corridor)
+	for point in corridor.PICNIC: table(point.x,point.y)
 	grill(-28,1)
 	screen(-30,-4)
 	# Keep the existing cart collision and laundry positions.
@@ -250,7 +251,9 @@ func pitch(x:float,z:float):
 			kit.bar(q,q+Vector3.UP*1.45,.014,WHITE)
 		var seat:Vector3=world._ground_point(x+side*2.6,z+5.65)
 		bench(kit,seat)
-		bench(kit,world._ground_point(x+side*2.6,z-5.54))
+		# Keep both near-side benches west of the approach from the stage.
+		var offset:=near_bench_offset(side)
+		bench(kit,world._ground_point(x+offset.x,z+offset.y))
 	var board:Vector3=world._ground_point(x,z+6.38,2.5)
 	scoreboard(kit,board,"FC   0 : 0   GÄSTE")
 	line(center+Vector2(0,-4),center+Vector2(0,4),.07,WHITE,.098)
@@ -259,6 +262,9 @@ func pitch(x:float,z:float):
 	garland(world._ground_point(x-6.6,z+4.65,4.7),world._ground_point(x+6.6,z+4.65,4.7))
 	kit.flush()
 	weather.minute=-1
+
+func near_bench_offset(side:int) -> Vector2:
+	return Vector2(-3.1+side*1.52,-5.54)
 
 func bench(k,p:Vector3):
 	for side in [-1,1]:
