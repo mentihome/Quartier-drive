@@ -187,6 +187,10 @@ func verify_shot(id:String):
 			assert(film.camera.current)
 			assert(film.camera.global_transform.is_equal_approx(w.detail.corridor.shot(id,film.elapsed/span)))
 		film.finish()
+		var rider=w.npcs[6].node
+		if "route" in rider and rider.route:
+			assert(is_finite(rider.route.speed),"Zero-time film pose advanced child0")
+			for wheel in rider.wheel: assert(wheel.transform.is_finite())
 		assert(w.camera.current and w.is_physics_processing())
 		print("StoryFilm ",id," at ",time," minutes, shared camera returned")
 	summer.state.minutes=540

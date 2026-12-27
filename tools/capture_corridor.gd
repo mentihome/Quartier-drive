@@ -10,10 +10,18 @@ func run():
 		return
 	RenderingServer.render_loop_enabled=false
 	await start()
+	if "cast" in OS.get_cmdline_user_args():
+		await process_frame
+		await process_frame
+		for npc in w.npcs: assert(npc.node.model!=null)
+		assert(w.avatar.model!=null)
+		print("12 generic actor models loaded")
 	w.detail.weather.mode=1
 	w.detail.weather.minute=-1
 	for layer in w.find_children("*","CanvasLayer",true,false): layer.hide()
-	if "walk" in OS.get_cmdline_user_args():
+	if "film" in OS.get_cmdline_user_args():
+		await opening_shots()
+	elif "walk" in OS.get_cmdline_user_args():
 		await collect_kit()
 		await record_walk()
 	else:
@@ -57,13 +65,29 @@ func views():
 	summer.state.step=13
 	summer.refresh()
 	await walk_to_goals()
+	if "film" in summer: summer.film.finish()
+	camera.current=true
+	await walk_to_stage()
+	if w.detail.weather.transition>0: w.detail.weather.transition=0.
 	for minute in [570,1150,1280]:
 		summer.state.minutes=minute
 		summer.refresh()
 		w.detail.weather.last_clock=-1
-		for view in ["entrance","tree","pitch"]:
+		for view in ["entrance","house","tree","pitch","stage","cart","garden"]:
 			match view:
 				"entrance": camera.transform=w.detail.corridor.shot("C00",.048)
+				"house":
+					camera.position=Vector3(-15,2,-10)
+					camera.look_at(Vector3(-4,3.2,1))
+				"stage":
+					camera.position=w._ground_point(-26,6,1.82)
+					camera.look_at(w._ground_point(-31,15,1.72))
+				"cart":
+					camera.position=w._ground_point(-4,13.6,1.65)
+					camera.look_at(w._ground_point(-1,10,1.2))
+				"garden":
+					camera.position=w._ground_point(-23,4.4,1.8)
+					camera.look_at(w._ground_point(-32,-2,1.1))
 				"tree":
 					camera.position=Vector3(-16.8,2.1,3.8)
 					camera.look_at(Vector3(-25,1.8,7.8))
@@ -84,6 +108,50 @@ func walk_to_goals():
 	game.dialog_box.get_child(2).pressed.emit()
 	assert(summer.built)
 	RenderingServer.render_loop_enabled=true
+
+func walk_to_stage():
+	RenderingServer.render_loop_enabled=false
+	await walk(Vector2(-30,20.5))
+	await walk(Vector2(-24.4,18.3))
+	await walk(Vector2(-28,12.25))
+	await walk(Vector2(-30,12.25))
+	for i in summer.STEPS.size():
+		if summer.STEPS[i][0]=="M12" and summer.STEPS[i][1]=="build":
+			summer.state.step=i
+			break
+	summer.refresh()
+	w._do_action()
+	assert(game.dialog_open)
+	game.dialog_box.get_child(2).pressed.emit()
+	assert(summer.stage_size=="Kleine Bühne")
+	RenderingServer.render_loop_enabled=true
+
+func opening_shots():
+	var film=summer.film
+	for id in ["C00","C03"]:
+		if id=="C03":
+			summer.state.step=13
+			summer.refresh()
+			await walk_to_goals()
+			assert(film.scene_id=="C03")
+			film.finish()
+		for time in [570,1280]:
+			summer.state.minutes=time
+			summer.refresh()
+			w.detail.weather.last_clock=-1
+			film.play(id)
+			RenderingServer.render_loop_enabled=true
+			var end:float=w.detail.corridor.ESTABLISHING_SECONDS[id]
+			var i:=0
+			while film.elapsed<end-.085:
+				await capture("%s-%d-%03d"%[id,time,i])
+				i+=1
+			film.finish()
+			assert(w.camera.current and w.is_physics_processing())
+			RenderingServer.render_loop_enabled=false
+			summer.state.minutes=570
+			summer.refresh()
+			w.detail.weather.last_clock=-1
 
 func capture(title:String):
 	await process_frame
