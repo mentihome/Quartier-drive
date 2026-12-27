@@ -278,7 +278,7 @@ func _morning() -> void:
 		caption.text="I ha nume chli wöue mähe." if elapsed<9.5 else "De muesch aber zersch ds Loub wäg näh!"
 	elif elapsed<18:
 		var lift:=_beat(14.5,1.6)
-		var hand:=_pose("adult4",-23,14,_p(-21,14),1.2*lift,"Gesture")
+		var hand:=_pose("adult4",-23,14,_p(-21,14),1.2*lift,"Idle")
 		hand.body.rotation.x=-.58*sin(lift*PI)
 		hand.arms[0].rotation.x=hand.arms[1].rotation.x
 		hand.arms[0].rotation.z=.24*lift
@@ -287,6 +287,7 @@ func _morning() -> void:
 		ball.show()
 		ball.position=_p(-22.45,11.8+2.2*_beat(13,1.7),.23+.72*lift)
 		ball.position=ball.position.lerp(hand.position+Vector3(.43,.11,0),lift)
+		hand.stage_ball(ball.global_position,lift)
 		ball.rotation.x=9*_beat(13,1.7)
 		_shot(_p(-22,10.85+.22*lift,1.52+.1*lift),_p(-22,14,.85),45)
 		caption.text="Mir spiele über d Syte. I zeige öich d freie Rüüm."
