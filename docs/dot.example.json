@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "texts": {
+    "M01/1": {
+      "dialog": "Ein Brief vom Turnier in Trubschachen! Ob wir hier im Quartier eine Mannschaft zusammenbringen?",
+      "choices": {"Brief einstecken": "Ich nehme den Brief mit."}
+    },
+    "M01/2": {
+      "speakers": {"adult1": "In der Garage beim Eingang steht eine Kiste voller Trikots."}
+    },
+    "M03/1": {
+      "choices": {"Zusammen": "Wir teilen uns die Arbeit.", "Alleine": "Ich versuche es selbst."}
+    },
+    "N03": {"prompt": "Melde die offene Garage am Quartiereingang."}
+  }
+}
