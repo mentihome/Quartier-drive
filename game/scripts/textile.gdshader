@@ -34,13 +34,20 @@ void fragment() {
 		}
 	} else if (surface_id < 6.0) {
 		ALBEDO *= vec3(0.91, 0.93, 0.96);
-		ROUGHNESS = 0.57;
+		// Sample in rest-space UVs so shading detail follows the pose.
+		if (detail) {
+			float grain = texture(weave, UV * 13.0).r;
+			ALBEDO *= 1.0 + 0.34 * (grain - 0.91);
+			ROUGHNESS = clamp(0.59 + (grain - 0.91) * 1.25, 0.5, 0.72);
+		} else {
+			ROUGHNESS = 0.59;
+		}
 		SPECULAR = 0.31;
 	} else if (surface_id < 9.0) {
 		ROUGHNESS = 0.48;
 		SPECULAR = 0.34;
 	} else if (surface_id < 11.0) {
-		ROUGHNESS = 0.23;
+		ROUGHNESS = 0.32;
 		SPECULAR = 0.48;
 	} else {
 		ROUGHNESS = 0.59;
@@ -51,7 +58,7 @@ void light() {
 	// Broaden the terminator on skin, keeping the warm tint out of the eyes.
 	float ndl = dot(NORMAL, LIGHT);
 	float skin = float(surface_id > 3.0 && surface_id < 6.0);
-	vec3 width = mix(vec3(0.04), vec3(0.34, 0.24, 0.20), skin);
+	vec3 width = mix(vec3(0.04), vec3(0.29, 0.21, 0.17), skin);
 	vec3 irradiance = max(vec3(0.0), (ndl + width) / (1.0 + width));
 	vec3 radiance = LIGHT_COLOR * ATTENUATION / PI;
 	DIFFUSE_LIGHT += irradiance * radiance * mix(0.84, 0.65, skin);
