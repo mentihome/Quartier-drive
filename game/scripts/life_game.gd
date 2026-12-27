@@ -423,6 +423,12 @@ func drop_or_shoot() -> void:
 func destination(i:int) -> void:
 	var id:String=destinations[i].id
 	if summer.interact(id): return
+	if id in football.INSTRUCTIONS:
+		if held!=-1:
+			notify("Lege zuerst deinen Gegenstand ab.")
+			return
+		_open_dialog(activity.names[id],football.INSTRUCTIONS[id],[["Training starten",func(): close_dialog(); football.start(false,0,id)]])
+		return
 	if id in activity.names:
 		if held>=0:
 			notify("Lege zuerst deinen Gegenstand ab.")
@@ -548,10 +554,12 @@ func tick(delta:float) -> void:
 		items[held].node.rotation.y=world.avatar.rotation.y+float(items[held].get("angle",0))
 		world.avatar.gesture(Time.get_ticks_msec()*.0003)
 	if football.active:
-		world.action_button.text="Schuss"
+		world.action_button.text={"pass":"Pass","dribble":"Führen"}.get(football.drill,"Schuss")
 		football.tick(delta)
+		if not football.active: return
 		objective.text=football.title_text()
 		hint.text="Aktion / E: Schuss  •  Links: bewegen  •  Rechts: Kamera"
+		if football.drill!="": hint.text="Links bewegen  •  Rechts Kamera  •  Menü zum Abbrechen"
 		if notice_time>0: hint.text=notice+"  |  "+hint.text
 		notice_time=maxf(0,notice_time-delta)
 	else:

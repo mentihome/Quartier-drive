@@ -159,7 +159,7 @@
         {
           "action": "game",
           "target": "shoot",
-          "prompt": "Triff das Zeitfenster beim Torschuss."
+          "prompt": "Schiesse den Ball ins Tor."
         }
       ]
     },

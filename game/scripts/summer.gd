@@ -56,7 +56,7 @@ func setup(life:Node) -> void:
 		g.destinations.append({"pos":p,"name":a[1],"id":a[0],"label":g._label3(a[1],p+Vector3.UP*1.7)})
 		if a[0] in ["leaves","pass","dribble","shoot","band","dance"]:
 			g.activity.names[a[0]]=a[1]
-			g.activity.instructions[a[0]]="Vier Einsätze treffen · Drücke bei 55 bis 80 Prozent."
+			g.activity.instructions[a[0]]=g.football.INSTRUCTIONS.get(a[0],"Vier Einsätze treffen · Drücke bei 55 bis 80 Prozent.")
 		if a[0].begins_with("gate"):
 			w._box(p+Vector3.UP,Vector3(.08,2,.08),Color.WHITE)
 			w._box(p+Vector3(.38,1.8,0),Vector3(.75,.4,.05),Color.CORAL)

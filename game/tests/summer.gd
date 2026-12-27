@@ -52,6 +52,7 @@ func run():
 				for hit in 4:
 					g.activity.phase=.65
 					w._do_action()
+			if g.football.active and g.football.drill!="": await preload("res://tests/drill_input.gd").play(w,self)
 			if g.football.active:
 				for goal in 3:
 					g.football.ball_pos=Vector2(0,11.1)

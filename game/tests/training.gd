@@ -1,0 +1,41 @@
+extends SceneTree
+
+func _initialize():
+	if FileAccess.file_exists("user://summer_v2.json") or FileAccess.file_exists("user://neighbors_story_v1.json"):
+		quit(2)
+		return
+	run.call_deferred()
+
+func run():
+	var w=load("res://world/main.tscn").instantiate()
+	root.add_child(w)
+	await physics_frame
+	w._start_play()
+	var g=w.life
+	var f=g.football
+	var s=g.summer
+	s.state.step=14
+	s.refresh()
+	f.start(false,0,"pass")
+	f.kick()
+	assert(not f.struck)
+	f.abandon()
+	assert(s.state.step==14 and g.matches==0)
+	for id in ["pass","dribble","shoot"]:
+		assert(s.current()[2]==id)
+		var checkpoint:int=s.state.step
+		var before:Vector3=w.player.position
+		f.start(false,0,id)
+		await preload("res://tests/drill_input.gd").play(w,self)
+		assert(s.state.step==checkpoint+1 and g.Saves.restore().summer.step==s.state.step)
+		assert(g.zone=="outside" and w.player.position.distance_to(before)<.4)
+		print("Completed ",id)
+		for i in 12: await physics_frame
+	assert(g.matches==0 and s.state.club==255)
+	f.start(false,0,"pass")
+	await preload("res://tests/drill_input.gd").play(w,self)
+	assert(s.state.club==255 and s.state.step==17)
+	w.queue_free()
+	await process_frame
+	print("TRAINING PASS")
+	quit()

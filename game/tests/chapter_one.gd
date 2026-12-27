@@ -71,6 +71,7 @@ func action(choice := 0):
 		await read_dialog()
 		g.dialog_box.get_child(2+choice).pressed.emit()
 		if g.dialog_open: key(KEY_ESCAPE)
+	if g.football.active and g.football.drill!="": await preload("res://tests/drill_input.gd").play(w,self)
 	while g.activity.active:
 		await physics_frame
 		if g.activity.phase >= 0.6: key(KEY_E)
