@@ -41,7 +41,7 @@ func setup(owner_story: Node) -> void:
 		if item.id=="ball": ball=item.node
 	# Connect after the existing entry callback. A new game is persisted by
 	# that callback, even when playback is interrupted before the first goal.
-	if not FileAccess.file_exists(story.g.Saves.PATH) and not FileAccess.file_exists(story.g.Saves.PATH+".bak") and not FileAccess.file_exists(story.g.SAVE_PATH):
+	if story.g.Saves.restore().is_empty() and story.g.Saves.legacy().is_empty():
 		for button in world.menu.find_children("*","Button",true,false):
 			if button.pressed.is_connected(world._start_play):
 				button.pressed.connect(_enter,CONNECT_ONE_SHOT)
