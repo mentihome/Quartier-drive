@@ -5,3 +5,21 @@ data/raw/
 *.jks
 __pycache__/
 .env
+
+# Keep personal artwork and reference material out of version control.
+/private/
+/game/private/
+*.blend
+*.blend[0-9]*
+*.glb
+*.gltf
+
+# Private studio data lives outside the checkout.
+/profiles/
+/references/
+/source/
+/runtime/
+/review/
+/game/profiles/
+/game/references/
+/game/runtime/
