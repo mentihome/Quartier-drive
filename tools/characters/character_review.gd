@@ -65,11 +65,11 @@ func run():
 	g.ui.hide()
 	w.player.position=w._ground_point(-8,-63.8,.85)
 	for i in 2:
-		if i==1:w._select(1)
+		if i==1:w._select(4)
 		for frame in 10:await process_frame
 		assert(w.avatar.model.get_meta("slot")==str(41+i))
 		await portraits(w.avatar,"a" if i==0 else "b")
-	w._select(-1)
+	w._select(-4)
 	w.player.position=w._ground_point(-15,-61,.85)
 	rider.position=w._ground_point(-8,-63.8,.76*rider.scale.y)
 	rider.rotation.y=0.
@@ -131,11 +131,18 @@ func run():
 		var film=g.summer.film
 		for scene in ["C00","C03"]:
 			film.play(scene)
-			film.elapsed=15. if scene=="C00" else .2
+			film.elapsed=16.35 if scene=="C00" else .2
 			for j in 9:await process_frame
 			assert(rider.motion.current_animation==("Talk" if scene=="C00" else "Gesture"))
 			await RenderingServer.frame_post_draw
 			record(scene)
+			if scene=="C00":
+				var actor=w.npcs[4].node
+				assert(actor.model.get_meta("slot")=="42")
+				for side in [".L",".R"]:
+					var error:float=actor.grip.contacts[side].distance_to(actor.grip.targets[side])
+					print("PALM ",side," ",error)
+					assert(is_finite(error) and error<.08)
 			await process_frame
 			film.finish()
 			for j in 5:await process_frame
