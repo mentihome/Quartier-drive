@@ -172,6 +172,21 @@ def mesh(name, vs, fs, cs, ws):
                 continue
             vertex.co += normals[vertex.index] * (weight * (fold + 0.6))
         m.update()
+        # Dye the rib on the continuous subdivided mesh, avoiding seams
+        # between independently raised strips on the neckline triangles.
+        if name == "Henley" and outfit != "tank":
+            tint = m.color_attributes["Tint"]
+            for vertex in m.vertices:
+                x, y, z = vertex.co
+                band = 1.542 - z
+                if not (0.0 < band < 0.024 and abs(x) < 0.175):
+                    continue
+                edge = exp(-((band - 0.018) / 0.0016) ** 2)
+                ridge = exp(-((band - 0.009) / 0.008) ** 4)
+                color = tint.data[vertex.index]
+                color.color = (*np.array(color.color[:3]) * (1 - 0.31 * ridge - 0.2 * edge), 1)
+                vertex.co += vertex.normal * (0.0028 * ridge)
+            m.update()
     o.parent = rig
     o.modifiers.new("Skin", "ARMATURE").object = rig
     return o
@@ -313,21 +328,6 @@ def trim(f):
                 for p, n, ww in edge
             ]
             fs.append([rim[i] for i in [0, 1, 3, 2]])
-            # Rib binding follows the exact neckline and its blend weights.
-            if outfit != "tank" and all(abs(p[0]) < 0.18 and p[2] > 1.53 for p, _, _ in edge):
-                rib = []
-                for p, n, ww in edge:
-                    down = np.array([0., 0., -1.]) + n[2] * n
-                    down /= max(np.linalg.norm(down), 0.001)
-                    rib.append([
-                        add(p + n * lift + down * width, rgb(topcol) * tint, ww)
-                        for width, lift, tint in [
-                            (0., .007, .48), (.002, .010, .94), (.014, .012, .64),
-                            (.016, .012, 1.37), (.017, .011, .48), (.019, .003, .48),
-                        ]
-                    ])
-                for k in range(len(rib[0]) - 1):
-                    fs.append(rib[0][k:k+2] + rib[1][k:k+2][::-1])
             welt = []
             for p, n, ww in edge:
                 welt.append(
@@ -366,7 +366,7 @@ for f in fbody:
             p = V[i].copy()
             x, y, z = p
             h, b = face(*p)
-            c = rgb(skin) * (0.96 + random.random() * 0.07)
+            c = rgb(skin) * (0.978 + random.random() * 0.039)
             if shirt:
                 p += N[i] * (0.009 if outfit == "tank" else 0.003)
                 c = rgb(topcol) * (0.91 + 0.035 * sin(x * 125 + z * 14))
@@ -496,7 +496,7 @@ for s, t in [(1, ".L"), (-1, ".R")]:
         (-0.149, 0.0032, "1c1312"),
     ]:
         oval([s * 0.030, y, 1.689], [r, 0.0013, r], c)
-    oval([s * 0.030 + 0.001, -0.1506, 1.691], [0.001] * 3, "ffffff", n=6, k=4)
+    oval([s * 0.030 + 0.001, -0.1506, 1.691], [0.0007] * 3, "ffffff", n=6, k=4)
     tube(
         [
             (s * x, y, z)
@@ -1203,6 +1203,10 @@ for obj in sc.objects:
         fixed = tags != 0
         uvloops[fixed] = 0.02
         uvloops[fixed, 0] += tags[fixed]
+        skin_loops = tags == -4
+        points = pos[indices[skin_loops]]
+        uvloops[skin_loops, 0] += points[:, 0] * 0.36 + points[:, 1] * 0.12
+        uvloops[skin_loops, 1] += points[:, 2] * 0.36
     uv.data.foreach_set("uv", uvloops.astype(np.float32).ravel())
 
 rig.animation_data_create()
