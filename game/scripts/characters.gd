@@ -19,7 +19,8 @@ static func load_model(path: String) -> Node3D:
 	var state := GLTFState.new()
 	if doc.append_from_file(path, state) != OK:
 		return null
-	var model := doc.generate_scene(state) as Node3D
+	# Retain constant channels to restore the rest pose after another clip.
+	var model := doc.generate_scene(state, 24.0, true, false) as Node3D
 	if not model:
 		return null
 	var players := model.find_children("*", "AnimationPlayer", true, false)

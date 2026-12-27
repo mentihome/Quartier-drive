@@ -27,6 +27,7 @@ func _run() -> void:
 	var player: AnimationPlayer = model.find_children("*", "AnimationPlayer", true, false)[0]
 	var skeleton: Skeleton3D = model.find_children("*", "Skeleton3D", true, false)[0]
 	print("Rig: ", skeleton.get_bone_count(), " joints")
+	var initial := []
 	for clip in ["Idle", "Walk", "Run", "Sit", "Gesture", "Carry", "Grill"]:
 		assert(player.has_animation(clip))
 		player.play(clip)
@@ -34,6 +35,8 @@ func _run() -> void:
 		var start := []
 		for i in skeleton.get_bone_count():
 			start.append(skeleton.get_bone_pose(i))
+		if clip == "Idle":
+			initial = start
 		player.advance(player.current_animation_length * 0.25)
 		var changed := 0
 		for i in skeleton.get_bone_count():
@@ -43,6 +46,10 @@ func _run() -> void:
 				changed += 1
 		assert(changed > 0)
 		print(clip, " ", player.current_animation_length, "s, changed joints ", changed)
+	player.play("Idle")
+	player.advance(0)
+	for i in skeleton.get_bone_count():
+		assert(skeleton.get_bone_pose(i).is_equal_approx(initial[i]), skeleton.get_bone_name(i))
 	picker._accept()
 	await process_frame
 	assert(world.animated and not world.selecting)
