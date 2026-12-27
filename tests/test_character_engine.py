@@ -69,3 +69,18 @@ class CharacterEngine(unittest.TestCase):
             for x in (150-distance,150+distance):
                 image[131:141,x-6:x+6]=28
             self.assertGreater(sign*fit_front(image)["eye_spacing"],0)
+
+    def test_synthetic_roster(self):
+        import json
+        from tools.characters.fixture_cast import create
+        from tools.characters.private_cast import ROLES
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            bindings = create(directory, True)
+            self.assertEqual(set(bindings), set(ROLES))
+            self.assertEqual(len(set(bindings.values())), 12)
+            for role, slot in bindings.items():
+                profile = json.loads((directory / "profiles" / f"{slot}.json").read_text())
+                self.assertEqual(profile["years"] >= 18, role.startswith("adult"))
+                self.assertEqual(profile.get("mobility") == "wheel", role == "child0")
+                self.assertFalse(profile["auto"])
