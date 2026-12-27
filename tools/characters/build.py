@@ -1139,7 +1139,9 @@ for name, n in actions(chair, infant, grilling, years):
     act = B.data.actions.new(name)
     act.use_fake_user = True
     rig.animation_data.action = act
-    for frame in range(0, n + 1, 2):
+    # Solve every foot contact directly. Interpolating the bent knee can bury the sole.
+    step = 1 if name in ("Walk", "Run") and not (chair or infant) else 2
+    for frame in range(0, n + 1, step):
         t = frame / n
         A = pose(name, t)
         B.context.view_layer.update()
@@ -1187,7 +1189,7 @@ def export(suffix):
         export_vertex_color="ACTIVE",
         export_animation_mode="ACTIONS",
         export_frame_range=False,
-        export_frame_step=2,
+        export_frame_step=1,
         export_force_sampling=True,
         export_optimize_animation_size=True,
     )
