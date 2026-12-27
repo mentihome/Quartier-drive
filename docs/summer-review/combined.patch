@@ -1,0 +1,18 @@
+diff --git a/game/scripts/chair_route.gd b/game/scripts/chair_route.gd
+index ffb90d4..40f734d 100644
+--- a/game/scripts/chair_route.gd
++++ b/game/scripts/chair_route.gd
+@@ -45,2 +45,4 @@ func _plan(world) -> void:
+ func advance(actor:Node3D,world,dt:float) -> void:
++	# StoryFilm samples static poses without advancing the simulation.
++	if dt<=0.: return
+ 	var target:=home if returning else end
+--- a/game/tests/cast_quality.gd
++++ b/game/tests/cast_quality.gd
+@@ -57,3 +57,6 @@
+ 		elif step[1]=="bring":s.event("bring",s.STEPS[index-1][2])
++		elif "registry" in s and s.registry.entries[index].has("choices"):
++			s.event(step[1],s.registry.entries[index].choices.keys()[0])
+ 		else:s.event(step[1],step[2])
++		if "film" in s and s.film.scene_id=="C03":s.film.finish()
+ 		assert(s.state.step==index+1)

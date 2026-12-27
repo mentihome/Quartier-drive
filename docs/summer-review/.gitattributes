@@ -1,0 +1,2 @@
+# Unified diff context starts with a space before GDScript indentation.
+combined.patch whitespace=-space-before-tab

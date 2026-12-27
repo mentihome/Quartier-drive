@@ -1,0 +1,117 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+CHARACTERS PASS, full roster = true
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+StoryFilm C00 at 540 minutes, shared camera returned
+StoryFilm C00 at 1280 minutes, shared camera returned
+Original road segments retained: 989 expected=989 batches=84
+reached (-9.0, -69.0) in outside held=-1
+reached (-2.0, -72.0) in outside held=-1
+reached (-92.0, 2.0) in room4 held=-1
+reached (-92.0, -1.7) in room4 held=-1
+reached (-90.0, -3.0) in room4 held=-1
+reached (-92.0, -1.6) in room4 held=6
+reached (-92.0, 2.0) in room4 held=6
+reached (-90.0, 4.0) in room4 held=6
+reached (-9.0, -69.0) in outside held=6
+reached (-12.9, 4.0) in outside held=6
+reached (-23.7, 4.0) in outside held=6
+reached (-18.0, 4.0) in outside held=-1
+reached (-21.0, 7.0) in outside held=-1
+reached (-23.5, 13.0) in outside held=-1
+reached (-24.4, 18.3) in outside held=-1
+reached (-30.0, 20.5) in outside held=-1
+reached (-34.0, 22.0) in outside held=-1
+StoryFilm C03 at 540 minutes, shared camera returned
+StoryFilm C03 at 1280 minutes, shared camera returned
+reached (-30.0, 20.5) in outside held=-1
+reached (-24.4, 18.3) in outside held=-1
+reached (-28.0, 12.25) in outside held=-1
+reached (-30.0, 12.25) in outside held=-1
+child0 route (-23.5, 13.0) to (-22.58156, 15.21731)
+Camera sweeps and child0 wheel clearance pass
+WORLD CORRIDOR PASS
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+CAST QUALITY PASS fixtures=true
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+12 generic actor models loaded
+Original road segments retained: 989 expected=989 batches=84
+reached (-9.0, -69.0) in outside held=-1
+reached (-2.0, -72.0) in outside held=-1
+reached (-92.0, 2.0) in room4 held=-1
+reached (-92.0, -1.7) in room4 held=-1
+reached (-90.0, -3.0) in room4 held=-1
+reached (-92.0, -1.6) in room4 held=6
+reached (-92.0, 2.0) in room4 held=6
+reached (-90.0, 4.0) in room4 held=6
+reached (-9.0, -69.0) in outside held=6
+0 (-8.843024, 0.49806, -68.79928) held=6
+30 (-9.625433, 0.544944, -55.07234) held=6
+60 (-10.39429, 0.348547, -41.34398) held=6
+90 (-11.15998, 0.300259, -27.61992) held=6
+120 (-11.92091, 0.468829, -13.8966) held=6
+150 (-12.67542, 0.575744, -0.170485) held=6
+180 (-22.52617, -0.084812, 3.994428) held=6
+210 (-23.44372, -0.224346, 3.998784) held=-1
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+12 generic actor models loaded
+reached (-13.0, 4.0) in outside held=-1
+reached (-18.0, 4.0) in outside held=-1
+reached (-21.0, 7.0) in outside held=-1
+reached (-23.5, 13.0) in outside held=-1
+reached (-24.4, 18.3) in outside held=-1
+reached (-30.0, 20.5) in outside held=-1
+reached (-34.0, 22.0) in outside held=-1
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+12 generic actor models loaded
+preset=0 size=(800, 450) calls=585 primitives=314868 static_bytes=178253768
+preset=1 size=(800, 450) calls=893 primitives=894204 static_bytes=178611248
+preset=2 size=(800, 450) calls=953 primitives=1036734 static_bytes=178884908
+test_expressions_loop (test_character_engine.CharacterEngine.test_expressions_loop) ... ok
+test_minimal_description (test_character_engine.CharacterEngine.test_minimal_description) ... ok
+test_mobility (test_character_engine.CharacterEngine.test_mobility) ... ok
+test_private_data_is_not_copied (test_character_engine.CharacterEngine.test_private_data_is_not_copied) ... ok
+test_registered_landmarks (test_character_engine.CharacterEngine.test_registered_landmarks) ... ok
+test_synthetic_roster (test_character_engine.CharacterEngine.test_synthetic_roster) ... ok
+test_area (test_map.MapTest.test_area) ... ok
+test_attribution (test_map.MapTest.test_attribution) ... ok
+test_content (test_map.MapTest.test_content) ... ok
+test_terrain (test_map.MapTest.test_terrain) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.244s
+
+OK
+route OK
+(-2.0, -72.0) (-2.877422, 0.990189, -71.57006) true
+world_graphics OK
+WORLD GRAPHICS PASS
+smoke OK
+NEIGHBORS STORY SMOKE PASS: dialogue, carry/drop, interior, goals, tournament, save
+recovery OK
+MIGRATION, BACKUP, INSUFFICIENT FUNDS, TOUCH PASS
+summer OK
+SUMMER PASS
+characters OK
+CHARACTERS PASS, full roster = false
+story_registry OK
+STORY REGISTRY PASS
+chapter_one OK
+CHAPTER ONE PASS · both paths, duplicate rewards blocked
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+FILM PASS · C00 pause, ESC, input, menu, restore, no rewards
