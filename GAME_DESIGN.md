@@ -1,0 +1,11 @@
+# Game design – NEIGHBORS · United by the Fence
+Originales humorvolles Schweizer Open-World-/Life-Sim-Spiel mit Third-Person-Steuerung. Kein Nachbau fremder Spiele. Sechs spielbare erwachsene Hauptfiguren (adult0–5), sechs eigenständig handelnde Kinder-NPCs (child0–5); gleichwertige zugängliche Teilnahme für Rollstuhl-NPCs. Realpersonen-Zuordnung, Modelle und Musik ausschliesslich in lokalen privaten Dateien. Alle Konflikte sind fiktiv.
+
+Spielkreislauf: erkunden → unterhalten → Aufgaben annehmen → handeln/üben → Ruf, Beziehungen, Spielgeld → neue Gegenstände und gemeinsame Projekte → sichtbare Weltveränderung und Geschichten. Die acht Kapitel handeln vom Aufbau eines Quartier-FC, einer verschwundenen Trophäe, dem Fest, einem fiktiven Notfall und dem Grümpelturnier. Nach Abschluss bleiben die Aktivitäten frei spielbar. Mehr Details: [kreative Story](docs/story/STORY_EXPANSION.md), bestehendes MISSION_REGISTRY in #7. Jede Mechanik erhält einen klaren Status.
+
+- **Beziehungen:** Zusammenarbeit verbessert Zusammenhalt; Rivalität führt zu lösbaren Gegenmissionen. Kein irreversibler Storyverlust.
+- **Ökonomie:** 100 QF pro Erwachsenen und 250 QF Clubkasse in 0.4; keine Echtgeldkäufe. Aufgaben vergüten einmalig, spätere wiederholbare Ereignisse mit eindeutiger ID. Neue Dinge haben tatsächlichen Spielnutzen.
+- **Welt:** bereits genehmigte Geodaten und vereinfachte zentrale Orte; keine privaten Adressen oder realen Hauszuordnungen. Ausflugsgebiete separat genehmigen.
+- **Aktivitäten:** vorhandene 1v1-Fussball- und Timing-Prototypen schrittweise differenzieren, nicht als fertig deklarieren. Freie Aktivitäten und Story nutzen dieselben Events/Spielstände.
+- **Musik:** ausschliesslich lokal bereitgestellte, autorisierte Frescoflow-Aufnahmen (Titelsong Neighbors). Keine Downloads geschützter Musik, ohne Audiodatei stumm spielbar; Quartiergeräusche getrennt.
+- **Nacht/Notfälle:** stilisierte virtuelle Hilfe, Polizeimeldung, Schadensbegrenzung; keine realen Anleitungen und keine Schadensbelohnungen. Kinder erscheinen nicht in Gefahrenzonen.
