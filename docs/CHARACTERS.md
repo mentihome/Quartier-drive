@@ -42,7 +42,7 @@ godot --headless --path game --fixed-fps 60 -s res://tests/characters.gd --quit-
 godot --headless --path game --max-fps 30 -s res://tests/character_studio.gd --quit-after 4800 -- --test-studio
 ```
 
-Der erste Figurentest erwartet generische Profile. Der zweite benötigt alle zwölf privaten Bindungen. Der Werkstatttest benötigt Blender und ein frisches Atelier mit nur dem Ordner `data`. Er erzeugt eine fiktive Figur und wechselt über das Menü ins Spiel. Zusätzlich die bestehenden Tests `smoke`, `recovery`, `route` und `summer` einzeln ausführen. Das Log muss die erwarteten Ergebnisse ohne Skriptfehler zeigen. Ein Timeout allein belegt keinen bestandenen Test.
+Der erste Figurentest erwartet generische Profile. Der zweite benötigt zwölf Bindungen. Der [Figurentest mit fiktiven Modellen](characters/README.md) beschreibt den automatischen Aufbau ohne private Daten. Der Werkstatttest benötigt Blender und ein frisches Atelier mit nur dem Ordner `data`. Er erzeugt eine fiktive Figur und wechselt über das Menü ins Spiel. Zusätzlich die bestehenden Tests `smoke`, `recovery`, `route` und `summer` einzeln ausführen. Das Log muss die erwarteten Ergebnisse ohne Skriptfehler zeigen. Ein Timeout allein belegt keinen bestandenen Test.
 
 ## Privater Export
 
