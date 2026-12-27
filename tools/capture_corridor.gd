@@ -1,0 +1,177 @@
+extends "res://tests/world_corridor.gd"
+# Run outside the editor with --fixed-fps 12 and a fresh test profile.
+var output:=OS.get_environment("CORRIDOR_CAPTURE")
+var camera:Camera3D
+
+func run():
+	if output.is_empty() or not DirAccess.dir_exists_absolute(output) or FileAccess.file_exists("res://world/private_profiles.json") or DirAccess.dir_exists_absolute("res://private"):
+		push_error("Use generic fixtures and a separate output directory")
+		quit(2)
+		return
+	RenderingServer.render_loop_enabled=false
+	await start()
+	if "cast" in OS.get_cmdline_user_args():
+		await process_frame
+		await process_frame
+		for npc in w.npcs: assert(npc.node.model!=null)
+		assert(w.avatar.model!=null)
+		print("12 generic actor models loaded")
+	w.detail.weather.mode=1
+	w.detail.weather.minute=-1
+	for layer in w.find_children("*","CanvasLayer",true,false): layer.hide()
+	if "film" in OS.get_cmdline_user_args():
+		await opening_shots()
+	elif "walk" in OS.get_cmdline_user_args():
+		await collect_kit()
+		await record_walk()
+	else:
+		camera=Camera3D.new()
+		w.add_child(camera)
+		camera.current=true
+		camera.fov=61
+		RenderingServer.render_loop_enabled=true
+		if "profile" in OS.get_cmdline_user_args():
+			await profile()
+		elif "intro" in OS.get_cmdline_user_args():
+			for i in 72:
+				camera.transform=w.detail.corridor.shot("C00",float(i)/71)
+				await capture("intro-%03d"%i)
+		else:
+			await views()
+	quit()
+
+func record_walk():
+	game.sprint=true
+	w.pitch=-.12
+	w.heading=PI-.051
+	w._update_camera(1)
+	RenderingServer.render_loop_enabled=true
+	for i in 240:
+		var pos:=Vector2(w.player.position.x,w.player.position.z)
+		var dest:=Vector2(-12.9,4) if pos.y<3.8 else Vector2(-23.7,4)
+		var offset:=dest-pos
+		w.heading=lerp_angle(PI-.051,PI/2,smoothstep(144.,171.,i))
+		if game.held>=0 and offset.length()<.32 and dest.x<-20:
+			game.drop_or_shoot()
+		w.move_touch=offset.normalized().rotated(w.heading) if game.held>=0 else Vector2.ZERO
+		if game.held<0:
+			w.heading=lerp_angle(PI/2,PI*.94,smoothstep(188.,235.,i))
+		await capture("walk-%03d"%i)
+		if i%30==0: print(i," ",w.player.position," held=",game.held)
+	assert(summer.state.step==6 and game.held==-1)
+
+func views():
+	# Use the live M03 interaction to unlock the goals before framing C03.
+	summer.state.step=13
+	summer.refresh()
+	await walk_to_goals()
+	if "film" in summer: summer.film.finish()
+	camera.current=true
+	await walk_to_stage()
+	if w.detail.weather.transition>0: w.detail.weather.transition=0.
+	for minute in [570,1150,1280]:
+		summer.state.minutes=minute
+		summer.refresh()
+		w.detail.weather.last_clock=-1
+		for view in ["entrance","house","tree","pitch","stage","cart","garden"]:
+			match view:
+				"entrance": camera.transform=w.detail.corridor.shot("C00",.048)
+				"house":
+					camera.position=Vector3(-15,2,-10)
+					camera.look_at(Vector3(-4,3.2,1))
+				"stage":
+					camera.position=w._ground_point(-26,6,1.82)
+					camera.look_at(w._ground_point(-31,15,1.72))
+				"cart":
+					camera.position=w._ground_point(-4,13.6,1.65)
+					camera.look_at(w._ground_point(-1,10,1.2))
+				"garden":
+					camera.position=w._ground_point(-23,4.4,1.8)
+					camera.look_at(w._ground_point(-32,-2,1.1))
+				"tree":
+					camera.position=Vector3(-16.8,2.1,3.8)
+					camera.look_at(Vector3(-25,1.8,7.8))
+				"pitch": camera.transform=w.detail.corridor.shot("C03",.15)
+			await process_frame
+			await capture("%s-%d"%[view,minute])
+
+func walk_to_goals():
+	RenderingServer.render_loop_enabled=false
+	await walk(Vector2(-13,4))
+	await walk(Vector2(-18,4))
+	await walk(Vector2(-21,7))
+	await walk(Vector2(-23.5,13))
+	await walk(Vector2(-24.4,18.3))
+	await walk(Vector2(-30,20.5))
+	await walk(Vector2(-34,22))
+	w._do_action()
+	game.dialog_box.get_child(2).pressed.emit()
+	assert(summer.built)
+	RenderingServer.render_loop_enabled=true
+
+func walk_to_stage():
+	RenderingServer.render_loop_enabled=false
+	await walk(Vector2(-30,20.5))
+	await walk(Vector2(-24.4,18.3))
+	await walk(Vector2(-28,12.25))
+	await walk(Vector2(-30,12.25))
+	for i in summer.STEPS.size():
+		if summer.STEPS[i][0]=="M12" and summer.STEPS[i][1]=="build":
+			summer.state.step=i
+			break
+	summer.refresh()
+	w._do_action()
+	assert(game.dialog_open)
+	game.dialog_box.get_child(2).pressed.emit()
+	assert(summer.stage_size=="Kleine Bühne")
+	RenderingServer.render_loop_enabled=true
+
+func opening_shots():
+	var film=summer.film
+	for id in ["C00","C03"]:
+		if id=="C03":
+			summer.state.step=13
+			summer.refresh()
+			await walk_to_goals()
+			assert(film.scene_id=="C03")
+			film.finish()
+		for time in [570,1280]:
+			summer.state.minutes=time
+			summer.refresh()
+			w.detail.weather.last_clock=-1
+			film.play(id)
+			RenderingServer.render_loop_enabled=true
+			var end:float=w.detail.corridor.ESTABLISHING_SECONDS[id]
+			var i:=0
+			while film.elapsed<end-.085:
+				await capture("%s-%d-%03d"%[id,time,i])
+				i+=1
+			film.finish()
+			assert(w.camera.current and w.is_physics_processing())
+			RenderingServer.render_loop_enabled=false
+			summer.state.minutes=570
+			summer.refresh()
+			w.detail.weather.last_clock=-1
+
+func capture(title:String):
+	await process_frame
+	game.ui.hide()
+	for label in w.find_children("*","Label3D",true,false):
+		if not w.detail.kit.is_ancestor_of(label): label.hide()
+	await RenderingServer.frame_post_draw
+	var image:=root.get_texture().get_image()
+	var result:=image.save_png(output.path_join(title+".png"))
+	if result!=OK:
+		push_error("Cannot save "+title)
+		quit(1)
+
+func profile():
+	camera.transform=w.detail.corridor.shot("C00",.7)
+	for preset in 3:
+		w.detail.weather.set_quality(preset)
+		for frame in 5: await RenderingServer.frame_post_draw
+		print("preset=",preset,
+			" size=",root.size,
+			" calls=",RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+			" primitives=",RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),
+			" static_bytes=",OS.get_static_memory_usage())
