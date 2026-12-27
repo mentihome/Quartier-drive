@@ -140,7 +140,7 @@ func _make_hud() -> void:
 	add_child(layer)
 	status = Label.new()
 	status.position = Vector2(24,20)
-	status.text = "QUARTIER DRIVE  •  " + str(map_data.get("name","Testwelt"))
+	status.text = "NEIGBOURS FC  •  " + str(map_data.get("name","Testwelt"))
 	status.add_theme_font_size_override("font_size",24)
 	layer.add_child(status)
 	var credit := Label.new()
