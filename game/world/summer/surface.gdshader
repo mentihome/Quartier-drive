@@ -30,7 +30,9 @@ void fragment(){
 	if(boards && axis.y<.5) uv.x += .019*sin(uv.y*2.4+uv.x*.76);
 	if(bark) uv=vec2(uv.x*3.8+.06*sin(p.y*3.+uv.x*5.),uv.y*1.3);
 	vec4 packed_data = texture(surface_data,uv*frequency);
-	vec3 base = tint*COLOR.rgb*(.24+packed_data.b);
+	vec3 pigment = COLOR.rgb;
+	if(OUTPUT_IS_SRGB) pigment = mix(pigment,sqrt(max(vec3(0.),pigment)),windy || bark ? .76 : .39);
+	vec3 base = tint*pigment*(.24+packed_data.b);
 	if(lawn){
 		float patch = texture(surface_data,p.xz*.021).b;
 		float pasture = smoothstep(45.,110.,length(p.xz));
@@ -64,13 +66,18 @@ void fragment(){
 		NORMAL = normalize(mix(NORMAL,VIEW_MATRIX[1].xyz,.47));
 		BACKLIGHT = ALBEDO*.55;
 	}
+	EMISSION = vec3(0.);
 	float lamp = glow;
 	if(glass) {
 		float variation = fract(sin(dot(floor(p/vec3(3.,2.5,3.)),vec3(1.67,5.3,3.3)))*417.);
 		float fresnel = pow(1.-abs(dot(NORMAL,VIEW)),3.);
 		float curtain = smoothstep(.1,.85,sin(uv.x*18.+.5*sin(uv.y*5.)));
-		ALBEDO = mix(ALBEDO,vec3(.46,.61,.72),fresnel*.48);
+		vec3 reflected=reflect(-VIEW,NORMAL);
+		float horizon = smoothstep(-.2,.22,(INV_VIEW_MATRIX*vec4(reflected,0.)).y);
+		ALBEDO = mix(ALBEDO,vec3(.38,.54,.66),.18+fresnel*.48);
+		lamp += .055*curtain;
+		EMISSION = vec3(.08,.14,.19)*horizon;
 		lamp *= mix(.14,1.,smoothstep(.22,.36,variation))*(.84+.16*curtain);
 	}
-	EMISSION = lamp * vec3(1.,.54,.22) * (.55+packed_data.b);
+	EMISSION += lamp * vec3(1.,.54,.22) * (.55+packed_data.b);
 }

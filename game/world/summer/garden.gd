@@ -26,7 +26,13 @@ func build(world,kit):
 		var h:=r.randf_range(5.5,13.)
 		for j in 3:
 			var p:Vector3=w._ground_point(x+j*3.4,z+sin(i+j)*2.)
-			k.piece(p,Vector3.ONE*(h+j*.8),Color("#354c32").lightened(.055*j),"leaf",Basis(Vector3.UP,i),"fir",220)
+			var height:=h+j*.8
+			k.piece(p+Vector3.UP*height*.28,Vector3(.37,height*.6,.37),Color("#604930"),"bark",Basis.IDENTITY,"trunk",146)
+			for m in 7:
+				var offset:=Vector3.RIGHT.rotated(Vector3.UP,m*2.4+i)*(.18-.014*m)
+				offset.y=.48+.046*m
+				var shade:=Color("#415d2f").lightened(.026*((m+i)%6))
+				k.piece(p+offset*height,Vector3(.28,.31,.3)*height,shade,"leaf",Basis(Vector3.UP,i+m),"round",175)
 	fence(Vector2(-44,19),Vector2(-44,33))
 	fence(Vector2(-44,33),Vector2(-26,33))
 	for i in 3300:
@@ -83,11 +89,11 @@ func crown(site:Vector2,h:float):
 			var tip:=mid+h*(radial*(.22-.11*y)+Vector3.UP*(.06+.13*y+r.randf()*.11))
 			limb(mid,tip,h*.014)
 			var shade:=Color("#79943b").darkened(.38*r.randf())
-			k.piece(tip,Vector3(.168,.146,.168)*h,shade.darkened(.38),"leaf",Basis.IDENTITY,"round",154)
+			k.piece(tip,Vector3(.124,.117,.127)*h,shade.darkened(.38),"leaf",Basis.IDENTITY,"round",154)
 			for t in 8:
 				var axis:=Vector3(cos(t*2.4),r.randf_range(-1.4,1.4),sin(t*2.4)).normalized()
-				var q:=tip+axis*.087*h
-				k.piece(q,Vector3.ONE*(.125*h),shade.lightened(.11*maxf(0,axis.y)),"leaf",Basis(Vector3.UP,t+i),"bough",88)
+				var q:=tip+axis*.067*h
+				k.piece(q,Vector3.ONE*(.141*h),shade.lightened(.11*maxf(0,axis.y)),"leaf",Basis(Vector3.UP,t+i),"bough",88)
 
 func spray(count:int) -> ArrayMesh:
 	var st:=SurfaceTool.new()
@@ -95,7 +101,7 @@ func spray(count:int) -> ArrayMesh:
 	for i in count:
 		var axis:=Vector3(cos(i*2.4),r.randf_range(-1.,1.),sin(i*2.4)).normalized()
 		var center:=axis*r.randf_range(.17,.48)
-		var x:=axis.cross(Vector3.UP)*.069
+		var x:=axis.cross(Vector3.UP)*.082
 		var y:=(axis-Vector3.UP*.32)*.128
 		var normal:=(axis+Vector3.UP*1.35).normalized()
 		for v in [-y,-x,x,-x,y,x]:

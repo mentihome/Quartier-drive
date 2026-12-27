@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        scene: [baseline, terrace, derby]
+        scene: [baseline, terrace, derby, walk-before, walk-after]
     env:
       LIBGL_ALWAYS_SOFTWARE: '1'
     steps:
@@ -27,8 +27,9 @@ jobs:
           fetch-depth: 0
       - name: Select sources and identical viewport script
         run: |
+          cp tools/capture_corridor.gd "$RUNNER_TEMP/walk.gd"
           cp tools/terrace_review.gd "$RUNNER_TEMP/review.gd"
-          if [ "${{ matrix.scene }}" = baseline ]; then
+          if [ "${{ matrix.scene }}" = baseline ] || [ "${{ matrix.scene }}" = walk-before ]; then
             git switch --detach 15ec046f8d03ea3ac2a85ef102315985fccadbe5
           fi
           git rev-parse HEAD
@@ -46,18 +47,38 @@ jobs:
           export CORRIDOR_CAPTURE="$RUNNER_TEMP/views"
           export XDG_DATA_HOME=$(mktemp -d)
           mode=views
+          fps=15
+          script="$RUNNER_TEMP/review.gd"
           size=1152x648
           if [ "${{ matrix.scene }}" = derby ]; then
             mode=match
             size=800x450
+          elif [[ "${{ matrix.scene }}" = walk-* ]]; then
+            mode=walk
+            size=800x450
+            fps=12
+            script="$RUNNER_TEMP/walk.gd"
           fi
-          timeout 1050 xvfb-run -a "$RUNNER_TEMP/godot" --path game --audio-driver Dummy --fixed-fps 15 --resolution "$size" -s "$RUNNER_TEMP/review.gd" -- "$mode" 2>&1 | tee "$RUNNER_TEMP/render.log"
+          timeout 1050 xvfb-run -a "$RUNNER_TEMP/godot" --path game --audio-driver Dummy --fixed-fps "$fps" --resolution "$size" -s "$script" -- "$mode" 2>&1 | tee "$RUNNER_TEMP/render.log"
           if [ "$mode" = match ]; then
             ffmpeg -loglevel error -framerate 15 -i "$CORRIDOR_CAPTURE/%04d.jpg" -c:v libx264 -crf 20 -pix_fmt yuv420p -movflags +faststart "$CORRIDOR_CAPTURE/Derby.mp4"
             ffprobe -v error -show_entries stream=width,height,duration,nb_frames "$CORRIDOR_CAPTURE/Derby.mp4"
             grep 'goals=3' "$RUNNER_TEMP/render.log"
+          elif [ "$mode" = walk ]; then
+            test "$(find "$CORRIDOR_CAPTURE" -name 'walk-*.png' | wc -l)" -eq 240
+            ffmpeg -loglevel error -framerate 12 -i "$CORRIDOR_CAPTURE/walk-%03d.png" -c:v libx264 -crf 20 -pix_fmt yuv420p -movflags +faststart "$CORRIDOR_CAPTURE/Quartier.mp4"
+            mkdir "$CORRIDOR_CAPTURE/../frames"
+            mv "$CORRIDOR_CAPTURE"/walk-*.png "$CORRIDOR_CAPTURE/../frames/"
           else
             test "$(find "$CORRIDOR_CAPTURE" -name '*.png' | wc -l)" -eq 21
+          fi
+          if [ "$mode" = views ]; then
+            for view in rim table stage homes lane field; do
+              ffmpeg -v error -i "$CORRIDOR_CAPTURE/$view-1140.png" -vf scale=416:-2 -q:v 5 "$RUNNER_TEMP/$view.jpg"
+              echo "Thumbnail $view $(base64 -w0 "$RUNNER_TEMP/$view.jpg")"
+            done
+          else
+            ffmpeg -v error -i "$CORRIDOR_CAPTURE"/*.mp4 -f null -
           fi
           ! grep -E 'SCRIPT ERROR|SHADER ERROR|Assertion failed' "$RUNNER_TEMP/render.log"
       - uses: actions/upload-artifact@v4

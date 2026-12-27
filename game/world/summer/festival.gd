@@ -128,8 +128,10 @@ func apron(p:Vector3):
 		kit.bar(start+offset,end+offset,.06,OAK)
 		for i in 5:
 			var q:=start.lerp(end,i*.25)+offset
-			kit.bar(q,q-Vector3.UP*.81,.068,OAK)
+			kit.bar(q,world._ground_point(q.x,q.z,-.07),.068,OAK)
 			kit.piece(q+Vector3.UP*.06,Vector3(.09,.12,.09),LIGHT,"bulb",Basis.IDENTITY,"round")
+	for i in 23:
+		kit.piece(p+Vector3((i-11)*.215,.295,-1.83),Vector3(.208,.59,.064),OAK.darkened(.045*(i%4)),"timber")
 	for i in 3:
 		for j in 7:
 			kit.piece(p+Vector3((j-3)*.272,.143+i*.2,-2.79+i*.34),Vector3(.082,.053,.05),LIGHT,"bulb")

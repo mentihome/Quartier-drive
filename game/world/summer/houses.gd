@@ -105,6 +105,13 @@ func frames(node:MeshInstance3D):
 		for pair in [[a,b],[a,c],[b,d],[c,d],[(a+b)/2,(c+d)/2]]:
 			kit.bar(pair[0],pair[1],.067,IVORY)
 		kit.bar(a-.1*dir,b+.1*dir,.15,WOOD)
+		if a.x<15 and a.x>-12 and a.y<7.:
+			kit.bar(a.lerp(c,.68),b.lerp(d,.68),.046,IVORY)
+			kit.bar(c-dir*.095,d+dir*.095,.12,WOOD)
+			kit.bar(a-dir*.095,b+dir*.095,.205,Color("#ada18b"),"gravel")
+			for j in [-1,1]:
+				var runner:Vector3=(a+b)*.5+dir*.515*j
+				kit.bar(runner,runner+Vector3.UP*1.08,.092,WOOD)
 		var tint:Color=[Color("#315553"),Color("#854c39"),Color("#4c6342"),Color("#3d4756")][posmod(roundi(node.get_aabb().get_center().z/22.),4)]
 		if a.x<15 and a.x>-12 and a.y<5 and (i/6)%2==0:
 			flower_box((a+b)*.5,dir)

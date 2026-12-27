@@ -41,7 +41,7 @@ func run():
 			hi=maxf(hi,raw)
 			var spot:Vector3=w._ground_point(x,z)
 			var ray:=PhysicsRayQueryParameters3D.create(spot+Vector3.UP*.35,spot-Vector3.UP*.35)
-			var contact:=space.intersect_ray(ray)
+			var contact:Dictionary=space.intersect_ray(ray)
 			assert(not contact.is_empty())
 			var at:Vector3=contact.position
 			error=maxf(error,absf(at.y-spot.y))

@@ -38,6 +38,9 @@ func run():
 				await capture("intro-%03d"%i)
 		else:
 			await views()
+	w.queue_free()
+	await process_frame
+	await process_frame
 	quit()
 
 func record_walk():
