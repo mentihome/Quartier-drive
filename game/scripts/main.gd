@@ -27,6 +27,7 @@ func _ready() -> void:
 	var sun := DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-48, -30, 0)
 	sun.shadow_enabled = true
+	sun.light_energy = 0.62
 	add_child(sun)
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
@@ -34,7 +35,7 @@ func _ready() -> void:
 	env.environment.background_color = Color("#acc4d3")
 	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.environment.ambient_light_color = Color("#e5e7df")
-	env.environment.ambient_light_energy = 0.72
+	env.environment.ambient_light_energy = 0.54
 	add_child(env)
 	_load_map()
 	_make_player()
@@ -48,6 +49,11 @@ func _ready() -> void:
 		camera.cull_mask = 0
 
 func _choose(model: Node3D) -> void:
+	var tier:=Characters.quality
+	get_viewport().scaling_3d_scale=[.59,.75,1.,1.][tier]
+	get_viewport().msaa_3d=[Viewport.MSAA_DISABLED,Viewport.MSAA_DISABLED,Viewport.MSAA_2X,Viewport.MSAA_4X][tier]
+	for light in find_children("*","DirectionalLight3D",false,false):
+		light.shadow_enabled=tier>=2
 	selecting = false
 	camera.cull_mask = 0xfffff
 	if model:
@@ -275,7 +281,7 @@ func _physics_process(delta: float) -> void:
 				animator.speed_scale = maxf(0.1,pace * animator.current_animation_length / (TAU*0.325*0.792))
 			else:
 				var nominal := 1.65 if walking else 5.5
-				animator.speed_scale = clampf(pace/(nominal*action_speed),0.28,1.45)
+				animator.speed_scale = Characters.playback(avatar,clip,pace,clampf(pace/(nominal*action_speed),0.28,1.45))
 	if not player.is_on_floor() or player.velocity.y>0:
 		player.velocity.y -= 19*delta
 	else:
@@ -342,14 +348,23 @@ func _road_segment(a: Vector2,b: Vector2,width: float) -> void:
 	if a.distance_to(b)<0.02:
 		return
 	var side := (b-a).normalized().orthogonal()*width/2
-	var p := a+side
-	var q := a-side
-	var r := b+side
-	var t := b-side
+	# Follow the same height field as the collision surface, including across
+	# long segments. Keep only a small depth offset to avoid flicker.
+	var rows:=ceili(a.distance_to(b))
+	var columns:=maxi(1,ceili(width))
 	var surface := SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for v in [p,q,r,q,t,r]:
-		surface.add_vertex(_ground_point(v.x,v.y,0.15))
+	var previous:=PackedVector3Array()
+	for row in range(rows+1):
+		var center:=a.lerp(b,float(row)/rows)
+		var line:=PackedVector3Array()
+		for col in range(columns+1):
+			var point:=center+side*(1.-2.*col/columns)
+			line.append(_ground_point(point.x,point.y,.014))
+			if col==0 or row==0:continue
+			for vertex in [previous[col-1],previous[col],line[col-1],previous[col],line[col],line[col-1]]:
+				surface.add_vertex(vertex)
+		previous=line
 	surface.generate_normals()
 	var mesh := MeshInstance3D.new()
 	mesh.mesh = surface.commit()

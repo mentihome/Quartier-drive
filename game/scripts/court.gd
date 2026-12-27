@@ -294,6 +294,7 @@ func _physics_process(delta: float) -> void:
 	if animated:
 		var seconds := int(life.clock*60)
 		info.text = "%02d:%02d   ·   %s" % [int(seconds/60.0),seconds%60,life.notification if life.flash>0 else life.mission.get("title","Freies Spiel")]
+		info.text += "   ·   %s   %d FPS" % [Characters.LEVELS[Characters.quality], Engine.get_frames_per_second()]
 		_act(delta)
 	super(delta)
 

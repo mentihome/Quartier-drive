@@ -1,5 +1,14 @@
 extends CanvasLayer
 
+const LEVELS := ["Niedrig","Mittel","Hoch","Ultra · PC"]
+static var quality := 1 if OS.has_feature("mobile") else 2
+
+static func playback(actor: Node3D, clip: String, speed: float, fallback: float) -> float:
+	var cycle:=float(actor.get_meta("profile").get(clip.to_lower()+"_cycle",0))
+	if cycle<=0:return fallback
+	var player: AnimationPlayer=actor.get_meta("motion_player")
+	return clampf(speed*player.current_animation_length/cycle,.22,2.0)
+
 signal chosen(model: Node3D)
 static func directory() -> String:
 	# A portable editor-only review bundle keeps GLBs outside res://.
@@ -63,6 +72,20 @@ static func load_model(path: String) -> Node3D:
 	if players.is_empty() or rigs.is_empty():
 		model.free()
 		return null
+	if rigs[0].find_bone("Blink")>=0:
+		var materials := {}
+		for mesh in model.find_children("*","MeshInstance3D",true,false):
+			for surface in mesh.mesh.get_surface_count():
+				var source=mesh.mesh.surface_get_material(surface)
+				if not source is StandardMaterial3D or not source.normal_texture:continue
+				if not materials.has(source):
+					var fabric:=ShaderMaterial.new()
+					fabric.shader=preload("res://scripts/textile.gdshader")
+					fabric.set_shader_parameter("weave",source.albedo_texture)
+					fabric.set_shader_parameter("twill",source.normal_texture)
+					fabric.set_shader_parameter("detail",quality>0)
+					materials[source]=fabric
+				mesh.set_surface_override_material(surface,materials[source])
 	var player: AnimationPlayer = players[0]
 	for clip in ["Idle", "Walk", "Run"]:
 		if not player.has_animation(clip):
@@ -149,6 +172,12 @@ func _ready() -> void:
 	bar.add_child(clips)
 	clips.item_selected.connect(func(i: int): animate(preview, clips.get_item_metadata(i), 0.18))
 	_button(bar, "›", _select.bind(1)).disabled = slots.size() < 2
+	var quality_box:=OptionButton.new()
+	for label in LEVELS.slice(0,3 if OS.has_feature("mobile") else 4):
+		quality_box.add_item(label)
+	quality_box.select(quality)
+	quality_box.item_selected.connect(_set_quality)
+	bar.add_child(quality_box)
 	confirm = _button(bar, "  Spielen  ", _accept)
 	_button(bar, "  Überspringen  ", _finish.bind(null))
 	_select(0)
@@ -195,3 +224,12 @@ func _finish(model: Node3D) -> void:
 	set_process(false)
 	chosen.emit(model)
 	queue_free()
+
+func _set_quality(index: int) -> void:
+	quality=index
+	if not preview:return
+	for mesh in preview.find_children("*","MeshInstance3D",true,false):
+		for surface in mesh.mesh.get_surface_count():
+			var fabric=mesh.get_surface_override_material(surface)
+			if fabric is ShaderMaterial and fabric.shader==preload("res://scripts/textile.gdshader"):
+				fabric.set_shader_parameter("detail",quality>0)

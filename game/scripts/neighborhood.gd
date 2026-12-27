@@ -14,6 +14,47 @@ var mission := {}
 var completed := {}
 var notification := ""
 var flash := 0.0
+var progress_path := ""
+var ledger := {}
+var writable := false
+
+func _restore(slot: String) -> void:
+	if OS.has_feature("editor") and "--no-progress" in OS.get_cmdline_user_args():return
+	var prefix := "test-progress-" if OS.has_feature("editor") and "--test-progress" in OS.get_cmdline_user_args() else "progress-"
+	progress_path = "user://"+prefix+slot+".json"
+	writable = true
+	if not FileAccess.file_exists(progress_path):return
+	var data = JSON.parse_string(FileAccess.get_file_as_string(progress_path))
+	if not data is Dictionary or data.get("version")!=1 or not data.get("actors") is Dictionary:
+		writable=false
+		push_warning("Unbekannter Spielstand bleibt unangetastet.")
+		return
+	ledger=data.actors
+	for actor in actors:
+		var record = ledger.get(actor.get_meta("slot"),{})
+		if not record is Dictionary:continue
+		states[actor].affinity=int(record.get("affinity",0))
+		if record.get("done",false):
+			completed[actor]=true
+		elif data.get("active","")==actor.get_meta("slot"):
+			var profile: Dictionary=actor.get_meta("profile")
+			mission={"owner":actor,"goal":profile.get("goal",""),"title":profile.get("mission","")}
+
+func _save() -> void:
+	if not writable:return
+	for actor in actors:
+		ledger[actor.get_meta("slot")]={"affinity":states[actor].affinity,"done":completed.has(actor)}
+	var active: String="" if mission.is_empty() else mission.owner.get_meta("slot")
+	var temp:=progress_path+".tmp"
+	var file:=FileAccess.open(temp,FileAccess.WRITE)
+	if file:
+		file.store_string(JSON.stringify({"version":1,"actors":ledger,"active":active}))
+		file.flush()
+		var valid:=file.get_error()==OK
+		file.close()
+		if valid and DirAccess.rename_absolute(ProjectSettings.globalize_path(temp),ProjectSettings.globalize_path(progress_path))==OK:return
+	push_warning("Missionsstand konnte nicht gesichert werden.")
+
 
 func _tempo(data: Dictionary) -> float:
 	var trait_text := str(data.get("personality","")).to_lower()
@@ -71,7 +112,7 @@ func populate(scene: Node3D, selected: Node3D) -> void:
 		var id := path.get_file().get_basename()
 		if id==selected.get_meta(&"slot"):continue
 		var lod := path.get_basename()+"_lod.glb"
-		var actor := Library.load_model(lod if FileAccess.file_exists(lod) else path)
+		var actor := Library.load_model(lod if Library.quality<3 and FileAccess.file_exists(lod) else path)
 		if not actor:continue
 		add_child(actor)
 		var data: Dictionary=actor.get_meta(&"profile")
@@ -99,6 +140,8 @@ func populate(scene: Node3D, selected: Node3D) -> void:
 			"reaction":0.0,"home":homes[home],"index":i,"turn":0,"affinity":0}
 		Library.animate(actor,"Idle")
 		actor.get_meta("motion_player").seek(0.17*i,true)
+
+	_restore(selected.get_meta("slot"))
 
 func _plan(state: Dictionary) -> String:
 	var hour := -1
@@ -177,7 +220,7 @@ func _step(actor: Node3D,delta: float) -> void:
 	actor.position=actor.position.move_toward(position_next,speed*delta)
 	if actor.position.distance_squared_to(position_next)<0.0001:state.path.pop_front()
 	Library.animate(actor,"Walk",0.18)
-	player.speed_scale=speed*player.current_animation_length/(TAU*0.325*0.792) if Library.mobility(actor)=="wheel" else 0.94
+	player.speed_scale=speed*player.current_animation_length/(TAU*0.325*0.792) if Library.mobility(actor)=="wheel" else Library.playback(actor,"Walk",speed,0.94)
 
 func tick(delta: float) -> void:
 	clock=fmod(clock+delta/12.0,24.0)
@@ -218,6 +261,7 @@ func event(kind: String) -> void:
 		notification="Erledigt · "+str(mission.title)
 		flash=4
 		mission={}
+		_save()
 
 func talk(actor: Node3D) -> String:
 	conversation=actor
@@ -241,6 +285,7 @@ func answer(yes: bool) -> void:
 		mission={"owner":conversation,"title":data.get("mission",""),"goal":data.goal}
 	states[conversation].mood="fröhlich" if yes else "ruhig"
 	states[conversation].affinity+=1 if yes else 0
+	_save()
 
 func finish() -> void:
 	if conversation:
