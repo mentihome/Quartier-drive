@@ -13,3 +13,13 @@ __pycache__/
 *.blend[0-9]*
 *.glb
 *.gltf
+
+# Private studio data lives outside the checkout.
+/profiles/
+/references/
+/source/
+/runtime/
+/review/
+/game/profiles/
+/game/references/
+/game/runtime/
