@@ -1,5 +1,6 @@
 extends SkeletonModifier3D
 
+var turn := 0.0
 var partner: Skeleton3D
 var angles := Vector2.ZERO
 
@@ -8,7 +9,7 @@ func _process_modification() -> void:
 	var head := sk.find_bone("head")
 	if head < 0:return
 	var pose := sk.get_bone_global_pose(head)
-	var target := Vector2.ZERO
+	var target := Vector2(turn,0)
 	if is_instance_valid(partner):
 		var other := partner.find_bone("head")
 		if other>=0:

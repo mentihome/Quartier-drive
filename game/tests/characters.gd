@@ -74,7 +74,7 @@ func run() -> void:
 	for i in wallet.size():assert(float(world.life.summer.state.wallet[i])==float(wallet[i]))
 	if actors:assert(world.avatar.motion.current_animation=="Carry")
 	world.life.drop_or_shoot()
-	for i in 3:await process_frame
+	for i in 45:await process_frame
 	assert(world.life.items[1].node.get_child(0).position.is_zero_approx())
 	world.life.activity.start("grill")
 	for i in 4:await process_frame

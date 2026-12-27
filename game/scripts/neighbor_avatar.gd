@@ -88,6 +88,9 @@ func part(parent: Node3D,pos: Vector3,size: Vector3,color: Color,round_part:=fal
 	parent.add_child(m)
 
 func animate(delta: float,speed: float) -> void:
+	if route:
+		route.advance(self,world,delta)
+		speed=route.speed
 	if model:
 		if controlled:
 			pace=speed
@@ -142,9 +145,17 @@ var previous_zone := ""
 var transition := ""
 var remaining := 0.0
 var last_held := -1
+var dropping := -1
 var ground:RefCounted
 var kitchen:Node3D
 var lift:=0.0
+const TRANSFER := .70
+var rest_positions := {}
+var transfer_start := Vector3.ZERO
+var last_centre := Vector3.ZERO
+var last_yaw := 0.0
+var route:RefCounted
+
 
 func _ready() -> void:
 	# Summer assigns the stable IDs after the avatars enter the scene.
@@ -168,8 +179,11 @@ func _bind() -> void:
 		for npc in world.npcs:
 			if npc.node==self:
 				role=npc.get("id","")
+				if role=="child0":
+					route=preload("res://scripts/chair_route.gd").new(npc.base)
 				break
 	if role.is_empty():return
+	last_yaw=rotation.y
 	model=Library.load_id(role,not controlled)
 	if not model:return
 	for part_node in get_children():
@@ -197,19 +211,41 @@ func _bind() -> void:
 func _release() -> void:
 	if is_instance_valid(held_mesh):held_mesh.position=Vector3.ZERO
 	held_mesh=null
-	if is_instance_valid(grip):grip.weight=0
+	if is_instance_valid(grip):
+		grip.weight=0
+		grip.squat=0
 
 func _exit_tree() -> void:
 	_release()
 
-func _hold(item:Dictionary) -> void:
-	# Offset only the rendered box. Ownership, world transform and saves stay in Life.
+func _transfer(item:Dictionary, picking:bool) -> void:
+	# Life owns the transform used by missions and saves. Interpolate only the mesh.
 	held_mesh=item.node.get_child(0)
 	var centre:=global_position+global_basis*Vector3(0,.19+lift,-.42)
+	var phase:=1.-remaining/TRANSFER
+	if picking:
+		if transition=="Pickup" and remaining>0:
+			centre=transfer_start.lerp(centre,smoothstep(.43,.88,phase))
+			grip.weight=smoothstep(.12,.45,phase)
+		else:grip.weight=1.
+	else:
+		centre=transfer_start.lerp(item.node.global_position,smoothstep(.07,.53,phase))
+		grip.weight=1.-smoothstep(.55,.84,phase)
+	last_centre=centre
 	held_mesh.global_position=centre
-	var half:float=item.size.x*.5
-	grip.targets={".L":centre-global_basis.x*half,".R":centre+global_basis.x*half}
-	grip.weight=1.0
+	var lateral:=global_basis.x
+	var basis_item:Basis=item.node.global_basis
+	var half:float=(absf(lateral.dot(basis_item.x))*item.size.x+absf(lateral.dot(basis_item.z))*item.size.z)*.5
+	grip.squat=smoothstep(.04,.44,phase)*(1.-smoothstep(.52,.94,phase)) if remaining>0 and transition in ["Pickup","PutDown"] and pace<.1 else 0.
+	var handle:Vector3=centre+Vector3.UP*(item.size.y*.39)
+	grip.targets={".L":handle-lateral*half,".R":handle+lateral*half}
+
+func _gait() -> String:
+	# Keep the requested stride within the authored cycle's cadence range.
+	if chair or Library.mobility(model)=="crawl":return "Walk"
+	var cycle:=float(model.get_meta("profile").get("walk_cycle",1.1))
+	var threshold:=cycle*1.7
+	return "Run" if pace>threshold-(.22 if motion.current_animation=="Run" else 0.) else "Walk"
 
 func _player_clip(dt:float, life) -> String:
 	remaining=maxf(0,remaining-dt)
@@ -220,19 +256,28 @@ func _player_clip(dt:float, life) -> String:
 			remaining=.6
 	if last_held!=life.held:
 		_release()
+		remaining=TRANSFER
+		if life.held>=0:
+			transition="Pickup"
+			transfer_start=rest_positions.get(life.held,life.items[life.held].node.global_position)
+		else:
+			transition="PutDown"
+			transfer_start=last_centre
+			dropping=last_held
 		last_held=life.held
-		transition="Pickup" if last_held>=0 else "PutDown"
-		remaining=.55
 	if life.held>=0:
-		_hold(life.items[life.held])
-		if remaining>0 and transition=="Pickup":return "Pickup"
-		# The upper body stays constrained while the legs continue their stride.
-		if pace>.1:return "Run" if pace>3.6 else "Walk"
-		return "Carry"
+		_transfer(life.items[life.held],true)
+		if remaining>0 and transition=="Pickup" and pace<.1:return "Pickup"
+		return _gait() if pace>.1 else "Carry"
+	for i in life.items.size():
+		rest_positions[i]=life.items[i].node.global_position
+	if transition=="PutDown" and remaining>0:
+		_transfer(life.items[dropping],false)
+	elif held_mesh:_release()
 	if life.activity.active:return ACTIVITIES.get(life.activity.kind,"Gesture")
 	if life.football.active:
 		if life.football.cooldown>.12 and life.football.ball_velocity.length()>0:return "Football"
-	elif remaining>0:return transition
+	elif remaining>0 and (transition!="PutDown" or pace<.1):return transition
 	if gesturing:return "Gesture"
 	return ""
 
@@ -263,11 +308,16 @@ func _process(delta:float) -> void:
 	gesturing=false
 	if _dialogue(life) and clip=="":clip="Talk"
 	if clip=="":
-		clip="Idle" if pace<.05 else ("Run" if pace>3.6 else "Walk")
+		clip="Idle" if pace<.05 else _gait()
 	if not motion.has_animation(clip):clip="Idle"
 	if kitchen:kitchen.visible=clip=="Grill"
-	Library.animate(model,clip,.16)
+	var gaze=model.get_meta("gaze")
+	gaze.turn=clampf(angle_difference(last_yaw,rotation.y)/maxf(delta,.001)*.055,-.42,.42) if pace>.1 else 0.
+	last_yaw=rotation.y
+	Library.animate(model,clip,.19 if clip=="Idle" else .13)
 	motion.speed_scale=1
+	if clip in ["Pickup","PutDown"]:
+		motion.speed_scale=motion.current_animation_length/TRANSFER
 	if clip in ["Walk","Run"]:
 		if chair:
 			motion.speed_scale=pace*motion.current_animation_length/(TAU*.325*skeleton.global_basis.get_scale().y)

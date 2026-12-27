@@ -19,6 +19,10 @@ def assignments(atelier):
         if not re.fullmatch(r"[0-9]{2,6}", slot):
             raise ValueError("Invalid slot")
         profile = json.loads((atelier / "runtime" / f"{slot}.json").read_text(encoding="utf8"))
+        if "years" in profile:
+            age = profile["years"]
+            if type(age) not in (int, float) or not 0 <= age <= 120 or (age >= 18) != role.startswith("adult"):
+                raise ValueError(f"Invalid age for {role}")
         mode = {"child0": "wheel", "child2": "crawl"}.get(role, "walk")
         if profile.get("playable") is not role.startswith("adult") or profile.get("mobility") != mode:
             raise ValueError(f"Wrong age or mobility for {role}")

@@ -295,7 +295,7 @@ def trim(f):
             if b * side >= 0:
                 row.append(
                     add(
-                        V[i] + (0.009 if side > 0 else 0) * N[i],
+                        V[i] + ((0.009 if outfit == "tank" else 0.003) if side > 0 else 0) * N[i],
                         topcol if side > 0 else skin,
                         W[i],
                     )
@@ -382,8 +382,16 @@ for f in fbody:
                         + random.random() * 0.0016
                     )
                     c = rgb(haircol) * (0.65 + random.random() * 0.46)
-                elif abs(x) < 0.031 and 1.605 < z < 1.623 and y < -0.154:
-                    c = rgb("a85549")
+                    if b and not h and beard == "stubble":
+                        density = min(0.78, 0.36 + abs(x) * 5 + max(0, 1.6 - z) * 9)
+                        c = c * density + rgb(skin) * (1 - density)
+                elif abs(x) < 0.033 and 1.6 < z < 1.63 and y < -0.15:
+                    # Fade into the cheek and taper both lips at the corners.
+                    distance = z - (1.616 + 2.6 * x * x)
+                    shape = (x / 0.025) ** 2 + (distance / 0.0065) ** 2
+                    tint = min(1, max(0, 1.65 - shape))
+                    lip = rgb(skin) * np.array([0.87, 0.48, 0.57])
+                    c = c * (1 - tint) + lip * tint * (1 - 0.54 * exp(-(distance / 0.0016) ** 2))
                 elif abs(x) < 0.053 and 1.675 < z < 1.704 and y < -0.132:
                     c *= 0.72
             cache[key] = add(p, c, W[i] or "head")
@@ -864,7 +872,7 @@ def hoop(center, radius, width, color, group="head", axis=1, n=24):
 
 if style in ("long", "bun", "curls"):
     length = float(profile.get("length", 0.31))
-    for j, a in enumerate(np.linspace(-0.43, pi + 0.43, 39)):
+    for j, a in enumerate(np.linspace(-0.43, pi + 0.43, 39 if style != "bun" else 0)):
         pts = []
         k = random.uniform(0.75, 1.05)
         for t in np.linspace(0, 1, 11):
@@ -904,14 +912,14 @@ if style in ("long", "bun", "curls"):
         )
     if style == "bun":
         oval([0.014, 0.014, 1.805], [0.051, 0.057, 0.043], haircol)
-        for a in np.arange(12) * tau / 12:
+        for a in np.arange(38) * tau / 38:
             tube(
                 [
-                    (0.08 * cos(a), -0.05 + 0.09 * sin(a), 1.74),
+                    (0.078 * cos(a), -0.05 + 0.085 * sin(a), 1.746),
                     (0.07 * cos(a), -0.04 + 0.09 * sin(a), 1.78),
                     (0.02, 0.02, 1.824),
                 ],
-                0.008,
+                [0.002, 0.007, 0.004],
                 rgb(haircol) * random.uniform(0.8, 1.3),
             )
 if accessory == "glasses":

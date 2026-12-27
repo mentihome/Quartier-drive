@@ -66,11 +66,12 @@ func _bend_down(sk: Skeleton3D) -> void:
 	if root < 0:
 		return
 	var pose := sk.get_bone_global_pose(root)
-	var angle := deg_to_rad(63.0)*squat
-	pose.origin.y -= 0.87*(1.0-cos(angle))
-	pose.origin.z -= 0.085*squat
+	# Add flexion to the 43 degree knee bend authored into Pickup/PutDown.
+	var angle := deg_to_rad(23.0)*squat
+	pose.origin.y -= 0.87*(cos(deg_to_rad(43.)*squat)-cos(deg_to_rad(43.)*squat+angle))
+	pose.origin.z += 0.15*squat
 	sk.set_bone_global_pose(root, pose)
-	_rotate(sk,"spine05",angle)
+	_rotate(sk,"spine05",angle*1.6)
 	_rotate(sk,"head",-angle*0.6)
 	for side in [".L",".R"]:
 		_rotate(sk,"upperleg01"+side,-angle)

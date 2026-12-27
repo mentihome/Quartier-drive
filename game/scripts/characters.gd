@@ -20,7 +20,10 @@ static func bindings() -> Dictionary:
 
 static func valid_profile(id: String, data: Dictionary) -> bool:
 	if id not in IDS or data.is_empty():return false
-	if id.begins_with("adult") != data.get("playable",false):return false
+	if not data.get("playable") is bool or id.begins_with("adult") != data.playable:return false
+	if data.has("years"):
+		var age=data.years
+		if not (age is float or age is int) or age<0 or age>120 or (age>=18)!=data.playable:return false
 	var mode: String = {"child0":"wheel", "child2":"crawl"}.get(id,"walk")
 	return data.get("mobility","") == mode
 
@@ -28,7 +31,7 @@ static func load_id(id: String, reduced: bool) -> Node3D:
 	if id not in IDS:return null
 	var suffix := "_lod" if reduced else ""
 	var slot := str(bindings().get(id,""))
-	if slot.is_valid_int() and slot.length()>=2 and slot.length()<=6:
+	if slot.is_valid_int() and not slot.begins_with("-") and not slot.begins_with("+") and slot.length()>=2 and slot.length()<=6:
 		var base := "user://atelier/runtime/"+slot
 		var path := base+suffix+".glb"
 		if not FileAccess.file_exists(path):path=base+".glb"
@@ -69,6 +72,10 @@ static func load_model(path: String, buffer:=PackedByteArray(), data:={}) -> Nod
 	if players.is_empty() or rigs.is_empty():
 		model.free()
 		return null
+	var metadata:Dictionary=profile(path) if data.is_empty() else data
+	if (rigs[0].find_bone("WheelL")>=0) != (metadata.get("mobility")=="wheel"):
+		model.free()
+		return null
 	if rigs[0].find_bone("Blink")>=0:
 		var materials := {}
 		for mesh in model.find_children("*","MeshInstance3D",true,false):
@@ -96,7 +103,7 @@ static func load_model(path: String, buffer:=PackedByteArray(), data:={}) -> Nod
 		rigs[0].add_child(push)
 	model.set_meta(&"motion_player", player)
 	model.set_meta(&"slot", path.get_file().get_basename().trim_suffix("_lod"))
-	model.set_meta(&"profile",profile(path) if data.is_empty() else data)
+	model.set_meta(&"profile",metadata)
 	var gaze := preload("res://scripts/gaze.gd").new()
 	rigs[0].add_child(gaze)
 	model.set_meta(&"gaze",gaze)
