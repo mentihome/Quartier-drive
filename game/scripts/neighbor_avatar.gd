@@ -138,6 +138,16 @@ var world
 var controlled := false
 var pace := 0.0
 var gesturing := false
+var staged_clip := ""
+
+func stage_pose(clip:String) -> void:
+	# StoryFilm supplies the same beats to the prototype and the active rig.
+	staged_clip=clip
+	if not clip.is_empty():pace=0.
+	if motion and clip.is_empty():
+		motion.speed_scale=1.
+		last_point=global_position
+
 var last_point := Vector3.ZERO
 var held_mesh: MeshInstance3D
 var grip: SkeletonModifier3D
@@ -299,6 +309,17 @@ func _process(delta:float) -> void:
 	motion.active=is_visible_in_tree() and world.playing
 	if not motion.active:return
 	var life=world.life
+	if not staged_clip.is_empty() and life.summer.film.scene_id!="":
+		var take:=staged_clip if motion.has_animation(staged_clip) else "Idle"
+		Library.animate(model,take,.16)
+		motion.speed_scale=0. if life.summer.film.paused else 1.
+		model.get_meta("gaze").partner=null
+		model.get_meta("gaze").turn=0.
+		if kitchen:kitchen.hide()
+		var foot:=.76*scale.y
+		lift=ground.lift(global_position,global_position.y-foot)
+		model.position.y=(lift-foot)/scale.y
+		return
 	var pivot:=.85 if controlled else .76*scale.y
 	var height:float=ground.lift(global_position,global_position.y-pivot) if life.zone=="outside" else 0.
 	lift=move_toward(lift,height,delta*2.8)
