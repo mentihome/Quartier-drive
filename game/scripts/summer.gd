@@ -227,7 +227,15 @@ func event(action:String,value:Variant=null) -> void:
 		if state.champion: g.trophies+=1
 	if action=="check":
 		if a[2]=="gate1": state.clock=0.0
-		if a[2]=="gate3": state.best=state.clock
+		if a[2]=="gate3":
+			state.best=minf(state.clock,state.get("best",state.clock))
+			book("M05-Garage-Cup",10,w.selected)
+			g.notify("Garage-Cup · %.1f s · +10 QF" % state.best)
+	if action=="game" and value in ["pass","dribble","shoot"]:
+		practice({"pass":"Teamspiel","dribble":"Ausdauer","shoot":"Technik"}[value])
+	if action=="match":
+		state.choices["contact-tal-kicker"]=true
+		if value: book("M06-Sieg",25,w.selected)
 	if action=="bring":
 		for it in g.items:
 			if it.id==value: it.done=true
@@ -382,7 +390,7 @@ func interact(id:String) -> bool:
 		if g.held>=0: g.notify("Zuerst ablegen."); return true
 		var title:String="Derby" if id=="pitch" else "Gruppenphase"
 		if a[1]=="final": title="Finale" if state.wins>=2 else "Platzierungsspiel"
-		g._open_dialog(title,prompt(),[["Anpfiff",func(): g.close_dialog(); g.football.start(id=="bus",mini(2,int(state.get("rounds",0))))]])
+		g._open_dialog(title,prompt(),[["Anpfiff",func(): g.close_dialog(); g.football.start(id=="bus",mini(2,int(state.get("rounds",0))),"",id=="pitch")]])
 		return true
 	if not entry.has("choices"): return false
 	var buttons:Array=[]

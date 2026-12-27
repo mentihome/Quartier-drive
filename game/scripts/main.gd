@@ -319,6 +319,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		_do_action()
 		return
 	if life and event is InputEventKey and event.pressed:
+		if life.football.squad and not event.echo:
+			if event.keycode==KEY_Q: life.pass_ball(); return
+			if event.keycode==KEY_TAB: life.swap_control(); return
 		if event.keycode == KEY_F:
 			life.drop_or_shoot()
 			return

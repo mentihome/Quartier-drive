@@ -35,6 +35,8 @@ var notice_time := 0.0
 var tournament_round := 0
 var side_done: Array[String] = []
 var sprint := false
+var pass_button:Button
+var swap_button:Button
 var room_index := -1
 
 func setup(w: Node3D) -> void:
@@ -176,6 +178,10 @@ func _make_ui() -> void:
 	_button(actions,"Sprint",func(): sprint=not sprint)
 	_button(actions,"Aufträge",journal)
 	_button(actions,"Speichern",_manual_save)
+	pass_button=_button(actions,"Pass · Q",pass_ball)
+	swap_button=_button(actions,"Wechsel · Tab",swap_control)
+	pass_button.hide()
+	swap_button.hide()
 	dialog=PanelContainer.new()
 	dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	dialog.offset_left=-350
@@ -291,7 +297,10 @@ func journal() -> void:
 	if summer.state.night!="called" and summer.state.step>=14 and zone=="outside" and summer.current()[0]!="M19":
 		choices.append(["Bis morgen schlafen" if summer.dark() else "Nachtwache starten",summer.time_jump])
 	if held>=0: choices.append(["Gegenstand drehen",func(): items[held].angle=float(items[held].get("angle",0))+PI/2; close_dialog()])
-	_open_dialog("Tag %d · "%summer.state.day+summer.clock_text(),_mission_text(),choices)
+	var details:=_mission_text()
+	if summer.state.has("best"): details+="\nGarage-Cup · %.1f s" % summer.state.best
+	if summer.state.choices.get("contact-tal-kicker")==true: details+="\nFussballkontakt · Tal-Kicker"
+	_open_dialog("Tag %d · "%summer.state.day+summer.clock_text(),details,choices)
 
 func advance(message:String) -> void:
 	mission=mini(mission+1,7)
@@ -333,6 +342,12 @@ func nearest() -> Dictionary:
 			distance=d
 			best=c
 	return best
+
+func pass_ball():
+	if football.squad: football.squad.pass_ball()
+
+func swap_control():
+	if football.squad: football.squad.control(football.squad.nearest())
 
 func interact() -> void:
 	if dialog_open or not world.playing:
@@ -438,7 +453,7 @@ func destination(i:int) -> void:
 	match id:
 		"pitch":
 			if held!=-1: notify("Lege zuerst den Gegenstand ab."); return
-			_open_dialog("Quartier-Fussball","Ein kurzes Spiel gegen einen Nachbarn. Steuere selbst, schiesse mit Aktion. Wer zuerst drei Tore erzielt, gewinnt.",[["Match starten",func(): close_dialog(); football.start(false,0)]])
+			_open_dialog("Quartier-Fussball","Schuss mit Aktion, Pass mit Q, Wechsel mit Tab. Wer zuerst drei Tore erzielt, gewinnt.",[["1 gegen 1",func(): close_dialog(); football.start(false,0)],["3 gegen 3",func(): close_dialog(); football.start(false,0,"",true)]])
 		"bus":
 			if held!=-1: notify("Lege zuerst den Gegenstand ab."); return
 			if mission<5 and summer.current()[1]!="free":
@@ -548,6 +563,8 @@ func tick(delta:float) -> void:
 		return
 	ui.show()
 	summer.tick(delta)
+	pass_button.visible=football.squad!=null
+	swap_button.visible=football.squad!=null
 	if held>=0:
 		var p:Vector3=world.player.global_position
 		items[held].node.position=p+Vector3(0,.12,-.72).rotated(Vector3.UP,world.avatar.rotation.y)
@@ -593,7 +610,13 @@ func match_finished(won:bool,tournament:bool) -> void:
 		_open_dialog("Turnier · "+("Sieg" if won else "Niederlage"),summer.prompt(),[])
 		save_progress()
 		return
-	if not tournament: summer.event("match",won)
+	if not tournament and summer.current()[1]=="match":
+		if won and mission==4:
+			mission=5
+			reputation+=10
+		summer.event("match",won)
+		_open_dialog("Derby · "+("Sieg · +25 QF" if won else "Niederlage"),"Neuer Kontakt · Tal-Kicker. Beim Turnier sehen wir uns wieder!",[])
+		return
 	if tournament and won:
 		tournament_round+=1
 		if tournament_round<3:
@@ -618,7 +641,7 @@ func save_progress() -> bool:
 	var data:Dictionary={"mission":mission,"reputation":reputation,"trophies":trophies,"matches":matches,"side_done":side_done,"skills":skills}
 	data.version=2
 	data.summer=summer.state
-	data.selected=world.selected
+	data.selected=football.squad.original if football.squad else world.selected
 	data.held=held
 	data.objects={}
 	for it in items:

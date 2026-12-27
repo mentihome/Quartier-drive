@@ -7,6 +7,7 @@ func _initialize():
 	run.call_deferred()
 
 func run():
+	Engine.physics_ticks_per_second=15
 	var w=load("res://world/main.tscn").instantiate()
 	root.add_child(w)
 	await physics_frame
@@ -35,6 +36,27 @@ func run():
 	f.start(false,0,"pass")
 	await preload("res://tests/drill_input.gd").play(w,self)
 	assert(s.state.club==255 and s.state.step==17)
+	# Pass to the supporting runner, then play a separate full training match.
+	f.start(false,0,"",true)
+	w.move_touch=Vector2.UP
+	for i in 12: await physics_frame
+	w.move_touch=Vector2.ZERO
+	g.pass_button.pressed.emit()
+	for i in 19: await physics_frame
+	assert(w.selected!=0)
+	f.abandon()
+	f.start(false,0,"",true)
+	for goal in 3:
+		w.move_touch=Vector2.UP
+		for i in 12: await physics_frame
+		w.move_touch=Vector2.ZERO
+		w._do_action()
+		for i in 45:
+			await physics_frame
+			if f.goals==goal+1: break
+		assert(f.goals==goal+1)
+	assert(not f.active and g.dialog_open and g.matches==1)
+	for i in 28: await physics_frame
 	w.queue_free()
 	await process_frame
 	print("TRAINING PASS")

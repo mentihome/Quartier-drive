@@ -9,6 +9,7 @@ var ball: MeshInstance3D
 var opponent: Node3D
 var active:=false
 var drill:=""
+var squad
 var gate:=0
 var struck:=false
 const GATES=[Vector2(0,-2),Vector2(1.7,-5),Vector2(0,-8)]
@@ -56,7 +57,7 @@ func _box(p:Vector3,size:Vector3,col:Color,solid:=false) -> void:
 		body.add_child(collision)
 		arena.add_child(body)
 
-func start(is_tournament:bool,r:int,exercise:="") -> void:
+func start(is_tournament:bool,r:int,exercise:="",teams:=false) -> void:
 	if active: return
 	active=true
 	drill=exercise
@@ -122,6 +123,9 @@ func start(is_tournament:bool,r:int,exercise:="") -> void:
 			for point in GATES:
 				for side in [-1,1]:
 					_box(Vector3(point.x+1.25*side,.36,point.y),Vector3(.16,.72,.16),Color.GOLD)
+	if teams and not tournament and drill=="":
+		squad=preload("res://scripts/training_team.gd").new()
+		squad.setup(self)
 	life.zone="football"
 	life._refresh_visibility()
 	world.heading=0
@@ -129,6 +133,7 @@ func start(is_tournament:bool,r:int,exercise:="") -> void:
 	world.camera.position=world.player.position+Vector3(0,2,5)
 
 func reset_positions() -> void:
+	if squad: squad.reset()
 	gate=0
 	struck=false
 	ball_pos=Vector2.ZERO
@@ -144,7 +149,7 @@ func title_text() -> String:
 	if drill!="":
 		var progress:="" if drill!="dribble" else "  %d/3" % gate
 		return INSTRUCTIONS[drill]+progress+"  ·  %d s" % ceili(timer)
-	var team:String=["Tal-Kicker","Dorf-Elf","Emmental-Freunde"][clampi(round_index,0,2)] if tournament else "Nachbar"
+	var team:String=["Tal-Kicker","Dorf-Elf","Emmental-Freunde"][clampi(round_index,0,2)] if tournament else ("Tal-Kicker 3v3" if squad else "Nachbar")
 	return ("Trubschachen · "+["Vorrunde","Halbfinal","Final"][clampi(round_index,0,2)] if tournament else "Quartier-Fussball")+"  |  DU "+str(goals)+" : "+str(cpu_goals)+" "+team+"  |  "+str(ceili(timer))+" s"
 
 func kick() -> void:
@@ -187,6 +192,7 @@ func tick(delta:float) -> void:
 	if drill!="":
 		_train(p,delta)
 		return
+	if squad: squad.tick(delta)
 	var target:=ball_pos
 	var to_ball:=target-cpu_pos
 	var cpu_speed:=2.45+float(round_index)*.38
@@ -265,6 +271,9 @@ func _move_ball(delta:float) -> void:
 
 func finish(won:bool) -> void:
 	if not active: return
+	if squad:
+		squad.restore()
+		squad=null
 	active=false
 	drill=""
 	arena.queue_free()
@@ -278,6 +287,9 @@ func finish(won:bool) -> void:
 
 func abandon() -> void:
 	if not active: return
+	if squad:
+		squad.restore()
+		squad=null
 	active=false
 	drill=""
 	arena.queue_free()
