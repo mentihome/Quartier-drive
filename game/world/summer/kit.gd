@@ -1,0 +1,98 @@
+extends Node3D
+# Reuse meshes and group repeated details spatially for frustum and distance culling.
+const SURFACE = preload("res://world/summer/surface.gdshader")
+const DATA = {
+	"lime":preload("res://world/summer/lime.png"),
+	"meadow":preload("res://world/summer/meadow.png"),
+	"timber":preload("res://world/summer/timber.png"),
+	"gravel":preload("res://world/summer/gravel.png"),
+	"clay":preload("res://world/summer/clay.png")
+}
+var materials := {}
+var groups_pending := {}
+var meshes := {}
+var batches := []
+var quality := 1
+var lights := []
+
+func _init():
+	var sphere := SphereMesh.new()
+	sphere.radial_segments = 8
+	sphere.rings = 4
+	var trunk := CylinderMesh.new()
+	trunk.radial_segments = 10
+	trunk.top_radius = .34
+	trunk.height = 1
+	var pine := CylinderMesh.new()
+	pine.radial_segments = 9
+	pine.top_radius = 0
+	pine.height = 1
+	meshes = {"box":BoxMesh.new(), "round":sphere, "pine":pine, "trunk":trunk}
+
+func material(kind:String, color:Color = Color.WHITE) -> ShaderMaterial:
+	var key := kind + color.to_html()
+	if materials.has(key): return materials[key]
+	var m := ShaderMaterial.new()
+	m.shader = SURFACE
+	var texture_name := kind if DATA.has(kind) else "lime"
+	if kind in ["leaf","grass"]: texture_name = "meadow"
+	m.set_shader_parameter("surface_data",DATA[texture_name])
+	m.set_shader_parameter("tint",color)
+	m.set_shader_parameter("glass",kind=="glass")
+	m.set_shader_parameter("lawn",kind=="meadow")
+	m.set_shader_parameter("roof",kind=="clay")
+	m.set_shader_parameter("windy",kind in ["grass","leaf"])
+	m.set_shader_parameter("frequency",.31 if kind=="meadow" else .5)
+	materials[key] = m
+	return m
+
+func piece(p:Vector3, size:Vector3, color:Color, kind:="lime", rot:=Basis.IDENTITY, shape:="box", reach:=65):
+	var cell := Vector2i(floori(p.x/32),floori(p.z/32))
+	var key := str([cell,kind,shape,reach])
+	if not groups_pending.has(key):
+		groups_pending[key] = [kind,shape,reach,[]]
+	groups_pending[key][3].append([Transform3D(rot.scaled_local(size),p),color.srgb_to_linear()])
+
+func bar(a:Vector3,b:Vector3,width:float,color:Color,kind:="timber",reach:=65):
+	if a.is_equal_approx(b): return
+	var dir := (b-a).normalized()
+	var side := Vector3.FORWARD if absf(dir.y)>.98 else Vector3.UP
+	var rot := Basis.looking_at(dir,side)
+	piece((a+b)*.5,Vector3(width,width,a.distance_to(b)),color,kind,rot,"box",reach)
+
+func flush():
+	for group in groups_pending.values():
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true
+		mm.mesh = meshes[group[1]]
+		mm.instance_count = group[3].size()
+		for i in mm.instance_count:
+			mm.set_instance_transform(i,group[3][i][0])
+			mm.set_instance_color(i,group[3][i][1])
+		var node := MultiMeshInstance3D.new()
+		node.multimesh = mm
+		node.material_override = material(group[0])
+		if group[0]=="grass" or group[2]>300:
+			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		add_child(node)
+		batches.append([node,group[2]])
+	groups_pending.clear()
+	set_quality(quality)
+
+func set_quality(level:int):
+	quality = level
+	for item in batches:
+		item[0].visibility_range_end = item[1]*[.55,1.,1.5][level] if item[1]<400 else item[1]
+		item[0].visibility_range_end_margin = 2.
+
+func light(p:Vector3, radius:float, color:=Color("#ffbb69")):
+	var lamp := OmniLight3D.new()
+	lamp.position = p
+	lamp.light_color = color
+	lamp.omni_range = radius
+	lamp.distance_fade_enabled = true
+	lamp.distance_fade_begin = 32
+	lamp.distance_fade_length = 10
+	add_child(lamp)
+	lights.append(lamp)

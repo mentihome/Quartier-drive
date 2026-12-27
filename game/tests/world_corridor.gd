@@ -1,0 +1,153 @@
+extends SceneTree
+# Drive the shared input vector throughout. Only the existing door actions move between zones.
+var w
+var game
+var summer
+
+func _initialize():
+	for path in ["user://summer_v2.json","user://summer_v2.json.bak","user://neighbors_story_v1.json"]:
+		if FileAccess.file_exists(path):
+			push_error("Use an empty XDG_DATA_HOME")
+			quit(2)
+			return
+	call_deferred("run")
+
+func start():
+	w=load("res://world/main.tscn").instantiate()
+	root.add_child(w)
+	game=w.life
+	summer=game.summer
+	w._start_play()
+	await physics_frame
+	await physics_frame
+
+func walk(to:Vector2):
+	for frame in 1900:
+		var delta:Vector2=to-Vector2(w.player.position.x,w.player.position.z)
+		if delta.length()<.23:
+			w.move_touch=Vector2.ZERO
+			print("reached ",to," in ",game.zone," held=",game.held)
+			return
+		w.move_touch=delta.normalized().rotated(w.heading)
+		await physics_frame
+	push_error("Blocked at %s heading for %s"%[w.player.position,to])
+	quit(1)
+
+func clearance():
+	var space=w.get_world_3d().direct_space_state
+	var query:=PhysicsShapeQueryParameters3D.new()
+	query.exclude=[w.player.get_rid()]
+	var sphere:=SphereShape3D.new()
+	sphere.radius=.28
+	query.shape=sphere
+	for id in ["C00","C03"]:
+		var previous:Vector3=w.detail.corridor.shot(id,0).origin
+		for i in 401:
+			var pose:Transform3D=w.detail.corridor.shot(id,i/400.)
+			query.transform=pose
+			assert(space.intersect_shape(query,1).is_empty())
+			assert(pose.origin.distance_to(previous)<.3)
+			previous=pose.origin
+	var chair=w.npcs[6]
+	assert(chair.id=="child0" and chair.node.chair)
+	sphere.radius=.48
+	for side in [-1,1]:
+		var bench:=Vector2(-35+w.detail.near_bench_offset(side).x,26+w.detail.near_bench_offset(side).y)
+		for x in [-1.27,0.,1.27]: assert(not w.detail.corridor.on_path(bench+Vector2(x,0)))
+	for i in 96:
+		var p:Vector2=chair.base+Vector2.from_angle(i*TAU/96.)*1.3
+		query.transform=Transform3D(Basis.IDENTITY,w._ground_point(p.x,p.y,.8))
+		assert(space.intersect_shape(query,1).is_empty())
+		for table in w.detail.corridor.PICNIC:
+			var offset:Vector2=(p-table).abs()
+			assert(maxf(offset.x,offset.y)>1.48)
+	print("Camera sweeps and child0 wheel clearance pass")
+
+func collect_kit():
+	var strips:=0
+	var tiles:=get_nodes_in_group("road_tiles")
+	for tile in tiles:
+		strips+=tile.mesh.surface_get_array_len(0)/6
+	var expected:=0
+	for road in w.map_data.roads:
+		if road.type=="footway" and absf(road.points[0][0]+9.86)<.1: continue
+		expected+=road.points.size()-1
+	print("Original road segments retained: ",strips," expected=",expected," batches=",tiles.size())
+	assert(strips==expected and tiles.size()<100)
+	var ids:Dictionary={}
+	for d in game.destinations:
+		assert(not ids.has(d.id))
+		ids[d.id]=d.pos
+	for id in ["fest","pitch","stage","garden","leaves","pass","grill","picnic"]:
+		assert(ids.has(id))
+	# Start at M01's garage objective. No item or actor is moved by the test.
+	summer.state.step=4
+	summer.refresh()
+	await walk(Vector2(-9,-69))
+	var door:Vector3=game.doors[summer.garage].pos
+	await walk(Vector2(door.x,door.z))
+	w._do_action()
+	assert(game.zone=="room4")
+	await walk(Vector2(-92,2))
+	await walk(Vector2(-92,-1.7))
+	await walk(Vector2(-90,-3))
+	w._do_action()
+	assert(game.held>=0 and game.items[game.held].id=="kit")
+	await walk(Vector2(-92,-1.6))
+	await walk(Vector2(-92,2))
+	await walk(Vector2(-90,4))
+	w._do_action()
+	assert(game.zone=="outside" and game.held>=0)
+	await walk(Vector2(-9,-69))
+
+func run():
+	await start()
+	await collect_kit()
+	await walk(Vector2(-12.9,4))
+	await walk(Vector2(-23.7,4))
+	game.drop_or_shoot()
+	assert(game.held==-1 and summer.state.step==6)
+	await walk(Vector2(-18,4))
+	await walk(Vector2(-21,7))
+	await walk(Vector2(-23.5,13))
+	await walk(Vector2(-24.4,18.3))
+	await walk(Vector2(-30,20.5))
+	await walk(Vector2(-34,22))
+	assert(not summer.built)
+	# Trigger the real goal action at the last M03 step.
+	summer.state.step=13
+	summer.refresh()
+	w._do_action()
+	assert(game.dialog_open)
+	game.dialog_box.get_child(2).pressed.emit()
+	assert(summer.built and summer.state.step==14)
+
+	game.save_progress()
+	w.queue_free()
+	await process_frame
+	await start()
+	assert(summer.built and summer.stage_size=="" and summer.state.step==14)
+	# Exercise the return route with goals present, then trigger M12 at its actual marker.
+	await walk(Vector2(-30,20.5))
+	await walk(Vector2(-24.4,18.3))
+	await walk(Vector2(-28,12.25))
+	await walk(Vector2(-30,12.25))
+	for i in summer.STEPS.size():
+		if summer.STEPS[i][0]=="M12" and summer.STEPS[i][1]=="build":
+			summer.state.step=i
+			break
+	summer.refresh()
+	w._do_action()
+	assert(game.dialog_open)
+	game.dialog_box.get_child(2).pressed.emit()
+	assert(summer.stage_size=="Kleine Bühne")
+	game.save_progress()
+	w.queue_free()
+	await process_frame
+	await start()
+	assert(summer.stage_size=="Kleine Bühne" and summer.built)
+	clearance()
+	print("WORLD CORRIDOR PASS")
+	w.queue_free()
+	await process_frame
+	quit()
