@@ -88,6 +88,21 @@ func part(parent: Node3D,pos: Vector3,size: Vector3,color: Color,round_part:=fal
 	parent.add_child(m)
 
 func animate(delta: float,speed: float) -> void:
+	if route and delta > 0:
+		route.advance(self,world,delta)
+		speed=route.speed
+	if model:
+		if controlled:
+			pace=speed
+		else:
+			# Sample on world physics ticks. Rendering may be faster than the NPC update.
+			var distance:=global_position.distance_to(last_point)
+			last_point=global_position
+			if distance>=1:
+				pace=0.
+			else:
+				pace=lerpf(pace,distance/maxf(.001,delta),1.-exp(-16.*delta))
+		return
 	phase += delta*(2.2+speed*2.5)
 	var power := clampf(speed/2.8,0,1)
 	body.position.y = sin(phase*2)*.022*power
@@ -101,5 +116,210 @@ func animate(delta: float,speed: float) -> void:
 
 
 func gesture(time_left:float) -> void:
+	if model:
+		gesturing=true
+		return
 	for i in arms.size():
 		arms[i].rotation.x=-.8+sin(time_left*9+i*1.7)*.45
+
+const Library = preload("res://scripts/characters.gd")
+const Preview = preload("res://scripts/cast_menu.gd")
+const Grip = preload("res://scripts/grip.gd")
+const ACTIVITIES := {
+	"grill":"Grill", "garden":"Garden", "leaves":"Garden", "party":"Dance",
+	"dance":"Dance", "band":"Gesture", "wash":"Craft", "cake":"Craft",
+	"gelato":"Reach", "pass":"Football", "dribble":"Football", "shoot":"Football"
+}
+var role := ""
+var model: Node3D
+var motion: AnimationPlayer
+var skeleton: Skeleton3D
+var world
+var controlled := false
+var pace := 0.0
+var gesturing := false
+var last_point := Vector3.ZERO
+var held_mesh: MeshInstance3D
+var grip: SkeletonModifier3D
+var previous_zone := ""
+var transition := ""
+var remaining := 0.0
+var last_held := -1
+var dropping := -1
+var ground:RefCounted
+var kitchen:Node3D
+var lift:=0.0
+const TRANSFER := .70
+var rest_positions := {}
+var transfer_start := Vector3.ZERO
+var last_centre := Vector3.ZERO
+var last_yaw := 0.0
+var route:RefCounted
+
+
+func _ready() -> void:
+	# Summer assigns the stable IDs after the avatars enter the scene.
+	_bind.call_deferred()
+
+func _bind() -> void:
+	if not is_inside_tree() or is_queued_for_deletion():return
+	controlled=get_parent() is CharacterBody3D
+	world=get_parent().get_parent() if controlled else get_parent()
+	if not world or not "npcs" in world:return
+	if controlled:
+		if world.avatar!=self:return
+		role="adult"+str(world.selected)
+		var panel=world.menu.get_node_or_null("CastPreview")
+		if not panel:
+			panel=Preview.new()
+			panel.world=world
+			world.menu.add_child(panel)
+		panel.select(role)
+	else:
+		for npc in world.npcs:
+			if npc.node==self:
+				role=npc.get("id","")
+				if role=="child0":
+					route=preload("res://scripts/chair_route.gd").new(npc.base)
+				break
+	if role.is_empty():return
+	last_yaw=rotation.y
+	model=Library.load_id(role,not controlled)
+	if not model:return
+	for part_node in get_children():
+		if part_node is Node3D and not part_node is Label3D:part_node.hide()
+	add_child(model)
+	kitchen=model.find_child("Kitchen",true,false)
+	if kitchen:kitchen.hide()
+	if not world.has_meta("cast_ground"):
+		world.set_meta("cast_ground",preload("res://scripts/cast_ground.gd").new(world))
+	ground=world.get_meta("cast_ground")
+	# The old shell uses a scaled centre pivot. The GLB has a metric sole pivot.
+	model.scale=Vector3.ONE/scale.y
+	model.position.y=-.85 if controlled else -.76
+	model.rotation.y=PI
+	skeleton=model.find_children("*","Skeleton3D",true,false)[0]
+	motion=model.get_meta("motion_player")
+	last_point=global_position
+	Library.animate(model,"Idle")
+	if controlled:
+		grip=Grip.new()
+		skeleton.add_child(grip)
+		previous_zone=world.life.zone
+		last_held=world.life.held
+
+func _release() -> void:
+	if is_instance_valid(held_mesh):held_mesh.position=Vector3.ZERO
+	held_mesh=null
+	if is_instance_valid(grip):
+		grip.weight=0
+		grip.squat=0
+
+func _exit_tree() -> void:
+	_release()
+
+func _transfer(item:Dictionary, picking:bool) -> void:
+	# Life owns the transform used by missions and saves. Interpolate only the mesh.
+	held_mesh=item.node.get_child(0)
+	var centre:=global_position+global_basis*Vector3(0,.19+lift,-.42)
+	var phase:=1.-remaining/TRANSFER
+	if picking:
+		if transition=="Pickup" and remaining>0:
+			centre=transfer_start.lerp(centre,smoothstep(.43,.88,phase))
+			grip.weight=smoothstep(.12,.45,phase)
+		else:grip.weight=1.
+	else:
+		centre=transfer_start.lerp(item.node.global_position,smoothstep(.07,.53,phase))
+		grip.weight=1.-smoothstep(.55,.84,phase)
+	last_centre=centre
+	held_mesh.global_position=centre
+	var lateral:=global_basis.x
+	var basis_item:Basis=item.node.global_basis
+	var half:float=(absf(lateral.dot(basis_item.x))*item.size.x+absf(lateral.dot(basis_item.z))*item.size.z)*.5
+	grip.squat=smoothstep(.04,.44,phase)*(1.-smoothstep(.52,.94,phase)) if remaining>0 and transition in ["Pickup","PutDown"] and pace<.1 else 0.
+	var handle:Vector3=centre+Vector3.UP*(item.size.y*.39)
+	grip.targets={".L":handle-lateral*half,".R":handle+lateral*half}
+
+func _gait() -> String:
+	# Keep the requested stride within the authored cycle's cadence range.
+	if chair or Library.mobility(model)=="crawl":return "Walk"
+	var cycle:=float(model.get_meta("profile").get("walk_cycle",1.1))
+	var threshold:=cycle*1.7
+	return "Run" if pace>threshold-(.22 if motion.current_animation=="Run" else 0.) else "Walk"
+
+func _player_clip(dt:float, life) -> String:
+	remaining=maxf(0,remaining-dt)
+	if life.zone!=previous_zone:
+		previous_zone=life.zone
+		if life.zone!="football":
+			transition="OpenDoor"
+			remaining=.6
+	if last_held!=life.held:
+		_release()
+		remaining=TRANSFER
+		if life.held>=0:
+			transition="Pickup"
+			transfer_start=rest_positions.get(life.held,life.items[life.held].node.global_position)
+		else:
+			transition="PutDown"
+			transfer_start=last_centre
+			dropping=last_held
+		last_held=life.held
+	if life.held>=0:
+		_transfer(life.items[life.held],true)
+		if remaining>0 and transition=="Pickup" and pace<.1:return "Pickup"
+		return _gait() if pace>.1 else "Carry"
+	for i in life.items.size():
+		rest_positions[i]=life.items[i].node.global_position
+	if transition=="PutDown" and remaining>0:
+		_transfer(life.items[dropping],false)
+	elif held_mesh:_release()
+	if life.activity.active:return ACTIVITIES.get(life.activity.kind,"Gesture")
+	if life.football.active:
+		if life.football.cooldown>.12 and life.football.ball_velocity.length()>0:return "Football"
+	elif remaining>0 and (transition!="PutDown" or pace<.1):return transition
+	if gesturing:return "Gesture"
+	return ""
+
+func _dialogue(life) -> bool:
+	var gaze=model.get_meta("gaze")
+	gaze.partner=null
+	if not life.dialog_open or life.dialog_box.get_child_count()==0:return false
+	var title=life.dialog_box.get_child(0).text
+	for npc in world.npcs:
+		if npc.name!=title or not npc.node.visible:continue
+		if not controlled and npc.node!=self:continue
+		var other= npc.node if controlled else world.avatar
+		gaze.partner=other.skeleton
+		return true
+	return false
+
+func _process(delta:float) -> void:
+	if not model or not is_instance_valid(world.life):return
+	motion.active=is_visible_in_tree() and world.playing
+	if not motion.active:return
+	var life=world.life
+	var pivot:=.85 if controlled else .76*scale.y
+	var height:float=ground.lift(global_position,global_position.y-pivot) if life.zone=="outside" else 0.
+	lift=move_toward(lift,height,delta*2.8)
+	model.position.y=(lift-pivot)/scale.y
+	if not controlled and life.dialog_open:pace=0.
+	var clip:=_player_clip(delta,life) if controlled else ""
+	gesturing=false
+	if _dialogue(life) and clip=="":clip="Talk"
+	if clip=="":
+		clip="Idle" if pace<.05 else _gait()
+	if not motion.has_animation(clip):clip="Idle"
+	if kitchen:kitchen.visible=clip=="Grill"
+	var gaze=model.get_meta("gaze")
+	gaze.turn=clampf(angle_difference(last_yaw,rotation.y)/maxf(delta,.001)*.055,-.42,.42) if pace>.1 else 0.
+	last_yaw=rotation.y
+	Library.animate(model,clip,.19 if clip=="Idle" else .13)
+	motion.speed_scale=1
+	if clip in ["Pickup","PutDown"]:
+		motion.speed_scale=motion.current_animation_length/TRANSFER
+	if clip in ["Walk","Run"]:
+		if chair:
+			motion.speed_scale=pace*motion.current_animation_length/(TAU*.325*skeleton.global_basis.get_scale().y)
+		else:
+			motion.speed_scale=Library.playback(model,clip,pace,1.)

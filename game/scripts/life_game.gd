@@ -1,6 +1,5 @@
 extends Node
 # Local-only game state; original fictional story.
-const SAVE_PATH = "user://neighbors_story_v1.json"
 const Avatar = preload("res://scripts/neighbor_avatar.gd")
 const Football = preload("res://scripts/football.gd")
 const Activities = preload("res://scripts/activities.gd")
@@ -30,12 +29,15 @@ var football: Node
 var activity: Node
 var skills: Dictionary = {}
 var marker: Label3D
+var world_labels:Array[Label3D]=[]
 var notice := ""
 var map_view:Control
 var notice_time := 0.0
 var tournament_round := 0
 var side_done: Array[String] = []
 var sprint := false
+var pass_button:Button
+var swap_button:Button
 var room_index := -1
 
 func setup(w: Node3D) -> void:
@@ -62,6 +64,7 @@ func _label3(text_value:String,p:Vector3) -> Label3D:
 	l.text=text_value
 	l.position=p
 	l.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+	world_labels.append(l)
 	l.font_size=40
 	l.outline_size=10
 	l.modulate=Color("#fff4cf")
@@ -84,6 +87,7 @@ func _build_doors() -> void:
 		l.font_size=32
 		l.outline_size=8
 		l.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+		world_labels.append(l)
 		world.npcs[i].node.add_child(l)
 		world.npcs[i].label=l
 
@@ -104,14 +108,46 @@ func _make_item(id:String,n:String,p:Vector3,size:Vector3,c:Color,z:String) -> v
 	m.mesh=b
 	m.material_override=world._material(c)
 	root.add_child(m)
+	if id=="kit": _dress_kit(m)
 	var l:=Label3D.new()
 	l.text=n
 	l.position=Vector3.UP*.85
 	l.font_size=30
 	l.outline_size=7
 	l.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+	world_labels.append(l)
 	root.add_child(l)
 	items.append({"id":id,"name":n,"node":root,"home":p,"zone":z,"initial_zone":z,"size":size,"done":false})
+
+func _kit_detail(parent:Node3D,at:Vector3,extent:Vector3,tint:Color) -> void:
+	var part:=MeshInstance3D.new()
+	var box:=BoxMesh.new()
+	box.size=extent
+	part.mesh=box
+	part.material_override=world._material(tint)
+	part.position=at
+	parent.add_child(part)
+
+func _dress_kit(mesh:MeshInstance3D) -> void:
+	# Parent detail under the existing mesh so rig grip offsets move every part.
+	var trim:=Color("#153c40")
+	var tape:=Color("#efb24d")
+	mesh.material_override=world._material(Color("#286567"))
+	_kit_detail(mesh,Vector3(0,.25,0),Vector3(.724,.06,.504),trim)
+	_kit_detail(mesh,Vector3(0,-.252,0),Vector3(.71,.05,.49),trim)
+	for side in [-1.,1.]:
+		_kit_detail(mesh,Vector3(.239*side,0,0),Vector3(.042,.57,.51),tape)
+		_kit_detail(mesh,Vector3(.36*side,.04,0),Vector3(.03,.09,.2),trim)
+		_kit_detail(mesh,Vector3(0,.02,.243*side),Vector3(.265,.123,.009),Color("#f4e8c7"))
+		var label:=Label3D.new()
+		label.text="FC  •  01"
+		label.font_size=40
+		label.pixel_size=.0012
+		label.modulate=trim
+		label.outline_size=0
+		label.position=Vector3(0,.02,.25*side)
+		label.rotation.y=PI if side<0 else 0.
+		mesh.add_child(label)
 
 func _build_destinations() -> void:
 	for data in [
@@ -131,7 +167,7 @@ func _build_destinations() -> void:
 	]:
 		var p:Vector3=world._ground_point(data[2].x,data[2].y)
 		destinations.append({"id":data[0],"name":data[1],"pos":p,"label":_label3(data[1],p+Vector3.UP*2)})
-	
+
 func _make_ui() -> void:
 	ui=CanvasLayer.new()
 	ui.layer=4
@@ -172,11 +208,16 @@ func _make_ui() -> void:
 	actions.offset_right=-15
 	actions.offset_top=-294
 	actions.offset_bottom=-95
+	actions.grow_vertical=Control.GROW_DIRECTION_BEGIN
 	ui.add_child(actions)
 	_button(actions,"Ablegen / Schuss",drop_or_shoot)
 	_button(actions,"Sprint",func(): sprint=not sprint)
 	_button(actions,"Aufträge",journal)
-	_button(actions,"Speichern",func(): notify("Spielstand gespeichert."); save_progress())
+	_button(actions,"Speichern",_manual_save)
+	pass_button=_button(actions,"Pass · Q",pass_ball)
+	swap_button=_button(actions,"Wechsel · Tab",swap_control)
+	pass_button.hide()
+	swap_button.hide()
 	dialog=PanelContainer.new()
 	dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	dialog.offset_left=-350
@@ -292,7 +333,10 @@ func journal() -> void:
 	if summer.state.night!="called" and summer.state.step>=14 and zone=="outside" and summer.current()[0]!="M19":
 		choices.append(["Bis morgen schlafen" if summer.dark() else "Nachtwache starten",summer.time_jump])
 	if held>=0: choices.append(["Gegenstand drehen",func(): items[held].angle=float(items[held].get("angle",0))+PI/2; close_dialog()])
-	_open_dialog("Tag %d · "%summer.state.day+summer.clock_text(),_mission_text(),choices)
+	var details:=_mission_text()
+	if summer.state.has("best"): details+="\nGarage-Cup · %.1f s" % summer.state.best
+	if summer.state.choices.get("contact-tal-kicker")==true: details+="\nFussballkontakt · Tal-Kicker"
+	_open_dialog("Tag %d · "%summer.state.day+summer.clock_text(),details,choices)
 
 func advance(message:String) -> void:
 	mission=mini(mission+1,7)
@@ -334,6 +378,12 @@ func nearest() -> Dictionary:
 			distance=d
 			best=c
 	return best
+
+func pass_ball():
+	if football.squad: football.squad.pass_ball()
+
+func swap_control():
+	if football.squad: football.squad.control(football.squad.nearest())
 
 func interact() -> void:
 	if dialog_open or not world.playing:
@@ -423,7 +473,13 @@ func drop_or_shoot() -> void:
 
 func destination(i:int) -> void:
 	var id:String=destinations[i].id
-	if not (id=="fest" and mission==6) and summer.interact(id): return
+	if summer.interact(id): return
+	if id in football.INSTRUCTIONS:
+		if held!=-1:
+			notify("Lege zuerst deinen Gegenstand ab.")
+			return
+		_open_dialog(activity.names[id],football.INSTRUCTIONS[id],[["Training starten",func(): close_dialog(); football.start(false,0,id)]])
+		return
 	if id in activity.names:
 		if held>=0:
 			notify("Lege zuerst deinen Gegenstand ab.")
@@ -433,7 +489,7 @@ func destination(i:int) -> void:
 	match id:
 		"pitch":
 			if held!=-1: notify("Lege zuerst den Gegenstand ab."); return
-			_open_dialog("Quartier-Fussball","Ein kurzes Spiel gegen einen Nachbarn. Steuere selbst, schiesse mit Aktion. Wer zuerst drei Tore erzielt, gewinnt.",[["Match starten",func(): close_dialog(); football.start(false,0)]])
+			_open_dialog("Quartier-Fussball","Schuss mit Aktion, Pass mit Q, Wechsel mit Tab. Wer zuerst drei Tore erzielt, gewinnt.",[["1 gegen 1",func(): close_dialog(); football.start(false,0)],["3 gegen 3",func(): close_dialog(); football.start(false,0,"",true)]])
 		"bus":
 			if held!=-1: notify("Lege zuerst den Gegenstand ab."); return
 			if mission<5 and summer.current()[1]!="free":
@@ -537,22 +593,44 @@ func _refresh_visibility() -> void:
 	for d in doors: d.label.visible=zone=="outside"
 	for d in destinations: d.label.visible=zone=="outside"
 
+# Cap projected text size when walking past a sign or turning beside an NPC.
+# Use view depth so labels at the screen edges cannot grow across the player.
+func _size_world_labels() -> void:
+	var view:Transform3D=world.camera.global_transform.affine_inverse()
+	for label in world_labels:
+		var depth:float=-(view*label.global_position).z
+		var factor:float=clampf(depth/6.0,0.0,1.0)*smoothstep(1.2,2.5,depth)
+		label.scale=Vector3.ONE*maxf(.001,factor)
+
 func tick(delta:float) -> void:
 	if not world.playing:
 		ui.hide()
 		return
 	ui.show()
+	_size_world_labels()
 	summer.tick(delta)
+	map_view.visible=not football.active
+	score_label.visible=not football.active
+	pass_button.visible=football.squad!=null
+	swap_button.visible=football.squad!=null
 	if held>=0:
 		var p:Vector3=world.player.global_position
-		items[held].node.position=p+Vector3(0,.12,-.72).rotated(Vector3.UP,world.avatar.rotation.y)
+		var offset:=Vector3(0,.12,-.72)
+		if items[held].id=="kit" and not world.avatar.model:
+			offset=Vector3(0,.07+world.avatar.body.position.y,-.425)
+		items[held].node.position=p+offset.rotated(Vector3.UP,world.avatar.rotation.y)
 		items[held].node.rotation.y=world.avatar.rotation.y+float(items[held].get("angle",0))
-		world.avatar.gesture(Time.get_ticks_msec()*.0003)
+		if items[held].id=="kit" and not world.avatar.model:
+			for arm in world.avatar.arms: arm.rotation.x=1.06
+		else:
+			world.avatar.gesture(Time.get_ticks_msec()*.0003)
 	if football.active:
-		world.action_button.text="Schuss"
+		world.action_button.text={"pass":"Pass","dribble":"Führen"}.get(football.drill,"Schuss")
 		football.tick(delta)
+		if not football.active: return
 		objective.text=football.title_text()
 		hint.text="Aktion / E: Schuss  •  Links: bewegen  •  Rechts: Kamera"
+		if football.drill!="": hint.text="Links bewegen  •  Rechts Kamera  •  Menü zum Abbrechen"
 		if notice_time>0: hint.text=notice+"  |  "+hint.text
 		notice_time=maxf(0,notice_time-delta)
 	else:
@@ -586,7 +664,13 @@ func match_finished(won:bool,tournament:bool) -> void:
 		_open_dialog("Turnier · "+("Sieg" if won else "Niederlage"),summer.prompt(),[])
 		save_progress()
 		return
-	if not tournament: summer.event("match",won)
+	if not tournament and summer.current()[1]=="match":
+		if won and mission==4:
+			mission=5
+			reputation+=10
+		summer.event("match",won)
+		_open_dialog("Derby · "+("Sieg · +25 QF" if won else "Niederlage"),"Neuer Kontakt · Tal-Kicker. Beim Turnier sehen wir uns wieder!",[])
+		return
 	if tournament and won:
 		tournament_round+=1
 		if tournament_round<3:
@@ -604,11 +688,14 @@ func match_finished(won:bool,tournament:bool) -> void:
 		_open_dialog("Match beendet","Sieg!" if won else "Gut gespielt. Versuche es erneut.",[])
 	save_progress()
 
-func save_progress() -> void:
+func _manual_save() -> void:
+	if save_progress(): notify("Spielstand gespeichert.")
+
+func save_progress() -> bool:
 	var data:Dictionary={"mission":mission,"reputation":reputation,"trophies":trophies,"matches":matches,"side_done":side_done,"skills":skills}
 	data.version=2
 	data.summer=summer.state
-	data.selected=world.selected
+	data.selected=football.squad.original if football.squad else world.selected
 	data.held=held
 	data.objects={}
 	for it in items:
@@ -616,7 +703,9 @@ func save_progress() -> void:
 		data.objects[it.id]=[it.zone,p.x,p.y,p.z,it.node.rotation.y,it.get("angle",0)]
 	var pos:Vector3=football.return_pos if football.active else world.player.position
 	data.location=[zone if zone!="football" else "outside",pos.x,pos.y,pos.z]
-	if not Saves.write(data): notify("Speichern fehlgeschlagen!")
+	if Saves.write(data): return true
+	notify("Speichern fehlgeschlagen!")
+	return false
 
 func _load_progress() -> void:
 	var v:Variant=Saves.restore()
@@ -640,8 +729,8 @@ func _load_progress() -> void:
 			world.player.position=doors[index].pos+Vector3.UP
 			enter_room(index)
 		world.player.position=Vector3(loc[1],loc[2],loc[3])
-	elif FileAccess.file_exists(SAVE_PATH):
-		v=JSON.parse_string(FileAccess.get_file_as_string(SAVE_PATH))
+	else:
+		v=Saves.legacy()
 	if v is Dictionary:
 		mission=clampi(int(v.get("mission",0)),0,7)
 		reputation=maxi(0,int(v.get("reputation",0)))

@@ -56,20 +56,17 @@ jobs:
           export/android/debug_keystore_user = "androiddebugkey"
           export/android/debug_keystore_pass = "android"
           SETTINGS
-      - name: Import and smoke test
-        run: |
-          godot --headless --path game --editor --import --quit
-          godot --headless --path game --quit-after 120 2>&1 | tee smoke.log
-          if grep -E "SCRIPT ERROR|^ERROR:" smoke.log; then exit 1; fi
+      - name: Import, start and run isolated game tests
+        run: bash tools/check_game.sh
       - name: Export installable debug APK
         run: |
           mkdir -p game/build
           godot --headless --path game --export-debug Android build/quartier-drive.apk
           test -s game/build/quartier-drive.apk
-          "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify game/build/quartier-drive.apk
+          bash tools/check_android.sh game/build/quartier-drive.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: quartier-drive-android-debug
+          name: quartier-drive-android-debug-${{ github.event.pull_request.head.sha || github.sha }}
           path: game/build/quartier-drive.apk
           if-no-files-found: error
           retention-days: 14

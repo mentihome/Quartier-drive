@@ -1,0 +1,110 @@
+name: Godot camera comparison
+on:
+  pull_request:
+    paths:
+      - 'game/scripts/main.gd'
+      - 'game/world/summer/weather.gd'
+      - 'game/tests/visual_walk.gd'
+      - '.github/workflows/visual-walk.yml'
+permissions:
+  contents: read
+concurrency:
+  group: camera-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+jobs:
+  walk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 28
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [before, after]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Use identical driver for both revisions
+        run: cp game/tests/visual_walk.gd "$RUNNER_TEMP/visual_walk.gd"
+      - uses: actions/checkout@v4
+        if: matrix.version == 'before'
+        with:
+          ref: 15ec046f8d03ea3ac2a85ef102315985fccadbe5
+      - name: Render real game in a disposable profile
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          GODOT_SILENCE_ROOT_WARNING: '1'
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb xauth ffmpeg mesa-vulkan-drivers
+          curl -fsSL --retry 3 https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip -o /tmp/g.zip
+          unzip -q /tmp/g.zip -d /tmp/engine
+          engine=/tmp/engine/Godot_v4.8-stable_linux.x86_64
+          export XDG_DATA_HOME=$(mktemp -d)
+          export WALK_DIR="$RUNNER_TEMP/review"
+          mkdir -p "$WALK_DIR/frames"
+          cp "$RUNNER_TEMP/visual_walk.gd" game/tests/visual_walk.gd
+          git rev-parse HEAD > "$WALK_DIR/revision.txt"
+          "$engine" --headless --path game --editor --import --quit
+          "$engine" --headless --path game --check-only -s tests/visual_walk.gd
+          timeout 1100 xvfb-run -a "$engine" --path game --verbose --display-driver x11 --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 15 --disable-vsync --resolution 960x540 -s tests/visual_walk.gd 2>&1 | tee "$WALK_DIR/run.log"
+          grep -q 'WALK PASS' "$WALK_DIR/run.log"
+          cd "$WALK_DIR"
+          ffmpeg -loglevel error -framerate 15 -i frames/%04d.jpg -c:v libx264 -crf 19 -pix_fmt yuv420p -movflags +faststart ${{ matrix.version }}.mp4
+          for n in 0030 0170 0300; do
+            cp "frames/$n.jpg" "$n.jpg"
+            ffmpeg -loglevel error -i "$n.jpg" -vf scale=480:-2 -q:v 4 "thumb$n.jpg"
+            echo "VIEW$n $(base64 -w0 thumb$n.jpg)"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Godot-${{ matrix.version }}-${{ github.event.pull_request.head.sha }}
+          path: |
+            ${{ runner.temp }}/review/*.jpg
+            ${{ runner.temp }}/review/*.mp4
+            ${{ runner.temp }}/review/*.txt
+            ${{ runner.temp }}/review/*.log
+          retention-days: 14
+      - name: Fail on engine or teardown errors after preserving the review
+        run: |
+          if grep -E 'SCRIPT ERROR|^ERROR:' "$RUNNER_TEMP/review/run.log"; then exit 1; fi
+  renderer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        method: [gl_compatibility, mobile, forward_plus]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Compare a fixed camera on Mesa software devices
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+          STILL_ONLY: '1'
+          METHOD: ${{ matrix.method }}
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb xauth ffmpeg mesa-vulkan-drivers
+          curl -fsSL --retry 3 https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip -o /tmp/g.zip
+          unzip -q /tmp/g.zip -d /tmp/engine
+          engine=/tmp/engine/Godot_v4.8-stable_linux.x86_64
+          export XDG_DATA_HOME=$(mktemp -d)
+          export WALK_DIR="$RUNNER_TEMP/$METHOD"
+          mkdir -p "$WALK_DIR"
+          "$engine" --headless --path game --editor --import --quit
+          timeout 540 xvfb-run -a "$engine" --path game --verbose --display-driver x11 --rendering-method "$METHOD" --audio-driver Dummy --fixed-fps 15 --disable-vsync --resolution 960x540 -s tests/visual_walk.gd 2>&1 | tee "$WALK_DIR/run.log"
+          cd "$WALK_DIR"
+          grep -q "Backend $METHOD on" run.log
+          ffmpeg -loglevel error -i renderer.jpg -vf scale=480:-2 -q:v 4 thumb.jpg
+          echo "VIEW0000 $(base64 -w0 thumb.jpg)"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.method }}-${{ github.event.pull_request.head.sha }}
+          path: ${{ runner.temp }}/${{ matrix.method }}
+          retention-days: 14
+      - name: Check renderer diagnostics
+        run: |
+          if grep -E 'SCRIPT ERROR|^ERROR:' "$RUNNER_TEMP/${{ matrix.method }}/run.log"; then exit 1; fi

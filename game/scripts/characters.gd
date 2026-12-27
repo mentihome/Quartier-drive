@@ -1,0 +1,115 @@
+extends RefCounted
+
+static var quality := 1 if OS.has_feature("mobile") else 2
+
+static func playback(actor: Node3D, clip: String, speed: float, fallback: float) -> float:
+	var cycle:=float(actor.get_meta("profile").get(clip.to_lower()+"_cycle",0))
+	if cycle<=0:return fallback
+	var player: AnimationPlayer=actor.get_meta("motion_player")
+	return clampf(speed*player.current_animation_length/cycle,.22,2.0)
+
+
+const IDS := ["adult0","adult1","adult2","adult3","adult4","adult5",
+	"child0","child1","child2","child3","child4","child5"]
+const BINDINGS := "user://atelier/bindings.json"
+
+static func bindings() -> Dictionary:
+	if not FileAccess.file_exists(BINDINGS):return {}
+	var data = JSON.parse_string(FileAccess.get_file_as_string(BINDINGS))
+	return data if data is Dictionary else {}
+
+static func valid_profile(id: String, data: Dictionary) -> bool:
+	if id not in IDS or data.is_empty():return false
+	if not data.get("playable") is bool or id.begins_with("adult") != data.playable:return false
+	if data.has("years"):
+		var age=data.years
+		if not (age is float or age is int) or age<0 or age>120 or (age>=18)!=data.playable:return false
+	var mode: String = {"child0":"wheel", "child2":"crawl"}.get(id,"walk")
+	return data.get("mobility","") == mode
+
+static func load_id(id: String, reduced: bool) -> Node3D:
+	if id not in IDS:return null
+	var suffix := "_lod" if reduced else ""
+	var slot := str(bindings().get(id,""))
+	if slot.is_valid_int() and not slot.begins_with("-") and not slot.begins_with("+") and slot.length()>=2 and slot.length()<=6:
+		var base := "user://atelier/runtime/"+slot
+		var path := base+suffix+".glb"
+		if not FileAccess.file_exists(path):path=base+".glb"
+		if FileAccess.file_exists(path) and valid_profile(id,profile(path)):
+			return load_model(path)
+	# Only present in a local private export. Never import raw model files under res://.
+	var pack := "res://world/private_actor_"+id+suffix+".json"
+	if not FileAccess.file_exists(pack):return null
+	var payload=JSON.parse_string(FileAccess.get_file_as_string(pack))
+	if not payload is Dictionary or not payload.get("profile") is Dictionary:return null
+	if not valid_profile(id,payload.profile) or not payload.get("glb") is String:return null
+	return load_model(pack, Marshalls.base64_to_raw(payload.glb), payload.profile)
+
+static func profile(path: String) -> Dictionary:
+	var key := path.get_basename().trim_suffix("_lod")
+	if FileAccess.file_exists(key+".json"):
+		var data = JSON.parse_string(FileAccess.get_file_as_string(key+".json"))
+		if data is Dictionary:
+			return data
+	return {}
+
+static func mobility(model: Node3D) -> String:
+	return model.get_meta(&"profile").get("mobility","walk")
+
+
+static func load_model(path: String, buffer:=PackedByteArray(), data:={}) -> Node3D:
+	var doc := GLTFDocument.new()
+	var state := GLTFState.new()
+	var status := doc.append_from_file(path,state) if data.is_empty() else doc.append_from_buffer(buffer,"",state)
+	if status != OK:
+		return null
+	# Retain constant channels to restore the rest pose after another clip.
+	var model := doc.generate_scene(state, 24.0, true, false) as Node3D
+	if not model:
+		return null
+	var rigs := model.find_children("*", "Skeleton3D", true, false)
+	var players := model.find_children("*", "AnimationPlayer", true, false)
+	if players.is_empty() or rigs.is_empty():
+		model.free()
+		return null
+	var metadata:Dictionary=profile(path) if data.is_empty() else data
+	if (rigs[0].find_bone("WheelL")>=0) != (metadata.get("mobility")=="wheel"):
+		model.free()
+		return null
+	if rigs[0].find_bone("Blink")>=0:
+		var materials := {}
+		for mesh in model.find_children("*","MeshInstance3D",true,false):
+			for surface in mesh.mesh.get_surface_count():
+				var source=mesh.mesh.surface_get_material(surface)
+				if not source is StandardMaterial3D or not source.normal_texture:continue
+				if not materials.has(source):
+					var fabric:=ShaderMaterial.new()
+					fabric.shader=preload("res://scripts/textile.gdshader")
+					fabric.set_shader_parameter("weave",source.albedo_texture)
+					fabric.set_shader_parameter("twill",source.normal_texture)
+					fabric.set_shader_parameter("detail",quality>0)
+					materials[source]=fabric
+				mesh.set_surface_override_material(surface,materials[source])
+	var player: AnimationPlayer = players[0]
+	for clip in ["Idle", "Walk", "Run"]:
+		if not player.has_animation(clip):
+			model.free()
+			return null
+	for clip in player.get_animation_list():
+		player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+	if rigs[0].find_bone("WheelL") >= 0 or (player.has_animation("Grill") and rigs[0].find_bone("Tongs") >= 0):
+		var push := preload("res://scripts/grip.gd").new()
+		push.motion = player
+		rigs[0].add_child(push)
+	model.set_meta(&"motion_player", player)
+	model.set_meta(&"slot", path.get_file().get_basename().trim_suffix("_lod"))
+	model.set_meta(&"profile",metadata)
+	var gaze := preload("res://scripts/gaze.gd").new()
+	rigs[0].add_child(gaze)
+	model.set_meta(&"gaze",gaze)
+	return model
+
+static func animate(model: Node3D, clip: String, blend := 0.0) -> void:
+	var player: AnimationPlayer = model.get_meta(&"motion_player")
+	if player.has_animation(clip) and player.current_animation != clip:
+		player.play(clip, blend)
