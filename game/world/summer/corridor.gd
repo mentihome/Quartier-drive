@@ -16,7 +16,7 @@ func setup(w:Node3D,kit):
 	var approach:=Vector2(-23.5,10)
 	pave(kit,[Vector2(-13,4),junction,Vector2(-23.8,4)])
 	pave(kit,[junction,turn,approach,Vector2(-23.5,13)])
-	pave(kit,[Vector2(-23.5,13),Vector2(-24.4,18.3),Vector2(-30,20.5),Vector2(-34,22)])
+	pave(kit,[Vector2(-23.5,13),Vector2(-24.4,18.3),Vector2(-30,20.5),Vector2(-34,21.05)])
 	pave(kit,[Vector2(-24.4,18.3),Vector2(-28,12.25),Vector2(-30,12.25)])
 	# Leave room for child0's turning circle, including the outside wheel.
 	var court:=Vector2(-23.5,13)

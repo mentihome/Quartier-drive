@@ -65,10 +65,10 @@ func shape(parent:Node3D,pos:Vector3,size:Vector3,color:Color,sphere:bool) -> vo
 				for d in [Vector2.ZERO,Vector2.RIGHT,Vector2.DOWN,Vector2.RIGHT,Vector2.ONE,Vector2.DOWN]:
 					var x:float=pos.x-.5+(i+d.x)*.25
 					var z:float=pos.z-1+(j+d.y)*.25
-					ground.add_vertex(world._ground_point(x,z,.044))
+					ground.add_vertex(world._ground_point(x,z,.007))
 		ground.generate_normals()
 		m.mesh=ground.commit()
-		m.material_override=kit.material("meadow",color.darkened(.17))
+		m.material_override=kit.material("meadow",Color("#547633") if color.g>.6 else Color("#507132"))
 		parent.add_child(m)
 		return
 	if sphere:
@@ -236,9 +236,9 @@ func festival(cart:Vector3):
 func pitch(x:float,z:float):
 	var center:=Vector2(x,z)
 	for side in [-1,1]:
-		line(center+Vector2(-6,side*4),center+Vector2(6,side*4),.085,WHITE,.098)
-		line(center+Vector2(side*6,-4),center+Vector2(side*6,4),.085,WHITE,.098)
-		var p:Vector3=world._ground_point(x+side*6,z,.12)
+		line(center+Vector2(-6,side*4),center+Vector2(6,side*4),.085,WHITE,.026)
+		line(center+Vector2(side*6,-4),center+Vector2(side*6,4),.085,WHITE,.026)
+		var p:Vector3=world._ground_point(x+side*6,z,0.)
 		for j in [-1,1]:
 			var post:=p+Vector3(0,0,j*.89)
 			kit.bar(post,post+Vector3.UP*1.45,.079,WHITE,"lime")
@@ -247,7 +247,7 @@ func pitch(x:float,z:float):
 			kit.bar(mast,mast+Vector3.UP*5,.13,STEEL)
 			kit.piece(mast+Vector3.UP*5,Vector3(1.2,.54,.24),WHITE,"bulb")
 			kit.light(mast+Vector3.UP*4.9,10,Color("#eff6ff"))
-		kit.bar(p+Vector3(0,1.45,-.9),p+Vector3(0,1.45,.9),.08,WHITE)
+		kit.bar(p+Vector3(0,1.45,-.9),p+Vector3(0,1.45,.9),.08,WHITE,"lime")
 		var back:Vector3=p+Vector3.RIGHT*side*.73
 		for i in 14:
 			var q:=back+Vector3(0,.11*i,-.89)
@@ -257,6 +257,16 @@ func pitch(x:float,z:float):
 		for i in 17:
 			var q:=back+Vector3.BACK*(i-8)*.11
 			kit.bar(q,q+Vector3.UP*1.45,.014,WHITE)
+		for j in [-1,1]:
+			kit.bar(back+Vector3(0,0,j*.89),back+Vector3(0,1.45,j*.89),.045,WHITE,"lime")
+		for i in 8:
+			var q:Vector3=back-Vector3.RIGHT*side*.102*i
+			kit.bar(q+Vector3(0,1.45,-.89),q+Vector3(0,1.45,.89),.013,WHITE,"lime")
+			for j in [-1,1]:
+				kit.bar(q+Vector3(0,0,j*.89),q+Vector3(0,1.45,j*.89),.013,WHITE,"lime")
+		for i in 17:
+			var v:=back+Vector3(0,1.45,(i-8)*.11)
+			kit.bar(v,v-Vector3.RIGHT*side*.73,.013,WHITE,"lime")
 		var seat:Vector3=world._ground_point(x+side*2.6,z+5.65)
 		bench(kit,seat)
 		# Keep both near-side benches west of the approach from the stage.
@@ -264,9 +274,9 @@ func pitch(x:float,z:float):
 		bench(kit,world._ground_point(x+offset.x,z+offset.y))
 	var board:Vector3=world._ground_point(x,z+6.38,2.5)
 	scoreboard(kit,board,"FC   0 : 0   GÄSTE")
-	line(center+Vector2(0,-4),center+Vector2(0,4),.07,WHITE,.098)
+	line(center+Vector2(0,-4),center+Vector2(0,4),.07,WHITE,.026)
 	for i in 36:
-		line(center+Vector2.from_angle(i*TAU/36)*1.36,center+Vector2.from_angle((i+1)*TAU/36)*1.36,.069,WHITE,.098)
+		line(center+Vector2.from_angle(i*TAU/36)*1.36,center+Vector2.from_angle((i+1)*TAU/36)*1.36,.069,WHITE,.026)
 	garland(world._ground_point(x-6.6,z+4.65,4.7),world._ground_point(x+6.6,z+4.65,4.7))
 	kit.flush()
 	weather.minute=-1
