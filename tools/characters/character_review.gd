@@ -113,7 +113,7 @@ func run():
 		calls.append(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME))
 		primitives.append(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
 		record("frames/%04d"%i)
-		if i in [53,91,166,285]:record("action-%d"%i)
+		if i in [53,91,166,328]:record("action-%d"%i)
 		last=Time.get_ticks_usec()
 	print("CLIPS ",seen," stops ",rider.route.arrivals)
 	for series in [elapsed,calls,primitives]:
@@ -121,6 +121,8 @@ func run():
 		print("P50 P95 MAX ",series[199]," ",series[379]," ",series[-1])
 	for clip in ["Walk","Run","Pickup","PutDown","Talk"]:assert(seen.has(clip),clip)
 	if OS.get_cmdline_user_args()[2]=="after":
+		g.close_dialog()
+		for j in 4:await process_frame
 		var film=g.summer.film
 		for scene in ["C00","C03"]:
 			film.play(scene)
@@ -129,9 +131,14 @@ func run():
 			assert(rider.motion.current_animation==("Talk" if scene=="C00" else "Gesture"))
 			await RenderingServer.frame_post_draw
 			record(scene)
+			await process_frame
 			film.finish()
+			for j in 5:await process_frame
 			assert(w.is_physics_processing() and w.camera.current)
-	w.queue_free()
+	w._open_menu()
 	for i in 3:await process_frame
+	w.queue_free()
+	w=null
+	for i in 6:await process_frame
 	print("REVIEW PASS")
 	quit()
