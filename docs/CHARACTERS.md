@@ -3,7 +3,7 @@
 Die Werkstatt läuft im Godot-Desktopeditor. Sie benötigt Godot 4.8 Stable
 und für neue Exporte Blender 4.3.2 mit NumPy und dem glTF-Exporter. Die
 Modelle laufen nach dem Export ohne Blender. Alle Arbeitsschritte verwenden
-lokale Dateien.
+lokale Dateien. Weitere Hinweise zu [Werkzeugen, Lizenzen und Grafikprofilen](PHASE3.md).
 
 ## Eine Person über die Werkstatt hinzufügen
 
@@ -42,7 +42,7 @@ lokale Dateien.
 ### Wie die Bildauswertung arbeitet
 
 Der lokale Schätzer nutzt Farbstichproben und Silhouettenbreiten. Frontal
-werden Haut-, Haar- und Irisfarbe, Gesichtsbreite und Kiefer angenähert,
+werden Haut-, Haar- und Irisfarbe, Augenabstand, Gesichtsbreite und Kiefer angenähert,
 seitlich die Nasenprojektion und aus dem Ganzkörperbild die Körperfülle und
 zwei Kleidungsfarben. Brillen, Schatten, Hintergründe und ein abweichender
 Bildausschnitt können das Ergebnis verfälschen. Es handelt sich um einen
@@ -125,7 +125,7 @@ maximal vier Gelenkeinflüsse pro Vertex.
 ## Spielen und NPCs
 
 Das Repository startet in Bärau. **Testhof** und **Bärau** wechseln die
-Szene und setzen den lokalen Spielzustand zurück. Das Prüfarchiv startet
+Szene. Für laufende Aufträge erneut dieselbe Spielfigur wählen. Das Prüfarchiv startet
 direkt im Hof. Die Karte und ihre Quellen bleiben unverändert.
 
 - WASD oder links ziehen bewegt die Figur. Umschalt verlangsamt die Bewegung.
@@ -140,25 +140,31 @@ direkt im Hof. Die Karte und ihre Quellen bleiben unverändert.
   Gebäudegrundrisse bzw. Hindernisse im Hof. Wohnorte sind gemeinsame
   Anlaufpunkte je Hauskennung, keine geokodierten Privatadressen.
   Beziehungen enthalten durch Kommas getrennte Profilnamen.
-- Die Simulation ist an die geladene Szene gebunden. Stimmung, Affinität,
-  aktuelle Aufgabe und Abschlüsse gelten bis zum Szenenwechsel. Der Hof
+- Die Simulation ist an die geladene Szene gebunden. Stimmung und Uhrzeit
+  beginnen je Szene neu. Bei Antworten und Abschlüssen sichert Godot
+  Affinität, aktive und erledigte Aufträge pro Spielfigur in
+  `user://progress-<ID>.json`. Die Zuordnung erfolgt über stabile
+  Profilnummern. Diese daher nicht neu vergeben. Ein unbekanntes
+  Speicherformat wird nicht überschrieben. Der Hof
   unterstützt einen aktiven Auftrag. Die Ziele `Lift`, `Deliver` (Kiste am
   Grill abstellen), `Grill`, `Jump`, `Dance`, `Football`, `Garden`, `Craft`
   und `Gesture` werden durch passende Ereignisse abgeschlossen.
-- Die Hauptfigur verwendet das volle Mesh. NPCs laden bevorzugt das LOD.
+- Die Hauptfigur verwendet das volle Mesh. NPCs laden ausser bei Ultra bevorzugt das LOD.
   Entfernte Figuren werden ab 48 m ausgeblendet. Das System verwendet zwei
   Detailstufen nach Rolle. Es lädt keine persönlichen Daten aus dem Netz.
 
 ## Tests
 
 ```sh
+python -m pip install "numpy>=1.26,<3"
 python -m unittest discover -s tests -v
 godot --headless --path game --editor --import --quit
 godot --headless --path game --quit-after 120
 godot --headless --path game --fixed-fps 60 --quit-after 1600 --script ../tests/characters.gd
-godot --headless --path game --fixed-fps 60 --quit-after 1600 --script ../tests/court.gd
+godot --headless --path game --fixed-fps 60 --quit-after 1600 --script ../tests/court.gd -- --no-progress
 godot --headless --path game --fixed-fps 60 --quit-after 1600 --script ../tests/roster.gd
-godot --headless --path game --fixed-fps 60 --quit-after 1600 --script ../tests/life.gd
+godot --headless --path game --fixed-fps 60 --quit-after 1600 --script ../tests/life.gd -- --no-progress
+godot --headless --path game --script ../tests/progress.gd -- --test-progress
 ```
 
 Die ersten beiden Godot-Skripte prüfen auch den Start ohne Modelle.
