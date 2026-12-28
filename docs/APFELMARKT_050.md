@@ -14,7 +14,7 @@
 - Eine am ersten Tag gepflückte Frucht wächst am zweiten Tag sichtbar nach und ist ab dem dritten Tag wieder reif. Massgeblich ist der Spieltag. Die bereits vorhandene Nachtwache und ihr frühester Freischaltzeitpunkt bleiben unverändert.
 - Als erste Preisregel gelten zwei QF pro Apfel und Bestellungen über einen, zwei und drei Äpfel. Das ergibt 12 persönliche QF für sechs Äpfel. Es gibt keine automatische Verkaufsprämie. Die drei Gäste laufen im Regen langsamer.
 - In vorhandenen V2-Spielständen darf `summer.orchard` fehlen. Pro Garten werden Pflücktage, Menge, Korbplatz, Korbnummer und Anzahl bedienter Gäste gespeichert. Die Bestellkennung `apple/{Garten}/{Korbnummer}/{Kunde}` läuft über die vorhandene Buchhaltung. Bei einem fehlgeschlagenen Schreibvorgang werden Vorrat, Guthaben, Kennung und Buchung zurückgesetzt. Nach dem Laden kommt der nächste unbezahlte Gast neu zum Stand.
-- Die Probe `--tour-play --market-zone` kann beliebige Bäume demonstrieren. Sie versetzt den Glacewagen und schreibt keine Spielstände. Im normalen Spiel bleibt der Glacewagen am Haus. Es gibt keine Musikdatei in dieser Änderung. Der Kontaktton stammt aus dem gemeinsamen Gartenmodell.
+- Die Probe `--tour-play --market-zone` kann beliebige Bäume demonstrieren. Sie versetzt den Glacewagen und schreibt keine Spielstände. Im normalen Spiel steht der Wagen zunächst am Haus. Mit der [Glacefahrt](GLACEMARKT_050.md) kann die Figur ihn zum Markt schieben. Es gibt keine Musikdatei in dieser Änderung. Der Kontaktton stammt aus dem gemeinsamen Gartenmodell.
 
 ## Prüfung in Godot 4.8
 
@@ -28,4 +28,4 @@
 | `--second` | Leerer Standkorb nach Kaltstart, Rücktransport, Rollenwechsel, fremder Garten gesperrt, erste Frucht in 02a |
 | `--restore` | Zweite Figur und beide Konten, unzulässige Daten, zwei gezielt vorgespulte Testtage und Nachwachsen |
 
-Die Aufnahme mit `--continuous` nutzt einen eigenen frischen Spielstand, denselben Controller und dieselben Wege ohne Neustart. Die Teststeuerung sendet Touch- und Tastenereignisse und richtet die Kamera aus. Die Figur läuft ohne Positionssprung. Das ist eine automatisierte Spielsitzung. Abnahme auf realen Geräten, natürliche Fingerkontakte aller Rollen, Gespräche mit Gästen, Nachfrage über den ganzen Tag, Nachbarschaftshilfe beim Mähen, Glaceverkauf und Autowäsche bleiben offen.
+Die Aufnahme mit `--continuous` nutzt einen eigenen frischen Spielstand, denselben Controller und dieselben Wege ohne Neustart. Die Teststeuerung sendet Touch- und Tastenereignisse und richtet die Kamera aus. Die Figur läuft ohne Positionssprung. Das ist eine automatisierte Spielsitzung. Abnahme auf realen Geräten, natürliche Fingerkontakte aller Rollen, Gespräche mit Gästen, Nachfrage über den ganzen Tag und Autowäsche bleiben offen. Die [Rasenhilfe](RASENHILFE_050.md) und der [Glaceverkauf](GLACEMARKT_050.md) sind inzwischen separat geprüft.

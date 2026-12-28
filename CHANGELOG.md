@@ -1,5 +1,7 @@
 # Changelog
 
+- **0.5.0 · PR #21** – Der [Glacewagen](docs/GLACEMARKT_050.md) lässt sich vom Haus zum Markt schieben. Eine Charge reicht für drei Gäste. Die Kasse bucht bei der Übergabe. Der Quartierladen setzt fehlgeschlagene Käufe zurück. Die Testexporte zeigen im Startmenü den zugehörigen Commit.
+
 - **0.5.0 · PR #21** – Eine Nachbarin oder ein Nachbar kann die Rasenhilfe für Garten 01a übernehmen. Der Handmäher schneidet beim Schieben. Gemähte Bahnen und der Sympathiepunkt für die fertige Fläche bleiben gespeichert. Die Tasten für Mäher und Apfelkorb stehen unter der Bedienhilfe.
 
 - **0.5.0 · PR #21** – Am eigenen Apfelbaum mit H oder der Aktionstaste pflücken, den Korb zum Parkplatz tragen und drei Bestellungen bedienen. Der Spielstand enthält die gepflückten Früchte, den Korbplatz, die persönlichen Verkaufserlöse und den nächsten Kunden.
