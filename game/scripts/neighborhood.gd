@@ -4,6 +4,7 @@ var world: Node3D
 var kit:=preload("res://world/summer/kit.gd").new()
 var weather:=preload("res://world/summer/weather.gd").new()
 const Steps = preload("res://scripts/stage_steps.gd")
+var stage_stairs: Steps
 const TRAMPOLINE:=Vector2(-35,-4)
 const NET_RADIUS:=2.0
 const WOOD:=Color("#90592e")
@@ -133,7 +134,8 @@ func stage(x:float,z:float) -> void:
 	kit.piece(p+Vector3.UP*3.18,Vector3(5.6,.16,4.1),WOOD,"timber")
 	for i in 19:
 		kit.piece(p+Vector3(0,.608,i*.19-1.71),Vector3(5,.04,.18),WOOD,"timber")
-	Steps.new().install(world, p)
+	stage_stairs = Steps.new()
+	stage_stairs.install(world, p)
 	for i in Steps.COUNT:
 		var centre := Vector3(0, (i + .5) * Steps.RISE, Steps.FIRST + i * Steps.RUN)
 		kit.piece(p + centre, Vector3(Steps.WIDTH, Steps.RISE, Steps.RUN + .02), WOOD, "timber")

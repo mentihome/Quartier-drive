@@ -1,5 +1,12 @@
 # Changelog
 
+- **0.5.0 · PR #21** – Die Hand schliesst sich in der Grillübung um die Zange. Der neue Test aus #27 misst die verformte Handoberfläche an beiden Griffschienen.
+
+- **0.5.0 · PR #21** – Die [Sohlenprüfung an den Stufen](docs/review/tour-050/README.md#fussbewegung-über-die-stufenkante) umfasst jetzt auch den schwingenden Fuss und die sechs spielbaren Erwachsenen.
+
+- **0.5.0 · PR #21** – Der dreistufige Bühnenaufgang aus #27 trägt die Spielfigur. Die Füsse verwenden die sichtbaren Tritthöhen. Zusätzliche Prüfung aus zwei schrägen Richtungen und beim Rückweg.
+- **0.5.0 · PR #21** – [Endstand und Handschlag](docs/review/tour-050/README.md#nach-dem-freien-3-gegen-3) beim freien 3 gegen 3. Getrennte Tasten und freie Sicht auf das Duo bei M15. Griff unter die Kistenleiste und mehr Platz für Knie und Unterarm. Der CI-Test für das Android-Upgrade prüft die Bereitschaft des Paketdiensts.
+
 - **0.5.0 · PR #21** – [Greifen nach der Drehung](docs/review/tour-050/README.md#heben-aus-seitlicher-stellung) mit den Handgelenken aus #27, Abbruch vor der Aufnahme und Prüfung auf Hindernisse. Eine Vierteldrehung im Auftragsbuch wechselt auch die Griffseite.
 
 - **0.5.0 · PR #21** – Die freie Grillübung verwendet den Kugelgrill auf der Festwiese. Die Figur geht zum Rost, dreht sich zur Arbeitsfläche und führt die Zange mit der Ellbogenbewegung aus #27. Die tragbare Grillschale und das Menü von M11 bleiben separat bedienbar.

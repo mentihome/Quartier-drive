@@ -143,6 +143,14 @@ func apron(p:Vector3):
 	for side in [-1,1]:
 		var offset:=Vector3(side*.56,.8,0)
 		kit.bar(start+offset,end+offset,.06,OAK)
+		# Stop the capsule on the existing handrail before it rides the
+		# outside edge of the ramp when approaching the steps sideways.
+		var rail:=CollisionShape3D.new()
+		var beam:=BoxShape3D.new()
+		beam.size=Vector3(.06,.06,box.size.z)
+		rail.shape=beam
+		rail.position=rot.inverse()*offset
+		ramp.add_child(rail)
 		for i in 5:
 			var q:=start.lerp(end,i*.25)+offset
 			kit.bar(q,world._ground_point(q.x,q.z,-.07),.068,OAK)

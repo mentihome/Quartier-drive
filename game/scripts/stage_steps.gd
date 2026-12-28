@@ -33,3 +33,20 @@ func install(world: Node3D, platform: Vector3) -> void:
 func tread(point: Vector3) -> float:
 	var level := floori((point.z - base.z - FIRST) / RUN + .5) + 1
 	return base.y + clampi(level, 0, COUNT) * RISE
+
+# A planted ankle alone misses the toe as it crosses the next riser.
+# Raise the shoe progressively over the last 12 cm of the approach.
+# Negative values are clearance already available below the sole.
+func sole_lift(ankle: Vector3, axis: Vector3, clearance: float) -> float:
+	var lift := -INF
+	var front := FIRST - (RUN + .02) * .5
+	for length in [-.046, 0., .144]:
+		var point: Vector3 = ankle + axis * length - base
+		if absf(point.x) > WIDTH * .5: continue
+		var z := point.z - front
+		if z <= -.12 or z >= RUN * COUNT + .12: continue
+		var height := 0.
+		for i in COUNT:
+			height += RISE * smoothstep(-.12, 0., z - i * RUN)
+		lift = maxf(lift, height + clearance - point.y)
+	return lift
