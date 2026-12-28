@@ -3,6 +3,51 @@
   "purpose": "Asset- und Datenschutzvertrag; keine privaten Dateinamen/Links.",
   "assets": [
     {
+      "id": "festival_oak",
+      "path": "game/world/oak/oak.glb",
+      "author": "EZ Tree, Poly Haven, NEIGHBORS (see SOURCES.md)",
+      "status": "integrated",
+      "source": "tools/trees/prepare.mjs + tools/trees/bake.py --hero",
+      "license": "EZ Tree 1.1.0, MIT (game/world/oak/EZ-Tree-LICENSE.txt)",
+      "sha256": "e4cbebdd32b0059590f67312db39010e3bdf57718db88a9d77ffd953e5dc190f"
+    },
+    {
+      "id": "festival_borders",
+      "path": "game/world/oak/Borders.glb",
+      "author": "NEIGHBORS",
+      "status": "integrated",
+      "source": "tools/model_beds.py",
+      "license": "Project original, no external geometry",
+      "sha256": "35220df48550f5bc1a394c1a9cf760d050745146fda2487545220147da801596"
+    },
+    {
+      "id": "festival_bark_ao",
+      "path": "game/world/oak/oak_ao_1k.jpg",
+      "author": "EZ Tree, Poly Haven, NEIGHBORS (see SOURCES.md)",
+      "status": "integrated",
+      "source": "EZ Tree 1.1.0 assets/bark, https://polyhaven.com/a/bark_brown_02",
+      "license": "CC0-1.0, EZ Tree MIT",
+      "sha256": "5b5e7b1f44fdf0b636f1271e6f1a41dfbfdff591320a4c067f20545ba1e17ff6"
+    },
+    {
+      "id": "festival_fir",
+      "path": "game/world/homes/fir_colour.png",
+      "author": "NEIGHBORS",
+      "status": "integrated",
+      "source": "tools/cedar_maps.py",
+      "license": "Project original",
+      "sha256": "bd23684684bd2f0f4f6a633318a1f71000fad4d4ad0c2b68df6ae14a35d99f37"
+    },
+    {
+      "id": "festival_fir_relief",
+      "path": "game/world/homes/fir_relief.png",
+      "author": "NEIGHBORS",
+      "status": "integrated",
+      "source": "tools/cedar_maps.py",
+      "license": "Project original",
+      "sha256": "8de986ba8822ba833224218fce3eee117613e4a5fbe3ec4dc935fd5ae89ef428"
+    },
+    {
       "id": "festival_furniture",
       "author": "NEIGHBORS",
       "source": "tools/model_fete.py",
@@ -10,7 +55,7 @@
       "license": "Project original, no external assets",
       "status": "integrated",
       "lod": "Godot LOD, 32–155 m detail groups, low preset omits inner weave, pendant cane, cabinet flutes and mat stripe",
-      "sha256": "f390b1c9abcefbebab6583eac5e4ebfabf4447c442bf7bbdfb191fbc19dfc872"
+      "sha256": "bcb51fcfee1d8aeeba61e9aa03e09b5a30ce020e823b3f8b4d20f610c980c0c2"
     },
     {
       "id": "emme_row",
@@ -20,7 +65,7 @@
       "source": "tools/model_home.py",
       "license": "Project original, no external geometry",
       "lod": "Godot mesh LOD, slats and tile rows hidden on low profile",
-      "sha256": "2a7ac183a2b13073552700717ccfaffa8903a949805cbe943ead5c409ebc1a40"
+      "sha256": "64323a7da16fd0cf9308f631c4cc1745bf2d3620b8723d555562a2737d0ad1bb"
     },
     {
       "id": "hill_pines",

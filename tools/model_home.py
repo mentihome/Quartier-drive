@@ -191,6 +191,23 @@ for j in range(17):
     board('Deck',Vector((7.03,-.077-j*.154,.081)),X*6.4,Y*.148,Z*.076)
 board('Stone',Vector((7.03,-1.27,-.38)),X*6.31,Y*2.55,Z*.86)
 
+# Deep glazing beads and drip edges for the existing terrace openings.
+for x,w in [(5.15,1.66),(8.2,2.65),(10.99,1.34)]:
+    for side in (-1,1):
+        board('Reveal', Vector((x+side*(w/2+.044),-.036,1.655)),X*.076,Y*.135,Z*1.63)
+    board('Reveal',Vector((x,-.055,2.49)),X*(w+.27),Y*.192,Z*.094)
+    board('PorchMetal',Vector((x,-.195,.877)),X*(w+.23),Y*.143,Z*.044)
+    for edge in (-1,1):
+        board('PorchMetal',Vector((x+edge*w*.38,-.116,.771)),X*.05,Y*.185,Z*.16)
+# Formed gutter and brackets along the existing glass eave.
+for z,y,dy,dz in [(2.74,-2.475,.145,.027),(2.798,-2.54,.025,.138)]:
+    board('PorchMetal',Vector((7.03,y,z)),X*6.58,Y*dy,Z*dz)
+for i in range(11):
+    board('PorchMetal',Vector((3.84+i*.638,-2.365,2.712)),X*.048,Y*.327,Z*.059)
+for a,b in [(Vector((9.98,-2.493,2.73)),Vector((10.11,-2.22,2.53))),
+            (Vector((10.11,-2.22,2.53)),Vector((10.11,-2.22,.13)))]:
+    pipe(a,b,.042,'PorchMetal')
+
 # A zinc-clad dormer for the entrance house only. The slope intersects
 # the back of each cheek, leaving the tile courses intact below the front.
 board('Dormer',Vector((6.72,3.53,8.56)),X*4.5,Y*2.86,Z*1.84)

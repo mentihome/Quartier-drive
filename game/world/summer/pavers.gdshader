@@ -3,7 +3,10 @@ render_mode cull_disabled;
 
 uniform sampler2D aggregate : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D contacts : hint_default_black, repeat_disable, filter_linear_mipmap;
+uniform sampler2D stone_color : source_color, repeat_enable, filter_linear_mipmap;
+uniform sampler2D stone_normal : repeat_enable, filter_linear_mipmap;
 uniform vec4 contact_transform;
+uniform vec3 stand_origin=vec3(0.);
 uniform float wet;
 varying vec3 p;
 void vertex(){
@@ -26,10 +29,24 @@ void fragment(){
 	float joint=1.-smoothstep(.003,.006+width*.55,gap);
 	float value=mix(.88,(.84+.32*seed)*(1.-.59*joint),detail);
 	vec3 stone=mix(vec3(.205,.182,.166),vec3(.39,.323,.245),texture(aggregate,p.xz*.18).b);
+	// Rock023 albedo, tangent-space XY and roughness at a 1.6 m repeat.
+	vec4 mineral=texture(stone_color,q*.625);
+	vec4 relief=texture(stone_normal,q*.625);
+	stone=mix(stone,mineral.rgb*.96,.39);
+	grit.rg=mix(grit.rg,relief.rg,.6);
 	float shade=1.-.52*texture(contacts,(p.xz-contact_transform.xy)*contact_transform.zw).r;
+	// Soft local occlusion for both wheel radii, below the contact atlas resolution.
+	if(stand_origin.z>.5){
+		vec2 d=p.xz-stand_origin.xy;
+		d.y=abs(d.y);
+		float wheel=length((d-vec2(.52,.51))*vec2(4.,9.));
+		float caster=length((d-vec2(-.72,.326))*vec2(7.,11.));
+		shade*=.29+.71*smoothstep(.08,1.,min(wheel,caster));
+		shade*=.67+.33*smoothstep(.54,1.2,length(d*vec2(1.,1.64)));
+	}
 	vec3 base=stone*value*shade*(.52+.79*grit.b)*(1.-.39*wet);
 	ALBEDO=OUTPUT_IS_SRGB?sqrt(base):base;
-	ROUGHNESS=mix(.84,.27,wet);
+	ROUGHNESS=mix(.43+.5*relief.a,.27,wet);
 	SPECULAR=.17;
 	vec2 edge=dist.x<dist.y?vec2(sign(uv.x),0.):vec2(0.,sign(uv.y));
 	vec2 bump=(grit.rg-.5)*.55+edge*.31*detail*(1.-smoothstep(.003,.017,gap));

@@ -18,7 +18,12 @@ static func prepare(kit):
 	bark.normal_enabled=true
 	bark.normal_texture=preload("res://world/oak/oak_normal_1k.jpg")
 	bark.uv1_scale=Vector3(1.,.32,1.)
-	kit.tree_materials={"crown":leaves,"rind":bark}
+	var trunk:=bark.duplicate() as StandardMaterial3D
+	trunk.ao_enabled=true
+	trunk.ao_texture=preload("res://world/oak/oak_ao_1k.jpg")
+	trunk.uv1_scale=Vector3(1.45,.47,1.)
+	trunk.normal_scale=1.28
+	kit.tree_materials={"crown":leaves,"rind":bark,"park_rind":trunk}
 
 static func plant(kit,site:Vector2,ground:Vector3,height:float,copper:=false):
 	var large:=site==preload("res://world/summer/terrace.gd").TREE
@@ -30,7 +35,7 @@ static func plant(kit,site:Vector2,ground:Vector3,height:float,copper:=false):
 	var tint:=Color("#fff6ce").lerp(Color("#bdd28d"),.37+variation*.3)
 	if copper: tint=Color("#9b675f")
 	var pivot:=ground-Vector3.UP*.15
-	kit.piece(pivot,size,Color.WHITE,"rind",spin,species+"Bark",190)
+	kit.piece(pivot,size,Color.WHITE,"park_rind" if large else "rind",spin,species+"Bark",190)
 	kit.piece(pivot,size,tint,"crown",spin,species+"Oak",190)
 
 # Three planes per tree at the forest edge. These are Blender bakes of the

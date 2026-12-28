@@ -131,6 +131,10 @@ func update_sky(minutes:int,number:int):
 	env.fog_density=(.00096 if RenderingServer.get_current_rendering_method()=="forward_plus" else .00121)+cloud*.003
 	for lamp in kit.lights:
 		lamp.light_energy=(1.-day)*3.4+evening*2.4
+		if lamp.position.distance_to(Vector3(-1,lamp.position.y,10))<9.:
+			# Protect the wood highlights and avoid lighting behind the counter.
+			lamp.light_energy*=.56
+			lamp.omni_attenuation=1.24
 		lamp.visible=lamp.light_energy>.1
 	for key in kit.materials:
 		var m:ShaderMaterial=kit.materials[key]

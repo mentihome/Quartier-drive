@@ -10,6 +10,8 @@ const PALETTES := [
 	{"Cedar":"#85644e","Render":"#af9dc9","Door":"#692e2b","Slats":"#903a32"}
 ]
 const PARTS := {
+	"Reveal":["timber","#604738",74],
+	"PorchMetal":["lime","#666564",65],
 	"Flash":["lime","#b0aaa0",115],
 	"Skylight":["reflective","#374d60",115],
 	"Chimney":["lime","#dfd0b5",250],
@@ -75,16 +77,25 @@ func setup(world,kit):
 			if part=="Canopy" and index==1: continue
 			if part=="Gallery" and index!=1: continue
 			if part in ["Awning","Stripe"]: continue
+			if part in ["Reveal","PorchMetal"] and index!=3: continue
 			if part in ["Chimney","Cap"] and index not in [1,3]: continue
 			var spec:Array=PARTS[part]
 			var color:=Color(PALETTES[index].get(part,spec[1]))
 			if part in ["Clay","Tiles"]: color=Color(ROOFS[index])
 			var finish:String=spec[0]
+			if index==3 and part=="Glass": finish="glass_porch"
+			if index==3 and part=="Cedar":
+				finish="fir"
+				var fir:=ShaderMaterial.new()
+				fir.shader=preload("res://world/homes/boards.gdshader")
+				fir.set_shader_parameter("wood",preload("res://world/homes/fir_colour.png"))
+				fir.set_shader_parameter("relief",preload("res://world/homes/fir_relief.png"))
+				kit.tree_materials[finish]=fir
 			if index==3 and part=="Canopy":
 				finish="porch_glass"
 				var glass:=StandardMaterial3D.new()
 				glass.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
-				glass.albedo_color=Color(.63,.77,.81,.33)
+				glass.albedo_color=Color(.49,.63,.69,.42)
 				glass.roughness=.19
 				glass.cull_mode=BaseMaterial3D.CULL_DISABLED
 				kit.tree_materials[finish]=glass

@@ -34,17 +34,21 @@ func material(kind:String, color:Color = Color.WHITE) -> ShaderMaterial:
 	var key := kind + color.to_html()
 	if materials.has(key): return materials[key]
 	var m := ShaderMaterial.new()
-	if kind in ["gravel_lane","gravel_pavers"]:
+	if kind in ["gravel_lane","gravel_pavers","gravel_stand"]:
 		m.shader=preload("res://world/homes/lane.gdshader") if kind=="gravel_lane" else preload("res://world/summer/pavers.gdshader")
 		m.set_shader_parameter("aggregate",DATA.gravel)
+		if kind in ["gravel_pavers","gravel_stand"]:
+			m.set_shader_parameter("stone_color",preload("res://world/stone/rock023_alb_ht.png"))
+			m.set_shader_parameter("stone_normal",preload("res://world/stone/rock023_nrm_rgh.png"))
 		materials[key]=m
 		return m
 	if kind=="reflective":
 		m.shader=preload("res://world/homes/reflection.gdshader")
 		materials[key]=m
 		return m
-	if kind=="glass_house":
+	if kind in ["glass_house","glass_porch"]:
 		m.shader=preload("res://world/homes/pane.gdshader")
+		m.set_shader_parameter("terrace",kind=="glass_porch")
 		materials[key]=m
 		return m
 	m.shader = SURFACE
@@ -124,11 +128,14 @@ func set_quality(level:int):
 		if item[2] in ["pantiles","EmmeTiles","EmmeSlats","SeatWeave","JumpMark","CartFlute","PendantCane"]: item[0].visible=level>0
 		var reach:float=item[1]*[.55,1.,1.5][level] if item[1]<400 else item[1]
 		# Keep the solid hedge behind the expensive leaf sprays.
+		if item[2] in ["Fescue","Sedge","Privet","Salvia","Hydrangea"]:
+			item[0].lod_bias=[.22,.5,.85][level]
+			if item[2] in ["Sedge","Fescue","Privet"]: item[0].cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if item[2]=="bough": reach=minf(reach,[17.,32.,54.][level])
 		if item[2]=="bloom": reach=minf(reach,[12.,25.,44.][level])
 		item[0].visibility_range_end = reach
 		item[0].visibility_range_end_margin = 2.
-		if item[2] in ["tuft","bough","bloom"]:
+		if item[2] in ["tuft","bough","bloom","Fescue"]:
 			# The solid shrub directly behind each moving leaf spray already
 			# casts the hedge silhouette. Keep the individual leaves visible.
 			if item[2]=="bough": item[0].cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

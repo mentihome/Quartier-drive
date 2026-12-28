@@ -65,7 +65,12 @@ static func place(world,kit,cart:Vector3,net:Vector2,radius:float):
 			iron.set_shader_parameter("plate",key=="FireRim")
 			kit.tree_materials[key]=iron
 			kind=key
-		elif key in ["CartEnamel","CartFlute","CartGlass","CartSteel","CartBrass","SeatIron"]:
+		elif key=="CartGlass":
+			var cover:=ShaderMaterial.new()
+			cover.shader=preload("res://world/summer/vitrine.gdshader")
+			kit.tree_materials[key]=cover
+			kind=key
+		elif key in ["CartEnamel","CartFlute","CartSteel","CartBrass","SeatIron"]:
 			var metal:=StandardMaterial3D.new()
 			metal.albedo_color=Color(PALETTE[key])
 			metal.metallic=.68
@@ -74,13 +79,8 @@ static func place(world,kit,cart:Vector3,net:Vector2,radius:float):
 				metal.roughness_texture_channel=BaseMaterial3D.TEXTURE_CHANNEL_ALPHA
 				metal.uv1_scale=Vector3(2.,2.,1.)
 			metal.roughness=.63 if key.begins_with("Cart") else .84
-			if key in ["CartEnamel","CartFlute"]: metal.metallic=.26
+			if key in ["CartEnamel","CartFlute"]: metal.metallic=.19
 			metal.cull_mode=BaseMaterial3D.CULL_DISABLED
-			if key=="CartGlass":
-				metal.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
-				metal.albedo_color=Color(.63,.85,.98,.23)
-				metal.roughness=.09
-				metal.metallic=.17
 			kit.tree_materials[key]=metal
 			kind=key
 		var reach:=32 if key.begins_with("CartFlavour") or key in ["SeatWeave","CartGlass","FireCoal","JumpMark"] else 83

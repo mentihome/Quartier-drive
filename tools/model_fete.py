@@ -119,16 +119,25 @@ for j in range(5):
         h=.056+.035*(.5+.5*cos(k*3+j))
         oval('CartFlavour'+str(j),p+Z*(k-2)*.096+Y*.027,X*.129,Y*h,Z*.08,8)
 # Cart wheels with separate tyres, rims, spokes and hubs.
-for x in (-.63,.63):
-    for side in (-1,1):
-        p=V((x,.316,side*.51))
-        ring('CartTyre',p,X*.277,Y*.277,.038)
-        ring('CartSteel',p,X*.242,Y*.242,.018)
-        oval('CartSteel',p,X*.057,Y*.057,Z*.085,12)
-        for i in range(14):
-            a=tau*i/14
-            rod('CartSteel',[p+Z*.033,p+.245*(X*cos(a)+Y*sin(a))],.007,5)
-    rod('CartSteel',[V((x,.316,-.51)),V((x,.316,.51))],.034)
+# A tall spoked pair under the display and two swivelling castors.
+for side in (-1,1):
+    p=V((.52,.414,side*.51))
+    ring('CartTyre',p,X*.371,Y*.371,.043,56)
+    ring('CartBrass',p,X*.338,Y*.338,.012,52)
+    ring('CartSteel',p,X*.326,Y*.326,.014,52)
+    oval('CartSteel',p,X*.062,Y*.062,Z*.085,14)
+    for i in range(24):
+        a=tau*i/24
+        u=a+.29*(-1 if i%2 else 1)
+        rod('CartSteel',[p+Z*.034*side+X*.041*cos(u)+Y*.041*sin(u),
+                         p+.328*(X*cos(a)+Y*sin(a))],.005,5)
+    q=V((-.72,.114,.326*side))
+    ring('CartTyre',q,X*.086,Y*.086,.028,24)
+    oval('CartSteel',q,X*.074,Y*.074,Z*.034,12)
+    for k in (-1,1):
+        rod('CartSteel',[q+Z*.037*k,q+Z*.037*k+Y*.13+X*.043],.016)
+    rod('CartFlute',[q+Y*.13+X*.043,q+Y*.326+X*.043],.043,10)
+rod('CartSteel',[V((.52,.414,-.51)),V((.52,.414,.51))],.041)
 
 # Curved display case with brass end rails and transparent front.
 def profile(x):

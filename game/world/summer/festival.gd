@@ -68,11 +68,12 @@ func projector_screen(p:Vector3):
 	kit.piece(shelf+Vector3(.11,.95,-.17),Vector3(.115,.08,.115),Color("#678ea7"),"glass",Basis(Vector3.RIGHT,PI/2),"drum")
 
 func cart(p:Vector3):
+	kit.material("gravel_stand").set_shader_parameter("stand_origin",Vector3(p.x,p.z,1.))
 	# The hardstand follows the bank. Keep the player's ground collision.
 	for i in 7:
 		for j in 5:
 			var q:Vector3=world._ground_point(p.x+(i-3)*.42,p.z+(j-2)*.39)
-			kit.piece(q-Vector3.UP*.038,Vector3(.419,.125,.389),Color.WHITE,"gravel_pavers",Basis.IDENTITY,"box",65)
+			kit.piece(q-Vector3.UP*.038,Vector3(.419,.125,.389),Color.WHITE,"gravel_stand",Basis.IDENTITY,"box",65)
 	var sign:=Label3D.new()
 	sign.text="G L A C E"
 	sign.font_size=29
