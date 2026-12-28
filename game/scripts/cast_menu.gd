@@ -12,6 +12,8 @@ var arc:=0.
 var close_view:=true
 var zoom:Button
 var plinth:=Node3D.new()
+var shade := preload("res://scripts/ground_shade.gd").new()
+var preview_rig: Skeleton3D
 
 func _refresh_skill():
 	if not actor or not world or not world.life:return
@@ -51,6 +53,8 @@ func _ready():
 		light.light_energy=light_data[2]
 		light.light_color=Color(light_data[3])
 	stage.add_child(plinth)
+	plinth.add_child(shade)
+	shade.prepare(5)
 	for band in 2:
 		var disc:=CylinderMesh.new()
 		disc.top_radius=.52
@@ -96,7 +100,7 @@ func _zoom():
 
 func _frame_actor():
 	if not actor:return
-	var rig:Skeleton3D=actor.find_children("*","Skeleton3D",true,false)[0]
+	var rig := preview_rig
 	var bone:=rig.find_bone("head")
 	var neck:=1.6
 	if bone>=0:neck=rig.to_global(rig.get_bone_global_rest(bone).origin).y
@@ -111,6 +115,31 @@ func _frame_actor():
 	skill.position.y = 546 if close_view else 566
 	if not close_view:
 		camera.position -= camera.basis.y * distance * .054
+	_update_contacts()
+
+func _update_contacts() -> void:
+	shade.used = 0
+	if plinth.visible and actor:
+		# Same soft contact material as the pitch. Keep the footprint on the disc.
+		shade.place(Vector3(0, .004, 0), Basis.IDENTITY.scaled(Vector3(.96, 1., .89)), .36)
+		for foot_name in [&"foot.L", &"foot.R"]:
+			var bone := preview_rig.find_bone(foot_name)
+			if bone < 0: continue
+			var pose := preview_rig.get_bone_global_pose(bone)
+			var shoe := preview_rig.global_basis * pose.basis * preview_rig.get_bone_global_rest(bone).basis.inverse()
+			var forward := shoe.z
+			var orientation := Basis(Vector3.UP, atan2(forward.x, forward.z))
+			var ankle := preview_rig.to_global(pose.origin)
+			# The heel can lift independently of the toes in a relaxed pose.
+			for offset in [-.018, .114]:
+				var point := ankle + shoe * Vector3(0, -.094, offset)
+				var strength := 1. - smoothstep(.02, .14, point.y)
+				point.y = 0.
+				var extent := minf(.145, .52 - point.length())
+				if strength <= 0. or extent <= .01: continue
+				var size := Vector3(extent * 1.55, 1., extent * 2.)
+				shade.place(point + Vector3.UP * .005, orientation.scaled_local(size), .79 * strength)
+	shade.multimesh.visible_instance_count = shade.used
 
 func _update_preview():
 	if is_visible_in_tree():
@@ -118,6 +147,8 @@ func _update_preview():
 	elif actor:
 		actor.free()
 		actor=null
+		preview_rig = null
+		_update_contacts()
 
 func select(id:String):
 	if role==id and actor:
@@ -127,6 +158,8 @@ func select(id:String):
 	if actor:
 		actor.free()
 		actor=null
+		preview_rig = null
+		_update_contacts()
 	if role.is_empty() or not world.menu.is_visible_in_tree():return
 	actor=Library.load_id(id,true)
 	skill.text=""
@@ -138,6 +171,7 @@ func select(id:String):
 		arc=0.
 		actor.rotation.y=-.26
 		stage.add_child(actor)
+		preview_rig = actor.find_children("*","Skeleton3D",true,false)[0]
 		var player: AnimationPlayer = actor.get_meta(&"motion_player")
 		Library.animate(actor, "Portrait" if player.has_animation("Portrait") else "Idle")
 		_frame_actor()
@@ -152,3 +186,5 @@ func _process(delta:float):
 	if actor and auto_rotate and is_visible_in_tree():
 		arc+=delta*.6
 		actor.rotation.y=-.26+.26*sin(arc)
+	if actor and plinth.visible and is_visible_in_tree():
+		_update_contacts()
