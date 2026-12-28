@@ -2,6 +2,8 @@
 
 ## Aktueller Spielstand in #21
 
+M11 spielt am Grill auf der Festwiese. Drei Portionen bräunen unabhängig voneinander. Die Spieler wählen Einsatz, Reihenfolge und Wendepunkte. Die Antwort beim Pokalfund bestimmt, wie die Kapitänin hilft. Die [Regeln für Bedienung, Einnahmen und Abbruch](docs/review/grill-050/README.md) gelten für die gemeinsame Mission.
+
 Der aktive Fussballer trägt den gelben Ring. Die beiden hellblauen Markierungen gehören zu den anspielbaren Mitspielern. Die Erfolgswege durch das Turnier und die Aufteilung zwischen persönlicher Geldbörse und Clubkonto sind im [Spielbericht](docs/review/season-050/README.md) festgehalten. Laufschuhe beeinflussen nur den Sprint ausserhalb von Gebäuden und Matches.
 
 Für das Fest wählt man an der Tanzfläche zwischen einer neuen Probe und der Verbesserung eines Bestwerts. Die freigespielten Plätze des Clubs bleiben beim Figurenwechsel erhalten. Die Verfügbarkeit einer lokalen Aufnahme wird getrennt geprüft.

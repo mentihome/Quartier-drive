@@ -11,6 +11,12 @@
     "M03/1": {
       "choices": {"Zusammen": "Wir teilen uns die Arbeit.", "Alleine": "Ich versuche es selbst."}
     },
+    "M10/1": {
+      "replies": {"Versöhnen": "Wir teilen uns die Arbeit am Grill."}
+    },
+    "M11/1": {
+      "replies": {"Versöhnen": "Die Kapitänin wendet den ersten Spiess für dich."}
+    },
     "N03": {"prompt": "Melde die offene Garage am Quartiereingang."}
   }
 }

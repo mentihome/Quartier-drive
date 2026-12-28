@@ -1,5 +1,7 @@
 # Changelog
 
+- **0.5.0 · PR #21** – [Pokal und Grillabend](docs/review/grill-050/README.md) mit späterem Anheben des Pokals, unterschiedlichen Reaktionen auf die drei Antworten, eigener Steuerung am Rost und gesicherten Clubbuchungen. Das Festival-Paket enthält zusätzlich den Weg vom Grill bis M12.
+
 - **0.5.0 · PR #21** – [Schatten und Bedienung](docs/review/light-050/README.md) mit Bodenkontakt im Fussball, reduzierter Zeichenlast, Grafikwechsel per Touch und freien Rändern für die Spielanzeige.
 
 - **0.5.0 · PR #21** – [Turnier, Laden und Quartierfest](docs/review/season-050/README.md) mit zwei durchgespielten Kampagnenwegen, Kontaktliste, Preisgeld, Inventar, zehn Probenplätzen und C08. Überarbeitete Kameraführung, neu kompilierter Kader aus #9, Spielfeldrand mit Publikum, niedriges Baumprofil und lokale Messung der Bildrate ergänzt. Paketkennung, Speicherformat und Versionscode bleiben innerhalb des Testmeilensteins gleich.
