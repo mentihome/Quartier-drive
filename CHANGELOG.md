@@ -1,5 +1,7 @@
 # Changelog
 
+- **0.5.0 · PR #21** – Die freie Grillübung verwendet den Kugelgrill auf der Festwiese. Die Figur geht zum Rost, dreht sich zur Arbeitsfläche und führt die Zange mit der Ellbogenbewegung aus #27. Die tragbare Grillschale und das Menü von M11 bleiben separat bedienbar.
+
 - **0.5.0 · PR #21** – [Getränkekiste und Bodenkontakt](docs/review/tour-050/README.md#die-getränkekiste-bei-den-garagen) am Eingang. Freie Griffe, Flaschen, Korrektur beim Bücken und weiche Schatten für die niedrige Grafikstufe. Verbesserte Diagnose beim Android-Kaltstart.
 
 - **0.5.0 · PR #21** – Kugelgrill aus #26 mit gemeinsamer Rosthöhe für die drei Spiesse. Fussaufsatz, Tragen und Rollstuhlfahrt auf der Rampe aus #27. Getrennte Wege bei der Werkstatt. In der Proberunde verwenden auch die Bewohner öffentliche Namen.

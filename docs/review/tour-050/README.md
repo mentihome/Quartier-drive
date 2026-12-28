@@ -97,3 +97,9 @@ done
 Jeder erfolgreiche Versuch endet mit `CRATE PASS`. Für eine Aufnahme `--headless` durch `--rendering-method gl_compatibility --resolution 768x432 --audio-driver Dummy` ersetzen und `CRATE_FRAMES` auf einen leeren absoluten Zielordner setzen. Der Ablauf zeichnet 120 Bilder auf. Es sind 15 Bilder pro Spielsekunde. Nur mit öffentlichem Kader in einer sauberen Arbeitskopie ausführen.
 
 Die Messung erfasst den jeweils kleinsten Abstand der Kniegelenke zum umschliessenden Quader der Kiste sowie die Handflächen bei vollem Griffgewicht. Bei der geraden Annäherung aus 50 und 79 cm Abstand lag der kleinste Wert in zwölf lokalen Versuchen bei 8,9 cm. Die Messung deckt die Oberfläche von Kleidung und Fingern sowie andere Annäherungswinkel nicht ab. An einer Wegkante kann der vereinfachte Bodenschatten sichtbar abgeschnitten sein.
+
+## Freie Grillübung
+
+Ausserhalb M11 am Grill beim Festbaum die Aufgabe starten. Die Figur geht bei Bedarf bis zum Rand des Kugelgrills. Es gilt die normale Bewegung mit Kollisionen. Bei blockiertem Weg endet der Versuch nach 2,5 Sekunden. Die Übung kann über das Menü abgebrochen werden. Nach Abschluss oder Abbruch liegen die drei Spiesse wieder am Rost. Die gekaufte Schale verwendet weiterhin die tragbare Ausführung. Das Missionsmenü in M11 öffnet weiterhin die separate Bedienung für drei Portionen.
+
+Der Test `tests/free_grill.gd` verwendet alle sechs Erwachsenen und misst die Position des Grillguts und der Hand während der Animation. Die Kugelgrillhöhe wird gemeinsam aus dem Rostmodell gelesen. Die Prüfung erfasst die Kontaktpunkte der Knochen. Für die Ellbogenführung aus #9 stehen der [Vergleich vor der Integration](https://github.com/mentihome/Quartier-drive/blob/bc26aab/docs/characters/review/stride-contact.md) und der Test `grill_contact.gd` mit 85 Posen je Figur zur Verfügung.
