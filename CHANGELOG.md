@@ -1,5 +1,7 @@
 # Changelog
 
+- **0.5.0 · PR #21** – Beim Verlassen des Podests bleiben die Reifen an der oberen Rampenkante auf den Planken. Die Prüfung aus #27 misst am sichtbaren Rad während der selbständigen Fahrt.
+
 - **0.5.0 · PR #21** – Der Treppenschritt berücksichtigt auch die Seiten der gedrehten Sohle. Die Prüfung aus #27 misst an beiden Schuhen aller sechs Erwachsenen.
 
 - **0.5.0 · PR #21** – Die Ziele von Festdekoration, Bandprobe und Lichtshow liegen nach dem Aufbau vor der Bühne. Beide Kampagnenwege prüfen die direkte Verbindung zwischen den Aufgaben.
