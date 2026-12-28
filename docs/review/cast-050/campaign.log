@@ -78,6 +78,35 @@ TOURNAMENT 3 3.0 true
 45.0 home destination outside
 46.0 game destination outside
 M01-M27 PLAYTHROUGH PASS · free play, cup, 27 single mission payouts
+47.0 free destination outside
+N03 PASS · actual journal, garage, report, reload during response, morning, +45 QF
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+GOAL 1 0
+GOAL 2 0
+GOAL 3 0
+ROLE PASS 0 · M07, wallet 125.0
+GOAL 1 0
+GOAL 2 0
+GOAL 3 0
+ROLE PASS 1 · M07, wallet 125.0
+GOAL 1 0
+GOAL 2 0
+GOAL 3 0
+ROLE PASS 2 · M07, wallet 125.0
+GOAL 1 0
+GOAL 2 0
+GOAL 3 0
+ROLE PASS 3 · M07, wallet 125.0
+GOAL 1 0
+GOAL 2 0
+GOAL 3 0
+ROLE PASS 4 · M07, wallet 125.0
+GOAL 1 0
+GOAL 2 0
+GOAL 3 0
+ROLE PASS 5 · M07, wallet 125.0
+ALL SIX PASS
 Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
 
 ROUTE PASS · garage, tree, derby, C04, M07

@@ -17,3 +17,5 @@ for test in save_integrity recovery smoke story_registry story_film chapter_one 
 done
 echo "Testing campaign_walk"
 check_game campaign_walk --fixed-fps 15 -s tests/campaign_walk.gd
+echo "Testing derby_roles"
+check_game derby_roles --fixed-fps 15 -s tests/derby_roles.gd

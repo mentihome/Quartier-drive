@@ -58,25 +58,32 @@ done
 device emu avd name | grep -q '^neighbors_ci'
 device shell wm size 720x1280
 device shell input keyevent 82
+device shell settings put secure immersive_mode_confirmations confirmed
 pkg=ch.mentihome.quartierdrive
 file=files/summer_v2.json
-device install "$work/before.apk"
+device install --no-incremental "$work/before.apk"
 device shell run-as "$pkg" mkdir -p files
-device exec-in run-as "$pkg" dd of="$file" < "$seed"
-device exec-out run-as "$pkg" cat "$file" | cmp - "$seed"
-device install -r "$work/after.apk"
-device exec-out run-as "$pkg" cat "$file" | cmp - "$seed"
+# adb exec-in can disconnect after the first dd block. Run a small,
+# self-contained command and wait for its exit before verifying all bytes.
+payload=$(base64 -w0 "$seed")
+[[ $payload =~ ^[A-Za-z0-9+/]+=*$ && ${#payload} -lt 8000 ]]
+device shell -T "run-as $pkg sh -c 'echo $payload | base64 -d > $file'"
+device shell -T run-as "$pkg" cat "$file" | cmp - "$seed"
+device install --no-incremental -r "$work/after.apk"
+device shell -T run-as "$pkg" cat "$file" | cmp - "$seed"
 echo 'APK update retained the original synthetic save byte for byte'
 component=$(device shell cmd package resolve-activity --brief "$pkg" | tr -d '\r' | tail -1)
 [[ $component == "$pkg/"* ]]
 for pass in 1 2; do
     device shell am start -W -n "$component"
+    sleep 5
+    device shell input keyevent 66
     # Enter the neighbourhood at the real title view, retrying during shader warmup.
     for attempt in {1..30}; do
         sleep 3
         device shell input tap 314 474
         sleep 1
-        device exec-out run-as "$pkg" cat "$file.bak" > "$work/backup" || true
+        device shell -T run-as "$pkg" cat "$file.bak" > "$work/backup" || true
         if cmp -s "$seed" "$work/backup"; then break; fi
     done
     if ! cmp -s "$seed" "$work/backup"; then
@@ -85,7 +92,7 @@ for pass in 1 2; do
     fi
     device shell am force-stop "$pkg"
     seed="$work/saved-$pass"
-    device exec-out run-as "$pkg" cat "$file" > "$seed"
+    device shell -T run-as "$pkg" cat "$file" > "$seed"
     python3 - "$seed" <<'PY'
 import json
 import sys
