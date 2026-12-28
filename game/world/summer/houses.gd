@@ -8,6 +8,9 @@ var kit
 func build(w, k, lane_centers:Dictionary):
 	kit=k
 	k.meshes["pantiles"]=preload("res://world/summer/pantiles.obj")
+	var shutters:=preload("res://world/summer/louvre.glb").instantiate()
+	k.meshes["louvre"]=shutters.get_node("Louvre").mesh
+	shutters.free()
 	var roads:Dictionary={}
 	# The map generator owns collisions. Dress its render surfaces before actors spawn.
 	for node in w.get_children():
@@ -120,7 +123,11 @@ func frames(node:MeshInstance3D):
 			flower_box((a+b)*.5,dir)
 		for side in [-1,1]:
 			var mid:Vector3=(a+d)*.5+dir*.69*side
-			kit.piece(mid,Vector3(.39,1.13,.083),tint,"timber",Basis.looking_at(dir.cross(Vector3.UP)))
+			var rotation:=Basis.looking_at(dir.cross(Vector3.UP))
+			if absf(a.x)<15 and absf(a.z)<65:
+				kit.piece(mid,Vector3.ONE,tint,"timber",rotation,"louvre",80)
+			else:
+				kit.piece(mid,Vector3(.39,1.13,.083),tint,"timber",rotation)
 			for h in [-.42,.42]:
 				kit.bar(mid-.2*dir+Vector3.UP*h,mid+.2*dir+Vector3.UP*h,.10,IRON,"timber",35)
 

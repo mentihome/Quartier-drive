@@ -10,9 +10,8 @@ func build(world,kit):
 	r.seed=2308
 	k.meshes["bough"]=spray(17)
 	k.meshes["bloom"]=flower()
-	k.meshes["bark"]=bark()
+	preload("res://world/oak/trees.gd").prepare(k)
 	k.meshes["shrub"]=preload("res://world/summer/foliage.gd").cluster(718,25)
-	k.meshes["canopy"]=preload("res://world/summer/foliage.gd").cluster(537,21)
 	for center in [Vector2(-25,-10),Vector2(-27,5),Vector2(-56,4),Vector2(-21,-18),Vector2(-48,6),Vector2(-16,-17),Vector2(-54,-61),Vector2(-58,-39),Vector2(-17,18)]:
 		crown(center,10.6 if center==Vector2(-25,-10) else r.randf_range(5.8,8.5))
 	for line in [[-55,-24,-55,4],[-55,4,-36,4],[-35,5,-36,11],[-9,-19,-10,-6],[-15.85,-27,-16.7,-12],[-16.7,-8,-16.7,.7],[-18,8,-18,14],[-7,-67,-6,-58],[-3,-55,-5,-35]]:
@@ -30,6 +29,7 @@ func build(world,kit):
 		for i in count:
 			var v:=a.lerp(b,float(i)/count)
 			plant(w._ground_point(v.x,v.y),r.randf_range(.38,.69),i)
+	preload("res://world/oak/trees.gd").forest(k)
 	for i in 37:
 		var z:float=-69+i*2.6+sin(i*4.3)*2.1
 		var x:=r.randf_range(-82,-59)
@@ -37,12 +37,10 @@ func build(world,kit):
 		for j in 3:
 			var p:Vector3=w._ground_point(x+j*3.4,z+sin(i+j)*2.)
 			var height:=h+j*.8+1.4*sin(i*j+2.7*i)
-			k.piece(p+Vector3.UP*height*.28,Vector3(.37,height*.6,.37),Color("#604930"),"bark",Basis.IDENTITY,"trunk",146)
-			for m in 5:
-				var offset:=Vector3.RIGHT.rotated(Vector3.UP,m*2.4+i)*(.18-.014*m)
-				offset.y=.48+.046*m
-				var shade:=Color("#3b5939").lerp(Color("#92a74b"),.35+.3*sin(i+j*3.+m*.8))
-				k.piece(p+offset*height,Vector3(.35,.34,.33)*height,shade,"leaf",Basis(Vector3.UP,i+m),"canopy",159)
+			var hue:=Color("#b1c9a7").lerp(Color("#fff4b1"),r.randf())
+			var scale:=Vector3(r.randf_range(.66,.95),1.,r.randf_range(.71,.94))
+			var species:="wide" if (i+j)%3==0 else "upright"
+			k.piece(p,scale*height,hue,species,Basis(Vector3.UP,i+j),"edge",220)
 	fence(Vector2(-55,-24),Vector2(-55,4))
 	fence(Vector2(-55,4),Vector2(-36,4))
 	for i in 3300:
@@ -82,32 +80,8 @@ func plant(p:Vector3,h:float,index:int):
 			var color:Color=[Color("#f76d75"),Color("#fff4db"),Color("#be5480"),Color("#b9a1f6")][(index/7)%4]
 			k.piece(q+offset*.46+Vector3.UP*.17,Vector3.ONE*r.randf_range(.13,.22),color,"leaf",Basis(Vector3.UP,j),"bloom",36)
 
-func limb(a:Vector3,b:Vector3,width:float):
-	var axis:=Basis.looking_at(b-a,Vector3.FORWARD if absf((b-a).normalized().y)>.95 else Vector3.UP)*Basis(Vector3.RIGHT,-PI*.5)
-	k.piece(a,Vector3(width,a.distance_to(b)*1.07,width),Color("#65462e"),"bark",axis,"bark",120)
-
 func crown(site:Vector2,h:float):
-	var p:Vector3=w._ground_point(site.x,site.y)
-	var fork:=p+Vector3(.12,h*.265,0)
-	limb(p-Vector3.UP*.14,fork,h*.088)
-	for j in 8:
-		var v:=Vector3.RIGHT.rotated(Vector3.UP,j*2.4)
-		limb(p+Vector3.UP*.64,p+v*.9-Vector3.UP*.13,.29)
-	for i in 16:
-		var out:=Vector3.RIGHT.rotated(Vector3.UP,i*2.4)
-		var y:=float(i)/16.
-		var mid:=fork+(out*(.18-.09*y)+Vector3.UP*(.085+.24*y))*h
-		limb(fork-Vector3.UP*.21,mid,h*(.037-.011*y))
-		for j in 3:
-			var radial:=out.rotated(Vector3.UP,(j-1)*.68)
-			var tip:=mid+h*(radial*(.22-.11*y)+Vector3.UP*(.06+.13*y+r.randf()*.11))
-			limb(mid,tip,h*.014)
-			var shade:=Color("#79943b").darkened(.38*r.randf())
-			k.piece(tip,Vector3(.148,.134,.145)*h,shade.darkened(.12),"leaf",Basis(Vector3.UP,i+j),"canopy",154)
-			for t in 6:
-				var axis:=Vector3(cos(t*2.4),r.randf_range(-1.4,1.4),sin(t*2.4)).normalized()
-				var q:=tip+axis*.072*h
-				k.piece(q,Vector3.ONE*(.141*h),shade.lightened(.11*maxf(0,axis.y)),"leaf",Basis(Vector3.UP,t+i),"bough",88)
+	preload("res://world/oak/trees.gd").plant(k,site,w._ground_point(site.x,site.y),h)
 
 func spray(count:int) -> ArrayMesh:
 	var st:=SurfaceTool.new()
@@ -134,19 +108,6 @@ func flower() -> ArrayMesh:
 		for v in [x,y,-x,-x,-y,x]:
 			st.set_normal((axis+Vector3.UP*.5).normalized())
 			st.add_vertex(center+v)
-	return st.commit()
-
-func bark() -> ArrayMesh:
-	var st:=SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for j in 4:
-		for i in 15:
-			for uv in [Vector2.ZERO,Vector2.DOWN,Vector2.RIGHT,Vector2.RIGHT,Vector2.DOWN,Vector2.ONE]:
-				var a:float=TAU*(i+uv.x)/15.
-				var t:float=(j+uv.y)*.25
-				var n:=Vector3(cos(a),0,sin(a))
-				st.set_normal(n)
-				st.add_vertex(Vector3.UP*t+n*(.53-.23*t+.047*sin(a*7.+t*2.)))
 	return st.commit()
 
 func entrance_garden():

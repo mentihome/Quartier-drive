@@ -18,7 +18,7 @@ func run():
 	if "cast" in OS.get_cmdline_user_args():
 		for npc in w.npcs: assert(npc.node.model!=null)
 		assert(w.avatar.model!=null)
-	w.detail.weather.set_quality(2)
+	w.detail.weather.set_quality(0 if "portable" in OS.get_cmdline_user_args() else 2)
 	w.detail.weather.mode=1
 	summer.state.step=20
 	summer.state.minutes=1140
@@ -60,6 +60,8 @@ func compare():
 			"garden":Transform3D(Basis.IDENTITY,Vector3(-13,2.1,-66)).looking_at(Vector3(-6,2.55,-48)),
 			"picnic":Transform3D(Basis.IDENTITY,Vector3(-17,1.8,-10)).looking_at(Vector3(-26,1,-8)),
 		}
+	if "oak" in OS.get_cmdline_user_args():
+		spots={"gate":spots.gate,"court":spots.court,"picnic":spots.picnic,"pitch":spots.pitch,"home":Transform3D(Basis.IDENTITY,Vector3(-14.,2.,-17.)).looking_at(Vector3(-3.,3.,-4.))}
 	for layer in w.find_children("*","CanvasLayer",true,false): layer.hide()
 	for label in w.find_children("*","Label3D",true,false):
 		if not w.detail.kit.is_ancestor_of(label): label.hide()

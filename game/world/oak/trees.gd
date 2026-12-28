@@ -1,0 +1,51 @@
+extends RefCounted
+
+# Both Blender exports use the root as their pivot, one material per mesh.
+static func prepare(kit):
+	for species in ["park","lane"]:
+		var packed:PackedScene=preload("res://world/oak/oak.glb") if species=="park" else preload("res://world/oak/grove.glb")
+		var tree:=packed.instantiate()
+		for part in ["Bark","Oak"]:
+			kit.meshes[species+part]=tree.get_node(part).mesh
+		tree.free()
+	var leaves:=ShaderMaterial.new()
+	leaves.shader=preload("res://world/oak/canopy.gdshader")
+	leaves.set_shader_parameter("leaves",preload("res://world/oak/leaves.png"))
+	var bark:=StandardMaterial3D.new()
+	bark.albedo_texture=preload("res://world/oak/oak_color_1k.jpg")
+	bark.roughness_texture=preload("res://world/oak/oak_roughness_1k.jpg")
+	bark.roughness_texture_channel=BaseMaterial3D.TEXTURE_CHANNEL_RED
+	bark.normal_enabled=true
+	bark.normal_texture=preload("res://world/oak/oak_normal_1k.jpg")
+	bark.uv1_scale=Vector3(1.,.32,1.)
+	kit.tree_materials={"crown":leaves,"rind":bark}
+
+static func plant(kit,site:Vector2,ground:Vector3,height:float):
+	var large:=site==preload("res://world/summer/terrace.gd").TREE
+	var variation:=sin(site.x*42.+site.y*13.)
+	var spin:=Basis(Vector3.UP,variation*PI)
+	var size:=Vector3(.76+.08*variation,1.,.82)*height/9.3
+	if large: size=Vector3(1.05,1.08,1.05)
+	var species:="park" if large else "lane"
+	var tint:=Color("#fff6ce").lerp(Color("#bdd28d"),.37+variation*.3)
+	var pivot:=ground-Vector3.UP*.15
+	kit.piece(pivot,size,Color.WHITE,"rind",spin,species+"Bark",190)
+	kit.piece(pivot,size,tint,"crown",spin,species+"Oak",190)
+
+# Three planes per tree at the forest edge. These are Blender bakes of the
+# same assets, not a background panorama. Each instance follows the slope.
+static func forest(kit):
+	var st:=SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for angle in [0.,PI/3.,2.*PI/3.]:
+		var across:=Vector3.RIGHT.rotated(Vector3.UP,angle)
+		for uv in [Vector2.ZERO,Vector2.DOWN,Vector2.RIGHT,Vector2.RIGHT,Vector2.DOWN,Vector2.ONE]:
+			st.set_uv(uv)
+			st.set_normal(Vector3.UP)
+			st.add_vertex(across*(uv.x-.5)*1.21+Vector3.UP*(1.16-1.4*uv.y))
+	kit.meshes["edge"]=st.commit()
+	for kind in ["wide","upright"]:
+		var m:=ShaderMaterial.new()
+		m.shader=preload("res://world/oak/edge.gdshader")
+		m.set_shader_parameter("silhouette",preload("res://world/oak/oak_view.png") if kind=="wide" else preload("res://world/oak/grove_view.png"))
+		kit.tree_materials[kind]=m
