@@ -2,6 +2,8 @@
 
 ## Aktueller Kandidat [#21](https://github.com/mentihome/Quartier-drive/pull/21)
 
+- **Festwiese aus #28** – Der Abgleich von `f61cf73` bis `eb4dc44` ergänzt Fete.glb, Festmöbel, Ballfangnetz, Tal und die lokale CityGML-Prüfung. Im gemeinsamen Arbeitsstand bestanden die Grafikprüfung, beide Wege über M17–M21 mit Festkasse, die Rollstuhlroute und 26 Python-Tests mit synthetischen Eingabedaten. Die Missions- und Speicherkennungen bleiben erhalten. Android-Upgrade, Leistung und Bildvergleich werden am jeweiligen Commit gesondert geprüft.
+
 - **Einstieg und Fest** – Im Arbeitsstand mit #27 und #28 sind sechs getrennte Sommer, Musikbibliothek und M17–M21 mit C09 und C10 integriert. Lokal durchlaufen wurden der Profilwechsel samt Sicherung, stumme Audiotests, drei Publikumsstufen und beide Ermittlungswege. [Bedienung, Prüfschritte und Grenzen](docs/FESTIVAL_050.md). Geräte, Originalaufnahmen und visuelle Endabnahme sind offen.
 
 - **Android-Grafikprüfung** – Bei [ffa01d9](https://github.com/mentihome/Quartier-drive/actions/runs/52348986700/job/161911671962) stellte der Emulator die Testdatei nach beiden Kaltstarts mit Schritt 6, Figur 2 und 137 QF wieder her. Die Prüfung schlug wegen Fehlern im GLES-Szenenshader fehl. Die Senkung auf vier lokale Lichtquellen war im Menüprotokoll sichtbar, änderte den Fehler aber nicht. Der Versuch wurde zurückgenommen. Der isolierte Emulator nutzt jetzt [Lavapipe](https://developer.android.com/studio/run/emulator-acceleration) anstelle des veralteten SwiftShader-Modus. Der [auch bei Godot gemeldete Fehler](https://github.com/godotengine/godot/issues/109550) bleibt für den alten Treiber offen. Beide Kaltstarts und die Shaderprüfung bleiben verpflichtend.
