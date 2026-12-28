@@ -27,3 +27,6 @@ check_game cup_recovery --fixed-fps 15 -s tests/cup_recovery.gd
 echo "Testing setlist and C08"
 check_game setlist --fixed-fps 15 -s tests/setlist.gd
 check_game stage_reel --fixed-fps 15 -s tests/stage_reel.gd
+echo "Testing M10 choices, grill service, cancellation and receipts"
+check_game grill_choices --fixed-fps 15 -s tests/grill_choices.gd
+check_game grill_reel --fixed-fps 15 -s tests/grill_reel.gd

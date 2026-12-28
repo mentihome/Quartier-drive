@@ -19,12 +19,12 @@ record_reel() {
     if grep -E 'ERROR:|SCRIPT ERROR|Assertion failed' "$out/$driver.log"; then exit 1; fi
 }
 if [[ ${2:-} == Festival ]]; then
-    for driver in cup_reel stage_reel; do
+    for driver in cup_reel stage_reel grill_reel; do
         size=960x540
         if [[ $driver == stage_reel ]]; then size=768x432; fi
         location=$(mktemp -d)
         record_reel "$driver" 15 "$size" "$location"
-        grep -Eq '^(CUP|STAGE) REEL PASS [1-9][0-9]*$' "$out/$driver.log"
+        grep -Eq '^(CUP|STAGE|GRILL) REEL PASS [1-9][0-9]*$' "$out/$driver.log"
         ffmpeg -v error -framerate 15 -i "$location/%04d.jpg" -c:v libx264 -pix_fmt yuv420p -crf 18 -movflags +faststart "$out/$driver.mp4"
     done
     exit 0
