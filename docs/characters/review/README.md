@@ -1,5 +1,9 @@
 # Figurenprüfung im gemeinsamen Quartier
 
+**Neue Prüfung** · [Gesichter, Gelenkmessungen, Schulterkamera und Grillfilm](portraits.md)
+
+## Frühere Durchläufe bis 83a8c3c
+
 Die Aufnahmen stammen aus Godot 4.8 Stable, Szene `res://world/main.tscn`. Zwei fiktive Erwachsene und eine fiktive jugendliche Rollstuhlrolle verwenden die öffentliche Blender-Pipeline mit CC0-Basisdaten. Die private Bildvorlage dient ausschliesslich als Qualitätsmassstab. Kein Foto, Video oder Blender-Standbild ist Teil der Spielwelt.
 
 [Vorher · Film und PNGs](https://github.com/mentihome/Quartier-drive/actions/runs/52167507183/artifacts/17999755165) · [Nachher · Film und PNGs](https://github.com/mentihome/Quartier-drive/actions/runs/52170450733/artifacts/18000935157) · [Testprotokoll zum Spielcode 24a5d70](https://github.com/mentihome/Quartier-drive/actions/runs/52170450733)
