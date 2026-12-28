@@ -1,5 +1,7 @@
 # Changelog
 
+- **0.5.0 · PR #21** – Am eigenen Apfelbaum mit H oder der Aktionstaste pflücken, den Korb zum Parkplatz tragen und drei Bestellungen bedienen. Der Spielstand enthält die gepflückten Früchte, den Korbplatz, die persönlichen Verkaufserlöse und den nächsten Kunden.
+
 - **0.5.0 · PR #21** – Nach einem Gruss zeigen Nachbarn auf Wunsch einen weiteren Briefkontakt oder ein mögliches Teammitglied auf der Karte. Die Antwort beeinflusst die nächste Begegnung. Das Auftragsbuch zeigt persönliche Sympathie getrennt vom Guthaben.
 
 - **0.5.0 · PR #21** – G oder «Grüssen» löst tagsüber einen kurzen Gruss aus. Jede Spielfigur gewinnt je Gegenüber höchstens einmal pro Tag Sympathie. Der Wert bleibt beim Wechsel der Rolle und nach einem Neustart erhalten.

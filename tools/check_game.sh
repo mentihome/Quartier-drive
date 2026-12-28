@@ -100,6 +100,24 @@ check_game market_walk --fixed-fps 12 -s tests/market_walk.gd --quit-after 800 -
 grep -q 'MARKET WALK PASS' "$logs/market_walk.log"
 check_game market_access --fixed-fps 15 -s tests/market_access.gd --quit-after 5000 -- --tour-play --market-zone --tour-low
 grep -q 'MARKET ACCESS PASS' "$logs/market_access.log"
+# Some commands use the same disposable profile across multiple Godot processes.
+orchard_home=$(mktemp -d)
+mkdir -p "$orchard_home/godot/app_userdata/NEIGHBORS"
+touch "$orchard_home/godot/app_userdata/NEIGHBORS/orchard-test"
+for step in harvest market finish second restore; do
+    log="$logs/orchard-$step.log"
+    XDG_DATA_HOME="$orchard_home" timeout 160 "${GODOT:-godot}" --headless --path game \
+        --fixed-fps 15 -s tests/orchard_sales.gd --quit-after 2500 -- "--$step" 2>&1 | tee "$log"
+    if grep -Eq 'SCRIPT ERROR|ERROR:|Assertion failed|leaked at exit' "$log"; then exit 1; fi
+    grep -q 'ORCHARD END' "$log"
+done
+grep -q 'HARVEST PASS' "$logs/orchard-harvest.log"
+grep -q 'ORDER CANCEL PASS' "$logs/orchard-market.log"
+grep -q 'MARKET ROLLBACK PASS' "$logs/orchard-market.log"
+grep -q 'MARKET FIRST PASS' "$logs/orchard-market.log"
+grep -q 'MARKET LAST PASS' "$logs/orchard-finish.log"
+grep -q 'SECOND GARDEN PASS' "$logs/orchard-second.log"
+grep -q 'ORCHARD RESTORE PASS' "$logs/orchard-restore.log"
 check_game obstacle_save --fixed-fps 15 -s tests/obstacle_save.gd --quit-after 2200
 grep -q 'OBSTACLE SAVE PASS' "$logs/obstacle_save.log"
 check_game compact_hud --fixed-fps 15 -s tests/compact_hud.gd --quit-after 1350

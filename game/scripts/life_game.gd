@@ -26,6 +26,7 @@ var matches := 0
 var items: Array[Dictionary] = []
 var doors: Array[Dictionary] = []
 var destinations: Array[Dictionary] = []
+var orchard
 var held := -1
 var crate_approach:=preload("res://scripts/crate_approach.gd").new()
 var zone := "outside"
@@ -72,6 +73,10 @@ func setup(w: Node3D) -> void:
 	world.add_child(contact)
 	contact.setup(self)
 	_load_progress()
+	if not Saves.benchmark:
+		orchard=preload("res://scripts/orchard.gd").new()
+		world.add_child(orchard)
+		orchard.begin(world,false)
 	_apply_progress()
 	summer.refresh()
 	_refresh()
@@ -501,7 +506,13 @@ func pass_ball():
 func swap_control():
 	if football.squad: football.squad.control(football.squad.nearest())
 
+func basket_busy()->bool:
+	return orchard!=null and orchard.busy()
+
 func interact() -> void:
+	if basket_busy():
+		notify("H · Korb zuerst am Stand oder am eigenen Baum abstellen.")
+		return
 	if crate_approach.index>=0:
 		crate_approach.cancel()
 		notify("Aufheben abgebrochen.")

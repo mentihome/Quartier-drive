@@ -225,14 +225,14 @@ func target() -> Vector3:
 			return it.node.position
 	return destination(key)
 
-func book(id:String,amount:int,account:int) -> bool:
+func book(id:String,amount:int,account:int,label:="") -> bool:
 	if state.rewarded.has(id): return false
 	var balance:int=state.club if account<0 else state.wallet[account]
 	if balance+amount<0: return false
 	if account<0: state.club=balance+amount
 	else: state.wallet[account]=balance+amount
 	state.rewarded[id]=true
-	state.ledger.append("%s  %+d QF · %s"%[id,amount,"FC" if account<0 else w.profiles[account].name])
+	state.ledger.append("%s  %+d QF · %s"%[id if label.is_empty() else label,amount,"FC" if account<0 else w.profiles[account].name])
 	return true
 
 func event(action:String,value:Variant=null,fixture:Dictionary={},score:=Vector2i.ZERO) -> void:
@@ -522,6 +522,9 @@ func change_shoes(buyer:int):
 func inventory():
 	var list:Array=[]
 	var body:="In der Hand · "+(str(g.items[g.held].name) if g.held>=0 else "nichts")
+	if g.orchard:
+		if g.orchard.carrying():body="In der Hand · Apfelkorb"
+		body+="\n"+g.orchard.inventory()
 	if state.owned>=0:
 		var pos:Vector3=g.items[grill_index].node.position
 		body+="\nGrillschale · %s · %d m entfernt"%[w.profiles[int(state.owned)].name,roundi(g._distance(pos))]

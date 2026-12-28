@@ -1,6 +1,7 @@
 extends CanvasLayer
 ## Optional, save-free manual tour. No inventory, timer, prices or payout.
 const PICK_ORDER:=[2,3,8,9,14,15]
+var free_choice:=true
 var w
 var m
 var button:=Button.new()
@@ -13,10 +14,11 @@ var start_pose:Transform3D
 var moving:MultiMeshInstance3D
 var sound:=AudioStreamPlayer3D.new()
 
-func begin(world):
+func begin(world,tour:=true):
 	w=world
 	m=w.detail.market
-	m.dock_cart(true)
+	free_choice=tour
+	if tour:m.dock_cart(true)
 	process_priority=5
 	layer=12
 	add_child(button)
@@ -66,12 +68,21 @@ func face(point:Vector3):
 	if not near(point,.01):
 		w.avatar.look_at(Vector3(point.x,w.avatar.global_position.y,point.z))
 
+func fruit_index()->int:
+	return PICK_ORDER[count]
+
+func reach_fruit()->bool:
+	return near(anchor("approach").position,1.)
+
+func place_pose()->Transform3D:
+	return Transform3D(m.SIDE,m.anchors["market/apple/table"].position)
+
 func activate():
 	if not button.visible or button.disabled or time>0.:return
 	if phase=="pick":
 		garden=target
 		phase="pluck"
-		var apple:Marker3D=anchor("pick/"+str(PICK_ORDER[count]))
+		var apple:Marker3D=anchor("pick/"+str(fruit_index()))
 		moving=m.batch(m,"Apple",m.skin,[Transform3D.IDENTITY],[Color("#d92f13")])
 		moving.position=apple.global_position
 		moving.hide()
@@ -79,7 +90,7 @@ func activate():
 	elif phase=="lift" or phase=="carry":
 		start_pose=anchor("basket").global_transform
 		phase="lifting" if phase=="lift" else "placing"
-		var at:Vector3=start_pose.origin if phase=="lifting" else m.anchors["market/apple/table"].position
+		var at:Vector3=start_pose.origin if phase=="lifting" else place_pose().origin
 		face(at)
 	else:return
 	time=.88
@@ -92,20 +103,25 @@ func _process(delta:float):
 	button.visible=w.playing and w.life.zone=="outside" and w.life.held<0 and w.life.can_move()
 	if not button.visible:return
 	w.life.objective.text="Marktrunde · 6 Äpfel pflücken und zum Stand beim Parkplatz tragen"
+	transfer(delta)
+	tour_hint()
+
+# Use the same reach, arc, basket and rig anchors on both routes.
+func transfer(delta:float):
 	var grip=w.avatar.grip
 	if time>0.:
 		time=maxf(0.,time-delta)
 		var t:=1.-time/.88
 		var basket:=anchor("basket")
 		# Walking away cancels a reach. Never transfer fruit or a load across the garden.
-		var cancel:=phase=="pluck" and not near(anchor("approach").position,1.)
-		cancel=cancel or (phase=="lifting" and not near(anchor("ground").position,1.25))
-		cancel=cancel or (phase=="placing" and not near(m.anchors["market/apple/table"].position,1.35))
+		var cancel:=phase=="pluck" and not reach_fruit()
+		cancel=cancel or (phase=="lifting" and not near(start_pose.origin,1.25))
+		cancel=cancel or (phase=="placing" and not near(place_pose().origin,1.35))
 		if cancel:
 			if phase=="pluck":
-				m.set_fruit(garden,PICK_ORDER[count],"ripe")
+				m.set_fruit(garden,fruit_index(),"ripe")
 				moving.queue_free()
-				if count==0:garden=""
+				if free_choice and count==0:garden=""
 				phase="pick"
 			elif phase=="lifting":
 				basket.global_transform=start_pose
@@ -119,13 +135,13 @@ func _process(delta:float):
 				grip.rings.clear()
 			return
 		if phase=="pluck":
-			var slot:int=PICK_ORDER[count]
+			var slot:int=fruit_index()
 			var point:=anchor("pick/"+str(slot)).global_position
 			if t>=.35:
 				moving.show()
 				m.set_fruit(garden,slot,"picked")
 				var u:=smoothstep(.35,.95,t)
-				moving.position=point.lerp(basket.position+Vector3.UP*.11,u)+Vector3.UP*.12*sin(u*PI)
+				moving.position=point.lerp(basket.position+Vector3.UP*(.11 if free_choice else .217),u)+Vector3.UP*.12*sin(u*PI)
 			if grip:
 				grip.targets={".R":moving.position}
 				grip.weight=smoothstep(0.,.3,t)*(1.-smoothstep(.71,1.,t))
@@ -138,7 +154,7 @@ func _process(delta:float):
 		else:
 			var up:=phase=="lifting"
 			var u:=smoothstep(.24,.87,t)
-			var goal:=held_pose() if up else Transform3D(m.SIDE,m.anchors["market/apple/table"].position)
+			var goal:=held_pose() if up else place_pose()
 			basket.global_transform=start_pose.interpolate_with(goal,u)
 			basket.position.y+=.11*sin(PI*u)
 			if grip:
@@ -157,6 +173,7 @@ func _process(delta:float):
 			grip.targets={".L":anchor("left").global_position,".R":anchor("right").global_position}
 			grip.rings=grip.targets.duplicate()
 
+func tour_hint():
 	button.disabled=true
 	if phase=="pick":
 		target=""

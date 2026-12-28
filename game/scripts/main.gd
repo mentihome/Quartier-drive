@@ -629,6 +629,8 @@ func _update_camera(delta: float) -> void:
 	var safe:=orbit.length()
 	if fractions.size()==2 and fractions[0]<1.:
 		safe=maxf(.04,safe*fractions[0]-.04)
+	if outside and life.orchard:
+		safe=detail.market.camera_reach(target,orbit,safe)
 	if _arm_length==0. or safe<_arm_length: _arm_length=safe
 	else: _arm_length=lerpf(_arm_length,safe,1.-exp(-delta*8.))
 	camera.global_position=target+orbit.normalized()*_arm_length
@@ -797,7 +799,7 @@ func _make_menu() -> void:
 	_select(0)
 
 func _select(step:int) -> void:
-	if life and life.held>=0 and step!=0:
+	if life and (life.held>=0 or life.basket_busy()) and step!=0:
 		task_label.text="Vor dem Wechsel zuerst ablegen."
 		return
 	selected=posmod(selected+step,profiles.size())
@@ -829,6 +831,7 @@ func _open_menu() -> void:
 		return
 	if life:
 		life.greetings.clear(life)
+		if life.orchard:life.orchard.pause()
 		life.crate_approach.cancel()
 		life.close_dialog()
 		menu.save_failed=not life.save_progress()

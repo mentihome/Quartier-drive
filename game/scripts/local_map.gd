@@ -41,6 +41,12 @@ func _draw() -> void:
 	elif life.marker and life.marker.visible:
 		var d:Vector3=life.marker.position
 		draw_circle(point(d.x,d.z),5,Color("#ffcc49"))
+	if life.orchard:
+		var goal:Vector3=life.orchard.map_goal()
+		var fruit:=point(goal.x,goal.z).clamp(Vector2.ONE*8.,size-Vector2.ONE*8.)
+		draw_circle(fruit,5.,Color("#5c281a"))
+		draw_circle(fruit,3.5,Color("#ff6a4f"))
+		draw_line(fruit+Vector2(0,-3),fruit+Vector2(3,-6),Color("#a4e555"),2.,true)
 	if life.tips.target>=0:
 		var loc:Vector3=world.npcs[life.tips.target].node.position
 		var tip:=point(loc.x,loc.z).clamp(Vector2.ONE*10.,size-Vector2.ONE*10.)

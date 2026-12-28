@@ -119,6 +119,59 @@ static func _position(d:Variant, length:int, carried:bool=false) -> bool:
 	if d[0]=="outside": return abs(d[1])<=250 and abs(d[3])<=250 and abs(d[2])<150
 	return abs(d[1]+90)<=5 and abs(d[3])<=6 and abs(d[2]-180)<=5
 
+const Trade=preload("res://scripts/orchard_orders.gd")
+
+static func _orchard(v:Dictionary)->bool:
+	var s:Dictionary=v.summer
+	var data=s.get("orchard",{})
+	if not data is Dictionary or data.size()>Trade.PLOTS.size():return false
+	var hands:=false
+	var table:=false
+	var payments:=0
+	for id in data:
+		if not id is String or id not in Trade.PLOTS:return false
+		var plot=data[id]
+		if not plot is Dictionary or plot.size()!=5:return false
+		if not _integer(plot.get("count"),0,Trade.LOAD) or not _integer(plot.get("served"),0,Trade.ORDERS.size()):return false
+		if not _integer(plot.get("batch")) or not plot.get("picked") is Dictionary:return false
+		if plot.picked.size()>18 or plot.picked.size()<plot.count:return false
+		for i in plot.picked:
+			if not i is String or not i.is_valid_int() or str(int(i))!=i or int(i)<0 or int(i)>17:return false
+			if not _integer(plot.picked[i],1,int(s.day)):return false
+		match plot.get("place"):
+			"hands":
+				if hands or v.held!=-1 or v.location[0]!="outside" or Trade.garden_for(int(v.selected))!=id:return false
+				if not ((plot.count==Trade.LOAD and plot.served==0) or (plot.count==0 and plot.served==Trade.ORDERS.size())):return false
+				hands=true
+			"table":
+				if table or plot.batch<1:return false
+				var expected:=Trade.LOAD
+				for i in int(plot.served):expected-=Trade.ORDERS[i]
+				if plot.count!=expected:return false
+				table=true
+			"home":
+				if plot.served!=0:return false
+			_:return false
+		# A home or carried basket may only refer to a finished batch.
+		if plot.place=="hands" and plot.count==0 and plot.batch<1:return false
+		if plot.batch>0:
+			var sold:int=plot.served if plot.place=="table" else Trade.ORDERS.size()
+			payments+=(int(plot.batch)-1)*Trade.ORDERS.size()+sold
+	# Bound work by the receipts actually saved, never by a claimed batch number.
+	var recorded:=0
+	for key in s.rewarded:
+		if not key is String or not key.begins_with("apple/"):continue
+		var tokens=key.split("/")
+		if tokens.size()!=4 or not data.has(tokens[1]) or not s.rewarded[key]:return false
+		var plot:Dictionary=data[tokens[1]]
+		var batch:=int(tokens[2])
+		var customer:=int(tokens[3])
+		if batch<1 or batch>plot.batch or customer<1 or customer>Trade.ORDERS.size():return false
+		if key!=Trade.receipt(tokens[1],{"batch":batch,"served":customer-1}):return false
+		if batch==plot.batch and plot.place=="table" and customer>plot.served:return false
+		recorded+=1
+	return recorded==payments
+
 static func valid(v:Dictionary) -> bool:
 	if v.has("ground_revision") and not _integer(v.ground_revision,1,1): return false
 	if not _integer(v.get("version"),2,2) or not _errands(v): return false
@@ -127,6 +180,7 @@ static func valid(v:Dictionary) -> bool:
 	if not v.get("summer") is Dictionary or not _summer(v.summer): return false
 	if not _integer(v.get("selected"),0,5) or not _integer(v.get("held"),-1,ITEMS.size()-1): return false
 	if not _position(v.get("location"),4) or not v.get("objects") is Dictionary: return false
+	if not _orchard(v):return false
 	for i in ITEMS.size():
 		var id:String=ITEMS[i]
 		var d:Variant=v.objects.get(id)
