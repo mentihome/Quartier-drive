@@ -35,6 +35,9 @@ func run() -> void:
 	# Pick up and drop crate at actual destination.
 	w.player.position=g.items[0].node.position+Vector3.UP*.7
 	g.interact()
+	for tick in 180:
+		if g.crate_approach.index<0:break
+		await physics_frame
 	assert(g.held==0)
 	w.player.position=g.destinations[0].pos+Vector3.UP*.8
 	g.drop_or_shoot()

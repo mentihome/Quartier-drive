@@ -30,6 +30,9 @@ func run():
 	for i in 185:await physics_frame
 	assert(rider.route.arrivals==1 and rider.route.point==rider.route.end)
 	w._do_action()
+	for tick in 180:
+		if g.crate_approach.index<0:break
+		await physics_frame
 	assert(g.held==0)
 	for i in 50:
 		await process_frame

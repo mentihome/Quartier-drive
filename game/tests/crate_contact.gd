@@ -68,7 +68,7 @@ func run():
 	for i in 120:
 		if i==19:
 			w._do_action()
-			assert(game.held==0)
+		if i==20:assert(game.held==0)
 		if i==45:w.move_touch=Vector2(0,-.38)
 		if i==74:w.move_touch=Vector2.ZERO
 		if i==87:game.drop_or_shoot()

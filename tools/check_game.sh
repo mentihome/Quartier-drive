@@ -44,3 +44,6 @@ grep -q 'CRATE PASS' "$logs/crate_close.log"
 echo "Testing all six grill poses on one kettle, cancelling, approaching and returning to a portable bowl"
 check_game kettle --fixed-fps 15 -s tests/free_grill.gd --quit-after 1800
 grep -q 'FREE GRILL PASS' "$logs/kettle.log"
+echo "Testing crate alignment, obstruction, cancellation and quarter turns"
+check_game crate_approach --fixed-fps 30 -s tests/crate_approach.gd --quit-after 1350
+grep -q 'CRATE APPROACH PASS' "$logs/crate_approach.log"
