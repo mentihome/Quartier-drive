@@ -1,5 +1,12 @@
 extends Node3D
 # A spun cup with an open lip, two handles and a walnut plinth. Dimensions in metres.
+const CENTRE:=Vector3(.155,.365,0)
+const RING:=.0775
+const WIRE:=.0115
+
+func handle(side:int) -> Vector3:
+	return to_global(Vector3(side*(CENTRE.x+RING),CENTRE.y,0))
+
 func _init():
 	var gold:=StandardMaterial3D.new()
 	gold.albedo_color=Color("#efb64f")
@@ -41,9 +48,9 @@ func _init():
 	_part(surface.commit(),gold,Vector3.ZERO)
 	for side in [-1,1]:
 		var handle:=TorusMesh.new()
-		handle.inner_radius=.066
-		handle.outer_radius=.089
-		var node:=_part(handle,gold,Vector3(side*.155,.365,0))
+		handle.inner_radius=RING-WIRE
+		handle.outer_radius=RING+WIRE
+		var node:=_part(handle,gold,Vector3(side*CENTRE.x,CENTRE.y,0))
 		node.rotation.x=PI*.5
 		node.scale.z=1.1
 

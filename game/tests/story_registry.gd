@@ -20,18 +20,23 @@ func _initialize():
 	invalid = base.duplicate(true)
 	invalid.missions[1].steps[1].speakers.erase("adult2")
 	assert(registry.validate(invalid) != "")
+	for index in [9,10]:
+		invalid = base.duplicate(true)
+		invalid.missions[index].steps[0].replies.erase("Rätselduell")
+		assert(registry.validate(invalid)!="")
 	invalid = base.duplicate(true)
 	invalid.night[2].target = "unknown"
 	assert(registry.validate(invalid) != "")
 	registry.load_data(ProjectSettings.globalize_path("res://../docs/dot.example.json"))
 	assert(registry.error=="" and registry.entries[10].choices.Alleine=="Ich versuche es selbst.")
 	var file := "user://registry_test_%d.json" % Time.get_ticks_usec()
-	var patch := {"schema":1,"texts":{"M02/3":{"choices":{"Gold":"Sonnengelb"}},"N03":{"prompt":"Zur Garage"}}}
+	var patch := {"schema":1,"texts":{"M11/1":{"replies":{"Versöhnen":"Am Grill sind wir ein Team."}},"M02/3":{"choices":{"Gold":"Sonnengelb"}},"N03":{"prompt":"Zur Garage"}}}
 	var writer := FileAccess.open(file,FileAccess.WRITE)
 	writer.store_string(JSON.stringify(patch))
 	writer.close()
 	registry.load_data(file)
 	assert(registry.error == "" and registry.steps.size()==47)
+	assert(registry.entries[28].replies["Versöhnen"]=="Am Grill sind wir ein Team.")
 	assert(registry.entries[8].choices.Gold=="Sonnengelb" and registry.report.prompt=="Zur Garage")
 	for bad in [{"action":"skip"},{"choices":{"Grün":"Falsch"}},{"choices":{"Blau":"Gold – richtig sommerlech."}},{"prompt":42}]:
 		var copy: Dictionary = base.duplicate(true)

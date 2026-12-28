@@ -158,6 +158,7 @@ func stage_pose(clip:String) -> void:
 	if not controlled and grip:
 		grip.weight=0.
 		grip.squat=0.
+		grip.rings.clear()
 	if not clip.is_empty():pace=0.
 	if motion and clip.is_empty():
 		motion.speed_scale=1.
@@ -255,6 +256,19 @@ func shake_hand(target:Vector3,amount:float) -> void:
 		skeleton.add_child(grip)
 	grip.targets={".R":target}
 	grip.weight=amount
+
+func hold_trophy(cup,reach:float,lift:float):
+	if not model or controlled:return
+	if not grip:
+		grip=Grip.new()
+		skeleton.add_child(grip)
+	grip.weight=reach
+	grip.squat=1.12*reach*(1.-smoothstep(.08,.98,lift))
+	for side in [".L",".R"]:
+		var direction:=1 if side==".L" else -1
+		var ring:Vector3=cup.handle(direction)
+		grip.targets[side]=ring+Vector3(.032*direction,0,-.021)
+		grip.rings[side]=ring
 
 func stage_ball(centre:Vector3,amount:float,radius:=.125) -> void:
 	if not model or controlled:return

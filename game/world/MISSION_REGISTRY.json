@@ -289,6 +289,11 @@
             "Rätselduell": "Rätselduell",
             "Gegenstreich": "Gegenstreich"
           },
+          "replies": {
+            "Versöhnen": "Schwamm drüber. Wenden wir die Spiesse zusammen?",
+            "Rätselduell": "Dann gibt’s am Grill noch ein Rätsel. Der Einsatz geht an den FC!",
+            "Gegenstreich": "Ihr habt die Grillkarten vertauscht? Na wartet, ich bringe die Kühlplatte!"
+          },
           "dialog": "Die Kapitänin der Tal-Kicker grinst. «Es war eine Schatzsuche. Da ist euer Pokal!»"
         }
       ]
@@ -303,7 +308,12 @@
         {
           "action": "game",
           "target": "grill",
-          "prompt": "Lade beide Teams zum Grillabend ein."
+          "prompt": "Grilliere am Festplatz für beide Mannschaften.",
+          "replies": {
+            "Versöhnen": "Die Kapitänin hilft und wendet den ersten Spiess für dich.",
+            "Rätselduell": "Die Kapitänin legt 6 QF dazu, wenn du ihr Rätsel löst.",
+            "Gegenstreich": "Die vertauschten Grillkarten bringen alle zum Lachen. Auf der Kühlplatte bleibt jeder Spiess länger saftig."
+          }
         }
       ]
     },

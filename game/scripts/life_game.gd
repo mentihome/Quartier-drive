@@ -176,7 +176,11 @@ func _build_destinations() -> void:
 		["party","Festdekoration",Vector2(-28,1)]
 	]:
 		var p:Vector3=world._ground_point(data[2].x,data[2].y)
-		destinations.append({"id":data[0],"name":data[1],"pos":p,"label":_label3(data[1],p+Vector3.UP*2)})
+		# Keep the fest interaction and map anchor fixed. Set the sign clear
+		# of the oak trunk on the return view from the pedestal.
+		var sign:=p+Vector3.UP*2
+		if data[0]=="fest":sign.x+=1.05
+		destinations.append({"id":data[0],"name":data[1],"pos":p,"label":_label3(data[1],sign)})
 
 func _make_ui() -> void:
 	ui=CanvasLayer.new()

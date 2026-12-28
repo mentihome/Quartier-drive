@@ -3,6 +3,7 @@ extends SkeletonModifier3D
 # World-space palm targets. The modifier only changes the rendered pose.
 var targets := {}
 var contacts := {}
+var rings := {}
 var motion: AnimationPlayer
 var squat := 0.0
 var weight := 0.0
@@ -55,6 +56,30 @@ func _process_modification() -> void:
 		var now := sk.get_bone_global_pose(finger).origin.lerp(sk.get_bone_global_pose(wrist).origin, 0.23)
 		_aim(sk, elbow, now-new_mid, shoulder+axis*distance-new_mid)
 		contacts[side] = sk.to_global(sk.get_bone_global_pose(finger).origin.lerp(sk.get_bone_global_pose(wrist).origin, 0.23))
+
+		if rings.has(side):
+			_close_hand(sk,side,rings[side])
+
+# Bend the three finger joints around the vertical outer wire. Do not
+# change joint lengths or assume the optional pilot rig has full fingers.
+func _close_hand(sk:Skeleton3D,side:String,ring:Vector3):
+	var outward:=1. if side==".L" else -1.
+	for digit in range(2,6):
+		var joint:=sk.find_bone("finger%d-1%s"%[digit,side])
+		if joint<0:continue
+		var start:=sk.to_global(sk.get_bone_global_pose(joint).origin)
+		var centre:=Vector3(ring.x,start.y,ring.z)
+		for part in [1,2,3]:
+			var bone:=sk.find_bone("finger%d-%d%s"%[digit,part,side])
+			if bone<0:break
+			var pose:=sk.get_bone_global_pose(bone)
+			var end:=pose.basis.y.normalized()
+			var arc:Vector2=[Vector2(.012,.024),Vector2(-.017,.019),Vector2(-.024,-.006)][part-1]
+			var goal:=sk.to_local(centre+Vector3(outward*arc.x,0,arc.y))-pose.origin
+			if goal.length()<.002:continue
+			var rotation:=Quaternion.IDENTITY.slerp(Quaternion(end,goal.normalized()),weight)
+			pose.basis=Basis(rotation)*pose.basis
+			sk.set_bone_global_pose(bone,pose)
 
 func _aim(sk: Skeleton3D, bone: int, initial: Vector3, desired: Vector3) -> void:
 	var pose := sk.get_bone_global_pose(bone)

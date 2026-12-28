@@ -250,13 +250,14 @@ func _sample() -> void:
 		"C05": _missing()
 		"C06": _found()
 		"C08": _rehearsal()
-	if scene_id in ["C04","C08"] and elapsed>=duration-2.0:
+	if scene_id in ["C04","C05","C06","C08"] and elapsed>=duration-2.0:
 		# A flight to the touchline would travel through the cast and show
 		# the selected player twice. Change cameras under a short fade.
 		var cut:=duration-1.42
 		veil.color.a=_beat(duration-2.0,.48)*(1.-_beat(cut,.6))
 		if elapsed>=cut:
 			for actor in actors.values(): actor.hide()
+			if scene_id=="C06":story.cup.hide()
 			world.avatar.show()
 			caption.text=""
 			camera.global_transform=return_view
@@ -398,19 +399,21 @@ func _missing():
 
 func _found():
 	var p:Vector3=story.destination("tree2")+Vector3.UP*.04
-	var lift:=_beat(1.,3.)
+	var lift:=_beat(1.65,2.55)
 	story.cup.show()
 	story.cup.position=p+Vector3.UP*lift*.83
 	var captain:=_pose("captain",p.x,p.z-.41,p,1.1,"Talk" if elapsed<6. else "Smile")
-	captain.stage_ball(story.cup.position+Vector3.UP*.36,lift,.225)
-	_pose("adult4",p.x+.85,p.z+.65,p,.6,"Smile")
+	captain.hold_trophy(story.cup,_beat(.22,1.18),lift)
+	var partner:=_pose("adult"+str(world.selected),p.x+.85,p.z+.65,p,.6,"Smile")
+	captain.staged_partner=partner.skeleton
+	partner.staged_partner=captain.skeleton
 	if elapsed<5.:
 		_shot(p+Vector3(1.,.86+lift,2.28),story.cup.position+Vector3.UP*.44,40)
 		caption.text="Da isch er. Kei Chratzer!"
 	else:
 		var t:=_beat(5.,8.)
 		_shot(p+Vector3(-1.6+t*.9,1.34,2.4),p+Vector3(.42,1.15,0),46)
-		caption.text="Es isch doch nume e Schatzsuechi gsi!" if elapsed<8. else str(story.state.choices.get("M10-find",""))
+		caption.text="Es isch doch nume e Schatzsuechi gsi!" if elapsed<8. else story.captain_line("M10")
 
 # Both characters perform at the two actual microphones on the constructed deck.
 # Scoring has already been saved. Seeking, skipping and replaying are cosmetic.

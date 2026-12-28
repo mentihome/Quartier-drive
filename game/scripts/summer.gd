@@ -155,6 +155,13 @@ func prompt() -> String:
 	if a[2].begins_with("child"): message=message.replace("{npc}",w.npcs[6+int(a[2].right(1))].name)
 	return a[0]+" · "+message+extra
 
+func captain_line(mission:String) -> String:
+	var decision=state.choices.get("M10-find")
+	for i in STEPS.size():
+		if STEPS[i][0]==mission:
+			return registry.entries[i].get("replies",{}).get(decision,"")
+	return ""
+
 func destination(id:String) -> Vector3:
 	for d in g.destinations:
 		if d.id==id: return d.pos

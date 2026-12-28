@@ -140,6 +140,8 @@ func validate(data: Variant) -> String:
 			if step.has("dialog") or step.action in ["plan","colour","clue","read","help"]:
 				if not _text(step.get("dialog")):
 					return where+" · Dialog"
+			if id in ["M10","M11"] and not _labels(step.get("replies"),CHOICES["find"]):
+				return where+" · Reaktion auf die Pokalsuche"
 			if step.action in ["meet","invite"]:
 				if not _text(step.get("question")) or not _text(step.get("reply")) or not step.get("speakers") is Dictionary or step.speakers.size() != 6:
 					return where+" · Gespräch"
@@ -205,7 +207,7 @@ func _overlay(data: Dictionary, patch: Variant) -> String:
 			return "Unbekanntes oder leeres Ziel"
 		var step: Dictionary = targets[key]
 		for field in changes:
-			if field not in ["prompt","dialog","question","reply","speakers","choices","title","choice","outro"] or not step.has(field):
+			if field not in ["prompt","dialog","question","reply","speakers","choices","title","choice","outro","replies"] or not step.has(field):
 				return key+" · Textfeld nicht verfügbar"
 			if step[field] is Dictionary:
 				if not changes[field] is Dictionary or changes[field].is_empty(): return key+" · Textliste erwartet"

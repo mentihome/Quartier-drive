@@ -43,6 +43,7 @@ func run():
 	summer.event("pot")
 	assert(summer.interact("tree2"))
 	game.dialog_box.get_child(2).pressed.emit()
+	await cup_handles()
 	await film_check("C06")
 	assert(game.Saves.restore().summer.step==28 and summer.state.rival==0)
 	w.queue_free()
@@ -62,3 +63,23 @@ func film_check(id:String):
 	film.skip_button.pressed.emit()
 	assert(w.camera.current and w.is_physics_processing())
 	assert(step==summer.state.step and balance==summer.state.club)
+
+func cup_handles():
+	var film=summer.film
+	var actor=film.actors.captain
+	var first:Vector3=summer.cup.global_position
+	for i in 280:
+		await process_frame
+		if film.elapsed<1.65:assert(first.is_equal_approx(summer.cup.global_position))
+		if film.elapsed>1.55 and actor.model:
+			for side in [".R",".L"]:
+				var ring:Vector3=summer.cup.handle(1 if side==".L" else -1)
+				assert(actor.grip.contacts.has(side))
+				var gap:float=actor.grip.contacts[side].distance_to(ring)
+				assert(gap<.055,"Palm left the handle at %s s"%film.elapsed)
+		if film.elapsed>4.5:break
+	assert(summer.cup.position.y>first.y+.8)
+	film.elapsed=9.
+	await process_frame
+	assert(film.caption.text==summer.captain_line("M10") and not film.caption.text.is_empty())
+	print("C06 PASS · hands before lift, both handles, saved answer")
