@@ -76,3 +76,24 @@ Der Grill aus #26 gehört zur Festwiese. Für die Bedienung der drei Spiesse M11
 - `grill_choices`, `grill_reel`, `stage_reel` und `tour_modes` prüfen Einnahmen, Grill, Bühne und Rückkehr aus der Proberunde. Die Aufnahmen verwenden ausschliesslich die öffentlichen Figuren.
 - `characters` prüft bei der Werkstatt den Abstand der drei Laufkreise unabhängig von der Phase. Pro Kreis werden 64 Punkte am Weg mit einer Kapsel von 27 cm Radius gegen die statischen Hindernisse geprüft. Das deckt keine dynamische Ausweichbewegung ab.
 - `tools/characters/check_stride.gd` vergleicht bei 30 festen Zeitschritten pro Sekunde die Fussposition auf der Rampe mit und ohne Korrektur. Der Test prüft zudem Hände beim Tragen und die Fahrt im Rollstuhl. Die Rampe dieser Messung ist kein Nachweis für eine selbständig befahrbare Bühne. Der Zustieg und das Verlassen der Bühne bleiben separat zu prüfen.
+
+## Die Getränkekiste bei den Garagen
+
+Die Kiste steht am Anfang der Strecke. Im freien Spiel die Kiste von vorn ansteuern, mit Aktion aufnehmen, ein Stück gehen und mit Ablegen absetzen. Die automatische Proberunde läuft an der Kiste vorbei. Der separate Prüffilm zeigt das Bücken an der Kiste.
+
+Das Modell stammt aus `blender -b --factory-startup -P tools/model_crate.py`. Das GLB enthält einen eigenen opaken Körper mit 6470 Dreiecken und einer Oberfläche. Der Mittelpunkt, die Masse von 62 × 47 × 43 cm und die Griffe in 18,33 cm Höhe über dem Mittelpunkt entsprechen der vorhandenen Tragebewegung. Die Korrektur bewegt das Becken nach dem Bestimmen der Fussziele. Physikposition der Spielfigur, Ablage, Geld und Speicherformat bleiben gleich. Bei niedriger Grafikstufe gibt es draussen einen gemeinsamen Zeichenaufruf für den Körper, beide Schuhe und die Kiste. Das Fussballfeld hat eine eigene Ebene.
+
+Für die sechs öffentlichen Erwachsenen und die beiden Abstände lässt sich der Ablauf unter Linux mit Godot 4.8 in temporären Profilen wiederholen.
+
+```bash
+set -eu
+for role in 0 1 2 3 4 5; do
+    for distance in --close --normal; do
+        XDG_DATA_HOME=$(mktemp -d) godot --headless --path game --fixed-fps 15             -s tests/crate_contact.gd --quit-after 620 -- "--role=$role" "$distance"
+    done
+done
+```
+
+Jeder erfolgreiche Versuch endet mit `CRATE PASS`. Für eine Aufnahme `--headless` durch `--rendering-method gl_compatibility --resolution 768x432 --audio-driver Dummy` ersetzen und `CRATE_FRAMES` auf einen leeren absoluten Zielordner setzen. Der Ablauf zeichnet 120 Bilder auf. Es sind 15 Bilder pro Spielsekunde. Nur mit öffentlichem Kader in einer sauberen Arbeitskopie ausführen.
+
+Die Messung erfasst den jeweils kleinsten Abstand der Kniegelenke zum umschliessenden Quader der Kiste sowie die Handflächen bei vollem Griffgewicht. Bei der geraden Annäherung aus 50 und 79 cm Abstand lag der kleinste Wert in zwölf lokalen Versuchen bei 8,9 cm. Die Messung deckt die Oberfläche von Kleidung und Fingern sowie andere Annäherungswinkel nicht ab. An einer Wegkante kann der vereinfachte Bodenschatten sichtbar abgeschnitten sein.

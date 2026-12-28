@@ -2,6 +2,9 @@
 
 ## Aktueller Kandidat [#21](https://github.com/mentihome/Quartier-drive/pull/21)
 
+- **Getränkekiste** – Eigener Blender-Export mit den bestehenden Gegenstands- und Speicherkennungen. [Prüfweg](docs/review/tour-050/README.md#die-getränkekiste-bei-den-garagen) an den Garagen. Die Trikotkiste bleibt ein separater Gegenstand. Offen sind seitliches Greifen, die Drehung unmittelbar neben der Figur, das Modell der Finger und durchgehende Schatten über Randsteine.
+- **Prüfungen** – Beim ersten Update-Test von 550bfe3 blieb die synthetische Datei nach Installation gleich. Nach dem ersten Start fehlte die Sicherung. Der erste Forward+-Vergleich erreichte das richtige Grafikprofil auf Mesa und überschritt danach 540 Sekunden. Der Folgeversuch lässt für beide Vulkan-Vergleiche 900 Sekunden zu und wechselt beim Android-Test zwischen Tastatur und Touch. Beide Kaltstarts müssen weiterhin den unveränderten vorherigen Stand sichern. Der genaue Prüfumfang hängt vom jeweiligen Commit und CI-Versuch ab.
+
 - **Garagen bis Bühne** – [Spielwege und Prüfverfahren](docs/review/tour-050/README.md) einschliesslich #24, automatischem und manuellem Start, Abbruch und Profilvergleich. Leistungsziele für echte Geräte und Freigabe durch die Spielleitung bleiben offen.
 
 Der gemeinsame Stand enthält #17, #18, #19, die Welt aus #25 mit dem Aufnahmeweg aus 7aa5ce8, den [Kugelgrill aus #26](docs/festgrill/README.md) aus 865c363 und die [Bewegung aus #27](https://github.com/mentihome/Quartier-drive/blob/8f25230/docs/characters/review/stride-contact.md) bis deae446. Die verlinkten Bilder stammen aus den jeweiligen Quellständen. Der [aktuelle Bericht](docs/review/season-050/README.md) dokumentiert die neuen Spielwege und Grenzen. Kein erneuter Einzelmerge. Release #6 und echte Zielgeräte bleiben offen. Die Versionskennung bleibt innerhalb des Meilensteins 0.5.0 gleich.
