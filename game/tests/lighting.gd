@@ -35,6 +35,7 @@ func run():
 		for level in [2,0,1,2]:
 			weather.set_quality(level)
 			for i in 2:await physics_frame
+			assert(w.get_node("WalkShade").multimesh.visible_instance_count==0)
 			assert(shade.used>7 and shade.used<=19 and shade.multimesh.visible_instance_count==shade.used)
 			assert(shade.position==f.CENTER)
 			assert(shade.cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
