@@ -27,6 +27,11 @@ func bake(world,kit):
 	for group in kit.groups_pending.values():
 		if not footprints.has(group[1]): continue
 		for item in group[3]: stamp(item[0].origin,footprints[group[1]])
+	for key in ["CartEnamel","FireIron","SeatCane"]:
+		for group in kit.groups_pending.values():
+			if group[1]!=key: continue
+			for item in group[3]:
+				stamp(item[0].origin,Vector2(1.63,.94) if key=="CartEnamel" else Vector2(.94,.94))
 	for site in [Vector3(-3.87,0,-82.425),Vector3(-3.87,0,-75.325)]:
 		stamp(site,Vector2(3.2,1.59))
 	for b in world.map_data.buildings:

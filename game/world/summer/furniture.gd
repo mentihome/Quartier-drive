@@ -7,7 +7,9 @@ const PALETTE:={
 	"SeatLinen":"#f1dfbd","SeatOchre":"#c76635",
 	"FireIron":"#512d24","FireRim":"#301d18","FireLog":"#523324","FireCoal":"#ffffff",
 	"CartTyre":"#262425","CartSteel":"#b9b4a7","CartBrass":"#bd8748",
-	"CartCoral":"#b03d39","CartCream":"#fff0ce","CartGlass":"#a1cbda",
+	"CartArch":"#383734","CartEnamel":"#232426","CartFlute":"#39393a","CartLight":"#ffdfac",
+	"CartFlavour0":"#ffe3ac","CartFlavour1":"#c6584b","CartFlavour2":"#aab478",
+	"CartFlavour3":"#855139","CartFlavour4":"#f2bac1","CartGlass":"#a1cbda",
 	"JumpPad":"#1979a2","JumpMat":"#343740","JumpPole":"#444752","JumpMark":"#e6dbc4"
 }
 
@@ -27,6 +29,18 @@ static func place(world,kit,cart:Vector3,net:Vector2,radius:float):
 	var source:=preload("res://world/summer/Fete.glb").instantiate()
 	for piece in source.get_children():
 		var key:=String(piece.name)
+		if key.begins_with("Pendant"):
+			kit.meshes[key]=piece.mesh
+			for offset in [Vector3(-1.5,3.05,-.9),Vector3(.86,3.43,-1.28),Vector3(1.7,2.84,.61)]:
+				var pivot:Vector3=world._ground_point(-25,-10)+offset
+				var silk:=key=="PendantSilk"
+				if silk: kit.bar(pivot,pivot+Vector3.UP*1.83,.009,Color("#39342f"),"timber",38)
+				kit.piece(pivot,Vector3.ONE,Color("#ffce84") if silk else Color("#9c7246"),"bulb" if silk else "timber",Basis.IDENTITY,key,42)
+			continue
+		if key.begins_with("Stage"):
+			# The mission installs the stage only when the player builds it.
+			kit.meshes[key]=piece.mesh
+			continue
 		var site:=cart
 		var basis:=Basis.IDENTITY
 		if key.begins_with("Seat"):
@@ -38,16 +52,29 @@ static func place(world,kit,cart:Vector3,net:Vector2,radius:float):
 			site=base
 		kit.meshes[key]=piece.mesh
 		var kind:="timber" if key in ["FireLog","SeatCane","SeatWeave"] else "lime"
+		if key=="CartLight": kind="bulb"
 		if key=="FireCoal":
 			var embers:=ShaderMaterial.new()
 			embers.shader=preload("res://world/summer/charcoal.gdshader")
 			kit.tree_materials[key]=embers
 			kind=key
-		elif key in ["CartGlass","CartSteel","CartBrass","FireIron","FireRim","SeatIron"]:
+		elif key in ["FireIron","FireRim"]:
+			var iron:=ShaderMaterial.new()
+			iron.shader=preload("res://world/summer/plancha.gdshader")
+			iron.set_shader_parameter("grain",kit.DATA.lime)
+			iron.set_shader_parameter("plate",key=="FireRim")
+			kit.tree_materials[key]=iron
+			kind=key
+		elif key in ["CartEnamel","CartFlute","CartGlass","CartSteel","CartBrass","SeatIron"]:
 			var metal:=StandardMaterial3D.new()
 			metal.albedo_color=Color(PALETTE[key])
 			metal.metallic=.68
-			metal.roughness=.31
+			if key in ["CartEnamel","CartFlute"]:
+				metal.roughness_texture=kit.DATA.lime
+				metal.roughness_texture_channel=BaseMaterial3D.TEXTURE_CHANNEL_ALPHA
+				metal.uv1_scale=Vector3(2.,2.,1.)
+			metal.roughness=.63 if key.begins_with("Cart") else .84
+			if key in ["CartEnamel","CartFlute"]: metal.metallic=.26
 			metal.cull_mode=BaseMaterial3D.CULL_DISABLED
 			if key=="CartGlass":
 				metal.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -56,10 +83,10 @@ static func place(world,kit,cart:Vector3,net:Vector2,radius:float):
 				metal.metallic=.17
 			kit.tree_materials[key]=metal
 			kind=key
-		var reach:=32 if key in ["SeatWeave","CartGlass","FireCoal","JumpMark"] else 83
+		var reach:=32 if key.begins_with("CartFlavour") or key in ["SeatWeave","CartGlass","FireCoal","JumpMark"] else 83
 		kit.piece(site,Vector3.ONE,Color(PALETTE[key]),kind,basis,key,reach)
 	source.free()
-	kit.light(fire+Vector3.UP*.73,2.7,Color("#ff7831"))
+	kit.light(fire+Vector3.UP*.73,1.83,Color("#ffac65"))
 	var mesh:=CylinderMesh.new()
 	mesh.top_radius=1.51
 	mesh.bottom_radius=radius

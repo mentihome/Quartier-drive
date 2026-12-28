@@ -7,7 +7,7 @@ const PALETTES := [
 	{"Cedar":"#996849","Render":"#e7dbd0","Door":"#364143","Slats":"#596261"},
 	{"Cedar":"#ad7852","Render":"#fff3cf","Door":"#385947","Slats":"#4e745c"},
 	{},
-	{"Cedar":"#694636","Render":"#f3dfce","Door":"#692e2b","Slats":"#903a32"}
+	{"Cedar":"#85644e","Render":"#af9dc9","Door":"#692e2b","Slats":"#903a32"}
 ]
 const PARTS := {
 	"Flash":["lime","#b0aaa0",115],
@@ -72,14 +72,23 @@ func setup(world,kit):
 		clear_deck(kit,a,along.angle())
 		for part in PARTS:
 			if index!=0 and part.begins_with("Dormer"): continue
-			if part=="Canopy" and index in [1,3]: continue
+			if part=="Canopy" and index==1: continue
 			if part=="Gallery" and index!=1: continue
-			if part in ["Awning","Stripe"] and index!=3: continue
+			if part in ["Awning","Stripe"]: continue
 			if part in ["Chimney","Cap"] and index not in [1,3]: continue
 			var spec:Array=PARTS[part]
 			var color:=Color(PALETTES[index].get(part,spec[1]))
 			if part in ["Clay","Tiles"]: color=Color(ROOFS[index])
-			kit.piece(anchor,size,color,spec[0],basis,"Emme"+part,spec[2])
+			var finish:String=spec[0]
+			if index==3 and part=="Canopy":
+				finish="porch_glass"
+				var glass:=StandardMaterial3D.new()
+				glass.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+				glass.albedo_color=Color(.63,.77,.81,.33)
+				glass.roughness=.19
+				glass.cull_mode=BaseMaterial3D.CULL_DISABLED
+				kit.tree_materials[finish]=glass
+			kit.piece(anchor,size,color,finish,basis,"Emme"+part,spec[2])
 		# Follow the existing interaction marker to the threshold without
 		# adding a rigid stair or changing the collision height.
 		var start:Vector3=world._ground_point([-5,-6,-8,-8][index],[-54,-32,-10,12][index])

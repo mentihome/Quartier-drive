@@ -57,6 +57,27 @@ func build(world,kit):
 	entry_bend()
 	if not "survey-layout" in OS.get_cmdline_user_args(): pasture()
 	rock_gardens()
+	festival_beds()
+
+func festival_beds():
+	# Keep the ramp, pickup, kerb cuts and the centre of the lane open.
+	r.seed=1803
+	for pair in [[-3.8,14.1,-2.2,14.32],[1.1,13.66,4.4,12.63],[-2.91,9.05,-1.89,8.9],[.36,9.86,1.54,10.75],[-32.93,-1.13,-32.32,-1.26],[-30.29,-11.8,-28.84,-11.96],[-26.2,-10.24,-26.4,-9.3]]:
+		var a:=Vector2(pair[0],pair[1])
+		var b:=Vector2(pair[2],pair[3])
+		var n:=ceili(a.distance_to(b)/.47)
+		var variety:=r.randi_range(0,3)
+		for j in n+1:
+			var v:=a.lerp(b,float(j)/n)+Vector2.from_angle(j*2.4)*.17
+			var h:=r.randf_range(.43,.98)
+			var pos:Vector3=w._ground_point(v.x,v.y)
+			plant(pos,h,7*variety+j%4)
+			for t in 9:
+				var q:=v+Vector2.from_angle(t*2.4)*r.randf_range(.27,.64)
+				var at:Vector3=w._ground_point(q.x,q.y)
+				k.piece(at,Vector3(.33,.31,.33),Color("#869748"),"grass",Basis(Vector3.UP,t),"tuft",29)
+				var bloom:=Color("#efd5df") if j%2 else Color("#bc83c7")
+				k.piece(at+Vector3.UP*r.randf_range(.22,.34),Vector3(.095,.19,.095),bloom,"leaf",Basis(Vector3.UP,t),"bloom",27)
 
 func fence(a:Vector2,b:Vector2):
 	var n:=ceili(a.distance_to(b)/1.8)

@@ -54,7 +54,7 @@ func add_surface(kit,surface:SurfaceTool):
 	surface.generate_normals()
 	var node:=MeshInstance3D.new()
 	node.mesh=surface.commit()
-	node.material_override=kit.material("gravel",Color("#b9a887"))
+	node.material_override=kit.material("gravel_pavers")
 	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
 	footpaths.append(node)
