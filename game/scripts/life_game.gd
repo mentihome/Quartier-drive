@@ -16,6 +16,7 @@ var hud:=preload("res://scripts/play_hud.gd").new()
 var dialog: PanelContainer
 var dialog_box: VBoxContainer
 var dialog_open := false
+var greetings:=preload("res://scripts/greetings.gd").new()
 var conversation := preload("res://scripts/conversation.gd").new()
 var mission := 0
 var reputation := 0
@@ -98,6 +99,7 @@ func _build_doors() -> void:
 		world.npcs[i]["name"]=str(world.profiles[i].name) if i<world.profiles.size() else ["Teenager","Kind 1","Kleinkind","Kind 2","Kind 3","Kind 4"][i-6]
 		var l:=Label3D.new()
 		l.position=Vector3.UP*1.25
+		l.set_meta("resident",true)
 		l.text=world.npcs[i].name
 		l.font_size=32
 		l.outline_size=8
@@ -257,6 +259,7 @@ func _make_ui() -> void:
 		manual=_button(actions,"Speichern",_manual_save)
 	else:
 		_button(actions,"Probe beenden",world._open_menu)
+	greetings.setup(self,actions)
 	pass_button=_button(actions,"Pass · Q",pass_ball)
 	swap_button=_button(actions,"Wechsel · Tab",swap_control)
 	pass_button.hide()
@@ -297,6 +300,7 @@ func _speak(i:int,body:String,choices:Array) -> void:
 
 func _open_dialog(title:String,body:String,choices:Array,actor:Node3D=null) -> void:
 	world.speech.cancel()
+	greetings.clear(self)
 	conversation.begin(self,actor,body)
 	crate_approach.cancel()
 	for c in dialog_box.get_children():
@@ -357,8 +361,10 @@ func talk(i:int,extra:=false) -> void:
 	if i>=6:
 		_speak(i,["Ich zeichne unsere Laufwege auf.","Ich male Wimpel!","Das Baby winkt.","Ich helfe beim Schmücken.","Ich bin schneller mit dem Trotti!","Tock, tock!"][i-6],[])
 		return
-	var greetings:=["Hesch scho Gluscht uf Pouletflügeli?","Heute gibt es noch viel zu erledigen.","Wir bringen das Quartier zusammen.","Wir planen ein Fest mit Musik und Glace.","Komm, wir spielen eine Runde Fussball.","Ich habe Ideen für die Dekoration."]
-	var response:String=greetings[i%6] if i<6 else "Hoi! Heute spielen wir draussen."
+	var small_talk:=["Hesch scho Gluscht uf Pouletflügeli?","Heute gibt es noch viel zu erledigen.","Wir bringen das Quartier zusammen.","Wir planen ein Fest mit Musik und Glace.","Komm, wir spielen eine Runde Fussball.","Ich habe Ideen für die Dekoration."]
+	var response:String=small_talk[i%6] if i<6 else "Hoi! Heute spielen wir draussen."
+	if greetings.score(summer,world.selected,i)>0:
+		response="Schön, gsehni di wieder! Wöue mer zäme öppis aapacke?"
 	_speak(i,response,[
 		["Was läuft heute im Quartier?",func(): _answer(_mission_text(),i)],
 		["Kann ich dir helfen?",func(): _offer_help(i)],
@@ -734,6 +740,13 @@ func _size_world_labels() -> void:
 		if world.compact_hud and label!=hud.focus and (label!=marker or _distance(marker.position-Vector3.UP*3)<3.2):
 			label.scale=Vector3.ONE*.001
 			continue
+		if label.has_meta("resident"):
+			var actor=label.get_parent_node_3d()
+			if actor==greetings.partner:
+				label.scale=Vector3.ONE*.001
+				continue
+			if camera.global_position.distance_squared_to(actor.global_position)<18.*18.:
+				label.global_position=conversation._eyes(actor)+Vector3.UP*.32
 		var at:=label.global_position
 		var depth:=-(view*at).z
 		var factor:=clampf(depth/6.0,0.0,1.0)*smoothstep(1.2,2.5,depth)
@@ -758,6 +771,7 @@ func _size_world_labels() -> void:
 		label.scale=Vector3.ONE*maxf(.001,factor)
 
 func tick(delta:float) -> void:
+	greetings.tick(self,delta)
 	if not world.playing:
 		ui.hide()
 		return

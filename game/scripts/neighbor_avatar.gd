@@ -489,6 +489,8 @@ func _process(delta:float) -> void:
 	var clip:=_player_clip(delta,life) if controlled else ""
 	gesturing=false
 	if _dialogue(life,delta) and clip=="" and life.conversation.speaking(controlled):clip="Talk"
+	if clip=="" and life.greetings.partner and not life.dialog_open:
+		clip=life.greetings.face(self,life,controlled,delta)
 	if clip=="":
 		clip="Idle" if pace<.05 else _gait()
 	if not motion.has_animation(clip):clip="Idle"

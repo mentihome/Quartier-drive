@@ -1,5 +1,7 @@
 # Changelog
 
+- **0.5.0 · PR #21** – G oder «Grüssen» löst tagsüber einen kurzen Gruss aus. Jede Spielfigur gewinnt je Gegenüber höchstens einmal pro Tag Sympathie. Der Wert bleibt beim Wechsel der Rolle und nach einem Neustart erhalten.
+
 - **0.5.0 · PR #21** – Bei den Gesprächen in M02 und M08 bleibt Platz vor der angesprochenen Figur und vor den Fussstützen des Rollstuhls. Ein Schritt zur Seite oder zurück ist weiterhin möglich.
 
 - **0.5.0 · PR #21** – Das Beet an Haus 3 und weitere Hecken und Pfosten blockieren die Figur. Der Weg zur Werkstatt bleibt durch eine Lücke in der Hecke offen. Beim Laden blockierter Aussenpositionen prüft das Spiel auch die Gebäudegrundrisse.

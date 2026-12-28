@@ -455,6 +455,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		if life.football.squad and not event.echo:
 			if event.keycode==KEY_Q: life.pass_ball(); return
 			if event.keycode==KEY_TAB: life.swap_control(); return
+		if event.keycode==KEY_G and not event.echo:
+			life.greetings.greet(life)
+			return
 		if event.keycode == KEY_F:
 			life.drop_or_shoot()
 			return
@@ -560,6 +563,9 @@ func _advance_residents(delta: float) -> void:
 	for n in npcs:
 		if life and (life.dialog_open or (life.football.squad and life.football.tournament)): continue
 		if life and n.node in life.activity.rehearsal.actors:continue
+		if life and life.greetings.partner==n.node:
+			n.node.pace=0.
+			continue
 		# A moving witness can close the gap after the player has stopped.
 		# Pause the route without replacing the actor's position or phase.
 		if witness==n.node:
@@ -822,6 +828,7 @@ func _open_menu() -> void:
 		Saves.change_tour(get_tree(),"")
 		return
 	if life:
+		life.greetings.clear(life)
 		life.crate_approach.cancel()
 		life.close_dialog()
 		menu.save_failed=not life.save_progress()

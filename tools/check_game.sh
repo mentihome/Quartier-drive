@@ -59,6 +59,20 @@ for phase in start reopen; do
 done
 grep -q 'EXIT FAILURE RECOVERY PASS' "$logs/exit-start.log"
 grep -q 'EXIT COLD PASS' "$logs/exit-reopen.log"
+# The second process must see the first process's per-role daily reward.
+greet_home=$(mktemp -d)
+mkdir -p "$greet_home/godot/app_userdata/NEIGHBORS"
+touch "$greet_home/godot/app_userdata/NEIGHBORS/greet-test"
+for phase in first reopen; do
+    log="$logs/greet-$phase.log"
+    XDG_DATA_HOME="$greet_home" timeout 80 "${GODOT:-godot}" --headless --path game \
+        --fixed-fps 15 -s tests/greetings.gd --quit-after 3600 -- "--$phase" 2>&1 | tee "$log"
+    if grep -Eq 'SCRIPT ERROR|ERROR:|Assertion failed' "$log"; then exit 1; fi
+done
+grep -q 'GREETING PASS' "$logs/greet-first.log"
+grep -q 'BONDS PASS' "$logs/greet-first.log"
+grep -q 'GREETING COLD PASS' "$logs/greet-reopen.log"
+grep -q 'GREETING DAY PASS' "$logs/greet-reopen.log"
 check_game approach_space --fixed-fps 15 -s tests/approach_space.gd --quit-after 1900
 grep -q 'PERSONAL SPACE PASS' "$logs/approach_space.log"
 check_game workshop_entry --fixed-fps 30 -s tests/workshop_entry.gd --quit-after 2500

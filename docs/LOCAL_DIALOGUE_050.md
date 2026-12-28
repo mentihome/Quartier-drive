@@ -2,12 +2,21 @@
 
 In M01 fragt eines der sechs erwachsenen Gegenüber nach dem Turnierbrief. Beim Auswählen der Frage über den Brief antwortet die gesteuerte Figur, danach das Gegenüber. Die Begegnung zählt beim Auswählen. Wer den Dialog sofort schliesst, verliert den bereits gespeicherten Fortschritt nicht. C10 hat vier Einsätze von zwei Figuren. Beide Szenen verwenden die vorhandenen Figuren, die Spielkamera und den unveränderten Missionsablauf.
 
+## Im Vorbeigehen grüssen
+
+Tagsüber draussen mit freien Händen bis auf rund 2,65 m an einen sichtbaren Bewohner herantreten. «Grüssen» antippen oder G drücken. Die Figur schaut auf, gestikuliert und lässt sich weiterhin steuern. Das Gegenüber unterbricht seinen Weg für eine kurze Antwort. E öffnet weiterhin das Gespräch, in M01 führt die zweite Antwort zu den weiteren Fragen. Der Gruss ersetzt weder die Briefübergabe noch einen erforderlichen Kontakt.
+
+Pro aktivem Erwachsenen und Gegenüber steigt die persönliche Sympathie am ersten Gruss eines Spieltags um einen Punkt, bis höchstens 100. Ein späterer Gruss am selben Tag ist möglich. Es gibt keine QF. Der freiwillige Eintrag `summer.bonds` enthält je Paar (z. B. `adult2/adult1`) den Wert `trust` und den letzten Spieltag `greeted`. Bei älteren Spielständen fehlt dieser Eintrag. Scheitert die Speicherung, bleibt der Punkt für den nächsten Versuch verfügbar.
+
+Die zwei Godot-Prozesse in `tools/check_game.sh` prüfen die Taste und simulierte Touch-Ereignisse, freie Sicht, Tageswechsel, die Rückkehr aus dem Menü und den Neustart mit einer zweiten Rolle. Für einen manuellen Vergleich in M01 am Werkstattweg vor dem ersten Briefkontakt G, danach E und 2 drücken. Nur die Beziehung darf sich ändern. Der Gesprächspartner soll sich nach der Geste wieder bewegen.
+
 ## Sprachdateien
 
 Das Spiel liefert keine Aufnahmen mit. Für jeden Einsatz kann eine autorisierte Datei im Godot-Benutzerordner unter `user://speech/` liegen. Den Ordner im eigenen Profil anlegen. Keine Aufnahmen im Repository, in öffentlichen Beispielen oder in CI ablegen. Der Offline-Spielbetrieb erfordert weder Netzwerk noch Mikrofon. Der Musikordner für Frescoflow ist davon unabhängig.
 
 | Einsatz | Kennung und Dateiname im lokalen Ordner | Rolle |
 | --- | --- | --- |
+| Gruss im Freien, höchstens 2,1 Sekunden | `hello.adult1.wav` | adult1 |
 | M01, Begrüssung | `M01.hello.adult1.wav` | adult1 |
 | M01, gewählte Frage | `M01.ask.adult4.wav` | adult4, gesteuerte Figur im Beispiel |
 | M01, Antwort | `M01.reply.adult1.wav` | adult1 |

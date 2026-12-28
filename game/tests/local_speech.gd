@@ -24,7 +24,9 @@ func fixture(id:String):
 func validate():
 	var data=JSON.parse_string(FileAccess.get_file_as_string(Speech.DATA))
 	var rows=Speech.catalog(data)
-	assert(rows.size()==22)
+	assert(rows.size()==34)
+	for role in preload("res://scripts/characters.gd").IDS:
+		assert(rows["hello."+role].role==role)
 	for i in 6:
 		var role:="adult"+str(i)
 		var entry=s.registry.entries[1]

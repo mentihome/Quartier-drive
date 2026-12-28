@@ -45,9 +45,28 @@ static func _errands(v:Dictionary) -> bool:
 		if not id in ["tool","snack"]: return false
 	return true
 
+const Cast=preload("res://scripts/characters.gd")
+
+static func _bonds(bonds:Variant,day:int)->bool:
+	if not bonds is Dictionary or bonds.size()>66:return false
+	for id in bonds:
+		if not id is String or id.count("/")!=1:return false
+		var a:String=id.get_slice("/",0)
+		var b:String=id.get_slice("/",1)
+		if a==b or not a.begins_with("adult"):return false
+		if a not in Cast.IDS or b not in Cast.IDS:return false
+		var item=bonds[id]
+		if not item is Dictionary or item.size()!=2:return false
+		for field in ["trust","greeted"]:
+			var value=item.get(field)
+			if not _integer(value):return false
+		if item.trust<0 or item.trust>100 or item.greeted<0 or item.greeted>day:return false
+	return true
+
 static func _summer(s:Dictionary) -> bool:
 	if not _integer(s.get("step"),0,47) or not _integer(s.get("owned"),-1,5): return false
 	if not _integer(s.get("day"),1) or not _integer(s.get("minutes"),0,1439): return false
+	if not _bonds(s.get("bonds",{}),int(s.day)):return false
 	if not s.get("night") in ["off","hint","called","done"]: return false
 	for key in ["club","unity","rival"]:
 		if not _integer(s.get(key)): return false
