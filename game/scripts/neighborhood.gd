@@ -232,13 +232,19 @@ func forecourt(y:float):
 		kit.bar(a,a+Vector3.UP*2.49,.23,WHITE,"lime")
 		kit.piece(a+Vector3(-.13,2.19,0),Vector3(.18,.32,.17),GOLD,"bulb")
 		if i==4: break
-		for j in 14:
-			kit.piece(a+Vector3(-.02,1.11,.33+.224*j),Vector3(.08,2.13,.208),WOOD.lightened((j%3)*.045),"timber")
-		kit.piece(a+Vector3(-.06,2.16,1.78),Vector3(.12,.095,3.12),STEEL)
+		# Recessed weathered boards, perimeter seal and paired latch plates.
+		var stain:Color=[Color("#91847a"),Color("#887969"),Color("#948477"),Color("#85796f")][i]
+		var mid:=a+Vector3(-.02,1.11,1.775)
+		kit.piece(mid,Vector3(.092,2.2,3.26),STEEL)
+		for j in 18:
+			var board:=mid+Vector3(-.064,0,(j-8.5)*.174)
+			kit.piece(board,Vector3(.055,2.09,.168),stain.darkened(.12*absf(sin(j*27.+i))),"timber")
+		kit.piece(mid+Vector3(-.035,1.17,0),Vector3(.20,.21,3.35),Color("#bab4a6"),"lime")
 		kit.piece(a+Vector3(.11,-.15,1.78),Vector3(.28,.42,3.61),STEEL)
-		for j in 4:
-			kit.piece(a+Vector3(-.08,1.77,.68+.73*j),Vector3(.052,.25,.58),STEEL,"glass")
-		kit.piece(a+Vector3(-.09,.64,1.78),Vector3(.08,.09,.48),STEEL)
+		for side in [-1,1]:
+			var latch:=mid+Vector3(-.104,-.22,side*.131)
+			kit.piece(latch,Vector3(.03,.21,.082),STEEL,"lime",Basis.IDENTITY,"box",36)
+			kit.piece(latch+Vector3(-.053,.045,.069*side),Vector3(.08,.034,.181),Color("#c7bba6"),"lime",Basis.IDENTITY,"box",36)
 	kit.light(world._ground_point(-2,-77,2.65),9)
 	for road in world.map_data.roads:
 		if road.type!="footway" or absf(road.points[0][0]+9.86)>.1: continue

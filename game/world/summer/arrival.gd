@@ -109,6 +109,6 @@ func shell(t:Transform3D,sections:Array,paint:Color,taper:float):
 	st.generate_normals()
 	var mesh:=MeshInstance3D.new()
 	mesh.mesh=st.commit()
-	mesh.material_override=k.material("lime",paint)
+	mesh.material_override=k.material("reflective" if taper<.9 else "lime",paint)
 	mesh.visibility_range_end=90
 	k.add_child(mesh)

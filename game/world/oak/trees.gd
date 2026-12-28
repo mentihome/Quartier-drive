@@ -20,7 +20,7 @@ static func prepare(kit):
 	bark.uv1_scale=Vector3(1.,.32,1.)
 	kit.tree_materials={"crown":leaves,"rind":bark}
 
-static func plant(kit,site:Vector2,ground:Vector3,height:float):
+static func plant(kit,site:Vector2,ground:Vector3,height:float,copper:=false):
 	var large:=site==preload("res://world/summer/terrace.gd").TREE
 	var variation:=sin(site.x*42.+site.y*13.)
 	var spin:=Basis(Vector3.UP,variation*PI)
@@ -28,6 +28,7 @@ static func plant(kit,site:Vector2,ground:Vector3,height:float):
 	if large: size=Vector3(1.05,1.08,1.05)
 	var species:="park" if large else "lane"
 	var tint:=Color("#fff6ce").lerp(Color("#bdd28d"),.37+variation*.3)
+	if copper: tint=Color("#9b675f")
 	var pivot:=ground-Vector3.UP*.15
 	kit.piece(pivot,size,Color.WHITE,"rind",spin,species+"Bark",190)
 	kit.piece(pivot,size,tint,"crown",spin,species+"Oak",190)

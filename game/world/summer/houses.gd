@@ -103,6 +103,12 @@ func build(w, k, lane_centers:Dictionary):
 			var d:=outline[(i+1)%outline.size()]-outline[i]
 			if d.length()>edge.length(): edge=d
 		var angle:=edge.angle()
+		var linked:=-1
+		if outline.size()==9 and row.joins.has(outline[-1]):
+			var join:Dictionary=row.joins[outline[-1]]
+			if join.end==outline[0]:
+				angle=join.angle
+				linked=join.index
 		var rect:=Rect2(outline[0].rotated(-angle),Vector2.ZERO)
 		for v in outline: rect=rect.expand(v.rotated(-angle))
 		if rect.size.x>35 or rect.size.y>24 or rect.size.y<3: continue
@@ -111,7 +117,7 @@ func build(w, k, lane_centers:Dictionary):
 		var near_home:=mid.x>-8 and mid.x<20 and mid.y>-56 and mid.y<30
 		var rot:=Basis(Vector3.UP,-angle)
 		if rot.x.x<0: rot=rot.rotated(Vector3.UP,PI)
-		roof(p,rot,rect.size,near_home)
+		roof(p,rot,rect.size,near_home,linked)
 		if near_home:
 			trim(outline,p.y)
 			if mid.x<8: cladding(outline,p.y,roundi((mid.y+46.)/23.))
@@ -201,11 +207,12 @@ func frames(node:MeshInstance3D):
 			for h in [-.42,.42]:
 				kit.bar(mid-.2*dir+Vector3.UP*h,mid+.2*dir+Vector3.UP*h,.10,IRON,"timber",35)
 
-func roof(p:Vector3,r:Basis,size:Vector2,detail:bool):
+func roof(p:Vector3,r:Basis,size:Vector2,detail:bool,linked:int):
 	var half:=size.y*.5+.63
-	var rise:=minf(half*.58,4.4)
+	var rise:=minf(half*(.42 if linked>=0 else .58),4.4)
 	var span:=size.x+1.5
 	var shade:Color=[Color("#aa5539"),Color("#754237"),Color("#975538"),Color("#664d48")][posmod(roundi(p.z*.12),4)]
+	if linked>=0: shade=Color(preload("res://world/homes/row.gd").ROOFS[linked])
 	for side in [-1,1]:
 		var slope:=r*Basis(Vector3.RIGHT,side*atan2(rise,half))
 		kit.piece(p+r.z*side*half*.5+Vector3.UP*rise*.5,Vector3(span,.23,Vector2(half,rise).length()),shade,"clay",slope,"box",440)
@@ -225,6 +232,10 @@ func roof(p:Vector3,r:Basis,size:Vector2,detail:bool):
 					var at:Vector3=start+tiles.x*(x+.5)*span/nx-tiles.z*(z+.5)*pitch/nz
 					var tint:=shade.lightened(.045+.035*sin(14*x+63*z+p.x))
 					kit.piece(at,Vector3(span/nx,1,pitch/nz),tint,"clay",tiles,"pantiles",42)
+			if linked>=0:
+				var light:=lip-tiles.z*pitch*.56+tiles.y*.19-tiles.x*span*.21
+				kit.piece(light,Vector3(1.17,.092,1.58),Color("#aaa69e"),"lime",tiles,"box",110)
+				kit.piece(light+tiles.y*.054,Vector3(1.01,.04,1.41),Color("#374d60"),"reflective",tiles,"box",110)
 			# Half-round zinc gutter and brackets below the lower course.
 			var gutter:Vector3=lip+tiles.z*.095+tiles.y*.04
 			kit.piece(gutter,Vector3(.142,span,.142),IRON,"lime",tiles*Basis(Vector3.BACK,PI*.5),"drum",85)

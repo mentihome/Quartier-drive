@@ -13,6 +13,10 @@ void fragment(){
 	vec4 leaf = texture(leaves,UV);
 	ALPHA = leaf.a;
 	ALPHA_SCISSOR_THRESHOLD = .32;
+	// Preserve the scanned veins when tinting the copper-leaved tree.
+	if(COLOR.r > 1.65*COLOR.g){
+		leaf.rgb = vec3(dot(leaf.rgb,vec3(.3,.6,.1))) * vec3(.91,.49,.74);
+	}
 	ALBEDO = leaf.rgb * COLOR.rgb * light_access;
 	ROUGHNESS = .78;
 	SPECULAR = .18;
