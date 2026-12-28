@@ -30,7 +30,7 @@ func record(path:String):
 
 func portraits(actor,tag:String):
 	var p:Vector3=actor.global_position
-	var eye:float={"a":.88,"b":.67,"c":.58}[tag]
+	var eye:float={"a":.88,"b":.67,"c":.42}[tag]
 	var centre:=p+Vector3.UP*.1
 	for label in ["front","side","back","face"]:
 		var angle:float={"front":0.,"side":PI/2.,"back":PI,"face":.23}[label]
