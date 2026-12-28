@@ -350,8 +350,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if life and life.dialog_open: life.close_dialog()
 		else: _open_menu()
 		return
-	if life and life.activity.rehearsal.running and event is InputEventKey and event.pressed:
-		if not event.echo and event.keycode in [KEY_A,KEY_D,KEY_LEFT,KEY_RIGHT]:
+	if life and life.activity.rehearsal.running:
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_A,KEY_D,KEY_LEFT,KEY_RIGHT]:
 			life.activity.rehearsal.press(int(event.keycode in [KEY_D,KEY_RIGHT]))
 		return
 	if event is InputEventKey and event.pressed and event.keycode == KEY_E:
@@ -414,6 +414,7 @@ func _physics_process(delta: float) -> void:
 	avatar.animate(delta,speed)
 	for n in npcs:
 		if life and (life.dialog_open or (life.football.squad and life.football.tournament)): continue
+		if life and n.node in life.activity.rehearsal.actors:continue
 		var t := float(n.phase)+Time.get_ticks_msec()*.00055
 		var radius:=.19 if n.get("id","")=="child2" else (.65 if n.get("id","") in ["child4","child5"] else 1.3)
 		var p:Vector2=n.base+Vector2(sin(t),cos(t))*radius
@@ -434,6 +435,9 @@ var _camera_sweep:=PhysicsShapeQueryParameters3D.new()
 var _arm_length:=0.0
 
 func _update_camera(delta: float) -> void:
+	if life and life.activity.rehearsal.running:
+		life.activity.rehearsal.frame_stage()
+		return
 	var outside:bool=life!=null and life.zone=="outside"
 	var arena:bool=life!=null and life.zone=="football"
 	if arena and (not life.football.tournament or life.football.squad!=null):

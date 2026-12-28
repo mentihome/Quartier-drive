@@ -15,9 +15,17 @@ var label:=Label.new()
 var timing:=Label.new()
 var activity
 var running:=false
+var actors:={}
+var concealed:Array[Node]=[]
+var previous_view:Transform3D
+var previous_fov:float
+var light:=OmniLight3D.new()
 
 func setup(a):
 	activity=a
+	light.hide()
+	light.omni_range=4.5
+	a.world.add_child(light)
 	a.life.ui.add_child(self)
 	set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	offset_left=-310
@@ -55,6 +63,7 @@ func setup(a):
 func begin(number:int):
 	slot=number
 	running=true
+	enter_stage()
 	elapsed=0.
 	hits=0
 	beat=0
@@ -86,13 +95,16 @@ func press(side:int):
 	if not running or answered:return
 	answered=true
 	var good:=in_window() and side==sequence[beat]
-	if good:hits+=1
+	if good:
+		hits+=1
+		light.light_energy=2.1
 	timing.text="Treffer" if good else "Daneben"
 	lights[beat].modulate=Color("#70ffbf") if good else Color("#ff907c")
 	lights[beat].text="+" if good else "×"
 
 func tick(delta:float):
 	elapsed+=delta
+	light.light_energy=move_toward(light.light_energy,.8,delta*3.5)
 	while elapsed>=BEAT:
 		if not answered:press(-1)
 		elapsed-=BEAT
@@ -103,6 +115,48 @@ func tick(delta:float):
 		answered=false
 	if not answered:refresh()
 
+func enter_stage():
+	var w=activity.world
+	var g=activity.life
+	var film=g.summer.film
+	previous_view=w.camera.global_transform
+	previous_fov=w.camera.fov
+	for i in [w.selected,(w.selected+1)%6]:
+		var actor=w.npcs[i].node
+		actors[actor]=[actor.transform,actor.visible]
+	for item in w.find_children("*","Label3D",true,false)+[w.avatar,g.hint,g.journal_button.get_parent(),g.objective]:
+		if item.visible:
+			concealed.append(item)
+			item.hide()
+	film.stage_duet()
+	var centre:Vector3=w._ground_point(-31,1)
+	light.position=centre+Vector3(0,2.75,-1.5)
+	light.light_color=Color("#ffe1b8")
+	light.light_energy=.8
+	light.show()
+	frame_stage()
+
+func frame_stage():
+	var w=activity.world
+	var centre:Vector3=w._ground_point(-31,1)
+	var t:=(beat+elapsed/BEAT)/Setlist.CUES
+	w.camera.position=centre+Vector3(1.15-2.3*t,2.05,-4.25+.42*t)
+	w.camera.look_at(centre+Vector3(0,1.54,0))
+	w.camera.fov=43.
+
 func cancel():
+	if not running:return
+	var w=activity.world
+	w.camera.global_transform=previous_view
+	w.camera.fov=previous_fov
+	light.hide()
+	for actor in actors:
+		actor.transform=actors[actor][0]
+		actor.visible=actors[actor][1]
+		actor.stage_pose("")
+	actors.clear()
+	for item in concealed:
+		if is_instance_valid(item):item.show()
+	concealed.clear()
 	running=false
 	hide()

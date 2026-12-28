@@ -414,12 +414,16 @@ func _found():
 
 # Both characters perform at the two actual microphones on the constructed deck.
 # Scoring has already been saved. Seeking, skipping and replaying are cosmetic.
-func _rehearsal():
+func stage_duet():
 	var centre:=_p(-31,1)
 	var face:=centre+Vector3(0,0,-6)
 	var singer:=_pose("adult"+str(world.selected),-31.87,1.03,face,1.,"Talk")
 	var partner:=_pose("adult"+str((world.selected+1)%6),-30.13,1.03,face,.8,"Dance")
 	for actor in [singer,partner]:actor.position.y=centre.y+.63+.76*actor.scale.y
+
+func _rehearsal():
+	var centre:=_p(-31,1)
+	stage_duet()
 	for i in 3:
 		_pose("child"+str(i),-32.8+i*1.65,-3.,centre,.8,"Gesture")
 	if elapsed<4.8:

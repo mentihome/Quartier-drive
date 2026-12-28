@@ -17,6 +17,7 @@ func run():
 	g.activity.program_dialog("dance")
 	g.dialog_box.get_child(2).pressed.emit()
 	key(KEY_ESCAPE)
+	assert(w.avatar.visible and g.activity.rehearsal.actors.is_empty())
 	assert(not g.activity.active and not g.activity.rehearsal.running)
 	w._start_play()
 	await practice("dance",7)

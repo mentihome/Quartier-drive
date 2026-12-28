@@ -25,7 +25,10 @@ func run():
 	for i in 18:await physics_frame
 	g.dialog_box.get_child(2).pressed.emit()
 	var r=g.activity.rehearsal
-	assert(r.running and r.slot==2)
+	assert(r.running and r.slot==2 and not w.avatar.visible)
+	for actor in r.actors:
+		assert(actor.visible and w.camera.is_position_in_frustum(actor.position))
+		assert(absf(actor.position.y-.76*actor.scale.y-w._ground_point(-31,1).y-.63)<.001)
 	while r.running:
 		if r.in_window() and r.elapsed>.67 and not r.answered:
 			r.pads[r.sequence[r.beat]].pressed.emit()

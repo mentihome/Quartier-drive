@@ -364,7 +364,7 @@ func _process(delta:float) -> void:
 		uniform_on=match_kit
 		var tint:=Color("#e4b342") if life.summer.state.strip=="Gold" else Color("#267bd3")
 		model.get_meta("jersey").set_shader_parameter("team_tint",tint if uniform_on else Color.TRANSPARENT)
-	if not staged_clip.is_empty() and life.summer.film.scene_id!="":
+	if not staged_clip.is_empty() and (life.summer.film.scene_id!="" or life.activity.rehearsal.running):
 		var take:=staged_clip if motion.has_animation(staged_clip) else "Idle"
 		Library.animate(model,take,.16)
 		motion.speed_scale=0. if life.summer.film.paused else 1.

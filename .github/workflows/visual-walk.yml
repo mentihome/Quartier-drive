@@ -6,6 +6,10 @@ on:
       - 'game/world/summer/weather.gd'
       - 'game/tests/visual_walk.gd'
       - 'game/tests/derby_reel.gd'
+      - 'game/tests/cup_reel.gd'
+      - 'game/tests/stage_reel.gd'
+      - 'game/scripts/rehearsal.gd'
+      - 'game/world/summer/tournament.gd'
       - 'game/tests/entry_reel.gd'
       - 'game/tests/field_views.gd'
       - 'tools/record_derby.sh'
@@ -115,13 +119,17 @@ jobs:
         run: |
           if grep -E 'SCRIPT ERROR|^ERROR:' "$RUNNER_TEMP/${{ matrix.method }}/run.log"; then exit 1; fi
   derby:
+    strategy:
+      fail-fast: false
+      matrix:
+        reel: [Derby, Festival]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
           ref: ${{ github.event.pull_request.head.sha }}
-      - name: Record the M06 route, pass, goals, handshake and handoff to M07
+      - name: Record public gameplay and handoff to player control
         env:
           LIBGL_ALWAYS_SOFTWARE: '1'
         run: |
@@ -132,10 +140,10 @@ jobs:
           unzip -q /tmp/g.zip -d /tmp/engine
           export GODOT=/tmp/engine/Godot_v4.8-stable_linux.x86_64
           "$GODOT" --headless --path game --editor --import --quit
-          xvfb-run -a bash tools/record_derby.sh "$RUNNER_TEMP/derby"
+          xvfb-run -a bash tools/record_derby.sh "$RUNNER_TEMP/derby" "${{ matrix.reel }}"
       - uses: actions/upload-artifact@v4
         with:
-          name: Derby-${{ github.event.pull_request.head.sha }}
+          name: ${{ matrix.reel }}-${{ github.event.pull_request.head.sha }}
           path: ${{ runner.temp }}/derby/
           if-no-files-found: error
           retention-days: 14

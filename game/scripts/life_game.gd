@@ -634,8 +634,8 @@ func tick(delta:float) -> void:
 	activity.leave_stage()
 	drop_button.visible=held>=0 and not football.active
 	journal_button.visible=not football.active
-	map_view.visible=not football.active
-	score_label.visible=not football.active
+	map_view.visible=not football.active and not activity.rehearsal.running
+	score_label.visible=map_view.visible
 	pass_button.visible=football.squad!=null
 	swap_button.visible=football.squad!=null
 	if held>=0:
@@ -675,7 +675,7 @@ func tick(delta:float) -> void:
 
 func _update_objective_marker() -> void:
 	var p:Vector3=summer.target()
-	var active:=true
+	var active:bool=not activity.rehearsal.running
 	if marker==null:
 		marker=_label3("◆ ZIEL",Vector3.ZERO)
 		marker.modulate=Color("#ffd44d")
