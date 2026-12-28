@@ -57,7 +57,8 @@ func run():
 	for layer in w.find_children("*","CanvasLayer",true,false):layer.hide()
 	w.player.position=w._ground_point(item.home.x,item.home.z+(.5 if close else .79),.91)
 	w.heading=0.
-	w.avatar.rotation.y=0.
+	var angled:="--angled" in OS.get_cmdline_user_args()
+	w.avatar.rotation.y=deg_to_rad(60.) if angled else 0.
 	for i in 10:await process_frame
 	var contact=w.get_node("WalkShade")
 	assert(contact.used>=2 and contact.used<=4)
@@ -68,7 +69,7 @@ func run():
 	for i in 120:
 		if i==19:
 			w._do_action()
-		if i==20:assert(game.held==0)
+		if i==(24 if angled else 20):assert(game.held==0)
 		if i==45:w.move_touch=Vector2(0,-.38)
 		if i==74:w.move_touch=Vector2.ZERO
 		if i==87:game.drop_or_shoot()
@@ -100,7 +101,7 @@ func run():
 	print("CRATE poses ",poses," samples ",grasped," peak ",reach," travel ",begin.distance_to(w.player.position)," item ",item.node.position)
 	assert(poses.has_all(["Pickup","Carry","Walk","PutDown"]) and grasped>60)
 	assert(begin.distance_to(w.player.position)>1.5 and game.held==-1 and prop.position.is_zero_approx())
-	assert(reach<.025)
+	assert(reach<.005)
 	print("KNEE GAP ",probe.distance," m at ",probe.nearest," role ",w.selected)
 	assert(is_finite(probe.distance) and probe.distance>.06)
 	w.detail.weather.set_quality(2)

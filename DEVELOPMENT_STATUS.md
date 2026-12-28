@@ -2,6 +2,8 @@
 
 ## Aktueller Kandidat [#21](https://github.com/mentihome/Quartier-drive/pull/21)
 
+- **Annäherung und Hocke** – [Aufnahme und Testfälle](docs/review/tour-050/README.md#heben-aus-seitlicher-stellung) mit den Handgelenken aus #27 bei 8eaf234. Der Versuch bei versperrtem Weg oder Hindernis zwischen Figur und Kiste endet ohne Besitzwechsel. Geprüft mit einer künstlichen Wand und bei vier Ausgangspositionen. Drehschritte und gekrümmte Finger am Griff bleiben offen.
+
 - **Freie Grillübung** – Eine zweite Schale am Körper überdeckte den festen Rost. Am Festplatz werden nur Zange und Grillgut aus dem Clip verwendet. Die Übung bleibt ein einfaches Zeitspiel mit vier Aktionen. M11 hat weiterhin die drei getrennt bedienbaren Spiesse. Offene Punkte sind Fingerauflage, Kleidung und der Anmarsch bei blockiertem Weg.
 - **Getränkekiste** – Eigener Blender-Export mit den bestehenden Gegenstands- und Speicherkennungen. [Prüfweg](docs/review/tour-050/README.md#die-getränkekiste-bei-den-garagen) an den Garagen. Die Trikotkiste bleibt ein separater Gegenstand. Offen sind seitliches Greifen, die Drehung unmittelbar neben der Figur, das Modell der Finger und durchgehende Schatten über Randsteine.
 - **Prüfungen** – Beim ersten Update-Test von 550bfe3 blieb die synthetische Datei nach Installation gleich. Nach dem ersten Start fehlte die Sicherung. Der erste Forward+-Vergleich erreichte das richtige Grafikprofil auf Mesa und überschritt danach 540 Sekunden. Der Folgeversuch lässt für beide Vulkan-Vergleiche 900 Sekunden zu und wechselt beim Android-Test zwischen Tastatur und Touch. Beide Kaltstarts müssen weiterhin den unveränderten vorherigen Stand sichern. Der genaue Prüfumfang hängt vom jeweiligen Commit und CI-Versuch ab.

@@ -79,7 +79,7 @@ Der Grill aus #26 gehört zur Festwiese. Für die Bedienung der drei Spiesse M11
 
 ## Die Getränkekiste bei den Garagen
 
-Die Kiste steht am Anfang der Strecke. Im freien Spiel die Kiste von vorn ansteuern, mit Aktion aufnehmen, ein Stück gehen und mit Ablegen absetzen. Die automatische Proberunde läuft an der Kiste vorbei. Der separate Prüffilm zeigt das Bücken an der Kiste.
+Die Kiste steht am Anfang der Strecke. Im freien Spiel die Kiste mit Aktion oder E auswählen. Die Figur richtet sich aus und geht bei Bedarf näher heran. Während dieser Annäherung lässt sich der Versuch mit derselben Taste oder dem Menü abbrechen. Erst am Griff wird die Kiste übernommen. Im Auftragsbuch lässt sie sich drehen. Ein Stück gehen und die Kiste mit Ablegen oder F absetzen. Die automatische Proberunde läuft an der Kiste vorbei. Der separate Prüffilm zeigt das Bücken an der Kiste.
 
 Das Modell stammt aus `blender -b --factory-startup -P tools/model_crate.py`. Das GLB enthält einen eigenen opaken Körper mit 6470 Dreiecken und einer Oberfläche. Der Mittelpunkt, die Masse von 62 × 47 × 43 cm und die Griffe in 18,33 cm Höhe über dem Mittelpunkt entsprechen der vorhandenen Tragebewegung. Die Korrektur bewegt das Becken nach dem Bestimmen der Fussziele. Physikposition der Spielfigur, Ablage, Geld und Speicherformat bleiben gleich. Bei niedriger Grafikstufe gibt es draussen einen gemeinsamen Zeichenaufruf für den Körper, beide Schuhe und die Kiste. Das Fussballfeld hat eine eigene Ebene.
 
@@ -89,14 +89,26 @@ Für die sechs öffentlichen Erwachsenen und die beiden Abstände lässt sich de
 set -eu
 for role in 0 1 2 3 4 5; do
     for distance in --close --normal; do
-        XDG_DATA_HOME=$(mktemp -d) godot --headless --path game --fixed-fps 15             -s tests/crate_contact.gd --quit-after 620 -- "--role=$role" "$distance"
+        XDG_DATA_HOME=$(mktemp -d) godot --headless --path game --fixed-fps 15 -s tests/crate_contact.gd --quit-after 620 -- "--role=$role" "$distance"
     done
 done
 ```
 
 Jeder erfolgreiche Versuch endet mit `CRATE PASS`. Für eine Aufnahme `--headless` durch `--rendering-method gl_compatibility --resolution 768x432 --audio-driver Dummy` ersetzen und `CRATE_FRAMES` auf einen leeren absoluten Zielordner setzen. Der Ablauf zeichnet 120 Bilder auf. Es sind 15 Bilder pro Spielsekunde. Nur mit öffentlichem Kader in einer sauberen Arbeitskopie ausführen.
 
-Die Messung erfasst den jeweils kleinsten Abstand der Kniegelenke zum umschliessenden Quader der Kiste sowie die Handflächen bei vollem Griffgewicht. Bei der geraden Annäherung aus 50 und 79 cm Abstand lag der kleinste Wert in zwölf lokalen Versuchen bei 8,9 cm. Die Messung deckt die Oberfläche von Kleidung und Fingern sowie andere Annäherungswinkel nicht ab. An einer Wegkante kann der vereinfachte Bodenschatten sichtbar abgeschnitten sein.
+Die Messung erfasst den jeweils kleinsten Abstand der Kniegelenke zum umschliessenden Quader der Kiste sowie die Handflächen bei vollem Griffgewicht. Auf ad929f7 lag bei gerader Annäherung aus 50 und 79 cm der kleinste Wert in zwölf lokalen Versuchen bei 8,9 cm. Die Messung deckt die Oberfläche von Kleidung und Fingern sowie andere Annäherungswinkel nicht ab. An einer Wegkante kann der vereinfachte Bodenschatten sichtbar abgeschnitten sein.
+
+### Heben aus seitlicher Stellung
+
+Der Stand 71d780c enthält die Handgelenke aus [#27](https://github.com/mentihome/Quartier-drive/blob/8eaf234/docs/characters/review/stride-contact.md), die Fussverankerung und die an die Vierkantgriffe angepasste Hocke. Der Hüftversatz wird einmal vor der Beinkorrektur angewendet. Die Handflächen folgen der Drehung der Kiste im Auftragsbuch. Der Spieler steuert weiterhin die Spielfigur über denselben Körper mit Kollisionen.
+
+Ab e99eff5 wartet der Aktionsknopf bis zum Ende der Drehung und dem Erreichen der Kiste. Bei 60 Grad Anfangsdrehung und 79 cm Abstand sank die grösste Abweichung vom Griffziel im 120-Bilder-Test von 34,1 cm auf unter einen Millimeter. Es sind Messpunkte der Handfläche mit seitlichem Abstand für die Dicke der Hand. Die Finger folgen der Seitenwand. Ein vollständiges Umschliessen des Griffs bleibt offen. Im Stand dreht die Figur ohne eigene Schrittanimation.
+
+Für die gleiche Kamera und die feste Eingabefolge den Befehl oben mit `-- --role=0 --angled` am Ende aufrufen. Die Aufnahme benutzt eine gesetzte Startposition mit der öffentlichen ersten Figur. Der separate Test fährt auch die beiden Wände, Abbruch mit der Aktionstaste und Rückkehr zum Menü an. Er prüft vier Startpositionen, anschliessend jeweils eine Vierteldrehung und Ablegen.
+
+```sh
+XDG_DATA_HOME=$(mktemp -d) godot --headless --path game --fixed-fps 30 -s tests/crate_approach.gd --quit-after 1350
+```
 
 ## Freie Grillübung
 

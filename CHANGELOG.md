@@ -1,5 +1,7 @@
 # Changelog
 
+- **0.5.0 · PR #21** – [Greifen nach der Drehung](docs/review/tour-050/README.md#heben-aus-seitlicher-stellung) mit den Handgelenken aus #27, Abbruch vor der Aufnahme und Prüfung auf Hindernisse. Eine Vierteldrehung im Auftragsbuch wechselt auch die Griffseite.
+
 - **0.5.0 · PR #21** – Die freie Grillübung verwendet den Kugelgrill auf der Festwiese. Die Figur geht zum Rost, dreht sich zur Arbeitsfläche und führt die Zange mit der Ellbogenbewegung aus #27. Die tragbare Grillschale und das Menü von M11 bleiben separat bedienbar.
 
 - **0.5.0 · PR #21** – [Getränkekiste und Bodenkontakt](docs/review/tour-050/README.md#die-getränkekiste-bei-den-garagen) am Eingang. Freie Griffe, Flaschen, Korrektur beim Bücken und weiche Schatten für die niedrige Grafikstufe. Verbesserte Diagnose beim Android-Kaltstart.
