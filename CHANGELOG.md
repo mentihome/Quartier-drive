@@ -1,6 +1,6 @@
 # Changelog
 
-- **0.5.0 · PR #21** – Android verwendet höchstens vier lokale Lichtquellen je Typ und Objekt. Der isolierte Upgrade-Test prüft bei beiden Kaltstarts das erste Menübild, Shaderfehler und Spielstände.
+- **0.5.0 · PR #21** – Der Versuch mit vier Lichtquellen wurde zurückgenommen. Der Android-Emulator nutzt Lavapipe. Der isolierte Upgrade-Test prüft bei beiden Kaltstarts das erste Menübild, Shaderfehler und Spielstände.
 
 - **0.5.0 · PR #21** – Die Gesprächskamera berücksichtigt die Hecken am Quartierweg. Die Augenprüfung aus #27 misst den Lidschluss am animierten Kopf.
 

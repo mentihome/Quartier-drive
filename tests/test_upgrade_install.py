@@ -61,14 +61,14 @@ install_test_apk -r "$3"
 
     def test_boot_diagnostics_do_not_mistake_saved_progress_for_a_working_renderer(self):
         helper = Path(__file__).resolve().parents[1] / "tools" / "ci_install.sh"
-        startup = "I godot : NEIGHBORS menu frame gl_compatibility lights 4\n"
+        startup = "I godot : NEIGHBORS menu frame gl_compatibility lights 8\n"
         with TemporaryDirectory() as tmp:
             log = Path(tmp) / "launch.log"
             for entry, result in [
                 ("", 1),
                 ("--------- beginning of main", 1),
                 ("I godot : Godot Engine v4.8", 1),
-                ("I godot : NEIGHBORS menu frame gl_compatibility lights 8", 1),
+                ("I godot : NEIGHBORS menu frame gl_compatibility lights 4", 1),
                 (startup, 0),
                 (startup + "E godot : ERROR: SceneShaderGLES3: Program linking failed:", 1),
                 (startup + "E godot : Fragment shader active uniforms exceed GL_MAX_FRAGMENT_UNIFORM_VECTORS (261)", 1),
