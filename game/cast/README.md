@@ -10,3 +10,7 @@ sha256sum --check tools/characters/cast.sha256
 ```
 
 Der Neuaufbau ersetzt die generischen Ressourcen und aktualisiert die Prüfliste. Nur das generierte Verzeichnis verwenden. Private Zuordnungen bleiben in der lokalen Werkstatt und haben beim Laden der eigenen Figuren Vorrang. Die Prüfliste gehört zum jeweiligen Build. Der Schalter `-- --fallback` erlaubt den Gegenvergleich mit den vereinfachten Ersatzfiguren.
+
+Seit dem Abgleich mit #19 (e18acb2) speichert `bundle_public.gd` für jede Rolle eine komprimierte Godot-`PackedScene`. Mesh und Animationsdaten werden geteilt, während eine Instanz lebt. Skelett, AnimationPlayer, Griff, Blick und Trikot bleiben pro Instanz getrennt. Bei vollständig konstanten, linear oder stufig interpolierten Transformationsspuren bleibt genau ein Schlüssel erhalten. Er setzt die Pose beim Clipwechsel zurück. Die bewegten Spuren behalten Zeiten und Werte. Das alte öffentliche Format und die lokalen GLB-Profile lassen sich weiter laden.
+
+Mit leerem Testprofil prüft `public_cast.gd` die Profilfelder, getrennte Instanzen, Auswahl, Filmstart, Matchwechsel und Rückkehr. `characters.gd` prüft zusätzlich Rollen, Rollstuhl, Griff und Spielstand.
