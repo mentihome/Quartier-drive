@@ -6,12 +6,12 @@ Im Titelmenü gibt es zwei Möglichkeiten, die bestehende Welt nach der Bandprob
 
 1. Figur auswählen und «Proberunde spielen» wählen. Am Eingang den schmalen Weg an den Häusern entlang gehen. Bei der Festwiese zum grossen Baum und dann nach rechts zum Platz gehen. Auf dem PC mit WASD laufen, mit Umschalt sprinten und mit gedrückter rechter Maustaste umsehen. Auf Touch links ziehen, rechts umsehen und für den Sprint die Schaltfläche verwenden.
 2. Beim Fussballplatz «Aktion» oder E und «3 gegen 3» wählen. Zum Ball laufen. Mit Q passen, den Lauf des Empfängers übernehmen und mit E schiessen. Tab wechselt die Figur. Die entsprechenden Schaltflächen bleiben am Bildschirm verfügbar. Die Partie geht auf drei Tore.
-3. Das Ergebnis schliessen und zurück zur Tanzfläche vor der Bühne gehen. Mit E oder «Aktion» die zweite Probe starten. Beim grünen Signal links oder rechts antippen, auf dem PC A oder D. Sechs von acht Treffern reichen. Die Reihenfolge ist ohne Ton spielbar.
+3. Nach dem Handschlag mit «Weiter», E oder Esc die Ergebnisszene beenden und zurück zur Tanzfläche vor der Bühne gehen. Mit E oder «Aktion» die zweite Probe starten. Beim grünen Signal links oder rechts antippen, auf dem PC A oder D. Sechs von acht Treffern reichen. Die Reihenfolge ist ohne Ton spielbar.
 4. Nach dem Duett C08 geht es mit der gewählten Figur in M16 weiter. «Menü» oder «Probe beenden» bringt dich zurück zum Titel. Deine reguläre Kampagne behält ihren Stand. Auch für einen abgebrochenen Versuch gibt es dort keine Buchung.
 
 ## Wiederholbare Route
 
-«90 s ansehen» verwendet die erste öffentliche Erwachsenenfigur, drei Pässe mit Ballannahme, drei Torschüsse, den Ergebnisdialog, acht Bühneneinsätze, C08 und den Weg von der Bühne zurück zum Quartierweg. Die Steuerung kommt nach dem Film zurück. Die letzten Meter prüfen die Bewegung vor dem Messdialog. Dort kannst du die Proberunde weiterspielen. Esc oder «Probe beenden» kehrt vorzeitig zum Titel zurück. Während der automatischen Runde ist die übrige Eingabe gesperrt.
+«90 s ansehen» verwendet die erste öffentliche Erwachsenenfigur, drei Pässe mit Ballannahme, drei Torschüsse, den Handschlag mit Spielstand, acht Bühneneinsätze, C08 und den Weg von der Bühne zurück zum Quartierweg. Die Steuerung kommt nach dem Film zurück. Die letzten Meter prüfen die Bewegung vor dem Messdialog. Dort kannst du die Proberunde weiterspielen. Esc oder «Probe beenden» kehrt vorzeitig zum Titel zurück. Während der automatischen Runde ist die übrige Eingabe gesperrt.
 
 Die feste Eingabe läuft über 5 400 Physikschritte bei 60 Hz nach einer Sekunde Vorlauf. Auf langsamen Rechnern kann dafür mehr als 90 Sekunden Echtzeit nötig sein. In der Kampagne gibt es keine Zeitvorgabe für diesen Weg. Die Begegnung auf dem Platz ist ein freies Match. Sie überspringt keine Turnier- oder Setlist-Voraussetzung.
 
@@ -38,6 +38,17 @@ Select-String -Path tour.log -Pattern "TOUR ","ERROR:"
 ```
 
 Der Kommandozeilenlauf endet nach dem letzten Abschnitt. Für eine zweite Prüfung mit GL Compatibility beide Werte von `forward_plus` zu `gl_compatibility` ändern. Es bleiben dieselben 60 Physikschritte pro Spielsekunde. Sie sagen nichts über die Zahl gerenderter Bilder aus. Der ältere Aufruf mit `--benchmark` behält seine kürzere Vergleichsstrecke bis C04 und M07.
+
+## Nach dem freien 3 gegen 3
+
+Vorher stand nach dem letzten Angriff für ein Bild noch der alte Spielstand über dem Ergebnisfenster. Das Fenster verdeckte den Grossteil des Platzes. Nun begrüsst die gewählte Figur den gegnerischen Captain am Mittelkreis. Die obere Zeile zeigt das Ergebnis und bei einem Sieg den tatsächlichen Rufgewinn. Die untere Zeile zeigt die Antwort. Das freie Spiel vergibt dafür kein Turniergeld. Die Szene bleibt bis zur Bestätigung stehen. Bei «90 s ansehen» erfolgt die Bestätigung nach 150 Physikschritten. Der normale Missionsfortschritt, die Belohnung von M06 und die Turnierauszahlungen benutzen weiter ihre bisherigen Wege.
+
+```sh
+export XDG_DATA_HOME=$(mktemp -d)
+godot --headless --path game --fixed-fps 15 -s tests/friendly_result.gd --quit-after 12000
+```
+
+Der Test beginnt mit einem vorbereiteten Stand vor M15 am Fussballplatz. Die sechs Figuren spielen abwechselnd auf Sieg oder lassen die KI angreifen. Geprüft werden die drei tatsächlichen Tore, die Reaktion auf Pause, Rückkehr über die Schaltfläche, E und Esc, Bewegungssteuerung, Spielstand nach dem Laden, Ruf, Geld und gesehene Szenen. Die Sichtprüfung im Test misst die Kopfpositionen und das Bildfeld für beide Handflächen. Bei den öffentlichen Figuren beträgt der maximal erlaubte Abstand der Handflächen während des Kontakts 9 cm. Mit einem weiteren leeren Testprofil und `-- --fallback` lässt sich der Ablauf ohne die importierten Figuren prüfen.
 
 ## Probe und Kamerafahrt in M15
 
@@ -70,7 +81,7 @@ godot --path game --rendering-method gl_compatibility --resolution 640x360 --aud
 ffmpeg -framerate 15 -i "$TOUR_FOLDER/%04d.jpg" -frames:v 1350 -c:v libx264 -pix_fmt yuv420p -movflags +faststart "$TOUR_FOLDER/tour.mp4"
 ```
 
-Aufnahmetempo, Software-Rendering und Tests ohne Bildausgabe gelten jeweils separat. Die Abnahme der Bildrate auf PC und ARM64 steht aus. Ebenfalls offen sind die visuelle Beurteilung der Richtungswechsel und Fusskontakte, Detailarbeit an Hausfassaden und Bühne, die endgültigen Modelle sowie die Kamera beim Übergang vom Platz zum Ergebnisdialog.
+Aufnahmetempo, Software-Rendering und Tests ohne Bildausgabe gelten jeweils separat. Die Abnahme der Bildrate auf PC und ARM64 steht aus. Ebenfalls offen sind die visuelle Beurteilung der Richtungswechsel und Fusskontakte, Detailarbeit an Hausfassaden und Bühne, die endgültigen Modelle sowie die Detailansicht der Finger beim Handschlag.
 
 ## Abgleich der gemeinsamen Spielstände
 

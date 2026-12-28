@@ -322,8 +322,9 @@ func _move_ball(delta:float) -> void:
 func finish(won:bool) -> void:
 	if not active: return
 	var played:=fixture
+	var friendly:=not tournament and squad!=null
 	abandon()
-	life.match_finished(won,tournament,false,played)
+	life.match_finished(won,tournament,false,played,friendly)
 
 func abandon() -> void:
 	if not active: return

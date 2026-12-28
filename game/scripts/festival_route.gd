@@ -178,11 +178,14 @@ func run(w):
 		await attack()
 		if failed:return
 	mark("dialog")
-	if f.active or not g.dialog_open:
-		_fail("missing dialogue")
+	if f.active or s.film.scene_id!=s.film.RESULT or f.goals!=3:
+		_fail("missing result")
 		return
 	await settle(150)
-	g.close_dialog()
+	s.film.skip_button.pressed.emit()
+	if not w.camera.current or not w.is_physics_processing():
+		_fail("result handoff")
+		return
 	for i in 90:
 		w.heading=lerp_angle(PI*.44,PI*1.22,smoothstep(0.,89.,i))
 		await get_tree().physics_frame
