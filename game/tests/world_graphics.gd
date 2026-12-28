@@ -17,6 +17,11 @@ func run():
 	var weather=detail.weather
 	var kit=detail.kit
 	assert(kit.batches.size()>0 and not summer.built)
+	var ground:ShaderMaterial=kit.material("gravel",Color("#686562"))
+	var contacts:Texture2D=ground.get_shader_parameter("contacts")
+	assert(contacts!=null and contacts.get_size()==Vector2(448,576))
+	for shape in ["shrub","canopy","grove"]:
+		assert(kit.meshes[shape].get_surface_count()==1)
 	var original=kit.batches.size()
 	var markers={}
 	for destination in w.life.destinations:

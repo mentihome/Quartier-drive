@@ -49,6 +49,7 @@ func setup(w: Node3D) -> void:
 	
 	festival(cart)
 	preload("res://world/summer/houses.gd").new().build(w,kit,lane_centers)
+	preload("res://world/summer/ground_shade.gd").new().bake(w,kit)
 	kit.flush()
 	world.add_child(weather)
 	weather.setup(w,kit)

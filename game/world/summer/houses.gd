@@ -75,6 +75,7 @@ func build(w, k, lane_centers:Dictionary):
 		roof(p,rot,rect.size,near_home)
 		if near_home:
 			trim(outline,p.y)
+			if mid.x<8: cladding(outline,p.y,roundi((mid.y+46.)/23.))
 		if near_home and mid.x<8:
 			balcony(p,rot,rect.size)
 	for i in 4:
@@ -222,3 +223,25 @@ func veranda(w,a:Vector2,index:int):
 		kit.piece(center-r.z*.05,Vector3(2.62,1.34,.145),Color("#282724"),"lime",r,"box",99)
 		for j in [-1,0,1]:
 			kit.piece(center+r.x*j*.822-r.z*.13,Vector3(.757,1.14,.038),Color("#647f8d"),"glass",r,"box",99)
+
+func cladding(outline:PackedVector2Array,eave:float,index:int):
+	# Floor levels come from the map generator. Keep the 35 mm glazing offset clear.
+	var tone:Color=[Color("#794b32"),Color("#9a684a"),Color("#593d31"),Color("#84634c")][posmod(index,4)]
+	for i in outline.size():
+		var a:=Vector3(outline[i].x,eave,outline[i].y)
+		var b:=Vector3(outline[i-1].x,eave,outline[i-1].y)
+		var r:=Basis.looking_at(b-a)
+		var span:=a.distance_to(b)
+		var mid:=(a+b)*.5
+		var deep:=index==0 or index==2
+		var height:=1.52 if deep else .84
+		kit.piece(mid-Vector3.UP*height*.5,Vector3(.105,height,span),tone,"timber",r,"box",135)
+		kit.bar(a-Vector3.UP*height,b-Vector3.UP*height,.16,tone.darkened(.4),"timber",125)
+		if deep:
+			kit.piece(mid-Vector3.UP*5.61,Vector3(.05,2.77,span),tone.lightened(.11),"timber",r,"box",115)
+			kit.bar(a-Vector3.UP*4.22,b-Vector3.UP*4.22,.13,tone.darkened(.36),"timber",110)
+		if span<3.: continue
+		var count:=ceili(span/.69)
+		for j in count:
+			var start:=a.lerp(b,(j+.5)/count)
+			kit.bar(start,start-Vector3.UP*height,.116,tone.darkened(.18),"timber",69)
