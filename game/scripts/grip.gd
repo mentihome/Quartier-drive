@@ -43,17 +43,27 @@ func _process_modification() -> void:
 			if handle<0:return
 			# Wait for the tool to unfold before acquiring it during a cross-fade.
 			var tool:=sk.get_bone_global_pose(handle)
+			var surface := grate_y
+			var bowl := sk.find_bone("Barbecue")
 			if is_finite(grate_y):
 				# The public rig includes a portable barbecue. At the fixed
 				# station keep the tongs and food, fold only the spare bowl.
-				var bowl:=sk.find_bone("Barbecue")
 				if bowl>=0:
 					var rest:=sk.get_bone_global_pose(bowl)
 					rest.basis=Basis.IDENTITY.scaled(Vector3.ONE*.0001)
 					rest.origin=tool.origin
 					sk.set_bone_global_pose(bowl,rest)
-				var tip:=sk.to_global(tool*Vector3(0,-.23,0))
-				var lift:=maxf(0.,grate_y+.032-tip.y)
+			elif bowl >= 0:
+				# The portable rack sits 855 mm above its local origin.
+				var rack := sk.get_bone_global_pose(bowl)
+				surface = sk.to_global(rack * Vector3(0, 0, .855)).y
+			if is_finite(surface):
+				# Include the lower end of the wing as the tongs turn
+				# upright. Project its length through the actor scale.
+				var tip := sk.to_global(tool * Vector3(0, -.23, 0))
+				var vertical := absf((sk.global_basis * tool.basis.y).y)
+				var clearance := maxf(.032, .059 * vertical + .003)
+				var lift := maxf(0., surface + clearance - tip.y)
 				tool.origin+=sk.global_basis.inverse()*Vector3.UP*lift
 				sk.set_bone_global_pose(handle,tool)
 			grilling = tool.basis.y.length() > .01 and sk.find_bone("finger5-1.R") >= 0 and sk.find_bone("finger2-1.R") >= 0

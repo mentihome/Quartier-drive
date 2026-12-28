@@ -182,3 +182,11 @@ Geprüft mit den fiktiven Rollen und frischen Spielständen im gemeinsamen Proje
 | Dieselbe Kistenprüfung über alle sechs Rollen mit und ohne `--close` | Alle zwölf Durchläufe erfüllen die unveränderten Grenzwerte. Kleinster Abstand zwischen Kniepunkt und Kiste 61,46 mm, zwischen Kniepunkt und Unterarmachse 151,54 mm. |
 
 Die Messung prüft die Hautpunkte im Bereich des Griffs. Sie erfasst keine vollständige Dreieckskollision oder Kontaktkräfte. Ein kleiner Luftspalt bleibt möglich. Die Aufnahme ist kein Nachweis der Bildrate auf Mobilgeräten. Das gemeinsame Kistenverhalten von #8 samt zusätzlicher Kamera und den erweiterten CI-Prüfungen ersetzt die frühere Schulterkorrektur in diesem Zweig. Die Stufenprüfung bleibt erhalten.
+
+## Abstand der Unterkante zum Rost
+
+![Zwei Zeitpunkte am selben Rost mit der fiktiven Rolle adult0 vor und nach der Höhenkorrektur](grate.jpg)
+
+Die Nahaufnahme mit demselben Kamerapfad zeigt links den Stand 86548c0, rechts die zusätzliche Höhenkorrektur. Aus dem früheren Mindestabstand des Mittelpunkts von 32 mm liess sich kein Kontakt der Unterkante mit der Rostebene ableiten. In der linken Bildspalte sank die unterste Spitze bei der Drehung unter diese Ebene. Bei der Bewegung richtet sich der Zuschlag nun nach der Neigung des Werkzeugs und der Skalierung der Figur. Beim tragbaren Modell stammt die Bezugshöhe aus dem Knochen der Schale.
+
+Der Test `--fixed-fps 15 -s tests/free_grill.gd` bestimmt am fest eingebauten Grill die tiefste an den Flügel gebundene Ecke im Weltkoordinatensystem während des vollen Griffs. Vorher lagen die Minima der sechs Rollen zwischen −17,22 und −10,73 mm, danach zwischen +2,73 und +4,26 mm. Der Test verlangt mindestens null und weniger als 20 mm pro Durchlauf. Er prüft die Ebene des stationären Rosts. Die Zwischenräume einzelner Stäbe, die Überblendung und der Kontakt mit den Zangenbacken bleiben offen.
