@@ -113,7 +113,7 @@ jobs:
           # The software Vulkan driver can exceed nine minutes even after
           # selecting the correct backend. Keep the same 5 + 12 frames.
           budget=540
-          if [[ "$METHOD" == mobile ]]; then budget=900; fi
+          if [[ "$METHOD" == mobile || "$METHOD" == forward_plus ]]; then budget=900; fi
           timeout "$budget" xvfb-run -a "$engine" --path game --verbose --display-driver x11 --rendering-method "$METHOD" --audio-driver Dummy --fixed-fps 15 --disable-vsync --resolution 960x540 -s tests/visual_walk.gd 2>&1 | tee "$WALK_DIR/run.log"
           cd "$WALK_DIR"
           grep -q "Backend $METHOD on" run.log

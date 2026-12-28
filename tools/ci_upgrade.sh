@@ -76,20 +76,33 @@ component=$(device shell cmd package resolve-activity --brief "$pkg" | tr -d '\r
 [[ $component == "$pkg/"* ]]
 for pass in 1 2; do
     device shell am start -W -n "$component"
-    sleep 5
-    device shell input keyevent 66
-    # Enter the neighbourhood at the real title view, retrying during shader warmup.
-    for attempt in {1..30}; do
-        sleep 3
-        device shell input tap 314 474
-        sleep 1
-        device shell -T run-as "$pkg" cat "$file.bak" > "$work/backup" || true
-        if cmp -s "$seed" "$work/backup"; then break; fi
+    # Android can report "Status: ok" before Godot has drawn its first menu.
+    # The emulator can still be in portrait orientation at the first input.
+    # Use the real keyboard and touch paths and test the backup before retrying.
+    for attempt in {1..40}; do
+        sleep 4
+        if ! device shell pidof "$pkg" >/dev/null; then
+            echo "Application exited during cold start $pass"
+            break
+        fi
+        if device shell -T run-as "$pkg" cat "$file.bak" > "$work/backup" 2>/dev/null \
+                && cmp -s "$seed" "$work/backup"; then break; fi
+        if (( attempt % 2 )); then
+            device shell input keyevent 66
+        else
+            device shell input tap 314 474
+        fi
     done
-    if ! cmp -s "$seed" "$work/backup"; then
-        device logcat -d -t 300 | grep -E 'AndroidRuntime|godot|FATAL' | tail -35
+    sleep 2
+    if ! device shell -T run-as "$pkg" cat "$file.bak" > "$work/backup" \
+            || ! cmp -s "$seed" "$work/backup"; then
+        echo "No matching backup after cold start $pass"
+        # Do not print fixture data. Keep the useful engine and crash lines,
+        # which may have scrolled out of the tail due to injected input events.
+        device logcat -d -s godot:I AndroidRuntime:E libc:F | tail -60
         exit 1
     fi
+    echo "Verified backup after cold start $pass at attempt $attempt"
     device shell am force-stop "$pkg"
     seed="$work/saved-$pass"
     device shell -T run-as "$pkg" cat "$file" > "$seed"
