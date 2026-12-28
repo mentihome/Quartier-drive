@@ -530,6 +530,8 @@ func _physics_process(delta: float) -> void:
 		planar=stride(Vector2(player.velocity.x,player.velocity.z),planar,delta)
 		planar=life.summer.approach_speaker(planar,delta)
 		if life.mowing():planar=life.care.drive(Vector2(local.x,local.z),delta)
+		if life.vending():
+			planar=life.ice.drive(direction,delta) if life.ice.rolling else Vector2.ZERO
 	player.velocity.x=planar.x
 	player.velocity.z=planar.y
 	if not player.is_on_floor():
@@ -542,11 +544,12 @@ func _physics_process(delta: float) -> void:
 		# Measure the displacement after sliding. A wall must not play a run cycle.
 		var travelled:=player.get_position_delta()
 		speed=Vector2(travelled.x,travelled.z).length()/delta
-		if speed>.10 and not planar.is_zero_approx():
+		if speed>.10 and not planar.is_zero_approx() and not life.vending():
 			avatar.rotation.y=rotate_toward(avatar.rotation.y,atan2(-planar.x,-planar.y),delta*14.)
 	elif speed>.1 and not picking:
 		avatar.rotation.y=lerp_angle(avatar.rotation.y,atan2(-local.x,-local.z),minf(delta*12,1))
 	if life and life.mowing() and roaming:life.care.move_tool(delta)
+	if roaming and life.vending():life.ice.follow(delta)
 	avatar.animate(delta,speed)
 	_advance_residents(delta)
 	if action_timer>0:
@@ -847,6 +850,7 @@ func _open_menu() -> void:
 		life.greetings.clear(life)
 		if life.orchard:life.orchard.pause()
 		if life.care:life.care.release()
+		if life.ice:life.ice.pause()
 		life.crate_approach.cancel()
 		life.close_dialog()
 		menu.save_failed=not life.save_progress()

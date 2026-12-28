@@ -1,0 +1,261 @@
+extends CanvasLayer
+## A single borrowed cart moves from the house to the market. The original
+## festival objective follows the cart. Ice sales never settle that mission.
+const Till=preload("res://scripts/ice_till.gd")
+const Portion=preload("res://scripts/ice_cone.gd")
+const STALL:=Vector2(-14.83,-76.88)
+var road=preload("res://scripts/gelato_roll.gd").new()
+var guest=preload("res://scripts/market_customer.gd").new()
+var g
+var w
+var m
+var control:=Button.new()
+var trays:=HBoxContainer.new()
+var rolling:=false
+var remaining:=0.
+var moving:MultiMeshInstance3D
+var selected:=-1
+var source:Vector3
+var actor:=-1
+var sale:=""
+var spot:=MeshInstance3D.new()
+var tap:=AudioStreamPlayer3D.new()
+
+func setup(game):
+	g=game
+	w=g.world
+	m=w.detail.market
+	road.setup(w)
+	w.add_child(spot)
+	var rim:=TorusMesh.new()
+	rim.outer_radius=.36
+	rim.inner_radius=.31
+	rim.rings=32
+	rim.ring_segments=6
+	spot.mesh=rim
+	spot.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var coat:=StandardMaterial3D.new()
+	coat.albedo_color=Color("#ff8293")
+	coat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	spot.material_override=coat
+	spot.hide()
+	w.add_child(guest)
+	w.add_child(tap)
+	tap.stream=g.orchard.rustle()
+	tap.unit_size=2.
+	tap.max_distance=13.
+	layer=12
+	add_child(control)
+	control.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	control.offset_left=-221
+	control.offset_right=221
+	control.focus_mode=Control.FOCUS_NONE
+	control.add_theme_font_size_override("font_size",18)
+	control.add_theme_stylebox_override("normal",w.hud_panel(Color("#264452")))
+	control.pressed.connect(toggle)
+	control.hide()
+	add_child(trays)
+	trays.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	trays.offset_left=-258
+	trays.offset_right=258
+	for i in Till.MENU.size():
+		var button:Button=g._button(trays,"%d · %s"%[i+1,Till.MENU[i]],scoop.bind(i))
+		button.focus_mode=Control.FOCUS_NONE
+		button.custom_minimum_size=Vector2(169.,60.)
+		button.add_theme_color_override("font_color",Color("#132923"))
+		button.add_theme_stylebox_override("normal",w.hud_panel(Portion.FLAVOURS[i].lightened(.35)))
+	trays.hide()
+
+func player()->Vector2:
+	return Vector2(w.player.position.x,w.player.position.z)
+
+func busy()->bool:
+	return rolling or remaining>0.
+
+func available()->bool:
+	return w.playing and g.zone=="outside" and g.can_move() and g.held<0 and not g.football.active and not g.basket_busy() and not g.mowing() and not g.greetings.partner and g.summer.film.scene_id=="" and not g.summer.dark()
+
+func close_to_cart()->bool:
+	return road.stopped and player().distance_to(STALL)<.58
+
+func waiting()->bool:
+	return available() and not busy() and close_to_cart() and guest.ready_to_serve() and guest.ticket==Till.ticket(g)
+
+func _unhandled_key_input(event:InputEvent):
+	if not event is InputEventKey or not event.pressed or event.echo:return
+	if event.keycode==KEY_T and control.visible:toggle()
+	elif trays.visible and event.keycode>=KEY_1 and event.keycode<=KEY_3:scoop(event.keycode-KEY_1)
+	else:return
+	get_viewport().set_input_as_handled()
+
+func toggle():
+	if rolling:
+		pause()
+		return
+	if not available() or busy():return
+	var pin:=map_goal()
+	if player().distance_to(pin)<6.:
+		spot.position=m.ground(pin,.138 if road.stopped else .048)
+		spot.visible=not busy()
+	if not road.stopped:
+		if player().distance_to(road.rear(road.progress))>.32:return
+		actor=w.selected
+		rolling=true
+		road.command=0.
+		road.steps=0.
+		g.sprint_button.hide()
+		g.notify("Vorwärts schieben · Loslassen mit T")
+		return
+	if not close_to_cart():return
+	if Till.read(g).route!=Till.DOCKED:
+		if save_road():g.notify("Standplatz gespeichert · Vorrat jetzt öffnen")
+		return
+	if not Till.may_open(g):return
+	if g.summer.state.wallet[w.selected]<Till.COST:
+		g.notify("Du brauchst 3 QF für den Vorrat.")
+		return
+	if Till.stock(g):g.notify("Glace geöffnet · 3 Portionen · −3 QF")
+
+func save_road()->bool:
+	if road.code()<=Till.read(g).route:return true
+	return Till.advance(g,road.code())
+
+func pause(save:=true):
+	control.hide()
+	trays.hide()
+	if rolling:
+		if save:save_road()
+		g.sprint_button.show()
+	if busy() and w.avatar.grip:
+		w.avatar.grip.weight=0.
+		w.avatar.grip.rings.clear()
+	if moving:
+		moving.queue_free()
+		moving=null
+	rolling=false
+	remaining=0.
+	if guest.actor:guest.dismiss()
+
+func drive(desired:Vector2,delta:float)->Vector2:
+	if not available() or w.selected!=actor:
+		pause()
+		return Vector2.ZERO
+	var velocity:Vector2=road.push(delta,clampf(-desired.y,0.,1.))
+	if road.stopped:
+		pause()
+		if Till.read(g).route==Till.DOCKED:g.notify("Markt erreicht · Gehe rechts zur Theke")
+	elif road.code()-int(Till.read(g).route)>=500 and not save_road():
+		pause(false)
+		return Vector2.ZERO
+	return velocity
+
+func follow(delta:float):
+	if not rolling:return
+	road.turn(delta)
+	var yaw:=atan2(-road.tangent.x,-road.tangent.y)
+	w.heading=lerp_angle(w.heading,yaw,1.-exp(-delta*4.))
+
+func scoop(flavour:int):
+	if not waiting():return
+	if flavour!=Till.ORDERS[guest.buyer]:
+		g.notify("Für mich bitte "+str(Till.MENU[Till.ORDERS[guest.buyer]])+".")
+		return
+	trays.hide()
+	selected=flavour
+	actor=w.selected
+	sale=guest.ticket
+	remaining=1.35
+	source=m.anchors["market/ice/dock"].global_position+m.SIDE*Vector3((flavour-2)*.317,1.32,0.)
+	moving=Portion.cone(flavour)
+	w.add_child(moving)
+	moving.position=source
+	moving.hide()
+
+func serve(dt:float):
+	if not close_to_cart() or not guest.ready_to_serve() or sale!=Till.ticket(g) or w.selected!=actor:
+		pause()
+		return
+	remaining=maxf(0.,remaining-dt)
+	var t:=1.-remaining/1.35
+	var goal:Vector3=guest.palm()
+	var shoulder:Vector3=w.avatar.global_position+Vector3.UP*.40
+	var reach:Vector3=source+Vector3(.45,.10,0.)
+	var palm:Vector3=shoulder+shoulder.direction_to(reach.lerp(goal,smoothstep(.2,.79,t)))*.41
+	w.avatar.rotation.y=rotate_toward(w.avatar.rotation.y,atan2(shoulder.x-palm.x,shoulder.z-palm.z),dt*6.)
+	var grip=w.avatar.grip
+	if grip:
+		grip.targets={".R":palm}
+		grip.weight=smoothstep(.0,.23,t)*(1.-smoothstep(.74,1.,t))
+	guest.actor.shake_hand(goal,smoothstep(.3,.8,t))
+	moving.visible=t>=.13
+	moving.position=reach.lerp(palm,smoothstep(.13,.48,t)).lerp(goal,smoothstep(.57,.82,t))
+	if remaining>0.:return
+	if not Till.sell(g,sale,selected):
+		pause()
+		return
+	tap.position=goal
+	tap.pitch_scale=1.66
+	tap.play()
+	guest.finish(moving)
+	moving=null
+	g.notify("Glace verkauft · +4 QF · neu %d QF"%g.summer.state.wallet[actor])
+
+func prompt(label:String):
+	g.hud.outdoor_action(control)
+	control.text=label+"   [T]"
+	control.show()
+
+func _process(delta:float):
+	control.hide()
+	trays.hide()
+	spot.hide()
+	if not available():
+		if busy() or guest.actor:pause()
+		return
+	if rolling:
+		prompt("Loslassen · %d m zum Markt"%ceili(road.ends-road.progress))
+		return
+	var pin:=map_goal()
+	if player().distance_to(pin)<6.:
+		spot.position=m.ground(pin,.138 if road.stopped else .048)
+		spot.visible=not busy()
+	if not road.stopped:
+		if player().distance_to(road.rear(road.progress))<=.32:prompt("Glacewagen zum Markt schieben")
+		return
+	if Till.read(g).route!=Till.DOCKED:
+		if close_to_cart():prompt("Standplatz erneut speichern")
+		return
+	var state:=Till.read(g)
+	var ticket:=Till.ticket(g)
+	if guest.actor and (player().distance_to(STALL)>6. or (not guest.departing and guest.ticket!=ticket)):
+		pause()
+		return
+	if remaining>0.:
+		serve(delta)
+		return
+	if not guest.actor and not ticket.is_empty() and player().distance_to(STALL)<4.:
+		guest.approach(w,m.ROUTES.ice,int(state.sold),ticket)
+	guest.walk(delta)
+	if not close_to_cart():
+		if player().distance_to(STALL)<2.7 and g.notice_time<=0.:g.hint.text="Zur rosa Markierung an der Theke"
+		return
+	if Till.may_open(g):prompt("3 Portionen kaufen und öffnen · 3 QF")
+	elif waiting():
+		g.hint.text="Bitte eine Kugel "+str(Till.MENU[Till.ORDERS[guest.buyer]])+" · 4 QF"
+		trays.offset_top=-80.-g.hud.inset.w
+		trays.offset_bottom=-20.-g.hud.inset.w
+		trays.show()
+
+	elif g.notice_time<=0.:
+		if state.sold==Till.ORDERS.size():g.hint.text="Ausverkauft · morgen wieder öffnen"
+		elif state.seller!=w.selected:g.hint.text="Vorrat von "+str(w.profiles[state.seller].name)
+		else:g.hint.text="Gast unterwegs · %d Portionen übrig"%(Till.ORDERS.size()-state.sold)
+
+func map_goal()->Vector2:
+	return STALL if road.stopped else road.rear(road.progress)
+
+func inventory()->String:
+	var row:=Till.read(g)
+	if not road.stopped:return "Glacewagen · rosa Punkt · %d m zum Markt"%ceili(road.ends-road.progress)
+	if row.batch==0:return "Glace · am Markt für 3 QF öffnen"
+	return "Glace · %s · %d Portionen"%[w.profiles[row.seller].name,Till.ORDERS.size()-row.sold]

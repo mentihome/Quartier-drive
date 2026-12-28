@@ -27,6 +27,7 @@ var items: Array[Dictionary] = []
 var doors: Array[Dictionary] = []
 var destinations: Array[Dictionary] = []
 var care
+var ice
 var orchard
 var held := -1
 var crate_approach:=preload("res://scripts/crate_approach.gd").new()
@@ -81,6 +82,9 @@ func setup(w: Node3D) -> void:
 		care=preload("res://scripts/push_mower.gd").new()
 		world.add_child(care)
 		care.setup(self)
+		ice=preload("res://scripts/ice_cart.gd").new()
+		world.add_child(ice)
+		ice.setup(self)
 	_apply_progress()
 	summer.refresh()
 	_refresh()
@@ -518,7 +522,13 @@ func mowing()->bool:
 func basket_busy()->bool:
 	return orchard!=null and orchard.busy()
 
+func vending()->bool:
+	return ice!=null and ice.busy()
+
 func interact() -> void:
+	if vending():
+		ice.pause()
+		return
 	if mowing():
 		care.release()
 		return
@@ -860,6 +870,9 @@ func tick(delta:float) -> void:
 			hint.text="Zur Getränkekiste · E bricht ab"
 		_update_objective_marker()
 		hud.field(delta,c)
+		if vending():
+			world.action_button.hide()
+			hint.text="Vorwärts schieben · T zum Loslassen" if ice.rolling else "Glace überreichen"
 		if mowing():
 			world.action_button.hide()
 			hint.text=notice if notice_time>0. else "Vorwärts mähen · Zurückziehen · Seitlich lenken"

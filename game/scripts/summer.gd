@@ -525,6 +525,7 @@ func inventory():
 	if g.orchard:
 		if g.orchard.carrying():body="In der Hand · Apfelkorb"
 		body+="\n"+g.orchard.inventory()
+	if g.ice:body+="\n"+g.ice.inventory()
 	if g.care and g.care.Job.active(g):
 		body+="\n"+g.care.inventory()
 	if state.owned>=0:

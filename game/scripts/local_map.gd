@@ -52,6 +52,11 @@ func _draw() -> void:
 		var location:=point(mower.x,mower.y)
 		draw_rect(Rect2(location-Vector2.ONE*5.,Vector2.ONE*10.),Color("#00312a"))
 		draw_rect(Rect2(location-Vector2.ONE*3.,Vector2.ONE*6.),Color("#88ef69"))
+	if life.ice:
+		var pin:Vector2=life.ice.map_goal()
+		var stop:=point(pin.x,pin.y)
+		draw_circle(stop,5.,Color("#430e34"))
+		draw_circle(stop,3.5,Color("#ff8293"))
 	if life.tips.target>=0:
 		var loc:Vector3=world.npcs[life.tips.target].node.position
 		var tip:=point(loc.x,loc.z).clamp(Vector2.ONE*10.,size-Vector2.ONE*10.)
