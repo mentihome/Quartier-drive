@@ -25,6 +25,7 @@ func run():
 				assert(group[0].visible and group[0].cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 	g.close_dialog()
 	assert(g.Saves.restore()==original)
+	await check_walk_shade()
 	check_distance()
 	check_labels()
 	for away in [false,true]:
@@ -50,6 +51,26 @@ func run():
 	await process_frame
 	print("LIGHTING PASS · labels, camera, distance, cast, both pitches, return")
 	quit()
+
+func check_walk_shade():
+	var shade=w.get_node("WalkShade")
+	var weather=w.detail.weather
+	var initial:int=w.selected
+	weather.set_quality(0)
+	for step in [0,1,-1]:
+		if step!=0:
+			w._open_menu()
+			w._select(step)
+			w.menu.enter.pressed.emit()
+			s.film.finish()
+		for i in 6:await process_frame
+		assert(shade.rig==w.avatar.skeleton and is_instance_valid(shade.rig))
+		assert(shade.used>0 and shade.used==shade.multimesh.visible_instance_count)
+		assert(shade.rig.skeleton_updated.is_connected(shade._place_shadows))
+	assert(w.selected==initial)
+	weather.set_quality(2)
+	for i in 2:await process_frame
+	assert(shade.used==0 and not w.avatar.skeleton.skeleton_updated.is_connected(shade._place_shadows))
 
 func check_distance():
 	var actor=w.npcs[1].node

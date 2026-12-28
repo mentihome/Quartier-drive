@@ -18,6 +18,16 @@ class Clearance extends SkeletonModifier3D:
 				distance=gap
 				nearest=p
 
+# Sample after stride and grip, while Skeleton3D still has the rendered pose.
+class Shoes extends SkeletonModifier3D:
+	var ankles:Array[Vector3]=[]
+
+	func _process_modification():
+		var sk:=get_skeleton()
+		ankles.clear()
+		for side in ["foot.L","foot.R"]:
+			ankles.append(sk.to_global(sk.get_bone_global_pose(sk.find_bone(side)).origin))
+
 func run():
 	var close:="--close" in OS.get_cmdline_user_args()
 	var out:=OS.get_environment("CRATE_FRAMES")
@@ -59,9 +69,17 @@ func run():
 	w.heading=0.
 	var angled:="--angled" in OS.get_cmdline_user_args()
 	w.avatar.rotation.y=deg_to_rad(60.) if angled else 0.
+	var turn:="--turn" in OS.get_cmdline_user_args()
+	if turn:w.avatar.rotation.y=deg_to_rad(-140. if "--left" in OS.get_cmdline_user_args() else 140.)
 	for i in 10:await process_frame
 	var contact=w.get_node("WalkShade")
 	assert(contact.used>=2 and contact.used<=4)
+	if turn:
+		await turn_capture(cam,contact,out)
+		w.queue_free()
+		await process_frame
+		quit()
+		return
 	var grasped:=0
 	var reach:=0.
 	var poses:={}
@@ -94,8 +112,7 @@ func run():
 		if not out.is_empty():
 			assert(out.is_absolute_path() and DisplayServer.get_name()!="headless")
 			await RenderingServer.frame_post_draw
-			var path:=out.path_join("%04d.jpg"%i)
-			if FileAccess.file_exists(path) or root.get_texture().get_image().save_jpg(path,.97)!=OK:
+			if not save_frame(out,i):
 				quit(2)
 				return
 	print("CRATE poses ",poses," samples ",grasped," peak ",reach," travel ",begin.distance_to(w.player.position)," item ",item.node.position)
@@ -111,3 +128,34 @@ func run():
 	w.queue_free()
 	await process_frame
 	quit()
+
+func save_frame(out:String,i:int)->bool:
+	var path:=out.path_join("%04d.jpg"%i)
+	return not FileAccess.file_exists(path) and root.get_texture().get_image().save_jpg(path,.97)==OK
+
+# Use --fixed-fps 60 with a real renderer for MultiMesh buffer readback.
+func turn_capture(cam:Camera3D,contact:MultiMeshInstance3D,out:String):
+	assert(DisplayServer.get_name()!="headless" and (out.is_empty() or out.is_absolute_path()))
+	var shoes:=Shoes.new()
+	w.avatar.skeleton.add_child(shoes)
+	var start:Vector3=w.player.global_position
+	var peak:=0.
+	for label in w.find_children("*","Label3D",true,false):label.hide()
+	for i in 90:
+		if i==12:w._do_action()
+		var focus:=start+Vector3(0,-.58,-.14)
+		cam.position=focus+Vector3(-1.2,.38,1.13)
+		cam.look_at(focus)
+		await process_frame
+		assert(start.distance_to(w.player.global_position)<.005)
+		await RenderingServer.frame_post_draw
+		assert(contact.multimesh.visible_instance_count==4 and shoes.ankles.size()==2)
+		for side in 2:
+			var p:=contact.multimesh.get_instance_transform(1+side).origin
+			var gap:=shoes.ankles[side]-p
+			peak=maxf(peak,Vector2(gap.x,gap.z).length())
+		if not out.is_empty() and not save_frame(out,i):
+			quit(2)
+			return
+	assert(game.held==0 and w.avatar.motion.current_animation=="Carry" and peak<.001)
+	print("TURN MOVIE PASS · 180 shoe samples, max horizontal shadow offset ",peak)

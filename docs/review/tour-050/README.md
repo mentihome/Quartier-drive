@@ -102,7 +102,7 @@ Die Messung erfasst den jeweils kleinsten Abstand der Kniegelenke zum umschliess
 
 Der Stand 71d780c enthält die Handgelenke aus [#27](https://github.com/mentihome/Quartier-drive/blob/8eaf234/docs/characters/review/stride-contact.md), die Fussverankerung und die an die Vierkantgriffe angepasste Hocke. Der Hüftversatz wird einmal vor der Beinkorrektur angewendet. Die Handflächen folgen der Drehung der Kiste im Auftragsbuch. Der Spieler steuert weiterhin die Spielfigur über denselben Körper mit Kollisionen.
 
-Ab e99eff5 wartet der Aktionsknopf bis zum Ende der Drehung und dem Erreichen der Kiste. Bei 60 Grad Anfangsdrehung und 79 cm Abstand sank die grösste Abweichung vom Griffziel im 120-Bilder-Test von 34,1 cm auf unter einen Millimeter. Es sind Messpunkte der Handfläche mit seitlichem Abstand für die Dicke der Hand. Die Finger folgen der Seitenwand. Ein vollständiges Umschliessen des Griffs bleibt offen. Im Stand dreht die Figur ohne eigene Schrittanimation.
+Ab e99eff5 wartet der Aktionsknopf bis zum Ende der Drehung und dem Erreichen der Kiste. Bei 60 Grad Anfangsdrehung und 79 cm Abstand sank die grösste Abweichung vom Griffziel im 120-Bilder-Test von 34,1 cm auf unter einen Millimeter. Es sind Messpunkte der Handfläche mit seitlichem Abstand für die Dicke der Hand. Die Finger folgen der Seitenwand. Ein vollständiges Umschliessen des Griffs bleibt offen. In 374c96e und 62073e3 drehte die Figur noch ohne eigene Schrittanimation.
 
 Für die gleiche Kamera und die feste Eingabefolge den Befehl oben mit `-- --role=0 --angled` am Ende aufrufen. Die Aufnahme benutzt eine gesetzte Startposition mit der öffentlichen ersten Figur. Der separate Test fährt auch die beiden Wände, Abbruch mit der Aktionstaste und Rückkehr zum Menü an. Er prüft vier Startpositionen, anschliessend jeweils eine Vierteldrehung und Ablegen.
 
@@ -130,3 +130,18 @@ godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fix
 ```
 
 Nur mit den fiktiven Figuren und leerem Testprofil verwenden. 132 Bilder in `user://shoe-0000.jpg` bis `user://shoe-0131.jpg`, jeder zweite Simulationsschritt. Wiedergabe mit 15 Bildern pro Spielsekunde. Der Test misst die mittlere Knöchelhöhenabweichung relativ zur sichtbaren Wegoberfläche und die horizontale Bewegung in den Standphasen. Die Prüfung der Auflage von Zehen, Ferse und Rädern sowie der eigenständigen Anfahrt vom Quartierweg bleibt offen.
+
+## Drehung zur Getränkekiste
+
+Der Schritt aus [#27](https://github.com/mentihome/Quartier-drive/commit/22c978c) ist seit a7e5c05 im gemeinsamen Controller enthalten. Die beiden Füsse wechseln beim Ausrichten zur Kiste zwischen Stand und Schwung. Bei 140° prüft `check_stride.gd` je vier Schritte in beiden Richtungen. Für kleine Korrekturen unter rund 18° gibt es keine zusätzlichen Schritte. Die Änderung betrifft die Kistenaktion. Freies Drehen, Richtungswechsel mit Ball und Bühnenauftritte brauchen jeweils eigene Bewegungsprüfungen.
+
+Im niedrigen Grafikprofil berechnet Godot die weichen Schatten aus der endgültigen Pose. Der Bildtest bewegt die Figur an den Ausgangspunkt 79 cm vor der Kiste bei der Garage. Ab Bild 12 läuft die reguläre Aktion. Bei 60 festen Simulationsschritten werden 90 Bilder mit je zwei Schuhen gemessen. Nach jedem gezeichneten Bild muss der horizontale Abstand des Schattenzentrums vom Knöchel unter 1 mm bleiben. Die Kontrolle erfasst keine Umrisse der Sohle. `lighting.gd` prüft zusätzlich den Figurenwechsel und das Abschalten im höheren Grafikprofil.
+
+```sh
+export XDG_DATA_HOME=$(mktemp -d)
+export CRATE_FRAMES=$(mktemp -d)
+godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 60 \
+  --resolution 768x432 -s tests/crate_contact.gd --quit-after 710 -- --turn
+```
+
+Den zweiten Lauf mit neuem, leerem Ausgabeordner und `--turn --left` starten. Ohne `CRATE_FRAMES` bleibt die Messung aktiv und es entstehen keine Bilddateien. Beide Varianten benötigen ein Grafikfenster und die öffentlichen Testfiguren. Für Zeitlupe die 90 Bilder bei 15 Bildern pro Sekunde abspielen.

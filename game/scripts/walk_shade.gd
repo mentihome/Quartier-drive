@@ -3,6 +3,7 @@ extends "res://scripts/ground_shade.gd"
 # the controlled figure, shoes and crate, outside the level football pitches.
 var life
 var crate:MeshInstance3D
+var rig:Skeleton3D
 
 func setup(game):
 	life=game
@@ -24,13 +25,29 @@ func _mark(p:Vector3,dimensions:Vector2,yaw:float,opacity:float):
 	place(Vector3(p.x,y+.021,p.z),slope*turn,opacity)
 
 func _process(_dt:float):
-	used=0
 	var w=life.world
 	var a=w.avatar
-	var sun:DirectionalLight3D=w.detail.weather.sun
-	if not w.playing or sun.shadow_enabled or life.zone!="outside" or life.football.active or not a.is_visible_in_tree():
+	var enabled:bool=w.playing and not w.detail.weather.sun.shadow_enabled \
+			and life.zone=="outside" and not life.football.active and a.is_visible_in_tree()
+	# The player's rig changes on selection. Godot restores the unmodified
+	# animation after SkeletonModifier3D runs, so use the final-pose signal.
+	var next:Skeleton3D=a.skeleton if enabled else null
+	if rig!=next:
+		if is_instance_valid(rig):rig.skeleton_updated.disconnect(_place_shadows)
+		rig=next
+		if rig:rig.skeleton_updated.connect(_place_shadows)
+	if not enabled:
+		used=0
 		multimesh.visible_instance_count=0
-		return
+	elif not rig:
+		_place_shadows()
+
+func _place_shadows():
+	var w=life.world
+	var a=w.avatar
+	if a.skeleton!=rig:return
+	var sun:DirectionalLight3D=w.detail.weather.sun
+	used=0
 	var pos:Vector3=a.global_position
 	# Contact planes follow the road triangles. Do not draw them through a
 	# raised stage or over the terrain below a jump.
@@ -38,14 +55,16 @@ func _process(_dt:float):
 		var light:=sun.global_basis.z
 		var trail:=-Vector3(light.x,0,light.z)*smoothstep(.15,.75,sun.light_energy)*.84
 		_mark(pos+trail*.41,Vector2(1.17,1.04+trail.length()),atan2(trail.x,trail.z),.46)
-		var sk:Skeleton3D=a.skeleton
-		if sk:
+		if rig:
 			for bone in [&"foot.L",&"foot.R"]:
-				var idx:=sk.find_bone(bone)
+				var idx:=rig.find_bone(bone)
 				if idx<0:continue
-				var foot:=sk.to_global(sk.get_bone_global_pose(idx).origin)
+				var pose:=rig.get_bone_global_pose(idx)
+				var foot:=rig.to_global(pose.origin)
 				var strength:=1.-smoothstep(.13,.36,foot.y-_surface(foot))
-				if strength>0.:_mark(foot,Vector2(.34,.53),a.rotation.y,.58*strength)
+				if strength>0.:
+					var sole:=rig.global_basis*pose.basis*rig.get_bone_global_rest(idx).basis.inverse()*Vector3.BACK
+					_mark(foot,Vector2(.34,.53),atan2(sole.x,sole.z),.58*strength)
 	if crate.is_visible_in_tree() and pos.distance_squared_to(crate.global_position)<144.:
 		var p:=crate.global_position
 		var raised:=smoothstep(.31,1.14,p.y-_surface(p))
