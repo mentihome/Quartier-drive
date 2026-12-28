@@ -43,7 +43,7 @@ func setup(w:Node3D,kit):
 	collider.shape=shape
 	body.add_child(collider)
 	add_child(body)
-	track("C00",[Vector3(-17,9,-91),Vector3(-11,6,-76),Vector3(-10,5,-58),
+	track("C00",[Vector3(-12,14,-104),Vector3(-12,9,-90),Vector3(-11,6,-76),Vector3(-10,5,-58),
 		Vector3(-11.5,4,-33),Vector3(-12.9,3,-10),Vector3(-15,2.4,2),Vector3(-19,1.9,4)])
 	track("C03",[Vector3(-34,6,17),Vector3(-31,5,18.5),Vector3(-28,4,22),Vector3(-27,3,26)])
 
@@ -110,7 +110,8 @@ func shot(id:String,progress:float) -> Transform3D:
 	var target:Vector3=world._ground_point(-35,26,.25)
 	if id=="C00":
 		var ahead:=curve.sample_baked(minf(distance+14.,curve.get_baked_length()),true)
-		target=ahead.lerp(world._ground_point(TRUNK.x,TRUNK.y,1.65),smoothstep(.76,1.,progress))
+		var vista:Vector3=world._ground_point(-11,-50,-1.)
+		target=vista.lerp(ahead,smoothstep(0.,.31,progress)).lerp(world._ground_point(TRUNK.x,TRUNK.y,1.65),smoothstep(.76,1.,progress))
 	return Transform3D(Basis.IDENTITY,eye).looking_at(target)
 
 # StoryFilm samples these routes directly, including the first frame and pause.

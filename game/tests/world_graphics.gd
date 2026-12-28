@@ -29,6 +29,11 @@ func run():
 	await physics_frame
 	await physics_frame
 	var space=w.get_world_3d().direct_space_state
+	# The two parked vehicles must block movement, while M01 stays accessible.
+	for z in [-82.425,-75.325,-71.775]:
+		var center:Vector3=w._ground_point(-3.87,z,.75)
+		var probe:=PhysicsRayQueryParameters3D.create(center-Vector3.RIGHT*2.7,center+Vector3.RIGHT*2.7)
+		assert(space.intersect_ray(probe).is_empty()==(z== -71.775))
 	var lo:=INF
 	var hi:=-INF
 	var error:=0.
