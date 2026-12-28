@@ -61,3 +61,22 @@ func lift(position:Vector3,foot:float) -> float:
 		if not hit.is_empty():
 			top = maxf(top,hit.position.y)
 	return clampf(top-foot,0,.55)
+
+# A crawling rig has contacts on both sides of the origin. Estimate the
+# supporting plane in world axes so turning in place cannot change the slope.
+func crawl_normal(world, centre: Vector3) -> Vector3:
+	const REACH := .24
+	var dx := _rise(world, centre, Vector3.RIGHT * REACH)
+	var dz := _rise(world, centre, Vector3.BACK * REACH)
+	return Vector3(-dx, 2. * REACH, -dz).normalized()
+
+func _rise(world, centre: Vector3, offset: Vector3) -> float:
+	var low := centre - offset
+	var high := centre + offset
+	low.y = world._height(low.x, low.z)
+	high.y = world._height(high.x, high.z)
+	low.y += lift(low, low.y)
+	high.y += lift(high, high.y)
+	# Ignore a kerb or the edge of a plank. A discontinuity is not a ramp.
+	if absf((low.y + high.y) * .5 - centre.y) > .025: return 0.
+	return clampf(high.y - low.y, -.12, .12)
