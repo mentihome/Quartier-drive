@@ -42,6 +42,7 @@ func run():
 		var keys:=["panorama","second","fourth","lane","lawn"]
 		if "festival" in OS.get_cmdline_user_args():
 			keys=["panorama","gate","valley","cart","grove","net","pitch","hearth","garden"]
+		if "sideline" in OS.get_cmdline_user_args(): keys=["touchline","court"]
 		for key in keys:
 			var view:Array={
 				"panorama":[Vector3(-25,18,-85),Vector3(-9,2,-27)],
@@ -55,11 +56,13 @@ func run():
 				"cart":[w._ground_point(-3,13.2,1.55),w._ground_point(-1,10,1.19)],
 				"grove":[w._ground_point(-22.7,-6.8,1.69),w._ground_point(-27.5,-9.2,1.05)],
 				"net":[w._ground_point(-31,-9,1.85),w._ground_point(-35,-4,1.25)],
+				"touchline":[w._ground_point(-56,-12,4.3),w._ground_point(-42,-10,1.1)],
+				"court":[w._ground_point(-49,1,5.6),w._ground_point(-44,-11,.7)],
 				"pitch":[w._ground_point(-49,-25,3.6),w._ground_point(-42,-6,1.4)],
 				"lawn":[Vector3(-10,1.4,-26),Vector3(-7.6,.8,-24)]}[key]
 			camera.position=view[0]
 			camera.look_at(view[1])
-			if preview and key not in ["panorama","second"]: continue
+			if preview and key not in ["panorama","second","garden","cart","net","touchline","court"]: continue
 			if not preview:
 				await process_frame
 			await shot(output,key)
