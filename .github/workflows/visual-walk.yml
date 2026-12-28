@@ -6,6 +6,7 @@ on:
       - 'game/world/summer/weather.gd'
       - 'game/tests/visual_walk.gd'
       - 'game/tests/derby_reel.gd'
+      - 'game/tests/entry_reel.gd'
       - 'game/tests/field_views.gd'
       - 'tools/record_derby.sh'
       - 'game/scripts/football.gd'

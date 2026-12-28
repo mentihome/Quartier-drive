@@ -66,6 +66,7 @@ func _ready() -> void:
 	life=Life.new()
 	add_child(life)
 	life.setup(self)
+	menu.sync()
 
 func _material(color: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -607,56 +608,9 @@ func _make_menu() -> void:
 	action_button=_button(controls,"Aktion / E",_do_action)
 	style_action(action_button)
 	style_action(_button(controls,"Menü",_open_menu))
-	menu=Control.new()
+	menu=preload("res://scripts/title_menu.gd").new()
 	ui.add_child(menu)
-	menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	if ResourceLoader.exists("res://world/private_menu.png"):
-		var backdrop:=TextureRect.new()
-		backdrop.texture=load("res://world/private_menu.png")
-		backdrop.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-		backdrop.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		menu.add_child(backdrop)
-		backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var cover:=ColorRect.new()
-	cover.color=Color(0.07,0.12,0.11,.68)
-	menu.add_child(cover)
-	cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var center:=CenterContainer.new()
-	menu.add_child(center)
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var box:=VBoxContainer.new()
-	box.custom_minimum_size=Vector2(480,0)
-	box.add_theme_constant_override("separation",12)
-	center.add_child(box)
-	var title:=Label.new()
-	title.text="NEIGHBORS"
-	title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size",58)
-	title.add_theme_color_override("font_color",Color("#efc879"))
-	box.add_child(title)
-	var sub:=Label.new()
-	sub.text="UNITED BY THE FENCE  •  BÄRAU"
-	sub.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(sub)
-	menu_label=Label.new()
-	menu_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	menu_label.add_theme_font_size_override("font_size",32)
-	box.add_child(menu_label)
-	task_label=Label.new()
-	task_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(task_label)
-	var select_row:=HBoxContainer.new()
-	select_row.alignment=BoxContainer.ALIGNMENT_CENTER
-	box.add_child(select_row)
-	_button(select_row,"‹  Zurück",func(): _select(-1))
-	_button(select_row,"Weiter  ›",func(): _select(1))
-	_button(box,"QUARTIER BETRETEN",_start_play)
-	music_label=Label.new()
-	music_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	music_label.text="Frescoflow · Neighbors" + ("  •  aktiv" if music.stream else "  •  Audiodatei fehlt")
-	box.add_child(music_label)
-	_button(box,"Umgebungston ein / aus",func(): ambience.stream_paused=not ambience.stream_paused)
-	_button(box,"Musik ein / aus",func(): music.stream_paused=not music.stream_paused)
+	menu.setup(self,controls)
 	_select(0)
 
 func _select(step:int) -> void:
@@ -664,6 +618,7 @@ func _select(step:int) -> void:
 		task_label.text="Vor dem Wechsel zuerst ablegen."
 		return
 	selected=posmod(selected+step,profiles.size())
+	menu.choice()
 	menu_label.text=str(profiles[selected].name)
 	task_label.text=str(profiles[selected].task)
 	if avatar:
