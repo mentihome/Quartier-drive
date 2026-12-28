@@ -22,7 +22,7 @@ var ray := PhysicsRayQueryParameters3D.new()
 var clearance := 0.
 var last_clip := ""
 var pelvis := 0.
-var setback := 0.
+var knee_out := 0.
 
 func bind(owner_avatar: Node3D, rig: Skeleton3D) -> bool:
 	avatar = owner_avatar
@@ -74,6 +74,7 @@ func _process_modification() -> void:
 	var player: AnimationPlayer = avatar.motion
 	var clip := player.current_animation
 	var moving := clip == "Walk" or clip == "Run"
+	var lifting: bool = clip in ["Pickup", "PutDown"] and avatar.grip.crate_transfer
 	var phase := player.current_animation_position / maxf(.001, player.current_animation_length)
 	var half_stance := .15 if clip == "Run" else .25
 	var origin: Vector3 = avatar.model.global_position
@@ -82,16 +83,11 @@ func _process_modification() -> void:
 		var ankle := legs[0].ankle
 		var reference := sk.get_bone_global_pose(ankle) if clip == "Idle" else sk.get_bone_global_rest(ankle)
 		clearance = clampf(sk.to_global(reference.origin).y - origin.y, .055, .16)
-	# On a close lift bend at the hips. Move only the pelvis after choosing
-	# the ankle targets, so the controller and planted shoes stay in place.
-	setback = 0.
-	if clip in ["Pickup", "PutDown"] and avatar.grip and avatar.grip.squat > 0. and avatar.held_mesh:
-		var life = avatar.world.life
-		var index: int = life.held if clip == "Pickup" else avatar.dropping
-		if index >= 0 and life.items[index].id == "crate":
-			var offset: Vector3 = avatar.to_local(avatar.held_mesh.global_position)
-			var frontal := 1. - smoothstep(.16, .34, absf(offset.x))
-			setback = avatar.grip.squat * frontal * clampf((.93 + offset.z) * 1.25, 0., .36)
+	# Grip already moved the pelvis before the leg solve. Leave space for
+	# the box by guiding the knees out, without shifting the pelvis twice.
+	knee_out = 0.
+	if lifting:
+		knee_out = avatar.grip.squat * clampf(.97 - avatar.grip.box_depth, 0., .46)
 	var lowering := 0.
 	for leg in legs:
 		var ankle := sk.to_global(sk.get_bone_global_pose(leg.ankle).origin)
@@ -104,14 +100,14 @@ func _process_modification() -> void:
 			leg.planted = false
 		var target := ankle
 		if weight > 0.:
-			if moving and weight > .95:
+			if (moving or lifting) and weight > .95:
 				if not leg.planted:
 					leg.anchor = ankle
 				leg.planted = true
 			if leg.planted:
 				# Release excessive twist on a reversal instead of crossing the knees.
 				var delta := (leg.anchor - ankle) * Vector3(1, 0, 1)
-				leg.anchor = ankle + delta.limit_length(.125)
+				leg.anchor = ankle + delta.limit_length(.36 if lifting else .125)
 				target = ankle.lerp(leg.anchor, weight)
 			var y := leg.surface.y - leg.normal.dot((target - leg.surface) * Vector3(1, 0, 1)) / leg.normal.y
 			y += avatar.ground.lift(target, y)
@@ -122,10 +118,9 @@ func _process_modification() -> void:
 		leg.influence = weight
 	last_clip = clip
 	pelvis = move_toward(pelvis, minf(.063, lowering), get_process_delta_time() * .65)
-	if pelvis > 0. or setback > 0.:
+	if pelvis > 0.:
 		var root := sk.get_bone_global_pose(root_bone)
 		root.origin -= sk.global_basis.inverse() * Vector3.UP * pelvis
-		root.origin.z -= setback
 		sk.set_bone_global_pose(root_bone, root)
 	for leg in legs:
 		if leg.influence > 0.:
@@ -142,8 +137,8 @@ func _solve(sk: Skeleton3D, leg: Leg, target: Vector3, weight: float) -> void:
 	var d := clampf(target.distance_to(thigh.origin), absf(a - b) + .0001, a + b - .0001)
 	var along := (a*a - b*b + d*d) / (2.*d)
 	var pole := Vector3.BACK
-	if setback > 0.:
-		pole.x = signf(thigh.origin.x) * setback * 4.1
+	if knee_out > 0.:
+		pole.x = signf(thigh.origin.x) * knee_out
 	pole = pole.slide(axis).normalized()
 	var knee := thigh.origin + axis * along + pole * sqrt(maxf(0., a*a - along*along))
 	var aim := Quaternion((shin.origin - thigh.origin).normalized(), (knee - thigh.origin).normalized())
