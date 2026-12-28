@@ -19,6 +19,8 @@ var dressing:=preload("res://world/summer/festival.gd").new()
 var lane_centers:Dictionary={}
 var arena_visuals
 var score:Label3D
+var _shrub:TriangleMesh
+var _hedges:Array[Transform3D]=[]
 
 func setup(w: Node3D) -> void:
 	world=w
@@ -57,9 +59,37 @@ func setup(w: Node3D) -> void:
 	festival(cart)
 	preload("res://world/summer/houses.gd").new().build(w,kit,lane_centers)
 	preload("res://world/summer/ground_shade.gd").new().bake(w,kit)
+	# Keep just the transforms before batching. Shrubs have no collision
+	# bodies and reading back MultiMeshes on a phone can stall rendering.
+	_shrub=kit.meshes.shrub.generate_triangle_mesh()
+	for group in kit.groups_pending.values():
+		if group[1]!="shrub": continue
+		for item in group[3]: _hedges.append(kit.global_transform * item[0])
 	kit.flush()
 	world.add_child(weather)
 	weather.setup(w,kit)
+
+# Called once per proposed dialogue angle. Covering a face matters more
+# than crossing either of the two lower sight lines through the gestures.
+func hedge_cover(eye:Vector3, faces:Array) -> int:
+	if not _shrub or not kit.is_visible_in_tree(): return 0
+	const HEIGHTS:=[0.,.58,.87]
+	var cost:=0
+	for face:Vector3 in faces:
+		var nearby:Array[Transform3D]=[]
+		for shrub in _hedges:
+			var closest:=Geometry3D.get_closest_point_to_segment(shrub.origin,eye,face)
+			if shrub.origin.distance_squared_to(closest)<4.:
+				nearby.append(shrub.affine_inverse())
+		for drop:float in HEIGHTS:
+			# Stop at the near side of the torso, not inside the character.
+			var point:Vector3=face-Vector3.UP*drop
+			if drop>0.: point=point.move_toward(eye,.15)
+			for inv in nearby:
+				if not _shrub.intersect_segment(inv*eye,inv*point).is_empty():
+					cost+=5 if drop==0. else 1
+					break
+	return cost
 
 func shape(parent:Node3D,pos:Vector3,size:Vector3,color:Color,sphere:bool) -> void:
 	var m:=MeshInstance3D.new()

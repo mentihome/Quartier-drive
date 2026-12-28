@@ -58,3 +58,27 @@ install_test_apk -r "$3"
         p = self.simulate("broken")
         self.assertEqual(p.returncode, 9)
         self.assertEqual(p.stdout.splitlines(), ["install --no-streaming --no-incremental before.apk"])
+
+    def test_boot_diagnostics_do_not_mistake_saved_progress_for_a_working_renderer(self):
+        helper = Path(__file__).resolve().parents[1] / "tools" / "ci_install.sh"
+        startup = "I godot : NEIGHBORS menu frame gl_compatibility lights 8\n"
+        with TemporaryDirectory() as tmp:
+            log = Path(tmp) / "launch.log"
+            for entry, result in [
+                ("", 1),
+                ("--------- beginning of main", 1),
+                ("I godot : Godot Engine v4.8", 1),
+                ("I godot : NEIGHBORS menu frame gl_compatibility lights 4", 1),
+                (startup, 0),
+                (startup + "E godot : ERROR: SceneShaderGLES3: Program linking failed:", 1),
+                (startup + "E godot : Fragment shader active uniforms exceed GL_MAX_FRAGMENT_UNIFORM_VECTORS (261)", 1),
+                (startup + "E godot : SCRIPT ERROR: Invalid access", 1),
+                (startup + "E AndroidRuntime: FATAL EXCEPTION: main", 1),
+            ]:
+                with self.subTest(entry=entry):
+                    log.write_text(entry, encoding="utf-8")
+                    p = subprocess.run(
+                        ["bash", "-eu", "-c", 'source "$1"; check_android_rendering "$2"', "check", helper, log],
+                        cwd=tmp, text=True, capture_output=True, timeout=5, check=False,
+                    )
+                    self.assertEqual(p.returncode, result, (p.stdout, p.stderr))

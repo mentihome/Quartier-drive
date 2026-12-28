@@ -70,6 +70,8 @@ func run():
 			assert(-person.global_basis.z.normalized().dot(towards.normalized())>.99)
 	var shot:Transform3D=w.camera.global_transform
 	assert(not orbit.is_equal_approx(shot))
+	var faces:=[g.conversation._eyes(w.avatar),g.conversation._eyes(actor)]
+	assert(w.detail.hedge_cover(shot.origin,faces)==0)
 	check_view(actor)
 	key(KEY_4)
 	assert(s.state.seen.is_empty())
@@ -85,6 +87,8 @@ func run():
 	key(KEY_1)
 	await wait_frames(4)
 	assert(g.dialog_box.get_child_count()==7)
+	# Reading the answer and immediately asking again retains the open side.
+	assert(w.camera.global_position.distance_to(shot.origin)<.3)
 	check_view(actor)
 	key(KEY_3)
 	assert(g.dialog_box.get_child(1).text.contains("Baum"))
@@ -104,6 +108,10 @@ func run():
 	var reverse:Transform3D=w.camera.global_transform
 	print("ANGLE ",shot.origin," -> ",reverse.origin," ",g.conversation._framed)
 	assert(g.conversation._framed and reverse.origin.distance_to(shot.origin)>1.)
+	# The solid wall takes precedence even if the other angle has foliage.
+	var cover:int=w.detail.hedge_cover(reverse.origin,faces)
+	assert(cover>0)
+	print("HEDGE PASS · M01 clear, obstructed samples behind wall fallback ",cover)
 	check_view(actor)
 	g.close_dialog()
 	var other_wall=obstacle(reverse.origin)

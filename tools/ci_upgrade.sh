@@ -44,8 +44,14 @@ fi
 [[ -w /dev/kvm ]]
 adb start-server
 if adb devices | grep -q '^emulator-5580'; then exit 2; fi
+# The old swiftshader_indirect mode hits the GLES uniform limit with the
+# Godot scene shader. Keep the same AVD, renderer and strict log checks.
+# https://developer.android.com/studio/run/emulator-acceleration
+if [[ -f "$ANDROID_HOME/emulator/source.properties" ]]; then
+    awk '/^Pkg.Revision/{print "Android emulator", $0}' "$ANDROID_HOME/emulator/source.properties"
+fi
 "$ANDROID_HOME/emulator/emulator" -avd neighbors_ci -port 5580 -no-window -no-snapshot \
-    -no-boot-anim -no-audio -gpu swiftshader_indirect -memory 3072 -cores 2 > "$work/avd.log" 2>&1 &
+    -no-boot-anim -no-audio -gpu lavapipe -memory 3072 -cores 2 > "$work/avd.log" 2>&1 &
 emu=$!
 trap 'kill "$emu" 2>/dev/null || true' EXIT
 device() { adb -s emulator-5580 "$@"; }
@@ -56,6 +62,7 @@ for attempt in {1..120}; do
 done
 [[ $(device shell getprop sys.boot_completed | tr -d '\r') == 1 ]]
 device emu avd name | grep -q '^neighbors_ci'
+device shell dumpsys SurfaceFlinger | awk '/GLES:/{print; found=1} END{if(!found) print "No SurfaceFlinger GLES line"}'
 device shell wm size 720x1280
 device shell input keyevent 82
 device shell settings put secure immersive_mode_confirmations confirmed
@@ -75,11 +82,15 @@ device shell -T run-as "$pkg" cat "$file" | cmp - "$seed"
 echo 'APK update retained the original synthetic save byte for byte'
 component=$(device shell cmd package resolve-activity --brief "$pkg" | tr -d '\r' | tail -1)
 [[ $component == "$pkg/"* ]]
+shader_failure=0
 for pass in 1 2; do
+    # Only this disposable AVD. A successful save can hide a broken 3D shader.
+    device logcat -c
     device shell am start -W -n "$component"
     # Android can report "Status: ok" before Godot has drawn its first menu.
     # The emulator can still be in portrait orientation at the first input.
     # Use the real keyboard and touch paths and test the backup before retrying.
+    menu_ready=0
     for attempt in {1..40}; do
         sleep 4
         if ! device shell pidof "$pkg" >/dev/null; then
@@ -88,6 +99,10 @@ for pass in 1 2; do
         fi
         if device shell -T run-as "$pkg" cat "$file.bak" > "$work/backup" 2>/dev/null \
                 && cmp -s "$seed" "$work/backup"; then break; fi
+        if (( ! menu_ready )); then
+            if ! device logcat -d -s godot:I | grep -F 'NEIGHBORS menu frame '; then continue; fi
+            menu_ready=1
+        fi
         if (( attempt % 2 )); then
             device shell input keyevent 66
         else
@@ -95,12 +110,14 @@ for pass in 1 2; do
         fi
     done
     sleep 2
+    device logcat -d -s godot:I AndroidRuntime:E libc:F > "$work/launch-$pass.log"
+    if ! check_android_rendering "$work/launch-$pass.log"; then shader_failure=1; fi
     if ! device shell -T run-as "$pkg" cat "$file.bak" > "$work/backup" \
             || ! cmp -s "$seed" "$work/backup"; then
         echo "No matching backup after cold start $pass"
         # Do not print fixture data. Keep the useful engine and crash lines,
         # which may have scrolled out of the tail due to injected input events.
-        device logcat -d -s godot:I AndroidRuntime:E libc:F | tail -60
+        tail -60 "$work/launch-$pass.log"
         exit 1
     fi
     echo "Verified backup after cold start $pass at attempt $attempt"
@@ -118,3 +135,4 @@ assert data["summer"]["seen"] == [0, 1]
 print("UPGRADE PASS, restored step 6, selected 2, wallet 137, seen [0,1]")
 PY
 done
+exit "$shader_failure"

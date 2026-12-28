@@ -95,16 +95,25 @@ func frame(w) -> bool:
 	var aspect := view.aspect()
 	var half_width := maxf((span + .87) / 1.12, aspect * (.66 + absf(a.y-b.y)*.5))
 	var distance := half_width / (aspect * tan(deg_to_rad(21.)))
+	var best_cover := INF
+	var shot := Vector3.ZERO
+	var focus := Vector3.ZERO
 	for side:float in [1., -1.]:
 		var back := (axis.cross(Vector3.UP) * side - axis * .18).normalized()
 		var aim := middle + Vector3.UP.cross(back) * half_width * .38
 		var eye := aim + back * distance + Vector3.UP * .28
 		if not _clear(w, eye, [a,b]): continue
-		_orbit = camera.global_transform
-		_fov = camera.fov
-		camera.fov = 42.
-		camera.global_position = eye
-		camera.look_at(aim)
-		_framed = true
-		return true
-	return false
+		var cover:int = w.detail.hedge_cover(eye, [a,b]) if w.detail else 0
+		if cover < best_cover:
+			best_cover = cover
+			shot = eye
+			focus = aim
+		if cover == 0: break
+	if best_cover == INF: return false
+	_orbit = camera.global_transform
+	_fov = camera.fov
+	camera.fov = 42.
+	camera.global_position = shot
+	camera.look_at(focus)
+	_framed = true
+	return true

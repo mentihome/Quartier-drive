@@ -69,6 +69,8 @@ func _ready() -> void:
 	add_child(life)
 	life.setup(self)
 	menu.sync()
+	if OS.has_feature("android") and OS.is_debug_build():
+		RenderingServer.frame_post_draw.connect(_report_android_frame, CONNECT_ONE_SHOT)
 	if Saves.tour!="":
 		var festival=preload("res://scripts/festival_route.gd").new()
 		add_child(festival)
@@ -77,6 +79,11 @@ func _ready() -> void:
 		var route=preload("res://scripts/pc_route.gd").new()
 		add_child(route)
 		route.run.call_deferred(self)
+
+func _report_android_frame() -> void:
+	# The activity can be running long before the first menu frame is drawn.
+	print("NEIGHBORS menu frame ", RenderingServer.get_current_rendering_method(),
+			" lights ", ProjectSettings.get_setting_with_override("rendering/limits/opengl/max_lights_per_object"))
 
 func _material(color: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
