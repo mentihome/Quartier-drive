@@ -71,20 +71,9 @@ func setup(life:Node) -> void:
 	bowl.bottom_radius=.24
 	bowl.height=.5
 	g.items.back().node.get_child(0).mesh=bowl
-	letter=Node3D.new()
+	letter=preload("res://world/summer/invitation.gd").new()
 	w.add_child(letter)
 	letter.position=w._ground_point(-25,-10,1.4)
-	for side in [-1,1]:
-		w.detail.shape(letter,Vector3(0,0,side*.3),Vector3(.44,.57,.02),Color.CORNSILK,false)
-		var print_text := Label3D.new()
-		print_text.text="FC   /   TRUBSCHACHEN\n____________________\n\nGRÜMPELTURNIER\n\n  ★  WANDERPOKAL  ★\n\nAnmälde bis Sunntig"
-		print_text.font_size=28
-		print_text.pixel_size=.00115
-		print_text.modulate=Color("164239")
-		print_text.outline_size=0
-		print_text.position=Vector3(0,0,side*.32)
-		print_text.rotation.y=PI if side<0 else 0
-		letter.add_child(print_text)
 	for i in 4:
 		var row:=Node3D.new()
 		w.add_child(row)

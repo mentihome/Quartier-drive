@@ -15,3 +15,5 @@ for test in save_integrity recovery smoke story_registry story_film chapter_one 
     echo "Testing $test"
     check_game "$test" --fixed-fps 60 -s "tests/$test.gd"
 done
+echo "Testing campaign_walk"
+check_game campaign_walk --fixed-fps 15 -s tests/campaign_walk.gd

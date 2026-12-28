@@ -158,7 +158,7 @@ func play(id: String) -> void:
 			child.hide()
 	for node in world.find_children("*","Label3D",true,false):
 		if id=="C04" and node==world.detail.field_score: continue
-		if node.visible and node.get_parent()!=story.letter:
+		if node.visible and not story.letter.is_ancestor_of(node):
 			hidden.append(node)
 			node.hide()
 	# Also hide the life UI, which is a child of the life node.
@@ -313,7 +313,7 @@ func _morning() -> void:
 		_shot(_p(-25.2,-5.5-t*.55,1.55),_p(-25,-9.3,1.12),46)
 		caption.text="Wenn mir scho mitmache, denn mache mir ou es Fescht!"
 	elif elapsed<25:
-		_shot(story.letter.position+Vector3(0,0,1.55-.24*_beat(21,4)),story.letter.position,42)
+		_shot(story.letter.position+Vector3(0,0,1.60-.16*_beat(21,4)),story.letter.position,42)
 		caption.text="Grümpelturnier z Trubschache   ·   No eini Wuche bis zum Wanderpokal!"
 	else:
 		var focus: Vector3=world.player.position+Vector3.UP*.8

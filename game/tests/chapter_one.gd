@@ -82,7 +82,7 @@ func action(choice := 0):
 		await physics_frame
 		if g.activity.phase >= 0.6: key(KEY_E)
 
-func run():
+func first_contact():
 	await start()
 	assert(s.film.scene_id=="C00")
 	while s.film.scene_id!="": await process_frame
@@ -91,17 +91,8 @@ func run():
 	await action()
 	await action()
 	assert(s.state.seen.size()==1)
-	var contact=s.state.seen.front()
-	var score=s.state.friends[str(contact)]
-	key(KEY_E)
-	assert(g.dialog_open and g.dialog_box.get_child(1).text.contains("scho"))
-	key(KEY_ESCAPE)
-	assert(s.state.seen.size()==1 and s.state.friends[str(contact)]==score)
-	key(KEY_ESCAPE)
-	w._select(2)
-	w._start_play()
-	await restart()
-	assert(w.selected==2 and s.state.seen.size()==1)
+
+func assemble_club():
 	await walk(Vector2(-12,-10))
 	await action()
 	await action()
@@ -138,6 +129,21 @@ func run():
 	assert(s.state.team.size()==3)
 	await walk(Vector2(-26,-7))
 	await walk(Vector2(-22,-7))
+
+func run():
+	await first_contact()
+	var contact=s.state.seen.front()
+	var score=s.state.friends[str(contact)]
+	key(KEY_E)
+	assert(g.dialog_open and g.dialog_box.get_child(1).text.contains("scho"))
+	key(KEY_ESCAPE)
+	assert(s.state.seen.size()==1 and s.state.friends[str(contact)]==score)
+	key(KEY_ESCAPE)
+	w._select(2)
+	w._start_play()
+	await restart()
+	assert(w.selected==2 and s.state.seen.size()==1)
+	await assemble_club()
 	assert(g.save_progress())
 	# Replay the same pre-choice save through both branches, with the real save service.
 	var checkpoint: Dictionary = g.Saves.restore()

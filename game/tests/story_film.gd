@@ -31,6 +31,18 @@ func run():
 	enter()
 	assert(film.scene_id=="C00" and film.camera.current and not w.is_physics_processing())
 	assert(film.camera.global_transform.is_equal_approx(w.detail.corridor.shot("C00",0)))
+	# Both prints must be in front of the backing sheet during C00.
+	var letter=w.life.summer.letter
+	assert(letter.get_child_count()==2)
+	for face in letter.get_children():
+		var front:float=0.
+		for panel in face.get_children():
+			if panel is MeshInstance3D and panel.mesh is BoxMesh:
+				front=maxf(front,panel.position.z+panel.mesh.size.z*.5)
+		var heading=face.find_children("*","Label3D",false,false).filter(func(label): return label.text=="GRÜMPELTURNIER")
+		assert(heading.size()==1 and heading[0].is_visible_in_tree())
+		assert(front>0 and heading[0].position.z>front)
+		assert(absf(heading[0].global_position.z-letter.global_position.z)>.46)
 	var save=w.life.Saves.restore()
 	film.pause_button.pressed.emit()
 	var stamp=film.elapsed

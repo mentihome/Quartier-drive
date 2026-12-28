@@ -1,5 +1,7 @@
 # Changelog
 
+- #21 – Die Einladung im Vorspann steht jetzt lesbar vor der Baumrinde. Neuer Kampagnentest von M01 bis zum Neustart bei M11 und [Godot-Aufnahmen](docs/review/field-050/README.md).
+
 - #21 – Ein gemeinsames Ballmodell für Film, Gegenstand und Match. Automatisches Dribbling blockiert keine direkte Schuss- oder Passaktion mehr. Film und Aufheben verwenden einen kleineren Ball mit angepasstem Griff. Linux- und Windows-Exportprofile sowie wiederholbare Aufnahme des Derbywegs ergänzt.
 - **0.5.0 · Teststand #21** übernimmt #17–20. Ein gemeinsames Quartierfeld, generischer Kader, Torabwehr, Trikotfarben, Remis, drei neue Filmsequenzen, Spurensuche und aktualisierte Aussenpositionen in alten Spielständen.
 - **0.5.0 · Teststand #17** – integrierte Story, Welt und Figuren, geprüfte V2-Spielstände, Filmrouten, M04-Ballübungen, 3 gegen 3 und einmalige Parcours- und Derbyprämien. [Stand und Grenzen](DEVELOPMENT_STATUS.md).

@@ -84,9 +84,6 @@ func shape(parent:Node3D,pos:Vector3,size:Vector3,color:Color,sphere:bool) -> vo
 		b.size=size
 		m.mesh=b
 	m.material_override=kit.material("lime",color)
-	# Keep both faces of the mission letter on the outside of the thicker trunk.
-	if world.life and world.life.summer and parent==world.life.summer.letter:
-		pos.z+=signf(pos.z)*.155
 	m.position=pos
 	parent.add_child(m)
 
