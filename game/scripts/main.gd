@@ -582,6 +582,9 @@ func _advance_residents(delta: float) -> void:
 		n.phase = t
 		var radius:float=n.get("radius",1.3) if n.base==n.home else 1.3
 		var p:Vector2=n.base+Vector2(sin(t),cos(t))*radius
+		if life and life.ice and life.ice.road.progress>0. and not life.ice.road.stopped:
+			var chassis:Vector3=life.ice.road.station.pos
+			p=life.ice.road.Route.pass_by(p,Vector2(chassis.x,chassis.z))
 		n.node.position=_ground_point(p.x,p.y,.76*n.node.scale.y)
 		var facing:=atan2(-cos(t),sin(t))
 		if n.node.returning_from_talk:
@@ -596,6 +599,8 @@ var _boom:=SphereShape3D.new()
 var _camera_sweep:=PhysicsShapeQueryParameters3D.new()
 var _arm_length:=0.0
 var _yard_focus:=0.
+var _cart_focus:=0.
+var _counter_focus:=0.
 
 func _update_camera(delta: float) -> void:
 	if life and life.activity.grill.running:return
@@ -635,10 +640,28 @@ func _update_camera(delta: float) -> void:
 		target=target.lerp(garden_centre,_yard_focus)
 		angle=lerpf(pitch,clampf(pitch-.50,-1.28,-.54),_yard_focus)
 		distance=lerpf(distance,3.1,_yard_focus)
+	var pushing:bool=outside and life.ice and life.ice.rolling
+	var serving:bool=outside and life.ice and life.ice.in_line()
+	_cart_focus=move_toward(_cart_focus,float(pushing),delta*1.9)
+	_counter_focus=move_toward(_counter_focus,float(serving),delta*1.9)
+	var yaw:=heading
+	if outside and life.ice:
+		if _cart_focus>0.:
+			var axis:Vector2=life.ice.road.tangent
+			target+=Vector3(axis.x,-.13,axis.y)*(.89*_cart_focus)
+			yaw-=.68*_cart_focus
+			distance+=.35*_cart_focus
+			angle=lerpf(angle,clampf(pitch-.1,-.7,-.12),_cart_focus)
+		if _counter_focus>0.:
+			target=target.lerp(life.ice.counter_view(),_counter_focus)
+			yaw=lerp_angle(yaw,1.93,_counter_focus)
+			angle=lerpf(angle,-.17,_counter_focus)
+			distance=lerpf(distance,1.92,_counter_focus)
 	var orbit:=Vector3.BACK.rotated(Vector3.RIGHT,angle)*distance
 	orbit.y+=1.5 if arena else .15
 	orbit.x=lerpf(.52,.61,_yard_focus) if outside else 0.
-	orbit=orbit.rotated(Vector3.UP,heading)
+	orbit.x*=1.-maxf(_cart_focus,_counter_focus)
+	orbit=orbit.rotated(Vector3.UP,yaw)
 	# Sweep a sphere around the near plane. Retract immediately, ease out after a wall.
 	_camera_sweep.transform=Transform3D(Basis.IDENTITY,target)
 	_camera_sweep.motion=orbit
@@ -651,7 +674,7 @@ func _update_camera(delta: float) -> void:
 	if _arm_length==0. or safe<_arm_length: _arm_length=safe
 	else: _arm_length=lerpf(_arm_length,safe,1.-exp(-delta*8.))
 	camera.global_position=target+orbit.normalized()*_arm_length
-	var shoulder:=Vector3.RIGHT.rotated(Vector3.UP,heading)
+	var shoulder:=Vector3.RIGHT.rotated(Vector3.UP,yaw)
 	var aim:=target+shoulder*orbit.dot(shoulder)*(_arm_length/orbit.length())
 	camera.look_at(aim)
 

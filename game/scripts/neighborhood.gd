@@ -251,6 +251,11 @@ func garland(a:Vector3,b:Vector3,sag:=.55):
 			kit.piece(q-Vector3.UP*.24,Vector3(.21,.245,.05),tone,"lime",Basis(Vector3.RIGHT,PI),"pine")
 		last=q
 
+const PATH_LIGHTS:=12
+
+static func path_light(index:int)->Vector2:
+	return Vector2(-11.9-index*.29,-60+index*5.9)
+
 func festival(cart:Vector3):
 	dressing.cart(cart)
 	var tree:Vector3=world._ground_point(-25,-10,4.2)
@@ -259,8 +264,9 @@ func festival(cart:Vector3):
 		kit.bar(p,p+Vector3.UP*3.25,.11,WOOD)
 		garland(tree,p+Vector3.UP*3.25)
 		kit.light(p+Vector3.UP*2.7,8)
-	for i in 12:
-		var p:Vector3=world._ground_point(-11.9-i*.29,-60+i*5.9)
+	for i in PATH_LIGHTS:
+		var location:=path_light(i)
+		var p:Vector3=world._ground_point(location.x,location.y)
 		kit.bar(p,p+Vector3.UP*.91,.115,STEEL)
 		kit.piece(p+Vector3.UP*.94,Vector3(.16,.23,.16),GOLD,"bulb")
 		if i%2==0: kit.light(p+Vector3.UP,4)

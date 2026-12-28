@@ -1,12 +1,19 @@
 extends RefCounted
 ## Project the real advance of the handle onto the surveyed route.
 const Route=preload("res://scripts/ice_route.gd")
+const Till=preload("res://scripts/ice_till.gd")
 const REAR:=1.50
 var w
 var m
 var path:=Route.path()
 var ends:=path.get_baked_length()
-var poses:=[]
+var poses:Array[Transform3D]=[]
+var awning:Array[int]=[]
+var spokes:=ShaderMaterial.new()
+var last_hub:Vector2
+var last_yaw:=0.
+var turns:=Vector2.ZERO
+var loaded:=false
 var steps:=0.
 var progress:=0.
 var tangent:=Vector2.LEFT
@@ -18,18 +25,24 @@ func setup(world):
 	w=world
 	m=w.detail.market
 	for part in m.cart_parts:poses.append(part.transform)
+	for batch in m.k.batches:
+		match batch[2]:
+			"CartArch","CartLight":awning.append(m.cart_parts.find(batch[0]))
+			"CartSteel":
+				spokes.shader=preload("res://world/market/spokes.gdshader")
+				batch[0].material_override=spokes
 	for dest in w.life.destinations:
 		if dest.id=="gelato":station=dest
 	reload_stop()
 
 func reload_stop():
-	var code:=int(w.life.summer.state.get("ice",{}).get("route",0))
-	progress=ends*(float(code)/10000.)
-	stopped=code==10000
+	var code:=int(Till.read(w.life).route)
+	progress=ends*(float(code)/Till.DOCKED)
+	stopped=code==Till.DOCKED
 	if code>0:pose(false)
 
 func code()->int:
-	return 10000 if stopped else clampi(roundi(progress/ends*10000.),0,9999)
+	return Till.DOCKED if stopped else clampi(roundi(progress/ends*Till.DOCKED),0,Till.DOCKED-1)
 
 func turn(delta:float):
 	var player=w.avatar
@@ -51,6 +64,21 @@ func pose(hands_on:bool):
 	var frame:=Transform3D(basis,base)
 	var shift:=frame*Transform3D(Basis.IDENTITY,-m.cart_home)
 	for i in poses.size():m.cart_parts[i].transform=shift*poses[i]
+	# Fold the trellis against the case and lift its feet off the road.
+	# Both sockets and lamp strip return to their original pose at the dock.
+	var folded:=smoothstep(0.,.75,distance)
+	var roof:=Transform3D(Basis.from_scale(Vector3(1.-.214*folded,1.-.08*folded,1.)),Vector3.UP*.135*folded)
+	for i in awning:
+		m.cart_parts[i].transform=frame*roof*Transform3D(Basis.IDENTITY,-m.cart_home)*poses[i]
+	var hub:=curve.origin-tangent*.52
+	if loaded:
+		var travel:=hub.distance_to(last_hub)
+		var swing:=.51*angle_difference(last_yaw,curve.get_rotation())
+		turns+=Vector2(travel+swing,travel-swing)/.414
+		spokes.set_shader_parameter("turns",turns)
+	loaded=true
+	last_hub=hub
+	last_yaw=curve.get_rotation()
 	station.pos=base
 	station.label.position=base+Vector3.UP*2.7
 	m.cart_at_market=progress>=ends

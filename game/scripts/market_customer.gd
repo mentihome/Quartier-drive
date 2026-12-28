@@ -52,7 +52,7 @@ func dismiss():
 	buyer=-1
 	ticket=""
 
-func walk(delta:float):
+func walk(delta:float,queue:=false):
 	if not actor:return
 	if departing:
 		var hand:=palm()
@@ -84,6 +84,6 @@ func walk(delta:float):
 	if departing:
 		actor.shake_hand(palm(),1.)
 		purchase.global_position=palm()
-	if next.distance_to(goal)<.012 and (departing or stop!=ORDER_STOP):
+	if not queue and next.distance_to(goal)<.012 and (departing or stop!=ORDER_STOP):
 		stop+=1
 		if stop==path.size():dismiss()

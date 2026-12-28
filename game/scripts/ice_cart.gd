@@ -5,7 +5,11 @@ const Till=preload("res://scripts/ice_till.gd")
 const Portion=preload("res://scripts/ice_cone.gd")
 const STALL:=Vector2(-14.83,-76.88)
 var road=preload("res://scripts/gelato_roll.gd").new()
-var guest=preload("res://scripts/market_customer.gd").new()
+const Visitor=preload("res://scripts/market_customer.gd")
+var guest=Visitor.new()
+var following=Visitor.new()
+var settled:=0.
+var castors:=AudioStreamPlayer3D.new()
 var g
 var w
 var m
@@ -40,6 +44,11 @@ func setup(game):
 	spot.material_override=coat
 	spot.hide()
 	w.add_child(guest)
+	w.add_child(following)
+	w.add_child(castors)
+	castors.stream=wheel_noise()
+	castors.unit_size=2.5
+	castors.max_distance=16.
 	w.add_child(tap)
 	tap.stream=g.orchard.rustle()
 	tap.unit_size=2.
@@ -78,8 +87,14 @@ func available()->bool:
 func close_to_cart()->bool:
 	return road.stopped and player().distance_to(STALL)<.58
 
+func in_line()->bool:
+	return guest.actor!=null and close_to_cart() and available()
+
+func counter_view()->Vector3:
+	return m.ground(STALL+Vector2(.24,.43),1.26)
+
 func waiting()->bool:
-	return available() and not busy() and close_to_cart() and guest.ready_to_serve() and guest.ticket==Till.ticket(g)
+	return available() and not busy() and close_to_cart() and settled>=.44 and guest.ready_to_serve() and guest.ticket==Till.ticket(g)
 
 func _unhandled_key_input(event:InputEvent):
 	if not event is InputEventKey or not event.pressed or event.echo:return
@@ -93,10 +108,6 @@ func toggle():
 		pause()
 		return
 	if not available() or busy():return
-	var pin:=map_goal()
-	if player().distance_to(pin)<6.:
-		spot.position=m.ground(pin,.138 if road.stopped else .048)
-		spot.visible=not busy()
 	if not road.stopped:
 		if player().distance_to(road.rear(road.progress))>.32:return
 		actor=w.selected
@@ -134,16 +145,26 @@ func pause(save:=true):
 		moving=null
 	rolling=false
 	remaining=0.
+	settled=0.
+	castors.stop()
 	if guest.actor:guest.dismiss()
+	if following.actor:following.dismiss()
 
 func drive(desired:Vector2,delta:float)->Vector2:
 	if not available() or w.selected!=actor:
 		pause()
 		return Vector2.ZERO
+	var old:float=road.progress
 	var velocity:Vector2=road.push(delta,clampf(-desired.y,0.,1.))
+	var speed:float=(road.progress-old)/delta
+	if speed>.04:
+		castors.position=road.station.pos
+		castors.pitch_scale=clampf(speed*.65,.35,1.25)
+		if not castors.playing:castors.play()
+	else:castors.stop()
 	if road.stopped:
 		pause()
-		if Till.read(g).route==Till.DOCKED:g.notify("Markt erreicht · Gehe rechts zur Theke")
+		if Till.read(g).route==Till.DOCKED:g.notify("Markt erreicht · Zum rosa Ring an der Theke")
 	elif road.code()-int(Till.read(g).route)>=500 and not save_road():
 		pause(false)
 		return Vector2.ZERO
@@ -165,7 +186,7 @@ func scoop(flavour:int):
 	actor=w.selected
 	sale=guest.ticket
 	remaining=1.35
-	source=m.anchors["market/ice/dock"].global_position+m.SIDE*Vector3((flavour-2)*.317,1.32,0.)
+	source=m.anchors["market/ice/dock"].global_position+m.SIDE*Vector3(.70,1.32,.46)
 	moving=Portion.cone(flavour)
 	w.add_child(moving)
 	moving.position=source
@@ -177,18 +198,19 @@ func serve(dt:float):
 		return
 	remaining=maxf(0.,remaining-dt)
 	var t:=1.-remaining/1.35
-	var goal:Vector3=guest.palm()
-	var shoulder:Vector3=w.avatar.global_position+Vector3.UP*.40
-	var reach:Vector3=source+Vector3(.45,.10,0.)
-	var palm:Vector3=shoulder+shoulder.direction_to(reach.lerp(goal,smoothstep(.2,.79,t)))*.41
+	# The fingers of both hands meet on opposite sides of the cone.
+	# Keep a short overlap before releasing it into the visitor's hand.
+	var shoulder:Vector3=w.avatar.global_position+Vector3.UP*.36
+	var exchange:=shoulder.lerp(guest.actor.global_position+Vector3.UP*.36,.5)
+	var contact:Vector3=exchange.lerp(guest.palm(),smoothstep(.74,.96,t))
+	var goal:=source.lerp(exchange,smoothstep(.23,.61,t))+Vector3.UP*.086*sin(PI*smoothstep(.23,.61,t))
+	if t>.74:goal=contact
+	var palm:=goal+Vector3(.0,-.025,-.018)
 	w.avatar.rotation.y=rotate_toward(w.avatar.rotation.y,atan2(shoulder.x-palm.x,shoulder.z-palm.z),dt*6.)
-	var grip=w.avatar.grip
-	if grip:
-		grip.targets={".R":palm}
-		grip.weight=smoothstep(.0,.23,t)*(1.-smoothstep(.74,1.,t))
-	guest.actor.shake_hand(goal,smoothstep(.3,.8,t))
-	moving.visible=t>=.13
-	moving.position=reach.lerp(palm,smoothstep(.13,.48,t)).lerp(goal,smoothstep(.57,.82,t))
+	w.avatar.shake_hand(palm,smoothstep(.0,.21,t)*(1.-smoothstep(.68,.84,t)))
+	guest.actor.shake_hand(contact+Vector3(0.,.012,.024)*(1.-smoothstep(.74,.96,t)),smoothstep(.32,.60,t))
+	moving.visible=t>=.20
+	moving.position=goal
 	if remaining>0.:return
 	if not Till.sell(g,sale,selected):
 		pause()
@@ -210,7 +232,7 @@ func _process(delta:float):
 	trays.hide()
 	spot.hide()
 	if not available():
-		if busy() or guest.actor:pause()
+		if busy() or guest.actor or following.actor:pause()
 		return
 	if rolling:
 		prompt("Loslassen · %d m zum Markt"%ceili(road.ends-road.progress))
@@ -230,12 +252,27 @@ func _process(delta:float):
 	if guest.actor and (player().distance_to(STALL)>6. or (not guest.departing and guest.ticket!=ticket)):
 		pause()
 		return
+	if not guest.actor:
+		settled=0.
+		if following.actor:
+			if following.ticket==ticket:
+				var free=guest
+				guest=following
+				following=free
+			else:following.dismiss()
+		if not guest.actor and not ticket.is_empty() and player().distance_to(STALL)<4.:
+			guest.approach(w,m.ROUTES.ice,int(state.sold),ticket)
+	guest.walk(delta)
+	if guest.ready_to_serve():
+		settled+=delta
+		if not following.actor and state.sold+1<Till.ORDERS.size():
+			var next:=int(state.sold)+1
+			following.approach(w,m.ROUTES.ice,next,Till.receipt(int(state.batch),next+1))
+	else:settled=0.
+	following.walk(delta,true)
 	if remaining>0.:
 		serve(delta)
 		return
-	if not guest.actor and not ticket.is_empty() and player().distance_to(STALL)<4.:
-		guest.approach(w,m.ROUTES.ice,int(state.sold),ticket)
-	guest.walk(delta)
 	if not close_to_cart():
 		if player().distance_to(STALL)<2.7 and g.notice_time<=0.:g.hint.text="Zur rosa Markierung an der Theke"
 		return
@@ -245,7 +282,6 @@ func _process(delta:float):
 		trays.offset_top=-80.-g.hud.inset.w
 		trays.offset_bottom=-20.-g.hud.inset.w
 		trays.show()
-
 	elif g.notice_time<=0.:
 		if state.sold==Till.ORDERS.size():g.hint.text="Ausverkauft · morgen wieder öffnen"
 		elif state.seller!=w.selected:g.hint.text="Vorrat von "+str(w.profiles[state.seller].name)
@@ -259,3 +295,23 @@ func inventory()->String:
 	if not road.stopped:return "Glacewagen · rosa Punkt · %d m zum Markt"%ceili(road.ends-road.progress)
 	if row.batch==0:return "Glace · am Markt für 3 QF öffnen"
 	return "Glace · %s · %d Portionen"%[w.profiles[row.seller].name,Till.ORDERS.size()-row.sold]
+
+# Low rolling noise with short, uneven caster rattles. Driven by distance.
+static func wheel_noise()->AudioStreamWAV:
+	var sound:=AudioStreamWAV.new()
+	var bytes:=PackedByteArray()
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=7291
+	bytes.resize(22050)
+	var noise:=0.
+	for i in 11025:
+		var impulse:=exp(-float(i%2205)*.01)+.7*exp(-float((i+870)%3675)*.019)
+		noise=lerpf(noise,rng.randf_range(-1.,1.),.11)
+		var envelope:=smoothstep(0.,80.,minf(i,11024-i))
+		bytes.encode_s16(i*2,roundi(noise*(2600.+8400.*impulse)*envelope))
+	sound.mix_rate=22050
+	sound.format=AudioStreamWAV.FORMAT_16_BITS
+	sound.data=bytes
+	sound.loop_mode=AudioStreamWAV.LOOP_FORWARD
+	sound.loop_end=11025
+	return sound

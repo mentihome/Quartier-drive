@@ -118,6 +118,20 @@ grep -q 'MARKET FIRST PASS' "$logs/orchard-market.log"
 grep -q 'MARKET LAST PASS' "$logs/orchard-finish.log"
 grep -q 'SECOND GARDEN PASS' "$logs/orchard-second.log"
 grep -q 'ORCHARD RESTORE PASS' "$logs/orchard-restore.log"
+# Cart journey, interrupted handoff, second role and next business day.
+ice_home=$(mktemp -d)
+mkdir -p "$ice_home/godot/app_userdata/NEIGHBORS"
+touch "$ice_home/godot/app_userdata/NEIGHBORS/ice-test"
+for stage in home market sell check; do
+    log="$logs/ice-$stage.log"
+    XDG_DATA_HOME="$ice_home" ICE_STAGE="$stage" timeout 160 "${GODOT:-godot}" --headless --path game \
+        --fixed-fps 15 -s tests/ice_walk.gd --quit-after 3050 2>&1 | tee "$log"
+    if grep -Eq 'SCRIPT ERROR|ERROR:|Assertion failed|leaked at exit' "$log"; then exit 1; fi
+    grep -q "ICE PASS $stage" "$log"
+done
+grep -q 'TRAVEL PASS' "$logs/ice-market.log"
+grep -q 'ICE ROLLBACK PASS' "$logs/ice-market.log"
+grep -q 'ICE CANCEL PASS' "$logs/ice-market.log"
 # One garden visit over three processes. The profile belongs to this test.
 care_home=$(mktemp -d)
 mkdir -p "$care_home/godot/app_userdata/NEIGHBORS"
