@@ -5,6 +5,8 @@ on:
     paths:
       - 'tools/characters/character_review.gd'
       - 'tools/characters/build.py'
+      - 'tools/characters/portrait.py'
+      - 'tools/characters/motions.py'
       - 'game/scripts/textile.gdshader'
 permissions:
   contents: read

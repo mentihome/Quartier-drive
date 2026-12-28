@@ -49,7 +49,17 @@ def expression(clip, t, intensity):
             else -0.55 if clip == "Concern" else 0.42 if talking else 0.09
         )
     )
-    jaw = 0.011 * abs(sin(t * 6 * pi)) if talking else 0.004 * g if clip == "Eat" else 0
+    jaw = 0.004 * g if clip == "Eat" else 0
+    if talking:
+        # Distinct syllables, a pause and a softer second phrase.
+        jaw = sum(
+            amplitude * cos(pi * (t - centre) / (2 * width)) ** 2
+            for centre, width, amplitude in (
+                (.10, .09, .006), (.22, .10, .010), (.36, .085, .005),
+                (.63, .115, .008), (.77, .08, .004), (.88, .095, .006),
+            )
+            if abs(t - centre) < width
+        )
     return {
         "Jaw": (0, 0, -jaw),
         "Cheeks": (0, -smile * 0.002, smile * 0.008),

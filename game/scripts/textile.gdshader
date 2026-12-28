@@ -44,8 +44,8 @@ void fragment() {
 		}
 		SPECULAR = 0.31;
 	} else if (surface_id < 9.0) {
-		ROUGHNESS = 0.48;
-		SPECULAR = 0.34;
+		ROUGHNESS = 0.65;
+		SPECULAR = 0.19;
 	} else if (surface_id < 11.0) {
 		ROUGHNESS = 0.32;
 		SPECULAR = 0.48;
