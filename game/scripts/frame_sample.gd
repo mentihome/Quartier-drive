@@ -24,15 +24,16 @@ func describe()->String:
 func display():
 	var buttons:Array=[]
 	var info:=describe()
+	if result.begins_with(info+"\n"):info=""
 	if start_us>=0:
 		info+="\nDie Messung läuft. Zum Spielen den Dialog schliessen."
 		buttons.append(["Messung abbrechen",cancel])
 	else:
-		info+="\n5 s aufwärmen, dann 20 s spielen. Das Ergebnis bleibt bis zum Beenden im Auftragsbuch."
+		info+="\nNach 5 s Aufwärmen werden 20 s Spielzeit gemessen."
 		if OS.get_name()!="Web" and Engine.get_write_movie_path()=="" and DisplayServer.get_name()!="headless":
 			buttons.append(["Messung starten",begin])
 	if not result.is_empty():info+="\n\n"+result
-	life._open_dialog("Bildrate im Spiel",info,buttons)
+	life._open_dialog("Bildrate im Spiel",info.strip_edges(),buttons)
 
 func begin():
 	life.close_dialog()

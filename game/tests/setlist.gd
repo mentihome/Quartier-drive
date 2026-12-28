@@ -61,5 +61,6 @@ func play(hits:int):
 			if r.beat>=hits:side=1-side
 			key(KEY_A if side==0 else KEY_D)
 			r.pads[1-side].pressed.emit() # A second tap cannot change the result.
+			assert(("%d/8 Treffer"%r.hits) in r.label.text)
 		await physics_frame
 	assert(r.hits==hits)

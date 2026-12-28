@@ -84,9 +84,12 @@ func begin(number:int):
 func in_window()->bool:
 	return absf(elapsed-BEAT*.64)<=WINDOW
 
-func refresh():
-	var ready:=in_window()
+func update_score():
 	label.text="Probe %02d   ·   %d/8 Treffer   ·   Ziel 6   ·   Bestwert %d"%[slot,hits,Setlist.best(activity.life.summer,slot)]
+
+func refresh():
+	update_score()
+	var ready:=in_window()
 	lights[beat].modulate=Color("#70ffbf") if ready else Color("#ffd17a")
 	timing.text="Jetzt   ·   "+["Links","Rechts"][sequence[beat]] if ready else ("Bereit…" if elapsed<BEAT*.64 else "Verpasst")
 	for i in 2:pads[i].modulate=lights[beat].modulate if sequence[beat]==i else Color.WHITE
@@ -97,6 +100,7 @@ func press(side:int):
 	var good:=in_window() and side==sequence[beat]
 	if good:
 		hits+=1
+		update_score()
 		light.light_energy=2.1
 	timing.text="Treffer" if good else "Daneben"
 	lights[beat].modulate=Color("#70ffbf") if good else Color("#ff907c")
