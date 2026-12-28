@@ -420,8 +420,10 @@ func _found():
 func stage_duet():
 	var centre:=_p(-31,1)
 	var face:=centre+Vector3(0,0,-6)
-	var singer:=_pose("adult"+str(world.selected),-31.87,.85,face,1.,"Talk")
-	var partner:=_pose("adult"+str((world.selected+1)%6),-30.13,1.03,face,.8,"Dance")
+	# Stand slightly beside each microphone. Rehearsal and C08 use the
+	# same marks so neither performer jumps across the stand at the cut.
+	var singer:=_pose("adult"+str(world.selected),-32.04,.85,face,1.,"Talk")
+	var partner:=_pose("adult"+str((world.selected+1)%6),-30.25,1.03,face,.8,"Dance")
 	for actor in [singer,partner]:actor.position.y=centre.y+.63+.76*actor.scale.y
 	singer.hold_mic(world.detail.dressing.mic_base(centre,-1)+Vector3.UP*1.22)
 
@@ -432,14 +434,14 @@ func _rehearsal():
 		_pose("child"+str(i),-32.8+i*1.65,-3.,centre,.8,"Gesture")
 	if elapsed<4.8:
 		var t:=_beat(.2,4.4)
-		_shot(centre+Vector3(2.7-2.1*t,2.6,-8.2+t),centre+Vector3(0,1.59,0),48)
+		_shot(centre+Vector3(1.14-.59*t,2.6,-8.2+t),centre+Vector3(0,1.59,0),48)
 		caption.text="Hörsch, wie s ganze Quartier mitmacht?"
 	elif elapsed<9.:
-		_shot(centre+Vector3(-.24,2.12,-2.3+.22*_beat(5.,4.)),centre+Vector3(-.87,2.05,0),42)
+		_shot(centre+Vector3(-1.18,2.12,-2.3+.22*_beat(5.,4.)),centre+Vector3(-1.07,1.98,0),39)
 		caption.text="Am Fescht ghört d Bühni üs aune."
 	else:
 		# Stay on the stage side of the trampoline and in front of the crowd.
 		# This is a two-shot, between the solo close-up and the return to play.
 		var drift:=_beat(9.,3.)
-		_shot(centre+Vector3(-.82+.62*drift,1.92,-3.14-.35*drift),centre+Vector3(0,1.62,0),42)
+		_shot(centre+Vector3(-1.46+.26*drift,1.94,-3.72-.35*drift),centre+Vector3(0,1.56,0),49)
 		caption.text=preload("res://scripts/setlist.gd").program(story)

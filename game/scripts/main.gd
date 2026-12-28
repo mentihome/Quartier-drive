@@ -9,6 +9,7 @@ var touch_start := Vector2.ZERO
 var move_id := -1
 var look_id := -1
 var status: Label
+var movement_hints:Array[Label]=[]
 var map_data: Dictionary
 var avatar: Node3D
 const Saves=preload("res://scripts/save_service.gd")
@@ -346,6 +347,7 @@ func _make_hud() -> void:
 	right.offset_top = -90
 	right.add_theme_constant_override("outline_size",5)
 	layer.add_child(right)
+	movement_hints.assign([left,right])
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not playing:

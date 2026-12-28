@@ -9,7 +9,12 @@ var elapsed:=0.
 var hits:=0
 var answered:=false
 var sequence:Array[int]=[]
+var highlighted:=-1
+var highlight:StyleBoxFlat
 var pads:Array[Button]=[]
+var idle_pad:StyleBoxFlat
+var ready_pad:StyleBoxFlat
+var next_pad:StyleBoxFlat
 var lights:Array[Label]=[]
 var label:=Label.new()
 var timing:=Label.new()
@@ -28,45 +33,72 @@ func setup(a):
 	a.world.add_child(light)
 	a.life.ui.add_child(self)
 	set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	offset_left=-310
-	offset_right=310
-	offset_top=-296
-	offset_bottom=-108
-	add_theme_stylebox_override("panel",a.world.hud_panel(Color("#102a2df8")))
+	# Keep the full row below the projected soles. Large pads stay within
+	# thumb reach and the cues do not shift when the score changes.
+	offset_left=-467
+	offset_right=467
+	offset_top=-162
+	offset_bottom=-20
+	add_theme_stylebox_override("panel",a.world.hud_panel(Color("#0b2329f5")))
+	idle_pad=a.world.hud_panel(Color("#24454b"))
+	next_pad=a.world.hud_panel(Color("#ffce77"))
+	ready_pad=a.world.hud_panel(Color("#72efbf"))
+	var controls:=HBoxContainer.new()
+	add_child(controls)
+	controls.add_theme_constant_override("separation",18)
 	var stack:=VBoxContainer.new()
-	add_child(stack)
+	stack.size_flags_horizontal=Control.SIZE_EXPAND_FILL
+	stack.alignment=BoxContainer.ALIGNMENT_CENTER
+	stack.add_theme_constant_override("separation",5)
+	for i in 2:
+		var pad:Button=a.life._button(controls,["A\nLinks","D\nRechts"][i],press.bind(i))
+		pad.custom_minimum_size=Vector2(165,104)
+		pad.add_theme_font_size_override("font_size",25)
+		pad.focus_mode=Control.FOCUS_NONE
+		pads.append(pad)
+		if i==0:controls.add_child(stack)
 	label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+	label.add_theme_font_size_override("font_size",19)
 	stack.add_child(label)
 	var row:=HBoxContainer.new()
 	row.alignment=BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation",8)
 	stack.add_child(row)
+	var cell:=StyleBoxFlat.new()
+	cell.bg_color=Color("#284850")
+	cell.set_corner_radius_all(7)
 	for i in Setlist.CUES:
-		var light:=Label.new()
-		light.custom_minimum_size.x=58
-		light.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-		light.add_theme_font_size_override("font_size",26)
-		row.add_child(light)
-		lights.append(light)
+		var cue:=Label.new()
+		cue.custom_minimum_size=Vector2(56,47)
+		cue.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+		cue.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+		cue.add_theme_stylebox_override("normal",cell)
+		cue.add_theme_font_size_override("font_size",27)
+		row.add_child(cue)
+		lights.append(cue)
 	timing.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	timing.add_theme_font_size_override("font_size",20)
+	timing.add_theme_font_size_override("font_size",22)
 	stack.add_child(timing)
-	var controls:=HBoxContainer.new()
-	stack.add_child(controls)
-	for i in 2:
-		var pad:Button=a.life._button(controls,["A   ·   Links","D   ·   Rechts"][i],press.bind(i))
-		pad.custom_minimum_size.y=58
-		pad.size_flags_horizontal=Control.SIZE_EXPAND_FILL
-		pad.focus_mode=Control.FOCUS_NONE
-		pads.append(pad)
 	hide()
+
+func _pads(side:int,style:StyleBoxFlat):
+	if highlighted==side and highlight==style:return
+	highlighted=side
+	highlight=style
+	for i in 2:
+		var box:=style if i==side else idle_pad
+		for state in ["normal","hover","pressed"]:
+			pads[i].add_theme_stylebox_override(state,box)
+		for state in ["font_color","font_hover_color","font_pressed_color"]:
+			pads[i].add_theme_color_override(state,Color("#10272d") if i==side else Color("#def0ec"))
 
 func begin(number:int):
 	slot=number
 	running=true
-	enter_stage()
 	elapsed=0.
 	hits=0
 	beat=0
+	enter_stage()
 	answered=false
 	sequence.clear()
 	# A visual input pattern only, independent of any recording.
@@ -92,7 +124,8 @@ func refresh():
 	var ready:=in_window()
 	lights[beat].modulate=Color("#70ffbf") if ready else Color("#ffd17a")
 	timing.text="Jetzt   ·   "+["Links","Rechts"][sequence[beat]] if ready else ("Bereit…" if elapsed<BEAT*.64 else "Verpasst")
-	for i in 2:pads[i].modulate=lights[beat].modulate if sequence[beat]==i else Color.WHITE
+	_pads(sequence[beat],ready_pad if ready else next_pad)
+	timing.modulate=lights[beat].modulate
 
 func press(side:int):
 	if not running or answered:return
@@ -105,6 +138,8 @@ func press(side:int):
 	timing.text="Treffer" if good else "Daneben"
 	lights[beat].modulate=Color("#70ffbf") if good else Color("#ff907c")
 	lights[beat].text="+" if good else "×"
+	timing.modulate=lights[beat].modulate
+	_pads(-1,idle_pad)
 
 func tick(delta:float):
 	elapsed+=delta
@@ -128,7 +163,7 @@ func enter_stage():
 	for i in [w.selected,(w.selected+1)%6]:
 		var actor=w.npcs[i].node
 		actors[actor]=[actor.transform,actor.visible]
-	for item in w.find_children("*","Label3D",true,false)+[w.avatar,g.hint,g.journal_button.get_parent(),g.objective]:
+	for item in w.find_children("*","Label3D",true,false)+w.movement_hints+[w.avatar,g.hint,g.journal_button.get_parent(),g.objective]:
 		if item.visible:
 			concealed.append(item)
 			item.hide()
@@ -143,10 +178,10 @@ func enter_stage():
 func frame_stage():
 	var w=activity.world
 	var centre:Vector3=w._ground_point(-31,1)
-	var t:=(beat+elapsed/BEAT)/Setlist.CUES
-	w.camera.position=centre+Vector3(1.15-2.3*t,2.05,-4.25+.42*t)
-	w.camera.look_at(centre+Vector3(0,1.54,0))
-	w.camera.fov=43.
+	var t:=smoothstep(0.,1.,(beat+elapsed/BEAT)/Setlist.CUES)
+	w.camera.position=centre+Vector3(-1.84+.22*t,2.22,-3.84+.26*t)
+	w.camera.look_at(centre+Vector3(0,1.23,0))
+	w.camera.fov=47.
 
 func cancel():
 	if not running:return

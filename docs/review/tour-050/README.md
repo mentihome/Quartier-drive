@@ -39,6 +39,19 @@ Select-String -Path tour.log -Pattern "TOUR ","ERROR:"
 
 Der Kommandozeilenlauf endet nach dem letzten Abschnitt. Für eine zweite Prüfung mit GL Compatibility beide Werte von `forward_plus` zu `gl_compatibility` ändern. Es bleiben dieselben 60 Physikschritte pro Spielsekunde. Sie sagen nichts über die Zahl gerenderter Bilder aus. Der ältere Aufruf mit `--benchmark` behält seine kürzere Vergleichsstrecke bis C04 und M07.
 
+## Probe und Kamerafahrt in M15
+
+Die beiden Figuren behalten beim Schnitt in C08 ihre Plätze neben den Mikrofonen. Die Tasten liegen links und rechts der acht Einsätze. Gold kündigt die Seite an, Grün und «Jetzt» öffnen das Zeitfenster. Während der Probe verschwinden die Hinweise zur Bewegung. Bei Abbruch und nach dem Film erscheinen sie wieder.
+
+```sh
+export XDG_DATA_HOME=$(mktemp -d)
+godot --headless --path game --fixed-fps 15 -s tests/stage_reel.gd --quit-after 850 -- --role=0
+```
+
+Für jede der sechs Rollen (0 bis 5) mit einem neuen Testprofil wiederholen. Der Test steigt mit einem vorbereiteten Stand nach M14 ein. Er sendet acht Mausklicks an die Tastenmitten durch die Eingabeverarbeitung von Godot. Das prüft auch überlagerte Bedienelemente. Ein Test auf einem Touchscreen steht aus. `setlist.gd` prüft Tastatur, Fehleingaben, Abbruch, Neustart, bessere Ergebnisse und das Laden der Setlist.
+
+Bei 1280 × 720 logischen Bildpunkten prüft `stage_reel.gd` beide Figuren vom vierten Probenbild bis zum Schnitt. Gemessen werden der Abstand der Knöchel zum oberen Rand des Bedienfelds und der Abstand der geschätzten Gesichtsmitte zur Achse von Ständer und Mikrofon. Als Vergleichsmass dient die projizierte Breite von 10,5 cm auf Kopfhöhe. Die sechs öffentlichen Besetzungen erreichten bei je 260 Messungen mindestens 44 Bildpunkte und das 1,60-Fache des Vergleichsmasses. Die Testgrenzen liegen bei 20 Bildpunkten und dem 1,3-Fachen. Die Messung erfasst weder die ganze Schuhsohle noch den exakten Gesichtsumriss.
+
 ## Sicht und Kontakt in C08
 
 Im ersten Rundgang lag die letzte Kamera hinter dem Trampolinnetz. Die Sichtlinie verlief im Test 58 cm innerhalb des Netzkreises. Das Netz hat keinen Kollisionskörper. Die Prüfung in `stage_reel.gd` berücksichtigt deshalb die Position und den Radius direkt aus der Welt. Beide Darsteller müssen bei der Probe und in den gemeinsamen Einstellungen mindestens 24 cm seitlichen Abstand zwischen Sichtlinie und Netzkreis haben. In der Nahaufnahme gilt die Prüfung für die Hauptfigur. Sie greift mit der rechten Hand an den Mikrofonständer. Der Abstand der Handfläche zur Ständermitte lag beim lokalen Test mit sechs öffentlichen Figuren bei höchstens 3,1 cm. Die Prüfung ersetzt keine Abnahme von Fingern, Mundbewegungen oder der Haltung eines weiteren Rigs.
