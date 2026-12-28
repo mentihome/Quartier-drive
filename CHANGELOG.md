@@ -1,5 +1,11 @@
 # Changelog
 
+- **0.5.0 · PR #21** – Nach einem Gruss zeigen Nachbarn auf Wunsch einen weiteren Briefkontakt oder ein mögliches Teammitglied auf der Karte. Die Antwort beeinflusst die nächste Begegnung. Das Auftragsbuch zeigt persönliche Sympathie getrennt vom Guthaben.
+
+- **0.5.0 · PR #21** – G oder «Grüssen» löst tagsüber einen kurzen Gruss aus. Jede Spielfigur gewinnt je Gegenüber höchstens einmal pro Tag Sympathie. Der Wert bleibt beim Wechsel der Rolle und nach einem Neustart erhalten.
+
+- **0.5.0 · PR #21** – Bei den Gesprächen in M02 und M08 bleibt Platz vor der angesprochenen Figur und vor den Fussstützen des Rollstuhls. Ein Schritt zur Seite oder zurück ist weiterhin möglich.
+
 - **0.5.0 · PR #21** – Das Beet an Haus 3 und weitere Hecken und Pfosten blockieren die Figur. Der Weg zur Werkstatt bleibt durch eine Lücke in der Hecke offen. Beim Laden blockierter Aussenpositionen prüft das Spiel auch die Gebäudegrundrisse.
 
 - **0.5.0 · PR #21** – Im 3 gegen 3 zeigt ein Pfeil die Schussrichtung. Die Haltedauer bestimmt die Stärke. Sprint und Erholung gelten pro Figur. Die Hinterräder des Rollstuhls drehen sich mit dem zurückgelegten Weg. Die Werkstatt ist auch direkt an der sichtbaren Tür erreichbar. Die Hausreihe aus #28 verwendet sechs Dachstudios und zwei höhere Hälften. In M08 führt der Kampagnentest durch die Öffnung der Hecke.

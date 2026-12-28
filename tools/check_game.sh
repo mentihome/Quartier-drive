@@ -15,6 +15,8 @@ for test in save_integrity recovery grill_contact stride equipment cup_60 smoke 
     echo "Testing $test"
     check_game "$test" --fixed-fps 60 -s "tests/$test.gd"
 done
+grep -q "LANDING TALK PASS" "$logs/world_corridor.log"
+grep -q "WORLD CORRIDOR PASS" "$logs/world_corridor.log"
 check_game conversation --fixed-fps 15 -s tests/conversation.gd --quit-after 1200
 grep -q "CONVERSATION PASS" "$logs/conversation.log"
 check_game dialogue_reel --fixed-fps 15 -s tests/dialogue_reel.gd --quit-after 1200
@@ -59,6 +61,31 @@ for phase in start reopen; do
 done
 grep -q 'EXIT FAILURE RECOVERY PASS' "$logs/exit-start.log"
 grep -q 'EXIT COLD PASS' "$logs/exit-reopen.log"
+# The second process must see the first process's per-role daily reward.
+for phase in first reopen repair follow team; do
+    script=greetings
+    if [[ "$phase" = first || "$phase" = follow || "$phase" = team ]]; then
+        greet_home=$(mktemp -d)
+        mkdir -p "$greet_home/godot/app_userdata/NEIGHBORS"
+        touch "$greet_home/godot/app_userdata/NEIGHBORS/greet-test"
+    fi
+    if [[ "$phase" = team ]]; then script=team_tip; fi
+    log="$logs/greet-$phase.log"
+    XDG_DATA_HOME="$greet_home" timeout 180 "${GODOT:-godot}" --headless --path game \
+        --fixed-fps 15 -s "tests/$script.gd" --quit-after 5600 -- "--$phase" 2>&1 | tee "$log"
+    if grep -Eq 'SCRIPT ERROR|ERROR:|Assertion failed' "$log"; then exit 1; fi
+done
+grep -q 'GREETING PASS' "$logs/greet-first.log"
+grep -q 'BONDS PASS' "$logs/greet-first.log"
+grep -q 'GREETING COLD PASS' "$logs/greet-reopen.log"
+grep -q 'GREETING DAY PASS' "$logs/greet-reopen.log"
+grep -q 'TIP PASS' "$logs/greet-first.log"
+grep -q 'DECLINE PASS' "$logs/greet-reopen.log"
+grep -q 'REPAIR PASS' "$logs/greet-repair.log"
+grep -q 'TEAM TIP PASS' "$logs/greet-team.log"
+grep -q 'FOLLOW PASS' "$logs/greet-follow.log"
+check_game approach_space --fixed-fps 15 -s tests/approach_space.gd --quit-after 1900
+grep -q 'PERSONAL SPACE PASS' "$logs/approach_space.log"
 check_game workshop_entry --fixed-fps 30 -s tests/workshop_entry.gd --quit-after 2500
 grep -q "WORKSHOP PASS" "$logs/workshop_entry.log"
 check_game match_input --fixed-fps 15 -s tests/match_input.gd --quit-after 1900

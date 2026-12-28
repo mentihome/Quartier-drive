@@ -41,6 +41,11 @@ func _draw() -> void:
 	elif life.marker and life.marker.visible:
 		var d:Vector3=life.marker.position
 		draw_circle(point(d.x,d.z),5,Color("#ffcc49"))
+	if life.tips.target>=0:
+		var loc:Vector3=world.npcs[life.tips.target].node.position
+		var tip:=point(loc.x,loc.z).clamp(Vector2.ONE*10.,size-Vector2.ONE*10.)
+		draw_arc(tip,8.,0.,TAU,32,Color("#092b25"),5.,true)
+		draw_arc(tip,8.,0.,TAU,32,Color("#70ffc0"),3.,true)
 	var p:Vector3=world.player.position
 	var marker:=point(p.x,p.z)
 	marker=marker.clamp(Vector2(7,7),size-Vector2(7,7))

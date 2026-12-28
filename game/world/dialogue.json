@@ -132,6 +132,78 @@
       "role": "adult4",
       "gsw": "Gsehsch dä Rouch bim Boum? Mir müesse d Füürwehr rüefe!",
       "de": "Siehst du den Rauch beim Baum? Wir müssen die Feuerwehr rufen!"
+    },
+    {
+      "id": "hello.adult0",
+      "role": "adult0",
+      "gsw": "Sali, wie geit's?",
+      "de": "Hallo, wie geht es dir?"
+    },
+    {
+      "id": "hello.adult1",
+      "role": "adult1",
+      "gsw": "Hoi! Schön, gsehni di.",
+      "de": "Hallo! Schön, dich zu sehen."
+    },
+    {
+      "id": "hello.adult2",
+      "role": "adult2",
+      "gsw": "Grüessech! Chunsch o as Fescht?",
+      "de": "Guten Tag! Kommst du auch zum Fest?"
+    },
+    {
+      "id": "hello.adult3",
+      "role": "adult3",
+      "gsw": "Sali! Bisch scho ungerwägs?",
+      "de": "Hallo! Bist du schon unterwegs?"
+    },
+    {
+      "id": "hello.adult4",
+      "role": "adult4",
+      "gsw": "Hoi, bis spöter bim Boum!",
+      "de": "Hallo, bis später beim Baum!"
+    },
+    {
+      "id": "hello.adult5",
+      "role": "adult5",
+      "gsw": "Sali! Bis gli!",
+      "de": "Hallo! Bis gleich!"
+    },
+    {
+      "id": "hello.child0",
+      "role": "child0",
+      "gsw": "Hoi! Chunsch mit?",
+      "de": "Hallo! Kommst du mit?"
+    },
+    {
+      "id": "hello.child1",
+      "role": "child1",
+      "gsw": "Sali, lueg mau!",
+      "de": "Hallo, schau mal!"
+    },
+    {
+      "id": "hello.child2",
+      "role": "child2",
+      "gsw": "Hoi!",
+      "de": "Hallo!"
+    },
+    {
+      "id": "hello.child3",
+      "role": "child3",
+      "gsw": "Hoi zäme!",
+      "de": "Hallo zusammen!"
+    },
+    {
+      "id": "hello.child4",
+      "role": "child4",
+      "gsw": "Sali, bis nachhär!",
+      "de": "Hallo, bis nachher!"
+    },
+    {
+      "id": "hello.child5",
+      "role": "child5",
+      "gsw": "Hoi, da bini!",
+      "de": "Hallo, hier bin ich!"
     }
   ]
 }

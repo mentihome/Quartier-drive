@@ -455,6 +455,9 @@ func _unhandled_input(event: InputEvent) -> void:
 		if life.football.squad and not event.echo:
 			if event.keycode==KEY_Q: life.pass_ball(); return
 			if event.keycode==KEY_TAB: life.swap_control(); return
+		if event.keycode==KEY_G and not event.echo:
+			life.greetings.greet(life)
+			return
 		if event.keycode == KEY_F:
 			life.drop_or_shoot()
 			return
@@ -525,6 +528,7 @@ func _physics_process(delta: float) -> void:
 	var roaming:bool=not picking and playing and life and life.zone=="outside" and life.can_move()
 	if roaming:
 		planar=stride(Vector2(player.velocity.x,player.velocity.z),planar,delta)
+		planar=life.summer.approach_speaker(planar,delta)
 	player.velocity.x=planar.x
 	player.velocity.z=planar.y
 	if not player.is_on_floor():
@@ -553,9 +557,20 @@ func _physics_process(delta: float) -> void:
 	if playing and life:life._size_world_labels()
 
 func _advance_residents(delta: float) -> void:
+	var witness=life.summer.approach_actor() if life and playing else null
+	if witness and (witness.global_position-player.global_position).slide(Vector3.UP).length()>1.3:
+		witness=null
 	for n in npcs:
 		if life and (life.dialog_open or (life.football.squad and life.football.tournament)): continue
 		if life and n.node in life.activity.rehearsal.actors:continue
+		if life and life.greetings.partner==n.node:
+			n.node.pace=0.
+			continue
+		# A moving witness can close the gap after the player has stopped.
+		# Pause the route without replacing the actor's position or phase.
+		if witness==n.node:
+			witness.pace=0.
+			continue
 		# Advance each route only while its owner is free to walk. Rendering
 		# time and minutes spent in a dialogue must not add any distance.
 		var t := fposmod(float(n.phase) + delta * 0.55, TAU)
@@ -813,6 +828,7 @@ func _open_menu() -> void:
 		Saves.change_tour(get_tree(),"")
 		return
 	if life:
+		life.greetings.clear(life)
 		life.crate_approach.cancel()
 		life.close_dialog()
 		menu.save_failed=not life.save_progress()
