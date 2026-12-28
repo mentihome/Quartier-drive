@@ -32,6 +32,12 @@ for version in "${passes[@]}"; do
     generator=tools/characters/fixture_cast.py
     if [[ "$version" == before ]]; then generator="$work/$generator"; fi
     python3 "$generator" "$work/mh" "$atelier" > "$work/build.log" 2>&1 || { tail -40 "$work/build.log"; exit 1; }
+    if [[ "$version" == after ]]; then
+        for slot in 41 42 43; do
+            blender -b -t 2 --disable-autoexec --python-exit-code 1 \
+                -P tools/characters/check_hands.py -- "$atelier" "$slot"
+        done
+    fi
     python3 - "$atelier/runtime" "$version" <<'PY'
 from pathlib import Path
 import json, struct, sys

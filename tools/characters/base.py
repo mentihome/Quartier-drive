@@ -88,6 +88,9 @@ if not stocky:
     V[:, 0] *= 1 + a * (0.030 / p[0] - 1)
     # Keep hand/arm and shoe alignment
     w = np.clip((abs(reference[:, 0]) - 0.16) / 0.16, 0, 1) * (reference[:, 2] > 1)
+    # Fingertips in the rest pose cross the 1 m plane. Keep the entire
+    # hand aligned with the wrist, without extending the mask to the hips.
+    w = np.maximum(w, np.clip((abs(reference[:, 0]) - 0.34) / 0.10, 0, 1))
     w = np.maximum(w, np.clip((0.68 - reference[:, 2]) / 0.52, 0, 1))
     V = V * (1 - w[:, None]) + reference * w[:, None]
 for path, k in [
