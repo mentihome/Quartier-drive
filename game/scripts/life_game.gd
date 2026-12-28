@@ -105,10 +105,15 @@ func _make_item(id:String,n:String,p:Vector3,size:Vector3,c:Color,z:String) -> v
 	root.position=p
 	world.add_child(root)
 	var m:=MeshInstance3D.new()
-	var b:=BoxMesh.new()
-	b.size=size
-	m.mesh=b
-	m.material_override=world._material(c)
+	if id=="ball":
+		m.mesh=preload("res://world/summer/football.tres")
+		# The match camera uses an enlarged ball for visibility on a phone.
+		m.scale=Vector3.ONE*(size.y/m.mesh.height)
+	else:
+		var b:=BoxMesh.new()
+		b.size=size
+		m.mesh=b
+		m.material_override=world._material(c)
 	root.add_child(m)
 	if id=="kit": _dress_kit(m)
 	var l:=Label3D.new()

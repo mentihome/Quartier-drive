@@ -244,13 +244,12 @@ func shake_hand(target:Vector3,amount:float) -> void:
 	grip.targets={".R":target}
 	grip.weight=amount
 
-func stage_ball(centre:Vector3,amount:float) -> void:
+func stage_ball(centre:Vector3,amount:float,radius:=.125) -> void:
 	if not model or controlled:return
 	if not grip:
 		grip=Grip.new()
 		skeleton.add_child(grip)
-	# The story's training sphere has a radius of 23 cm.
-	var lateral:=global_basis.x.normalized()*.225
+	var lateral:=global_basis.x.normalized()*radius
 	grip.targets={".L":centre-lateral,".R":centre+lateral}
 	grip.weight=smoothstep(.0,.22,amount)
 	grip.squat=.91*(1.-smoothstep(.12,.98,amount))*smoothstep(0.,.09,amount)
@@ -285,6 +284,9 @@ func _transfer(item:Dictionary, picking:bool) -> void:
 	var half:float=(absf(lateral.dot(basis_item.x))*item.size.x+absf(lateral.dot(basis_item.z))*item.size.z)*.5
 	grip.squat=smoothstep(.04,.44,phase)*(1.-smoothstep(.52,.94,phase)) if remaining>0 and transition in ["Pickup","PutDown"] and pace<.1 else 0.
 	var handle:Vector3=centre+Vector3.UP*(item.size.y*.39)
+	if item.id=="ball":
+		handle=centre
+		half=item.size.x*.5
 	grip.targets={".L":handle-lateral*half,".R":handle+lateral*half}
 
 func _gait() -> String:

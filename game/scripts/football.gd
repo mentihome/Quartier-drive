@@ -27,6 +27,7 @@ var goals:=0
 var cpu_goals:=0
 var timer:=90.0
 var cooldown:=0.0
+var touch_cooldown:=0.0
 var ai_cooldown:=0.0
 var return_pos:=Vector3.ZERO
 var return_heading:=0.0
@@ -86,22 +87,8 @@ func start(is_tournament:bool,r:int,exercise:="",teams:=false) -> void:
 		life.summer.signboard.hide()
 		for n in world.npcs: n.label.hide()
 	ball=MeshInstance3D.new()
-	var sphere:=SphereMesh.new()
-	sphere.radius=.22
-	sphere.height=.44
-	ball.mesh=sphere
-	ball.material_override=world._material(Color("#f4f4df"))
+	ball.mesh=preload("res://world/summer/football.tres")
 	arena.add_child(ball)
-	# dark ball patches to show rotation
-	for v in [Vector3.UP,Vector3.DOWN,Vector3.LEFT,Vector3.RIGHT,Vector3.FORWARD,Vector3.BACK]:
-		var patch:=MeshInstance3D.new()
-		var pm:=SphereMesh.new()
-		pm.radius=.09
-		pm.height=.12
-		patch.mesh=pm
-		patch.position=v*.172
-		patch.material_override=world._material(Color("#333b3b"))
-		ball.add_child(patch)
 	opponent=Avatar.new()
 	opponent.setup({"shirt":"#ff9100","pants":"#343c47","hair":"#594330"})
 	opponent.field_role="adult"+str((world.selected+1)%6) if drill=="pass" else "guest0"
@@ -176,6 +163,7 @@ func reset_positions() -> void:
 	world.avatar.rotation.y=0.
 	world.player.velocity=Vector3.ZERO
 	cooldown=.5
+	touch_cooldown=0.
 	ai_cooldown=1.0
 	_move_ball(0.0)
 
@@ -219,15 +207,17 @@ func tick(delta:float) -> void:
 	world.player.position.z=CENTER.z+clampf(offset.z,-HALF_LENGTH-.55,HALF_LENGTH+.55)
 	timer=maxf(0,timer-delta)
 	cooldown=maxf(0,cooldown-delta)
+	touch_cooldown=maxf(0,touch_cooldown-delta)
 	ai_cooldown=maxf(0,ai_cooldown-delta)
 	var p:=Vector2(world.player.position.x-CENTER.x,world.player.position.z-CENTER.z)
 	if drill=="dribble" and p.distance_to(ball_pos)<.95:
 		var speed:=Vector2(world.player.velocity.x,world.player.velocity.z)
 		ball_velocity=speed+(p+speed.normalized()*.58-ball_pos)*5.0
 	# Soft dribbling: moving into the ball nudges it ahead.
-	if drill=="" and p.distance_to(ball_pos)<.78 and cooldown<=0 and Vector2(world.player.velocity.x,world.player.velocity.z).length()>.5:
+	if drill=="" and p.distance_to(ball_pos)<.78 and cooldown<=0 and touch_cooldown<=0 and Vector2(world.player.velocity.x,world.player.velocity.z).length()>.5:
 		ball_velocity=Vector2(world.player.velocity.x,world.player.velocity.z)*.75
-		cooldown=.12
+		# A soft touch must not swallow a deliberate shot or pass.
+		touch_cooldown=.12
 	if drill!="":
 		_train(p,delta)
 		return

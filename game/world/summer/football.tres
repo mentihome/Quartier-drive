@@ -1,0 +1,13 @@
+[gd_resource type="SphereMesh" load_steps=3 format=3]
+
+[ext_resource type="Shader" path="res://world/summer/panels.gdshader" id="1"]
+
+[sub_resource type="ShaderMaterial" id="Panels"]
+shader = ExtResource("1")
+
+[resource]
+material = SubResource("Panels")
+radius = 0.22
+height = 0.44
+radial_segments = 32
+rings = 16

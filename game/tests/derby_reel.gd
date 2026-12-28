@@ -16,12 +16,19 @@ func run():
 	w.detail.weather.mode=1
 	w.detail.weather.set_quality(2)
 	summer.refresh()
-	w.heading=PI*.5
-	w.player.position=w._ground_point(-30,-10,.9)
+	w.heading=PI*.9
+	w.player.position=w._ground_point(-23.7,-10,.9)
 	for i in 12: await physics_frame
 	if not folder.is_empty():
 		assert(DisplayServer.get_name()!="headless")
 		RenderingServer.frame_post_draw.connect(record)
+	await walk(Vector2(-21,-7))
+	await walk(Vector2(-23.5,-1))
+	for i in 18:
+		w.heading=lerpf(PI*.9,PI*.45,smoothstep(0.,17.,i))
+		await physics_frame
+	await walk(Vector2(-28,-3))
+	await walk(Vector2(-34,-6))
 	await walk(Vector2(-36.9,-10))
 	var entry:Vector3=w.player.position
 	w._do_action()
@@ -30,15 +37,26 @@ func run():
 	game.dialog_box.get_child(2).pressed.emit()
 	var f=game.football
 	assert(f.squad and f.CENTER==f.HOME)
+	assert(summer.film.ball.get_child(0).mesh==f.ball.mesh)
 	for goal in 3:
 		w.move_touch=Vector2.UP
 		for i in 12: await physics_frame
 		if w.avatar.model and w.avatar.model.get_meta("slot")=="adult0":
 			assert(w.avatar.uniform_on and f.squad.players[0].uniform_on and not f.opponent.uniform_on)
-		w.move_touch=Vector2(.50 if goal%2 else -.50,-.866)
+		if goal==0:
+			game.pass_button.pressed.emit()
+			for i in 16:
+				await physics_frame
+				if w.selected!=0: break
+			assert(w.selected!=0)
+			print("PASS ",f.ball_pos," ",w.player.position-f.CENTER)
+			w.move_touch=Vector2.ZERO
+			for i in 2: await physics_frame
+		w.move_touch=Vector2(-.095,-.995) if goal==0 else Vector2(.50 if goal%2 else -.50,-.866)
 		await physics_frame
 		w.move_touch=Vector2.ZERO
 		w._do_action()
+		assert(f.ball_velocity.length()>12.)
 		for i in 45:
 			await physics_frame
 			if f.goals==goal+1: break
@@ -51,7 +69,11 @@ func run():
 		await process_frame
 	assert(w.camera.current and w.player.position.distance_to(entry)<.3)
 	assert(summer.state.wallet[0]==125 and summer.current()[0]=="M07")
-	for i in 16: await physics_frame
+	for i in 28:
+		w.heading=lerpf(PI*.45,-PI*.5,smoothstep(0.,27.,i))
+		await physics_frame
+	await walk(Vector2(-26.5,-10))
+	for i in 12: await physics_frame
 	if not folder.is_empty(): RenderingServer.frame_post_draw.disconnect(record)
 	print("DERBY REEL PASS frames=",frame)
 	w.queue_free()

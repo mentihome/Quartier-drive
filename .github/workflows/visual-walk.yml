@@ -5,6 +5,11 @@ on:
       - 'game/scripts/main.gd'
       - 'game/world/summer/weather.gd'
       - 'game/tests/visual_walk.gd'
+      - 'game/tests/derby_reel.gd'
+      - 'game/tests/field_views.gd'
+      - 'tools/record_derby.sh'
+      - 'game/scripts/football.gd'
+      - 'game/scripts/story_film.gd'
       - '.github/workflows/visual-walk.yml'
 permissions:
   contents: read
@@ -108,3 +113,28 @@ jobs:
       - name: Check renderer diagnostics
         run: |
           if grep -E 'SCRIPT ERROR|^ERROR:' "$RUNNER_TEMP/${{ matrix.method }}/run.log"; then exit 1; fi
+  derby:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Record the M06 route, pass, goals, handshake and handoff to M07
+        env:
+          LIBGL_ALWAYS_SOFTWARE: '1'
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb xauth ffmpeg libgl1-mesa-dri
+          curl -fsSL --retry 3 https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip -o /tmp/g.zip
+          unzip -q /tmp/g.zip -d /tmp/engine
+          export GODOT=/tmp/engine/Godot_v4.8-stable_linux.x86_64
+          "$GODOT" --headless --path game --editor --import --quit
+          xvfb-run -a bash tools/record_derby.sh "$RUNNER_TEMP/derby"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Derby-${{ github.event.pull_request.head.sha }}
+          path: ${{ runner.temp }}/derby/
+          if-no-files-found: error
+          retention-days: 14

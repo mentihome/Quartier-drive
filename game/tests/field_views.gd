@@ -18,7 +18,7 @@ func run():
 		summer.refresh()
 		w.detail.weather.update_sky(summer.state.minutes,1)
 		film.play(scene)
-		for moment in {"C00":[.72,15.85,19.5],"C03":[2.4,6.6],"C04":[4.1],"C05":[2.2,6.5],"C06":[4.6,8.]}[scene]:
+		for moment in {"C00":[.72,15.85,19.5,23.],"C03":[2.4,6.6],"C04":[4.1],"C05":[2.2,6.5],"C06":[4.6,8.]}[scene]:
 			film.elapsed=moment
 			film.paused=false
 			await RenderingServer.frame_post_draw

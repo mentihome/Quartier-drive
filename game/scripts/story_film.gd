@@ -286,7 +286,7 @@ func _morning() -> void:
 		for i in [1,3]:
 			_pose("child"+str(i),-42-i,-8,_p(-43,-9),.7,"Gesture")
 		ball.show()
-		ball.position=_p(-44+.65*sin(2*elapsed),-8.35,.23)
+		ball.position=_p(-44+.65*sin(2*elapsed),-8.35,.135)
 		ball.rotation.z=-3*sin(2*elapsed)
 		_shot(_p(-42-3*t,-17,2.0),_p(-45.7,-13-t,1),50)
 		caption.text="I ha nume chli wöue mähe." if elapsed<9.5 else "De muesch aber zersch ds Loub wäg näh!"
@@ -299,7 +299,7 @@ func _morning() -> void:
 		hand.arms[1].rotation.z=-.24*lift
 		_pose("child0",-21,0,hand.position,.6+.4*sin(elapsed*4),"Talk")
 		ball.show()
-		ball.position=_p(-22.45,-2.2+2.2*_beat(13,1.7),.23+.72*lift)
+		ball.position=_p(-22.45,-2.2+2.2*_beat(13,1.7),.135+.815*lift)
 		var catch_offset:=Vector3(.38,.22,0) if hand.model else Vector3(.43,.11,0)
 		ball.position=ball.position.lerp(hand.position+catch_offset,lift)
 		hand.stage_ball(ball.global_position,lift)
@@ -380,7 +380,7 @@ func _found():
 	story.cup.show()
 	story.cup.position=p+Vector3.UP*lift*.83
 	var captain:=_pose("captain",p.x,p.z-.41,p,1.1,"Talk" if elapsed<6. else "Smile")
-	captain.stage_ball(story.cup.position+Vector3.UP*.36,lift)
+	captain.stage_ball(story.cup.position+Vector3.UP*.36,lift,.225)
 	_pose("adult4",p.x+.85,p.z+.65,p,.6,"Smile")
 	if elapsed<5.:
 		_shot(p+Vector3(1.,.86+lift,2.28),story.cup.position+Vector3.UP*.44,40)

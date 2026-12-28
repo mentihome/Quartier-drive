@@ -61,11 +61,7 @@ func setup(life:Node) -> void:
 		if a[0].begins_with("gate"):
 			w._box(p+Vector3.UP,Vector3(.08,2,.08),Color.WHITE)
 			w._box(p+Vector3(.38,1.8,0),Vector3(.75,.4,.05),Color.CORAL)
-	g._make_item("ball","Trainingsball",w._ground_point(-12,-28,.24),Vector3.ONE*.45,Color.WHITE,"outside")
-	var ball:=SphereMesh.new()
-	ball.radius=.23
-	ball.height=.46
-	g.items.back().node.get_child(0).mesh=ball
+	g._make_item("ball","Trainingsball",w._ground_point(-12,-28,.135),Vector3.ONE*.25,Color.WHITE,"outside")
 	g._make_item("kit","Trikotkiste",Vector3(-90,180.3,-3),Vector3(.7,.55,.48),Color.TEAL,"room4")
 	g._make_item("pot","Blumentopf",Vector3(-90,180.3,-3),Vector3(.5,.54,.5),Color.PERU,"room5")
 	grill_index=g.items.size()
