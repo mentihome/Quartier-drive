@@ -3,6 +3,16 @@
   "purpose": "Asset- und Datenschutzvertrag; keine privaten Dateinamen/Links.",
   "assets": [
     {
+      "id": "festival_furniture",
+      "author": "NEIGHBORS",
+      "source": "tools/model_fete.py",
+      "path": "game/world/summer/Fete.glb",
+      "license": "Project original, no external assets",
+      "status": "integrated",
+      "lod": "Godot LOD, 32/83 m detail groups, low preset omits inner basket weave and mat stripe",
+      "sha256": "3de2615613398c15c3ac7c2875ea17c63c66afde084e75b3ac71a027b78744ff"
+    },
+    {
       "id": "emme_row",
       "path": "game/world/homes/Emme.glb",
       "author": "NEIGHBORS",

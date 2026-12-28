@@ -41,13 +41,15 @@ func run():
 		camera.fov=51.
 		var keys:=["panorama","second","fourth","lane","lawn"]
 		if "festival" in OS.get_cmdline_user_args():
-			keys=["panorama","gate","valley","cart","grove","net","pitch"]
+			keys=["panorama","gate","valley","cart","grove","net","pitch","hearth","garden"]
 		for key in keys:
 			var view:Array={
 				"panorama":[Vector3(-25,18,-85),Vector3(-9,2,-27)],
 				"second":[Vector3(-11,2.2,-40),Vector3(0,3.1,-27)],
 				"fourth":[Vector3(-15,2.2,10),Vector3(-3,3.2,21)],
 				"lane":[Vector3(-12,1.72,-46),Vector3(-7,2,-25)],
+				"hearth":[w._ground_point(-27.96,-9.47,1.54),w._ground_point(-29.64,-10.75,.49)],
+				"garden":[w._ground_point(-26.83,-6.45,1.52),w._ground_point(-29.36,-9.56,1.04)],
 				"gate":[Vector3(-13,17,-108),Vector3(-11,2,-50)],
 				"valley":[Vector3(-25,10,-28),Vector3(-100,6,100)],
 				"cart":[w._ground_point(-3,13.2,1.55),w._ground_point(-1,10,1.19)],

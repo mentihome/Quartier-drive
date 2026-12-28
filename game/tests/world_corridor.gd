@@ -48,6 +48,14 @@ func clearance():
 			assert(space.intersect_shape(query,1).is_empty())
 			assert(pose.origin.distance_to(previous)<.3)
 			previous=pose.origin
+	# Visual assets have no colliders. Check their outside edge as well.
+	var decor:=preload("res://world/summer/furniture.gd")
+	for pos in [decor.CHAIR,decor.HEARTH]:
+		var radius:=.86 if pos==decor.CHAIR else .54
+		# Keep the entire adult walking circle clear, including shoulder width.
+		assert(pos.distance_to(w.npcs[3].home)>1.3+radius+.42)
+		for i in 64:
+			assert(not w.detail.corridor.on_path(pos+Vector2.from_angle(i*TAU/64.)*radius))
 	var chair=w.npcs[6]
 	assert(chair.id=="child0" and chair.node.chair)
 	sphere.radius=.48

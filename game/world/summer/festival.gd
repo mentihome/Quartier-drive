@@ -57,7 +57,7 @@ func projector_screen(p:Vector3):
 		kit.bar(leg,leg+Vector3.UP*2.7,.095,IRON)
 		kit.bar(leg+Vector3.UP*.76,leg+Vector3.BACK*.6,.068,IRON)
 		kit.piece(p+Vector3(0,1.6+side*1.04,0),Vector3(3.74,.095,.13),IRON)
-	kit.piece(p+Vector3.UP*1.6,Vector3(3.61,2,.077),LINEN)
+	kit.piece(p+Vector3.UP*1.6,Vector3(3.61,2,.077),Color("#b4af9f"))
 	# Fold-out projector shelf, clear of the trunk and letter.
 	var shelf:Vector3=world._ground_point(p.x,p.z+3.65)
 	for side in [-1,1]:
@@ -68,25 +68,25 @@ func projector_screen(p:Vector3):
 
 func cart(p:Vector3):
 	for i in 13:
-		kit.piece(p+Vector3(-.92,.63,(i-6)*.058),Vector3(.08,.96,.052),OAK,"timber")
+		kit.piece(p+Vector3(-.92,.78,(i-6)*.058),Vector3(.08,.638,.052),OAK,"timber")
 	for i in 21:
-		kit.piece(p+Vector3((i-10)*.082,.63,.411),Vector3(.074,.95,.047),Color("#50877c"),"timber")
+		kit.piece(p+Vector3((i-10)*.082,.78,.411),Vector3(.074,.638,.047),Color("#50877c"),"timber")
 	for i in 5:
 		var q:=p+Vector3((i-2)*.32,1.28,0)
 		kit.piece(q,Vector3(.285,.12,.34),IRON)
 		var flavour:Color=[LINEN,RED,Color("#a4bb75"),Color("#74452c"),Color("#ecafc2")][i]
 		kit.piece(q+Vector3.UP*.1,Vector3(.25,.14,.29),flavour,"lime",Basis.IDENTITY,"round",32)
-	for i in 11:
-		var fabric:=LINEN if i%2 else RED
-		kit.piece(p+Vector3((i-5)*.2,2.17,.72),Vector3(.2,.27,.061),fabric,"lime",Basis.IDENTITY,"round")
+	for side in [-1,1]:
+		kit.piece(p+Vector3(0,.576,side*.449),Vector3(1.81,.036,.037),LIGHT,"timber")
+		kit.piece(p+Vector3(0,1.086,side*.449),Vector3(1.81,.036,.037),LIGHT,"timber")
 	var sign:=Label3D.new()
 	sign.text="G L A C E"
-	sign.font_size=68
+	sign.font_size=51
 	sign.modulate=LINEN
-	sign.position=p+Vector3(0,.75,.45)
+	sign.position=p+Vector3(0,.81,.46)
 	sign.visibility_range_end=36
 	kit.add_child(sign)
-	kit.light(p+Vector3.UP*1.96,4)
+	kit.light(p+Vector3.UP*1.94,.93)
 
 # Shared with both the rehearsal and the C08 hand targets.
 func mic_base(p:Vector3,side:int)->Vector3:
