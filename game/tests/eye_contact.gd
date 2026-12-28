@@ -30,6 +30,58 @@ func observe(sk: Skeleton3D, partner: Skeleton3D, errors: Array[float]) -> void:
 		errors[eye + 1] = original.angle_to(expected)
 		assert((head.affine_inverse() * pose.origin).is_equal_approx(sk.get_bone_rest(eye).origin))
 
+# Skin the imported surface at the clip time. Separating the eye triangles
+# lets us measure whether the lids actually cover them when the keys fire.
+func exposed(actor: Node3D, sk: Skeleton3D, skin: Skin, surface: Array, binds: Array[String], time: float) -> Vector2i:
+	var player: AnimationPlayer = actor.get_meta("motion_player")
+	player.seek(time, true)
+	var poses: Array[Transform3D] = []
+	for i in binds.size():
+		poses.append(sk.get_bone_global_pose(sk.find_bone(binds[i])) * skin.get_bind_pose(i))
+	var vertices: PackedVector3Array = surface[Mesh.ARRAY_VERTEX]
+	var weights: PackedFloat32Array = surface[Mesh.ARRAY_WEIGHTS]
+	var joints: PackedInt32Array = surface[Mesh.ARRAY_BONES]
+	var indices: PackedInt32Array = surface[Mesh.ARRAY_INDEX]
+	# Work in millimetres. The small triangles approach the ray test's
+	# numerical tolerance when the input coordinates are in metres.
+	var points := PackedVector3Array()
+	for i in vertices.size():
+		var position := Vector3.ZERO
+		for j in range(i * 4, i * 4 + 4):
+			if weights[j] > 0.0:
+				position += (poses[joints[j]] * vertices[i]) * weights[j]
+		points.append(position * 1000.0)
+	var face := PackedVector3Array()
+	var corneas := PackedVector3Array()
+	for i in range(0, indices.size(), 3):
+		var eye := binds[joints[indices[i] * 4]].begins_with("Gaze.")
+		var dest := corneas if eye else face
+		for k in 3:
+			var vertex := indices[i + k]
+			assert(eye == binds[joints[vertex * 4]].begins_with("Gaze."))
+			dest.append(points[vertex])
+	var outer := TriangleMesh.new()
+	var inner := TriangleMesh.new()
+	assert(outer.create_from_faces(face) and inner.create_from_faces(corneas))
+	var head := sk.find_bone("head")
+	var frame := (sk.get_bone_global_pose(head).basis * sk.get_bone_global_rest(head).basis.inverse()).orthonormalized()
+	var unit := sk.global_basis.get_scale().x
+	var hits := Vector2i.ZERO
+	for side in 2:
+		var joint := sk.find_bone(["Gaze.L", "Gaze.R"][side])
+		var pivot := sk.get_bone_global_pose(joint).origin * 1000.0
+		for x in range(-15, 16):
+			for y in range(-11, 12):
+				var start := pivot + frame * Vector3(x, y, 53) / unit
+				var end := pivot + frame * Vector3(x, y, -4) / unit
+				var eye_hit := inner.intersect_segment(start, end)
+				if eye_hit.is_empty():
+					continue
+				var face_hit := outer.intersect_segment(start, end)
+				if face_hit.is_empty() or start.distance_to(eye_hit.position) < start.distance_to(face_hit.position):
+					hits[side] += 1
+	return hits
+
 # Verify the shipped resource, not only the maths on the small rigs above.
 func check_pilot() -> void:
 	var actor := preload("res://scripts/characters.gd").public_actor("adult0")
@@ -77,7 +129,14 @@ func check_pilot() -> void:
 			assert(track >= 0)
 			if rotation or name == "Talk":
 				assert(anim.track_get_key_count(track) > 1)
-	print("PILOT SKIN PASS ", counts)
+	root.add_child(actor)
+	player.play("Talk")
+	var before := exposed(actor, sk, mesh.skin, surface, binds, 0.2)
+	var closed := exposed(actor, sk, mesh.skin, surface, binds, 40.0 / 24.0)
+	var after := exposed(actor, sk, mesh.skin, surface, binds, 2.2)
+	assert(before.x > 100 and before.y > 100 and after.x > 100 and after.y > 100)
+	assert(closed == Vector2i.ZERO)
+	print("PILOT SKIN PASS ", counts, " exposed before, during, after ", before, closed, after)
 	actor.free()
 
 func run() -> void:
