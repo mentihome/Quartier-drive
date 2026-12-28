@@ -34,19 +34,29 @@ func tread(point: Vector3) -> float:
 	var level := floori((point.z - base.z - FIRST) / RUN + .5) + 1
 	return base.y + clampi(level, 0, COUNT) * RISE
 
-# A planted ankle alone misses the toe as it crosses the next riser.
-# Raise the shoe progressively over the last 12 cm of the approach.
-# Negative values are clearance already available below the sole.
-func sole_lift(ankle: Vector3, axis: Vector3, clearance: float) -> float:
-	var lift := -INF
+# The shared trainers extend behind the heel as well as beyond the
+# toe bone. Coordinates are in multiples of standing ankle height.
+# Include the outside edges when the foot turns across a riser.
+const SOLE := [
+	Vector2(0., -1.08), Vector2(.40, -.90), Vector2(.62, -.38), Vector2(.68, .45),
+	Vector2(.62, 1.25), Vector2(.40, 1.81), Vector2(.24, 1.96), Vector2(0., 2.),
+	Vector2(-.24, 1.96), Vector2(-.40, 1.81), Vector2(-.62, 1.25), Vector2(-.68, .45),
+	Vector2(-.62, -.38), Vector2(-.40, -.90)
+]
+
+# Negative values are available clearance. Blend over the last part
+# of the approach, using the actual leading edge for each orientation.
+func sole_lift(ankle: Vector3, shoe: Basis, clearance: float) -> float:
 	var front := FIRST - (RUN + .02) * .5
-	for length in [-.046, 0., .144]:
-		var point: Vector3 = ankle + axis * length - base
+	var centre := ankle - base - shoe.y * clearance
+	var lift := -INF
+	for sample: Vector2 in SOLE:
+		var point := centre + (shoe.x * sample.x + shoe.z * sample.y) * clearance
 		if absf(point.x) > WIDTH * .5: continue
 		var z := point.z - front
 		if z <= -.12 or z >= RUN * COUNT + .12: continue
-		var height := 0.
-		for i in COUNT:
-			height += RISE * smoothstep(-.12, 0., z - i * RUN)
-		lift = maxf(lift, height + clearance - point.y)
+		# Only the nearest riser can be in the transition band.
+		var step := clampi(roundi(z / RUN), 0, COUNT - 1)
+		var height := RISE * (step + smoothstep(-.058, 0., z - step * RUN))
+		lift = maxf(lift, height - point.y)
 	return lift

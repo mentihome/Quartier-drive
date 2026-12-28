@@ -190,3 +190,28 @@ Die Messung prüft die Hautpunkte im Bereich des Griffs. Sie erfasst keine volls
 Die Nahaufnahme mit demselben Kamerapfad zeigt links den Stand 86548c0, rechts die zusätzliche Höhenkorrektur. Aus dem früheren Mindestabstand des Mittelpunkts von 32 mm liess sich kein Kontakt der Unterkante mit der Rostebene ableiten. In der linken Bildspalte sank die unterste Spitze bei der Drehung unter diese Ebene. Bei der Bewegung richtet sich der Zuschlag nun nach der Neigung des Werkzeugs und der Skalierung der Figur. Beim tragbaren Modell stammt die Bezugshöhe aus dem Knochen der Schale.
 
 Der Test `--fixed-fps 15 -s tests/free_grill.gd` bestimmt am fest eingebauten Grill die tiefste an den Flügel gebundene Ecke im Weltkoordinatensystem während des vollen Griffs. Vorher lagen die Minima der sechs Rollen zwischen −17,22 und −10,73 mm, danach zwischen +2,73 und +4,26 mm. Der Test verlangt mindestens null und weniger als 20 mm pro Durchlauf. Er prüft die Ebene des stationären Rosts. Die Zwischenräume einzelner Stäbe, die Überblendung und der Kontakt mit den Zangenbacken bleiben offen.
+
+## Schuhkanten beim schrägen Auf- und Abstieg
+
+![Godot, fiktive Rolle 0 am Bühnenaufgang. Links vor und rechts nach der Korrektur, oben beim Aufstieg und unten beim Abstieg](step-edge.jpg)
+
+In der gemeinsamen Hauptszene passiert ein Fuss beim Drehen mit einer Ecke zuerst die nächste Stufe. Die drei Messpunkte entlang der Fussmitte aus `37e9c0d` übersahen das. Dies fiel beim Nachmessen an den verformten Schuhen auf. Die Darstellung verwendet jetzt 14 Randpunkte in Einheiten der Standhöhe des Knöchels. Dieselbe Drehung und Hangneigung wie im Beinlöser richten die Sohle aus. Der Anstieg beginnt auf den letzten 58 mm vor der Kante. Bei 120 mm hoben beide Füsse beim Abstieg teilweise zu früh ab. Die Prüfung läuft nur in der Nähe der Stufen. Kollision, Weg, Spielstand und gemeinsame Steuerung bleiben unverändert.
+
+`game/tests/stage_steps.gd` prüft weiterhin die alten Messpunkte und zusätzlich die an den Fuss gebundenen Meshpunkte nach der Gelenkkorrektur. Das hier verwendete Schuhwerk hat je Eckpunkt genau einen Einfluss. Für jeden Zeitpunkt innerhalb der Stufenfläche zählt der tiefste Abstand zur jeweiligen Oberkante. Der Vergleich verwendet die beiden schrägen Durchläufe bei 30 festen Schritten pro Sekunde. Die Aufnahmen zeigen die fiktive Rolle 0 bei gleichem Bildindex, Licht und Blickwinkel je Zeile. Kamera und Ausblendung der Bedienoberfläche dienen der Sichtprüfung. Die erste Zeile entspricht Prozessbild 477, die zweite 814. Alle Angaben in der Tabelle sind Beträge der tiefsten Überschneidung auf der gesamten Strecke.
+
+| Fiktive Rolle | Vorher in mm | Jetzt in mm | Jetzt innerhalb von ±30 mm |
+|---|---:|---:|---:|
+| 0 | 110,38 | 9,68 | 167 / 170 |
+| 1 | 76,79 | 6,08 | 160 / 163 |
+| 2 | 65,78 | 3,80 | 166 / 168 |
+| 3 | 81,95 | 2,28 | 167 / 169 |
+| 4 | 79,61 | 4,20 | 164 / 166 |
+| 5 | 85,36 | 0,00 | 167 / 174 |
+
+Wiederholen aus dem Repository mit leerem Godot-Benutzerdatenordner und dem gebündelten Kader.
+
+```sh
+godot --path game --headless --fixed-fps 30 --quit-after 3700 -s res://tests/stage_steps.gd -- --all-roles
+```
+
+Für den Vorher-Wert lief eine zusätzliche Messung mit den alten Skripten und denselben Eingaben. Die Untergrenze im Test liegt bei −20 mm und pro Rolle müssen mindestens 90 Prozent der Messungen innerhalb ±30 mm liegen. Der Test allein belegt keinen lückenlosen Bodenkontakt. In der ergänzenden Messung an der Stufenmitte der Strecke gab es bei Rolle 5 im Abstieg noch zwei aufeinanderfolgende Messungen mit rund 177 mm Abstand über dem Holz. Ausserhalb der drei Trittflächen wird der Abstand zum Podest und Kies hier nicht erfasst. Seitliches Gleiten, andere Schuhe, Sprint und andere Frameraten brauchen eigene Prüfungen. Aufzeichnung mit Godot 4.8 Compatibility und Mesa llvmpipe, ohne Leistungsabnahme auf einem Mobilgerät.

@@ -12,6 +12,7 @@ class Leg:
 	var ankle: int
 	var offset: float
 	var sole_axis: Vector3
+	var shoe_rest: Basis
 	var planted := false
 	var anchor := Vector3.ZERO
 	var normal := Vector3.ZERO
@@ -45,7 +46,8 @@ func bind(owner_avatar: Node3D, rig: Skeleton3D) -> bool:
 		leg.ankle = rig.find_bone("foot" + side)
 		if mini(leg.hip, mini(leg.knee, leg.ankle)) < 0:
 			return false
-		leg.sole_axis = rig.get_bone_global_rest(leg.ankle).basis.inverse() * Vector3.BACK
+		leg.shoe_rest = rig.get_bone_global_rest(leg.ankle).basis.inverse()
+		leg.sole_axis = leg.shoe_rest.z
 		leg.offset = 0.5 if side == ".L" else 0.
 		legs.append(leg)
 	ray.exclude = [avatar.get_parent().get_rid()]
@@ -186,8 +188,11 @@ func _process_modification() -> void:
 			lowering = maxf(lowering, -correction * weight)
 		# The pelvis can drop after this pass. Solve the swing foot too
 		# if that drop would put it below the front of a wooden tread.
-		if is_instance_valid(stairs) and absf(target.z - stairs.base.z - Steps.FIRST) < 1.4:
-			var sole: Vector3 = (sk.global_basis * foot.basis * leg.sole_axis).normalized()
+		if (is_instance_valid(stairs)
+				and absf(target.z - stairs.base.z - Steps.FIRST) < 1.4
+				and absf(target.x - stairs.base.x) < Steps.WIDTH * .5 + .5):
+			var basis := _shoe_basis(sk, leg, foot.basis, 1.)
+			var sole := (sk.global_basis * basis * leg.shoe_rest).orthonormalized()
 			var offset := stairs.sole_lift(target, sole, clearance)
 			if offset > -MAX_DROP - .002:
 				target.y += maxf(0., offset)
@@ -228,6 +233,11 @@ func _solve(sk: Skeleton3D, leg: Leg, target: Vector3, weight: float) -> void:
 	shin.basis = Basis(aim) * shin.basis
 	sk.set_bone_global_pose(leg.knee, shin)
 	foot = sk.get_bone_global_pose(leg.ankle)
-	var normal := (sk.global_basis.inverse() * leg.normal).normalized()
-	foot.basis = Basis(Quaternion.IDENTITY.slerp(Quaternion(Vector3.UP, normal), weight)) * Basis(Vector3.UP, leg.twist) * shoe.basis
+	foot.basis = _shoe_basis(sk, leg, shoe.basis, weight)
 	sk.set_bone_global_pose(leg.ankle, foot)
+
+func _shoe_basis(sk: Skeleton3D, leg: Leg, basis: Basis, weight: float) -> Basis:
+	var turn := Basis(Vector3.UP, leg.twist) * basis
+	if leg.normal.is_zero_approx(): return turn
+	var normal := (sk.global_basis.inverse() * leg.normal).normalized()
+	return Basis(Quaternion.IDENTITY.slerp(Quaternion(Vector3.UP, normal), weight)) * turn
