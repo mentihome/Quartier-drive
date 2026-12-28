@@ -32,15 +32,31 @@ func run():
 	g.dialog_box.get_child(2).pressed.emit()
 	await play(8)
 	assert(Setlist.best(s,2)==8 and g.reputation==paid and Setlist.count(s)==2)
+	var budget:int=s.state.club
 	for slot in range(3,11):
 		await practice("dance",6)
 		assert(Setlist.count(s)==slot)
+		assert(w.detail.dressing.program_tier==Setlist.tier(s))
+		if slot in [3,6,10]:
+			budget+=slot*5
+			assert(s.state.club==budget)
+			var r=g.activity.rehearsal
+			var previous:={}
+			for n in w.npcs:previous[n.node]=n.node.transform
+			g.activity.start("dance",slot)
+			assert(r.guests==[0,2,5,8][Setlist.tier(s)] and r.actors.size()==r.guests+2)
+			assert(w.npcs[6].node not in r.actors and w.npcs[8].node not in r.actors)
+			assert(r.actors.size()==r.actors.keys().filter(func(a):return a.visible).size())
+			var cast=r.actors.keys()
+			g.activity.cancel()
+			for actor in cast:assert(actor.transform.is_equal_approx(previous[actor]))
+			print("FEST PASS ",slot," guests ",r.guests," FC ",budget)
 		if slot==3:assert("Kleines Fest" in Setlist.program(s))
 		if slot==6:assert("Grosses Fest" in Setlist.program(s))
 	await restart()
 	assert("Volles Programm" in Setlist.program(s) and g.reputation==paid+24)
 	await practice("dance",7)
-	assert(Setlist.count(s)==10 and g.reputation==paid+24)
+	assert(Setlist.count(s)==10 and g.reputation==paid+24 and s.state.club==budget and w.detail.dressing.program_tier==3)
 	assert(s.current()[0]=="M16" and not g.activity.audio.player.playing)
 	print("SETLIST PASS · miss, cancel, C08 skip, better score, 3/6/10, reload, no duplicate rewards")
 	w.queue_free()

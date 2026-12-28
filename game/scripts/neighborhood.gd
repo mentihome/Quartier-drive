@@ -178,7 +178,10 @@ func stage(x:float,z:float) -> void:
 		var speaker := p + (LEFT_SPEAKER if side < 0 else Vector3(1.97, 1.083, -1.37))
 		kit.piece(speaker, SPEAKER_SIZE, STEEL)
 		kit.piece(speaker + Vector3.FORWARD * .27, Vector3(.42,.42,.085),Color("#1d2626"),"lime",Basis.IDENTITY,"round")
-		garland(p+Vector3(side*2.4,3,-1.81),world._ground_point(-25,-10,4.1))
+		# Hold both strings above the concert sight line, even at the sag.
+		var mast:=p+Vector3(side*2.35,3.9,-1.6)
+		kit.bar(mast-Vector3.UP*.75,mast,.085,WOOD)
+		garland(mast,world._ground_point(-25,-10,4.1),.22)
 	dressing.platform(p,world.life.summer.stage_size=="Grosse Bühne")
 	kit.light(p+Vector3.UP*2.4,7)
 	kit.flush()
@@ -241,12 +244,12 @@ func forecourt(y:float):
 					var right:Vector3=world._ground_point(v.x,v.y,.052)
 					kit.piece((left+right)*.5,Vector3(.17,.096,left.distance_to(right)-.009),Color("#b8ad98").darkened(.048*(j%4)),"gravel",Basis.looking_at(right-left),"box",72)
 
-func garland(a:Vector3,b:Vector3):
+func garland(a:Vector3,b:Vector3,sag:=.55):
 	var last:=a
 	var n:=ceili(a.distance_to(b)*1.75)
 	for i in range(1,n+1):
 		var t:=float(i)/n
-		var q:=a.lerp(b,t)-Vector3.UP*sin(t*PI)*.55
+		var q:=a.lerp(b,t)-Vector3.UP*sin(t*PI)*sag
 		kit.bar(last,q,.022,STEEL)
 		kit.piece(q-Vector3.UP*.08,Vector3(.088,.121,.088),GOLD,"bulb",Basis.IDENTITY,"round")
 		if i%2==0:

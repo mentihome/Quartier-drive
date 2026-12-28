@@ -303,6 +303,8 @@ func refresh() -> void:
 			spot.label.position = spot.pos + Vector3.UP * 2
 		if stage_size=="Grosse Bühne":
 			for x in [-35,-27]: w._box(w._ground_point(x,1,.4),Vector3(3,.8,3.6),Color.SADDLE_BROWN)
+	if stage_size!="":
+		w.detail.dressing.dress_show(w._ground_point(-31,1),g.activity.Setlist.tier(self))
 	for i in 4:
 		lawn[i].visible=state.step>=12
 		leaves[i].visible=state.step<13

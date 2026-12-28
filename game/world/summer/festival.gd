@@ -182,3 +182,24 @@ func apron(p:Vector3):
 		kit.piece(q,Vector3(.26,.34,.26),LIGHT,"bulb",Basis.IDENTITY,"round")
 		for j in 5:
 			kit.piece(q+Vector3.UP*(j-2)*.055,Vector3(.268,.014,.268),OAK,"timber",Basis.IDENTITY,"drum")
+
+# Add each earned layer once. None of this dressing blocks the ramp or stairs.
+var program_tier:=0
+
+func dress_show(p:Vector3,tier:int):
+	if tier<=program_tier:return
+	if program_tier<1:
+		for i in 17:
+			var x:=(i-8)*.31
+			var point:=p+Vector3(x,3.09,-2.08)
+			kit.piece(point,Vector3(.3,.49,.08),[LINEN,RED,Color("#13b1ae")][i%3],"lime",Basis(Vector3.RIGHT,PI),"pine")
+	if program_tier<2 and tier>=2:
+		for side in [-1,1]:
+			for i in 12:
+				kit.piece(p+Vector3(side*2.36,1.+.16*i,-1.72),Vector3(.105,.105,.105),LIGHT if i%2 else LINEN,"bulb",Basis.IDENTITY,"round")
+	if tier==3:
+		for i in 27:
+			var height:=.35+1.1*absf(sin(i*1.05))+.38*sin(i*.45)
+			kit.piece(p+Vector3((i-13)*.16,1.05+height*.5,1.52),Vector3(.1,height,.07),[Color("#67dfbf"),Color("#f57997"),LIGHT][i%3],"bulb")
+	program_tier=tier
+	kit.flush()
