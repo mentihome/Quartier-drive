@@ -10,12 +10,11 @@ func build(world,kit,corridor):
 	k=kit
 	rng.seed=742
 	k.meshes["tuft"]=tuft()
-	k.meshes["sprig"]=sprig()
 	k.meshes["fir"]=conifer()
 	hills()
 	preload("res://world/summer/garden.gd").new().build(w,k)
 	for v in [Vector2(25,-42),Vector2(25,-20),Vector2(22,5),Vector2(23,26)]:
-		tree(v.x,v.y,rng.randf_range(5.4,7.3))
+		preload("res://world/oak/trees.gd").plant(k,v,w._ground_point(v.x,v.y),rng.randf_range(5.4,7.3))
 	for i in 460:
 		var v:=Vector2(rng.randf_range(38,145),rng.randf_range(-59,110))
 		if sin(v.x*.089)+cos(v.y*.114)<-.35: continue
@@ -76,27 +75,6 @@ func bush(pos:Vector2,index:int):
 		k.piece(a,Vector3(.175,.175,.175),flower,"leaf",Basis.IDENTITY,"bloom",40)
 	k.piece(p+Vector3(-.37,.06,.14),Vector3(.28,.23,.36),Color("#938a7c"),"gravel",Basis.IDENTITY,"round",46)
 
-func tree(x:float,z:float,h:float):
-	var p:Vector3=w._ground_point(x,z)
-	var fork:=p+Vector3.UP*h*.32
-	k.piece((p+fork)*.5,Vector3(.096,.33,.096)*h,BARK,"timber",Basis.IDENTITY,"trunk",175)
-	for i in 6:
-		var v:=Vector3.RIGHT.rotated(Vector3.UP,i*TAU/6)
-		k.bar(p+Vector3.UP*h*.078,p+v*h*.086,.029*h,BARK,"timber",50)
-	for i in 13:
-		var a:=i*2.4
-		var out:=Vector3(cos(a),0,sin(a))
-		var limb:=fork+(out*.15+Vector3.UP*.13)*h
-		var tip:=limb+(out*rng.randf_range(.02,.23)+Vector3.UP*rng.randf_range(.07,.4))*h
-		k.bar(fork,limb,.035*h,BARK,"timber",175)
-		k.bar(limb,tip,.021*h,BARK,"timber",175)
-		var tone:=Color("#78983f").darkened(rng.randf()*.37)
-		k.piece(tip,Vector3(.34,.26,.34)*h,tone,"leaf",Basis.IDENTITY,"round",175)
-		for j in 27:
-			var v:=Vector3(rng.randf()-.5,rng.randf()-.5,rng.randf()-.5).normalized()
-			var q:=tip+v*Vector3(.21,.15,.21)*h
-			k.piece(q,Vector3(.19,.17,.19)*h,tone.lightened(rng.randf()*.14),"leaf",Basis(Vector3.UP,a+j),"sprig",70)
-
 func fir(p:Vector3,h:float):
 	k.piece(p+Vector3.UP*h*.3,Vector3(.42,.6*h,.42),BARK,"timber",Basis.IDENTITY,"trunk",330)
 	var shade:=Color("#294e3e").lerp(Color("#526c36"),.5+.45*sin(p.z*1.47))
@@ -154,21 +132,6 @@ func hills():
 			k.piece(p,Vector3(17,15,10),Color("#ebd5ae"),"lime",Basis.IDENTITY,"box",780)
 			for s in [-1,1]:
 				k.piece(p+Vector3(0,8,s*3),Vector3(20,1,7),Color("#80432f"),"clay",Basis(Vector3.RIGHT,s*.47),"box",780)
-
-func sprig() -> ArrayMesh:
-	var st:=SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for i in 24:
-		var angle:=i*2.4
-		var dir:=Vector3(cos(angle),rng.randf_range(-.9,.9),sin(angle)).normalized()
-		var center:=dir*rng.randf_range(.16,.51)
-		var edge:=dir.cross(Vector3.UP)*.072
-		var tip:=dir*.18+Vector3.UP*rng.randf_range(-.12,.15)
-		for point in [-edge,tip,edge,-edge,edge,-tip]:
-			st.set_normal((dir+Vector3.UP).normalized())
-			st.add_vertex(center+point)
-	return st.commit()
-
 
 func conifer() -> ArrayMesh:
 	var st:=SurfaceTool.new()

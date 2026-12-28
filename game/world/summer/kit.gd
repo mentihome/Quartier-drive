@@ -9,6 +9,7 @@ const DATA = {
 	"clay":preload("res://world/summer/clay.png")
 }
 var materials := {}
+var tree_materials := {}
 var groups_pending := {}
 var meshes := {}
 var batches := []
@@ -43,6 +44,9 @@ func material(kind:String, color:Color = Color.WHITE) -> ShaderMaterial:
 	m.set_shader_parameter("boards",kind=="timber")
 	m.set_shader_parameter("bark",kind=="bark")
 	m.set_shader_parameter("lawn",kind=="meadow")
+	if kind=="meadow":
+		m.set_shader_parameter("sward",preload("res://world/oak/ground037_alb_ht.png"))
+		m.set_shader_parameter("sward_normal",preload("res://world/oak/ground037_nrm_rgh.png"))
 	m.set_shader_parameter("roof",kind=="clay")
 	m.set_shader_parameter("windy",kind in ["grass","leaf"])
 	m.set_shader_parameter("frequency",.31 if kind=="meadow" else .5)
@@ -76,8 +80,8 @@ func flush():
 			mm.set_instance_color(i,group[3][i][1])
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = mm
-		node.material_override = material(group[0])
-		if group[1]=="canopy" and group[2]>155 or group[0] in ["grass","bulb"] or group[1] in ["sprig","bloom","pantiles"] or group[2]>300:
+		node.material_override = tree_materials[group[0]] if tree_materials.has(group[0]) else material(group[0])
+		if group[0] in ["grass","bulb"] or group[1] in ["bloom","pantiles"] or group[2]>300:
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(node)
 		batches.append([node,group[2],group[1]])
@@ -87,14 +91,16 @@ func flush():
 func set_quality(level:int):
 	quality = level
 	for item in batches:
+		if item[2] in ["parkOak","parkBark","laneOak","laneBark"]:
+			item[0].lod_bias=[.25,.65,1.][level]
 		if item[2]=="pantiles": item[0].visible=level>0
 		var reach:float=item[1]*[.55,1.,1.5][level] if item[1]<400 else item[1]
-		# Keep the solid canopy and hedge behind the expensive leaf sprays.
+		# Keep the solid hedge behind the expensive leaf sprays.
 		if item[2]=="bough": reach=minf(reach,[17.,32.,54.][level])
 		if item[2]=="bloom": reach=minf(reach,[12.,25.,44.][level])
 		item[0].visibility_range_end = reach
 		item[0].visibility_range_end_margin = 2.
-		if item[2] in ["sprig","tuft","bough","bloom"]:
+		if item[2] in ["tuft","bough","bloom"]:
 			if item[2]=="bough": item[0].cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if level==2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var mm:MultiMesh=item[0].multimesh
 			mm.visible_instance_count=ceili(mm.instance_count*[.44,.78,1.][level])

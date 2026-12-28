@@ -1,0 +1,29 @@
+// Geometry only. Blender loads the maps from disk. Run in a disposable npm folder.
+import * as T from 'three';
+import fs from 'node:fs';
+T.TextureLoader.prototype.load = ()=>new T.Texture();
+const {Tree}=await import('@dgreenheck/ez-tree');
+let a=new Tree();
+let options=JSON.parse(fs.readFileSync('node_modules/@dgreenheck/ez-tree/src/lib/presets/oak_large.json'));
+options.branch.children={0:13,1:7,2:4};
+options.branch.segments={0:20,1:7,2:4,3:3};
+options.branch.start[1]=.31;
+options.leaves.count=13;
+options.leaves.size=5.1;
+function exportMeshes(stem) {
+  a.loadFromJson(options);
+  const out={};
+  for(const [name,m] of Object.entries({Bark:a.branchesMesh,Oak:a.leavesMesh})){
+    const g=m.geometry;
+    out[name]=[...['position','uv','normal'].map(k=>Array.from(g.attributes[k].array)),Array.from(g.index.array)];
+  }
+  fs.writeFileSync(stem+'.json',JSON.stringify(out));
+}
+exportMeshes('oak');
+options.branch.children={0:10,1:5,2:2};
+options.branch.sections={0:12,1:6,2:4,3:2};
+options.branch.segments={0:9,1:4,2:3,3:3};
+options.leaves.count=6;
+options.leaves.size=8.5;
+options.seed=314;
+exportMeshes('grove');

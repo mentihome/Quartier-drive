@@ -1,0 +1,56 @@
+import bpy,json,math
+from pathlib import Path
+dest=Path(__file__).resolve().parents[2]/'game/world/oak'
+for stem in ['oak','grove']:
+ bpy.ops.wm.read_factory_settings(use_empty=True)
+ for name,(xyz,uv,norm,idx) in json.load(open(stem+'.json')).items():
+    coords=[]
+    for x,y,z in zip(*[iter(xyz)]*3):
+        # Broader crown, keep low branches above the access path
+        r=math.hypot(x,z)
+        foot=max(0,1-y/5)
+        s=.114*(1+.75*foot)
+        coords.append((x*s,-z*s,.089*y+1.9*min(1,r/19)*max(0,1-y/90)+min(y/15,1)*.92))
+    mesh=bpy.data.meshes.new(name)
+    mesh.from_pydata(coords,[],list(zip(*[iter(idx)]*3)))
+    mesh.update()
+    layer=mesh.uv_layers.new()
+    for loop in mesh.loops:
+        i=loop.vertex_index*2
+        layer.data[loop.index].uv=(uv[i],uv[i+1])
+    for f in mesh.polygons: f.use_smooth=True
+    mesh.normals_split_custom_set_from_vertices([(x,-z,y) for x,y,z in zip(*[iter(norm)]*3)])
+    obj=bpy.data.objects.new(name,mesh)
+    bpy.context.collection.objects.link(obj)
+    mat=bpy.data.materials.new(name)
+    mat.use_nodes=True
+    tree=mat.node_tree
+    tex=tree.nodes.new('ShaderNodeTexImage')
+    tex.image=bpy.data.images.load(str(dest/('leaves.png' if name=='Oak' else 'oak_color_1k.jpg')))
+    bs=tree.nodes.get('Principled BSDF')
+    tree.links.new(tex.outputs['Color'],bs.inputs['Base Color'])
+    if name=='Oak': tree.links.new(tex.outputs['Alpha'],bs.inputs['Alpha'])
+    mesh.materials.append(mat)
+    print(stem,name,len(mesh.polygons),list(obj.dimensions))
+ bpy.ops.export_scene.gltf(filepath=str(dest/(stem+'.glb')),export_materials='NONE',export_animations=False,export_cameras=False,export_lights=False)
+ scene=bpy.context.scene
+ scene.render.engine='CYCLES'
+ scene.cycles.samples=5
+ scene.cycles.use_denoising=False
+ scene.cycles.transparent_max_bounces=24
+ scene.render.film_transparent=True
+ scene.render.resolution_x=512
+ scene.render.resolution_y=512
+ scene.render.resolution_percentage=100
+ sky=bpy.data.worlds.new("Sky")
+ scene.world=sky
+ sky.color=(.92,.94,1)
+ bpy.ops.object.light_add(type='SUN',rotation=(.63,-.64,-.4))
+ bpy.context.object.data.energy=3
+ bpy.ops.object.camera_add(location=(0,-26,5),rotation=(math.pi/2,0,0))
+ cam=bpy.context.object
+ cam.data.type='ORTHO'
+ cam.data.ortho_scale=14
+ scene.camera=cam
+ scene.render.filepath=str(dest/(stem+'_view.png'))
+ bpy.ops.render.render(write_still=True)

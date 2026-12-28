@@ -8,6 +8,8 @@ uniform vec4 contact_transform = vec4(0.);
 uniform float frequency = 0.5;
 uniform float wet = 0.;
 uniform float glow = 0.;
+uniform sampler2D sward : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
+uniform sampler2D sward_normal : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform bool lawn = false;
 uniform bool glass = false;
 uniform bool roof = false;
@@ -36,6 +38,12 @@ void fragment(){
 	if(OUTPUT_IS_SRGB) pigment = mix(pigment,sqrt(max(vec3(0.),pigment)),windy || bark ? .76 : .39);
 	vec3 base = tint*pigment*(.24+packed_data.b);
 	if(lawn){
+		vec2 soil_uv = p.xz*.38;
+		vec4 soil = texture(sward,soil_uv);
+		vec4 grain = texture(sward_normal,soil_uv);
+		packed_data.rg = mix(packed_data.rg,grain.rg,.65);
+		packed_data.a = grain.a;
+		base *= mix(vec3(1.),soil.rgb*(OUTPUT_IS_SRGB?1.75:3.5),.64);
 		float patch = texture(surface_data,p.xz*.021).b;
 		float pasture = smoothstep(45.,110.,length(p.xz));
 		float meadow = sin(p.x*.034+1.6*sin(p.z*.017))*cos(p.z*.05+p.x*.013);

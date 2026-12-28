@@ -20,8 +20,21 @@ func run():
 	var ground:ShaderMaterial=kit.material("gravel",Color("#686562"))
 	var contacts:Texture2D=ground.get_shader_parameter("contacts")
 	assert(contacts!=null and contacts.get_size()==Vector2(448,576))
-	for shape in ["shrub","canopy","grove","pantiles"]:
+	for shape in ["shrub","parkOak","parkBark","laneOak","laneBark","edge","louvre","grove","pantiles"]:
 		assert(kit.meshes[shape].get_surface_count()==1)
+	var trees:=0
+	var forest:=0
+	for batch in kit.batches:
+		var instances:MultiMesh=batch[0].multimesh
+		if batch[2]=="parkOak":
+			trees+=instances.instance_count
+			# The dummy rendering server does not retain MultiMesh transforms.
+			if DisplayServer.get_name()!="headless":
+				var foot:=instances.get_instance_transform(0).origin
+				assert(Vector2(foot.x,foot.z).distance_to(w.terrace.TREE)<.01)
+		if batch[2]=="edge": forest+=instances.instance_count
+	assert(trees==1 and forest==111)
+	assert(kit.material("meadow").get_shader_parameter("sward").get_width()==1024)
 	var original=kit.batches.size()
 	# The new lawn must be free of old shell colliders, including in the approach.
 	if not "survey-layout" in OS.get_cmdline_user_args():
