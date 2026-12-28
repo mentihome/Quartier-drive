@@ -50,7 +50,7 @@ func set_quality(level:int):
 	preset=clampi(level,0,2)
 	kit.set_quality(preset)
 	sun.shadow_enabled=preset>0
-	sun.directional_shadow_max_distance=[24.,58.,105.][preset]
+	sun.directional_shadow_max_distance=[24.,58.,76.][preset]
 	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if preset==2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.shadow_normal_bias=.85
 	sun.shadow_bias=.045

@@ -58,6 +58,9 @@ func run():
 	assert(kit.batches.size()==count)
 	weather.set_quality(0)
 	assert(not weather.sun.shadow_enabled)
+	for item in kit.batches:
+		if item[2]=="bough": assert(item[0].visibility_range_end<=17.)
+		if item[2]=="bloom": assert(item[0].visibility_range_end<=12.)
 	weather.set_quality(2)
 	assert(weather.sun.shadow_enabled)
 	weather.mode=2
