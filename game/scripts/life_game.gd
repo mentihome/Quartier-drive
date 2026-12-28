@@ -59,6 +59,7 @@ func setup(w: Node3D) -> void:
 	activity=Activities.new()
 	add_child(activity)
 	activity.setup(self,world)
+	conversation.speech = world.speech
 	add_child(summer)
 	summer.setup(self)
 	var contact=preload("res://scripts/walk_shade.gd").new()
@@ -289,6 +290,7 @@ func _speak(i:int,body:String,choices:Array) -> void:
 	_open_dialog(world.npcs[i].name,body,choices,world.npcs[i].node)
 
 func _open_dialog(title:String,body:String,choices:Array,actor:Node3D=null) -> void:
+	world.speech.cancel()
 	conversation.begin(self,actor,body)
 	crate_approach.cancel()
 	for c in dialog_box.get_children():
@@ -338,6 +340,7 @@ func _open_dialog(title:String,body:String,choices:Array,actor:Node3D=null) -> v
 	world.look_id=-1
 
 func close_dialog() -> void:
+	world.speech.cancel()
 	conversation.end(self)
 	dialog.hide()
 	dialog_open=false
@@ -757,8 +760,11 @@ func tick(delta:float) -> void:
 		world.action_button.text={"pass":"Pass","dribble":"Führen"}.get(football.drill,"Schuss")
 		football.tick(delta)
 		if not football.active: return
-		objective.size.x=536 if football.squad else 770
-		objective.text=football.title_text()
+		if football.squad:
+			football.strip.update_match(football)
+		else:
+			objective.size.x=770
+			objective.text=football.title_text()
 		hint.text="E   Schuss     Q   Pass     Tab   Wechsel" if football.squad else "Aktion / E   Schuss"
 		if football.kickoff_left>0:
 			hint.text="Anstoss · Lauf zum Ball oder warte %d s"%ceili(football.kickoff_left)

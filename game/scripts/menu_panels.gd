@@ -12,6 +12,8 @@ var note:Label
 var cards:={}
 var chosen:=0
 var preview:Button
+var caption_button:Button
+var speech_button:Button
 var title:Label
 
 func setup(owner_menu,section:String):
@@ -125,8 +127,22 @@ func options():
 		control.value=menu.volumes[i]
 		control.value_changed.connect(volume.bind(i,display))
 		board.add_child(control)
-	line("Die Detailstufe ändert Schatten, Sichtweite und Wetter im laufenden Spiel.",36,476,19,menu.SOFT,861)
-	note.text="Musik spielt nur mit lokal bereitgestellten Aufnahmen von Frescoflow."
+	caption_button=button("",36,459,453,58,voice_option.bind(true))
+	speech_button=button("",503,459,395,58,voice_option.bind(false))
+	refresh_voice()
+	note.text="Gilt für den Turnierbrief und die Festkasse. Ohne Aufnahme bleibt der Text sichtbar."
+
+func refresh_voice():
+	var speech=w.speech
+	caption_button.text="Untertitel   ·   "+["Bärndütsch","Hochdeutsch","Aus"][speech.mode]
+	speech_button.text="Lokale Stimmen   ·   "+("Ein" if speech.enabled else "Aus")
+
+func voice_option(captions:bool):
+	var speech=w.speech
+	if captions:speech.mode=(speech.mode+1)%3
+	else:speech.enabled=not speech.enabled
+	refresh_voice()
+	if not menu.save_options():warn()
 
 func quality(i:int):
 	menu.profile=i

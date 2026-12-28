@@ -150,6 +150,7 @@ func _input(event: InputEvent) -> void:
 func toggle_pause() -> void:
 	if scene_id=="": return
 	paused=not paused
+	if scene_id=="C10": world.speech.stream_paused = paused
 	pause_button.text="Weiter" if paused else "Pause"
 	if scene_id=="C09":story.g.activity.audio.player.stream_paused=paused
 
@@ -203,6 +204,7 @@ func play(id: String) -> void:
 
 func finish() -> void:
 	if scene_id=="": return
+	if scene_id=="C10": world.speech.cancel()
 	if scene_id in ["C09","C10"]:
 		story.g.activity.audio.player.stream_paused=false
 		story.g.activity.audio.stop()
@@ -531,6 +533,20 @@ func _opening_night():
 		_shot(centre+Vector3(-1.43+.46*t,2.12,-3.2),centre+Vector3(-.21,1.78,0),44)
 		caption.text="Lueg, sogar d Tal-Kicker mache mit!"
 
+func _line(key:String):
+	var voice=world.speech
+	if elapsed >= DURATIONS.C10-1.42:
+		voice.cancel()
+		return
+	if voice.cue == key:
+		caption.text = voice.subtitle
+		return
+	if not voice.lines.has(key) or not actors.has(voice.lines[key].role):
+		caption.text="Die Festkasse fehlt. Beim Baum steigt Rauch auf."
+		return
+	var row:Dictionary=voice.lines[key]
+	voice.show_line(key,actors[row.role],caption,row.gsw)
+
 func _empty_till():
 	var desk:=_p(-32,8)
 	var witness:=_pose("adult1",-32.98,7.26,desk,.8,"Talk" if elapsed<9. else "Idle")
@@ -539,13 +555,13 @@ func _empty_till():
 	host.staged_partner=witness.skeleton
 	if elapsed<4.6:
 		_shot(desk+Vector3(1.08-.45*_beat(.2,4.5),1.52,2.21),desk+Vector3(0,.92,0),40)
-		caption.text="D Kasse … Si isch doch grad no da gsi!"
+		_line("C10.till")
 	elif elapsed<9.:
 		_shot(desk+Vector3(.07,1.61,1.23),witness.position+Vector3.UP*.68,37)
-		caption.text="D Kapitänin isch zletscht bim Tisch gsi. Oder?"
+		_line("C10.witness")
 	elif elapsed<14.:
 		_shot(desk+Vector3(-.51,1.62,1.24),host.position+Vector3.UP*.71,37)
-		caption.text="Halt mau. Mir beschuldige niemer ohni Beweis."
+		_line("C10.caution")
 	else:
 		_shot(desk+Vector3(.14,1.69,3.+.52*_beat(14.,4.)),desk+Vector3.UP*1.21,45)
-		caption.text="Gsehsch dä Rouch bim Boum? Mir müesse d Füürwehr rüefe!"
+		_line("C10.smoke")

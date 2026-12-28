@@ -37,6 +37,8 @@ func run():
 	game.dialog_box.get_child(2).pressed.emit()
 	var f=game.football
 	assert(f.squad and f.CENTER==f.HOME)
+	assert(f.strip and f.strip.clock.text=="1:30" and f.strip.score.text=="0 : 0")
+	assert(not game.objective.visible and not w.status.visible)
 	assert(summer.film.ball.get_child(0).mesh==f.ball.mesh)
 	for goal in 3:
 		w.move_touch=Vector2.UP
@@ -49,6 +51,11 @@ func run():
 				await physics_frame
 				if w.selected!=0: break
 			assert(w.selected!=0)
+			var hud:Rect2=f.strip.get_global_rect()
+			assert(hud.end.y<=56 and hud.end.x<600 and hud.size.x>250)
+			assert(not hud.intersects(w.action_button.get_global_rect()))
+			assert(not hud.has_point(w.camera.unproject_position(f.ball.global_position)))
+			print("SCORE STRIP PASS ",hud)
 			print("PASS ",f.ball_pos," ",w.player.position-f.CENTER)
 			w.move_touch=Vector2.ZERO
 			for i in 2: await physics_frame
@@ -61,6 +68,7 @@ func run():
 			await physics_frame
 			if f.goals==goal+1: break
 		assert(f.goals==goal+1)
+		if f.active:assert(f.strip.score.text=="%d : 0"%f.goals)
 		print("GOAL ",f.goals," ",f.cpu_goals)
 	assert(summer.film.scene_id=="C04" and not f.active)
 	assert(game.Saves.restore().summer.step==21)
@@ -68,6 +76,7 @@ func run():
 		if summer.film.scene_id=="": break
 		await process_frame
 	assert(w.camera.current and w.player.position.distance_to(entry)<.3)
+	assert(not f.strip and w.status.visible and game.objective.visible)
 	assert(summer.state.wallet[0]==125 and summer.current()[0]=="M07")
 	for i in 28:
 		w.heading=lerpf(PI*.45,-PI*.5,smoothstep(0.,27.,i))

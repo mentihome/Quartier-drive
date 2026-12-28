@@ -1,5 +1,11 @@
 # Changelog
 
+- **0.5.0 · PR #21** – Kompakter Spielstand mit Uhr beim 3 gegen 3. [Turnierbrief und Festkasse](docs/LOCAL_DIALOGUE_050.md) mit umschaltbaren Untertiteln, optionalen lokalen Sprachdateien und Abbruch bei Szenenwechsel. Die Spielversion enthält keine Sprachaufnahmen.
+
+- **0.5.0 · PR #21** – Figurenansicht mit mehr Platz für den Sockel und optionaler Porträtanimation aus #27. Aktualisierte Häuser, Bäume, Beete und Festwiese aus #28. Der Startpunkt am Festplatz ist für Testläufe ohne Speichern verfügbar.
+
+- **0.5.0 · PR #21** – Dachfenster, Garagentore und Glas aus #28 bis `1149d48`. Fingerkuppen beim Blender-Export aus #27 bis `c725e44` samt Test für drei fiktive Profile.
+
 - **0.5.0 · PR #21** – Neue Festwiese aus #28 (`eb4dc44`) mit Möbeln, Ballfangnetz, Tal und lokaler CityGML-Prüfung. Die drei Feststufen, die Spurensuche und der Zugang im Rollstuhl bleiben im gemeinsamen Spiel verfügbar.
 
 - **0.5.0 · PR #21** – Häuser 2 und 4, Wald- und Gartendetails aus #28, Bodenkontakt aus #27, sechs Speicherplätze, Menü mit Karte und Musikbibliothek, Zeitmarken für lokale Wiederholungen, drei Feststufen sowie C09/C10 und zwei Wege zur Klärung der fehlenden Festkasse. [Prüfanleitung](docs/FESTIVAL_050.md)
