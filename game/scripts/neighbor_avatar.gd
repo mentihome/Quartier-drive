@@ -257,6 +257,12 @@ func shake_hand(target:Vector3,amount:float) -> void:
 	grip.targets={".R":target}
 	grip.weight=amount
 
+func hold_mic(post:Vector3):
+	if not model or controlled:return
+	# The other hand stays free for the authored Talk gestures.
+	shake_hand(post+Vector3(-.025,0,.018),1.)
+	grip.rings[".R"]=post
+
 func hold_trophy(cup,reach:float,lift:float):
 	if not model or controlled:return
 	if not grip:

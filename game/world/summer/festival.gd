@@ -76,6 +76,10 @@ func cart(p:Vector3):
 	kit.add_child(sign)
 	kit.light(p+Vector3.UP*1.96,4)
 
+# Shared with both the rehearsal and the C08 hand targets.
+func mic_base(p:Vector3,side:int)->Vector3:
+	return p+Vector3(side*.87,.64,-.6)
+
 func platform(p:Vector3,large:bool):
 	if not large: apron(p)
 	# The story creates its two solid wing blocks. Cap them at their local elevations.
@@ -94,10 +98,11 @@ func platform(p:Vector3,large:bool):
 			kit.piece(p+Vector3(x,2.89,-1.84),Vector3(.13,.19,.13),LIGHT,"bulb",Basis.IDENTITY,"round")
 	for side in [-1,1]:
 		kit.bar(p+Vector3(side*2.35,2.33,-1.6),p+Vector3(side*1.64,3.05,-1.6),.13,OAK)
-		var mic:=p+Vector3(side*.87,.64,-.6)
+		var mic:=mic_base(p,side)
 		kit.piece(mic,Vector3(.4,.065,.4),IRON,"lime",Basis.IDENTITY,"drum",42)
 		kit.bar(mic,mic+Vector3.UP*1.5,.035,IRON)
-		kit.bar(mic+Vector3.UP*1.5,mic+Vector3(0,1.57,.29),.069,IRON)
+		kit.bar(mic+Vector3.UP*1.5,mic+Vector3(0,1.56,.22),.052,IRON)
+		kit.piece(mic+Vector3(0,1.56,.23),Vector3(.073,.073,.098),Color("#788687"),"lime",Basis.IDENTITY,"round")
 	# A physical till on a trestle table for C09/C10. No parallel wallet.
 	var desk:Vector3=world._ground_point(-32,8)
 	for x in [-.75,.75]:

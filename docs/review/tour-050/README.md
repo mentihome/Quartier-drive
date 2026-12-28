@@ -39,6 +39,10 @@ Select-String -Path tour.log -Pattern "TOUR ","ERROR:"
 
 Der Kommandozeilenlauf endet nach dem letzten Abschnitt. Für eine zweite Prüfung mit GL Compatibility beide Werte von `forward_plus` zu `gl_compatibility` ändern. Es bleiben dieselben 60 Physikschritte pro Spielsekunde. Sie sagen nichts über die Zahl gerenderter Bilder aus. Der ältere Aufruf mit `--benchmark` behält seine kürzere Vergleichsstrecke bis C04 und M07.
 
+## Sicht und Kontakt in C08
+
+Im ersten Rundgang lag die letzte Kamera hinter dem Trampolinnetz. Die Sichtlinie verlief im Test 58 cm innerhalb des Netzkreises. Das Netz hat keinen Kollisionskörper. Die Prüfung in `stage_reel.gd` berücksichtigt deshalb die Position und den Radius direkt aus der Welt. Beide Darsteller müssen bei der Probe und in den gemeinsamen Einstellungen mindestens 24 cm seitlichen Abstand zwischen Sichtlinie und Netzkreis haben. In der Nahaufnahme gilt die Prüfung für die Hauptfigur. Sie greift mit der rechten Hand an den Mikrofonständer. Der Abstand der Handfläche zur Ständermitte lag beim lokalen Test mit sechs öffentlichen Figuren bei höchstens 3,1 cm. Die Prüfung ersetzt keine Abnahme von Fingern, Mundbewegungen oder der Haltung eines weiteren Rigs.
+
 ## Technische Überprüfung
 
 - `tests/tour_modes.gd` startet aus einem synthetischen Profil mit zwei verschiedenen Speicherdateien. Der Test fährt mit der ausgewählten Figur los, bricht eine automatische Fahrt ab und führt eine weitere bis zur freien Bewegung durch. Er vergleicht die Bytes der Hauptdatei und der Sicherung nach jeder Rückkehr.
