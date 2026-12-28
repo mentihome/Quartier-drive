@@ -24,7 +24,7 @@ func run():
 	summer.state.minutes=1140
 	summer.refresh()
 	game.sprint=true
-	if not "quick" in OS.get_cmdline_user_args(): await walk(Vector2(-13,-10))
+	if not "quick" in OS.get_cmdline_user_args() and not "stationary" in OS.get_cmdline_user_args(): await walk(Vector2(-13,-10))
 	summer.state.choices["M12-build"]="Kleine Bühne"
 	summer.refresh()
 	await compare()
@@ -60,7 +60,7 @@ func compare():
 			"garden":Transform3D(Basis.IDENTITY,Vector3(-13,2.1,-66)).looking_at(Vector3(-6,2.55,-48)),
 			"picnic":Transform3D(Basis.IDENTITY,Vector3(-17,1.8,-10)).looking_at(Vector3(-26,1,-8)),
 		}
-	if "oak" in OS.get_cmdline_user_args():
+	if "oak" in OS.get_cmdline_user_args() and spots.has("gate"):
 		spots={"gate":spots.gate,"court":spots.court,"picnic":spots.picnic,"pitch":spots.pitch,"home":Transform3D(Basis.IDENTITY,Vector3(-14.,2.,-17.)).looking_at(Vector3(-3.,3.,-4.))}
 	for layer in w.find_children("*","CanvasLayer",true,false): layer.hide()
 	for label in w.find_children("*","Label3D",true,false):
