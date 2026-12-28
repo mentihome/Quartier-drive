@@ -1,11 +1,30 @@
 """Public build provenance. Never include a key, certificate file or machine path."""
 import hashlib
 import json
+import mmap
 import os
 from pathlib import Path
 import re
 import subprocess
 import sys
+from zipfile import ZipFile
+
+
+NOTICES = ("world/DATA-LICENSE.md", "world/oak/EZ-Tree-LICENSE.txt", "world/oak/SOURCES.md")
+
+
+def verify_notices(apk, desktop):
+    """Verify the actual files in the APK and the unencrypted embedded desktop packs."""
+    expected = {path: (Path("game") / path).read_bytes() for path in NOTICES}
+    with ZipFile(apk) as archive:
+        for path, content in expected.items():
+            if not content or archive.read("assets/" + path) != content:
+                raise ValueError(f"{apk.name} has an incomplete notice for {path}")
+    for binary in desktop:
+        with binary.open("rb") as stream, mmap.mmap(stream.fileno(), 0, access=mmap.ACCESS_READ) as data:
+            for path, content in expected.items():
+                if data.find(path.encode()) < 0 or data.find(content) < 0:
+                    raise ValueError(f"{binary.name} lacks the complete notice for {path}")
 
 
 def output(*args):
@@ -13,6 +32,7 @@ def output(*args):
 
 
 def manifest(apk, desktop):
+    verify_notices(apk, desktop)
     sdk = Path(os.environ["ANDROID_HOME"]) / "build-tools/36.1.0"
     package = output(sdk / "aapt", "dump", "badging", apk).splitlines()[0]
     identity = dict(re.findall(r"\b(name|versionCode|versionName)='([^']+)'", package))
