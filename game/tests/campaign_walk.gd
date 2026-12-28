@@ -26,6 +26,7 @@ func run():
 	assert(s.current()[0]=="M11" and s.state.step==28)
 	print("M01-M10 PLAYTHROUGH PASS")
 	await festival()
+	await night_watch()
 	w.queue_free()
 	await process_frame
 	quit()
@@ -182,3 +183,31 @@ func finish_match():
 	await score_three()
 	assert(g.dialog_open)
 	key(KEY_ESCAPE)
+
+func night_watch():
+	var wallet=s.state.wallet[w.selected]
+	key(KEY_J)
+	assert(g.dialog_open)
+	g.dialog_box.get_child(4).pressed.emit()
+	assert(s.dark() and s.state.night=="hint")
+	await walk(Vector2(-28,-4))
+	await walk(Vector2(-21,-7))
+	await walk(Vector2(-12,-10))
+	await walk(Vector2(-10,-69))
+	await action()
+	assert(s.state.night=="called")
+	await restart()
+	assert(s.state.night=="called")
+	for i in 75:
+		await physics_frame
+		if s.state.night=="done":break
+	assert(s.state.night=="done" and g.dialog_open)
+	key(KEY_ESCAPE)
+	await restart()
+	assert(s.state.wallet[w.selected]==wallet+45 and s.state.rewarded.has("N03"))
+	key(KEY_J)
+	g.dialog_box.get_child(4).pressed.emit()
+	await restart()
+	assert(not s.dark() and s.state.day==2 and s.state.night=="done")
+	assert(s.current()[1]=="free" and s.state.wallet[w.selected]==wallet+45)
+	print("N03 PASS · actual journal, garage, report, reload during response, morning, +45 QF")
