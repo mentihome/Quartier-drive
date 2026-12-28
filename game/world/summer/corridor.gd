@@ -6,6 +6,7 @@ const TRUNK := Site.TREE
 const WIDTH := 1.8
 var world:Node3D
 var tracks := {}
+var footpaths:Array[MeshInstance3D]=[]
 var paths:Array[PackedVector2Array]=[]
 
 func setup(w:Node3D,kit):
@@ -55,6 +56,7 @@ func add_surface(kit,surface:SurfaceTool):
 	node.material_override=kit.material("gravel",Color("#b9a887"))
 	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(node)
+	footpaths.append(node)
 
 func on_path(point:Vector2) -> bool:
 	if point.distance_squared_to(Site.LANDING)<4.8: return true

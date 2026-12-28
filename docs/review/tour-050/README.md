@@ -115,3 +115,18 @@ XDG_DATA_HOME=$(mktemp -d) godot --headless --path game --fixed-fps 30 -s tests/
 Ausserhalb M11 am Grill beim Festbaum die Aufgabe starten. Die Figur geht bei Bedarf bis zum Rand des Kugelgrills. Es gilt die normale Bewegung mit Kollisionen. Bei blockiertem Weg endet der Versuch nach 2,5 Sekunden. Die Übung kann über das Menü abgebrochen werden. Nach Abschluss oder Abbruch liegen die drei Spiesse wieder am Rost. Die gekaufte Schale verwendet weiterhin die tragbare Ausführung. Das Missionsmenü in M11 öffnet weiterhin die separate Bedienung für drei Portionen.
 
 Der Test `tests/free_grill.gd` verwendet alle sechs Erwachsenen und misst die Position des Grillguts und der Hand während der Animation. Die Kugelgrillhöhe wird gemeinsam aus dem Rostmodell gelesen. Die Prüfung erfasst die Kontaktpunkte der Knochen. Für die Ellbogenführung aus #9 stehen der [Vergleich vor der Integration](https://github.com/mentihome/Quartier-drive/blob/bc26aab/docs/characters/review/stride-contact.md) und der Test `grill_contact.gd` mit 85 Posen je Figur zur Verfügung.
+
+## Sohlen vor der Bühne
+
+Der Kiesweg hat eine eigene sichtbare Fläche über dem Kollisionsboden. Die Figuren und die weichen Schatten lesen deren Höhe aus einem gemeinsam genutzten Dreiecksnetz. Physik, Wege und Standorte der Aufträge bleiben unverändert. Auf der Rampe berücksichtigt die Korrektur aus #27 bei 3dfd399 den aufgesetzten Fuss und die Neigung der Sohle beim Abbremsen. Die Hocke und die Griffsteuerung aus 374c96e bleiben erhalten.
+
+Die Seitenaufnahme verwendet dieselbe kontrollierte Bewegung wie der Rampentest. Die erste Figur wird zu Beginn vor der vorhandenen Rampe platziert. Es folgen Aufstieg, Wende, Abstieg und Halt mit regulären Bewegungseingaben. Die Prüfung der Rollstuhlrolle verwendet vorgegebene Endpunkte. Der Film zeigt die Füsse der gehenden Figur.
+
+```sh
+export XDG_DATA_HOME=$(mktemp -d)
+godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 30 \
+  --resolution 768x432 --disable-render-loop -s "$PWD/tools/characters/check_stride.gd" \
+  --quit-after 1500 -- --side-movie
+```
+
+Nur mit den fiktiven Figuren und leerem Testprofil verwenden. 132 Bilder in `user://shoe-0000.jpg` bis `user://shoe-0131.jpg`, jeder zweite Simulationsschritt. Wiedergabe mit 15 Bildern pro Spielsekunde. Der Test misst die mittlere Knöchelhöhenabweichung relativ zur sichtbaren Wegoberfläche und die horizontale Bewegung in den Standphasen. Die Prüfung der Auflage von Zehen, Ferse und Rädern sowie der eigenständigen Anfahrt vom Quartierweg bleibt offen.

@@ -61,7 +61,8 @@ func traverse(enabled: bool) -> Dictionary:
 	root.add_child(camera)
 	camera.current = true
 	camera.fov = 39.
-	var pictures := "--pictures" in OS.get_cmdline_user_args()
+	var side_movie := "--side-movie" in OS.get_cmdline_user_args()
+	var pictures := side_movie or "--pictures" in OS.get_cmdline_user_args()
 	if pictures:
 		for label in world.find_children("*", "Label3D", true, false): label.hide()
 		for control in world.status.get_parent().get_children():
@@ -90,7 +91,11 @@ func traverse(enabled: bool) -> Dictionary:
 		var speed := 1.4 if frame < 122 else (-1.4 if frame < 244 else 0.)
 		world.move_touch = Vector2(0, speed / 3.5)
 		var pivot: Vector3 = world.player.position
-		if frame < 92:
+		if side_movie:
+			pivot.y -= .61
+			camera.position = pivot + Vector3(1.14, .075, -.45)
+			camera.fov = 43.
+		elif frame < 92:
 			pivot.y -= .53
 			camera.position = pivot + Vector3(.47, .05, -1.24)
 			camera.fov = 42.
@@ -99,7 +104,12 @@ func traverse(enabled: bool) -> Dictionary:
 			camera.fov = 39.
 		camera.look_at(pivot)
 		await process_frame
-		if pictures and frame in [48, 71, 83, 122, 175, 192]:
+		if side_movie:
+			if enabled and frame % 2 == 0:
+				RenderingServer.force_draw()
+				var name := "user://shoe-%04d.jpg" % int(frame / 2)
+				if FileAccess.file_exists(name) or root.get_texture().get_image().save_jpg(name,.978) != OK: return {}
+		elif pictures and frame in [48, 71, 83, 122, 175, 192]:
 			RenderingServer.force_draw()
 			var path := "user://stride-%s-%03d.png" % [report, frame]
 			if root.get_texture().get_image().save_png(path) != OK: return {}
@@ -250,7 +260,9 @@ func check_box(world, sample: Sample, clearance: float) -> bool:
 			query.to = ankle - .55 * Vector3.UP
 			var ground := root.world_3d.direct_space_state.intersect_ray(query)
 			if ground.is_empty() or not ankle.is_finite(): return false
-			maximum = maxf(maximum, absf(ankle.y - ground.position.y - clearance))
+			# The lift starts on gravel. Use the same visible surface as on the walk.
+			var surface: float = ground.position.y + world.avatar.ground.lift(ankle, ground.position.y)
+			maximum = maxf(maximum, absf(ankle.y - surface - clearance))
 	print("BOX ", maximum, " hands ", grips, " error ", reach, " approach ", closest, " spine ", gap)
 	if gap < .10 or closest < .30 or not passes.has_all(["Pickup.L", "Pickup.R", "PutDown.L", "PutDown.R"]): return false
 	if world.avatar.grip.crate_transfer or not mesh.transform.is_equal_approx(Transform3D.IDENTITY): return false

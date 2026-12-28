@@ -111,8 +111,24 @@ func collect_kit():
 	assert(game.zone=="outside" and game.held>=0)
 	await walk(Vector2(-9,-69))
 
+func check_paving():
+	# Independent samples from the authored gravel height and court. The
+	# underlying terrain collision and the higher original road do not move.
+	var ground = w.avatar.ground
+	for xz in [Vector2(-32.69,-5.3),Vector2(-32.69,-5.9),Vector2(-32.69,-6.2),Vector2(-28,-3)]:
+		var p:Vector3 = w._ground_point(xz.x,xz.y)
+		var raised:float = ground.lift(p,p.y)
+		assert(raised > .035 and raised < .047)
+		assert(is_zero_approx(ground.lift(p,p.y+.12)))
+	var landing:Vector3 = w._ground_point(-23.5,-1)
+	assert(absf(ground.lift(landing,landing.y)-.055)<.001)
+	var garage:Vector3 = w._ground_point(-8,-66)
+	assert(absf(ground.lift(garage,garage.y)-.13044)<.003)
+	print("PAVING PASS · ramp approach, landing and garage road")
+
 func run():
 	await start()
+	check_paving()
 	if "film" in summer:
 		summer.film.play("C00")
 		await verify_shot("C00")
