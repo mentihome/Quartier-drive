@@ -67,6 +67,9 @@ func projector_screen(p:Vector3):
 	kit.piece(shelf+Vector3.UP*.94,Vector3(.42,.16,.32),IRON)
 	kit.piece(shelf+Vector3(.11,.95,-.17),Vector3(.115,.08,.115),Color("#678ea7"),"glass",Basis(Vector3.RIGHT,PI/2),"drum")
 
+var cart_sign:Label3D
+var cart_light:OmniLight3D
+
 func cart(p:Vector3):
 	kit.material("gravel_stand").set_shader_parameter("stand_origin",Vector3(p.x,p.z,1.))
 	# The hardstand follows the bank. Keep the player's ground collision.
@@ -76,12 +79,13 @@ func cart(p:Vector3):
 			kit.piece(q-Vector3.UP*.038,Vector3(.419,.125,.389),Color.WHITE,"gravel_stand",Basis.IDENTITY,"box",65)
 	var sign:=Label3D.new()
 	sign.text="G L A C E"
+	cart_sign=sign
 	sign.font_size=29
 	sign.modulate=LINEN
 	sign.position=p+Vector3(0,.79,.424)
 	sign.visibility_range_end=36
 	kit.add_child(sign)
-	kit.light(p+Vector3.UP*1.59,1.15)
+	cart_light=kit.light(p+Vector3.UP*1.59,1.15)
 
 # Shared with both the rehearsal and the C08 hand targets.
 func mic_base(p:Vector3,side:int)->Vector3:

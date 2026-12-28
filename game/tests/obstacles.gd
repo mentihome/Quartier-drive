@@ -11,7 +11,7 @@ var folder:=OS.get_environment("NEIGHBORS_OBSTACLES")
 var frames:=0
 
 func _initialize():
-	if Saves.tour!="play" or not "--festival-zone" in OS.get_cmdline_user_args() or OS.get_environment("XDG_DATA_HOME").is_empty():
+	if Saves.tour!="play" or not ("--festival-zone" in OS.get_cmdline_user_args() or "--market-zone" in OS.get_cmdline_user_args()) or OS.get_environment("XDG_DATA_HOME").is_empty():
 		quit(2)
 		return
 	Engine.physics_ticks_per_second=30

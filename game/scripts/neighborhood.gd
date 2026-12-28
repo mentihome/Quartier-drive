@@ -14,6 +14,7 @@ const WOOD:=Color("#90592e")
 const STEEL:=Color("#3c4748")
 const GOLD:=Color("#ffdd93")
 const WHITE:=Color("#fff6de")
+var market:=preload("res://world/market/market.gd").new()
 var solids:=preload("res://scripts/festival_solids.gd").new()
 var corridor:=preload("res://world/summer/corridor.gd").new()
 var dressing:=preload("res://world/summer/festival.gd").new()
@@ -69,6 +70,7 @@ func setup(w: Node3D) -> void:
 	
 	festival(cart)
 	preload("res://world/summer/houses.gd").new().build(w,kit,lane_centers)
+	market.build(world,kit)
 	preload("res://world/summer/ground_shade.gd").new().bake(w,kit)
 	# Keep just the transforms before batching. The dense rails alone cannot
 	# describe the leaves, and reading MultiMeshes on a phone can stall rendering.
@@ -77,6 +79,7 @@ func setup(w: Node3D) -> void:
 		if group[1]!="shrub": continue
 		for item in group[3]: _hedges.append(kit.global_transform * item[0])
 	kit.flush()
+	market.bind_cart(chassis,dressing.cart_sign,dressing.cart_light)
 	world.add_child(weather)
 	weather.setup(w,kit)
 
