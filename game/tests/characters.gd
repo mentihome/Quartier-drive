@@ -31,11 +31,18 @@ func run() -> void:
 		assert(not world.npcs[world.selected].node.visible)
 		if actors:
 			assert(world.avatar.motion.has_animation("Grill"))
-			var preview = world.menu.get_node("CastPreview").actor
+			var view = world.menu.get_node("CastPreview")
+			var preview = view.actor
 			assert(preview != null and preview != world.avatar.model)
 			var player: AnimationPlayer = preview.get_meta(&"motion_player")
 			assert(player.current_animation == ("Portrait" if player.has_animation("Portrait") else "Idle"))
 			assert(world.avatar.motion.current_animation != "Portrait")
+			var portrait: Transform3D = view.camera.transform
+			view._zoom()
+			var edge: Vector2 = view.camera.unproject_position(Vector3(0, -.07, .52))
+			assert(view.plinth.visible and edge.y > 0 and edge.y < view.skill.position.y)
+			view._zoom()
+			assert(not view.plinth.visible and portrait.is_equal_approx(view.camera.transform))
 	world._start_play()
 	var life=world.life
 	var rider=world.npcs[6].node

@@ -104,9 +104,13 @@ func _frame_actor():
 	zoom.text="Ganzkörper" if close_view else "Porträt"
 	camera.fov=27.
 	var centre:=neck-.27 if close_view else (neck+.2)*.48
-	var distance:=2.17 if close_view else (neck+.28)*2.56
+	var distance:=2.17 if close_view else (neck+.28)*2.91
 	camera.position=Vector3(0,neck+.06 if close_view else 1.15,distance)
 	camera.look_at(Vector3(0,centre,0))
+	# Keep the front edge of the plinth above the skills caption.
+	skill.position.y = 546 if close_view else 566
+	if not close_view:
+		camera.position -= camera.basis.y * distance * .054
 
 func _update_preview():
 	if is_visible_in_tree():
