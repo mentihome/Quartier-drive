@@ -370,7 +370,12 @@ func choose(a:Array,value:String) -> void:
 
 func interact(id:String) -> bool:
 	if id=="shop":
-		g._open_dialog("Quartierladen · %d QF"%state.wallet[w.selected],"Kleine Grillschale · 80 QF\nDraussen abstellen und direkt daran grillieren.",[["Für 80 QF kaufen",purchase]] if state.owned<0 else [])
+		var stock:Array=[]
+		if state.owned<0:stock.append(["Grillschale kaufen · 80 QF",purchase])
+		if not owns_shoes():stock.append(["Laufschuhe kaufen · 45 QF",buy_shoes.bind(w.selected)])
+		stock.append(["Mein Inventar",inventory])
+		g._open_dialog("Quartierladen · %d QF"%state.wallet[w.selected],
+			"Die Grillschale kannst du draussen aufstellen. Laufschuhe erhöhen dein Sprinttempo im Quartier. Beim Fussball gelten für alle dieselben Regeln.",stock)
 		return true
 	if dark():
 		if id=="watch" and state.night=="hint":
@@ -404,6 +409,40 @@ func interact(id:String) -> bool:
 	var body:String=entry.get("dialog",prompt())
 	g._open_dialog(a[0]+" · "+("Der Brief unter dem Baum" if a[1]=="read" else "Quartier-FC"),body,buttons)
 	return true
+
+func owns_shoes()->bool:
+	return state.rewarded.get("Laufschuhe-%d"%w.selected,false)==true
+
+func wears_shoes()->bool:
+	return owns_shoes() and state.choices.get("shoes-%d"%w.selected)==true
+
+func buy_shoes(buyer:int):
+	g.close_dialog()
+	if buyer!=w.selected or not book("Laufschuhe-%d"%buyer,-45,buyer):
+		g.notify("Kein Kauf · Guthaben und Inventar prüfen.")
+		return
+	state.choices["shoes-%d"%buyer]=true
+	g.save_progress()
+	g.notify("Laufschuhe angezogen · Sprint mit Umschalt oder Sprint")
+
+func change_shoes(buyer:int):
+	if buyer!=w.selected or not owns_shoes():return
+	state.choices["shoes-%d"%buyer]=not wears_shoes()
+	g.save_progress()
+	inventory()
+
+func inventory():
+	var list:Array=[]
+	var body:="In der Hand · "+(str(g.items[g.held].name) if g.held>=0 else "nichts")
+	if state.owned>=0:
+		var pos:Vector3=g.items[grill_index].node.position
+		body+="\nGrillschale · %s · %d m entfernt"%[w.profiles[int(state.owned)].name,roundi(g._distance(pos))]
+	if owns_shoes():
+		body+="\nLaufschuhe · "+("angezogen" if wears_shoes() else "im Inventar")
+		list.append(["Laufschuhe ausziehen" if wears_shoes() else "Laufschuhe anziehen",change_shoes.bind(w.selected)])
+	else:body+="\nLaufschuhe gibt es im Quartierladen."
+	list.append(["Zum Auftragsbuch",g.journal])
+	g._open_dialog("Inventar · %s · %d QF"%[w.profiles[w.selected].name,state.wallet[w.selected]],body,list)
 
 func purchase() -> void:
 	g.close_dialog()

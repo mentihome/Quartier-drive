@@ -343,6 +343,7 @@ func journal() -> void:
 	if summer.state.night!="called" and summer.state.step>=14 and zone=="outside" and summer.current()[0]!="M19":
 		choices.append(["Bis morgen schlafen" if summer.dark() else "Nachtwache starten",summer.time_jump])
 	if held>=0: choices.append(["Gegenstand drehen",func(): items[held].angle=float(items[held].get("angle",0))+PI/2; close_dialog()])
+	choices.append(["Inventar und Ausrüstung",summer.inventory])
 	var details:=_mission_text()
 	if summer.state.has("best"): details+="\nGarage-Cup · %.1f s" % summer.state.best
 	if summer.state.choices.has("derby_result"): details+="\nDerby · "+str(summer.state.choices.derby_result)
