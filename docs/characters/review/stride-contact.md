@@ -248,3 +248,20 @@ Die CI nutzt denselben Besuch bei 30 festen Schritten, da der Fehler bei 15 Schr
 ![Historischer Vergleich mit der früheren höheren Rampe](tyres.jpg)
 
 Dieses Paar dokumentiert den Zwischenstand `7488248` und den Versuch aus `46f309a` auf der früheren Bühne. In dieser separat vorgegebenen Fahrt sank die maximale Überschneidung von 81,4 auf 4,4 mm. Die Geometrie und der Testweg haben sich seither geändert. Für den aktuellen Stand gilt der Vergleich zum selbstständigen Besuch oben.
+
+## Blickkontakt bei Gesprächen
+
+Stand von #21 bis 40f1cee übernommen. Damit liegen Kiste, Grill, Treppen und der letzte Radkontakt bereits im gemeinsamen Spiel. Der nächste Schritt in #9 ergänzt den vorhandenen Kopfmodifikator um eine optionale Augenbewegung. Er gilt auch für gestellte Gespräche mit einem zugewiesenen Partner. Bei anderen Aktionen bestimmen die Clips selbst die Augenbewegung.
+
+### Vertrag für kompatible Figuren
+
+- Zwei unmittelbare Kinder von `head` mit den Namen `Gaze.L` und `Gaze.R`. Die Drehpunkte liegen in den Augäpfeln. Die Blickrichtung in der Ruhepose des importierten Skeletts ist +Z. Lokale Knochenachsen dürfen davon abweichen.
+- Beide Augen bleiben getrennt gewichtet. Die Lidsteuerung gehört weiter zum Gesicht. Bei fehlendem oder unvollständigem Paar behält die vorhandene Kopfsteuerung ihre Wirkung.
+- Ziel ist das Kopfzentrum des Gegenübers im jeweiligen Koordinatensystem. Die zusätzliche Rotation ist je Auge auf 0,115 rad horizontal und 0,085 rad vertikal begrenzt. Die Drehung klingt am Gesprächsende ab. Animierte Blickwechsel bleiben erhalten und können den Blick kurz vom Gegenüber ablenken. Die Grenzen gelten für den Zusatz zur Animation.
+- Aufwand für das erste kompatible Modell sind zwei neue Knochen, zwei Rotationsspuren je Clip und dieselbe Anzahl an Meshes. Der öffentliche Kader bleibt unverändert. Die neuen Geometrien und die Sichtprüfung bleiben ausserhalb des Repositorys.
+
+### Reproduzierbare Prüfung
+
+`godot --headless --path game --fixed-fps 60 -s tests/eye_contact.gd --quit-after 280` prüft drei synthetische Skelette mit null, einem und zwei Augen. In der Variante mit zwei Augen misst der Test die Richtungsabweichung während der Modifikation und vergleicht sie mit derselben Kopfpose und der vorgegebenen Augenanimation ohne Zusatzrotation. Er prüft zusätzlich die Drehpunkte, die unterschiedliche Ausrichtung beider Augen und die Rückkehr zur ursprünglichen Animation.
+
+Bei 15, 30 und 60 festen Schritten pro Sekunde bestanden alle drei Fälle lokal in Godot 4.8. Bei 60 Schritten verringerte sich der Winkelfehler nach 36 Bildern im Test von 0,0453 und 0,0335 auf je 0,0129 rad. Das ist ein kontrollierter Einzelversuch. Die Messung prüft weder die Pupillentextur noch den Blickkontakt zu den tatsächlichen Augen des Partners. Verdeckungen, Detailstufen auf dem Zielgerät und die visuelle Freigabe bleiben offen.
