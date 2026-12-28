@@ -390,13 +390,25 @@ func _unhandled_input(event: InputEvent) -> void:
 				look_id = -1
 	elif event is InputEventScreenDrag:
 		if event.index == move_id:
-			move_touch = ((event.position-touch_start)/85.0).limit_length(1.0)
+			var stick:Vector2=((event.position-touch_start)/85.0).limit_length(1.0)
+			# Let a resting thumb drift a few pixels without sliding the feet.
+			move_touch=stick.normalized()*clampf((stick.length()-.08)/.92,0.,1.)
 		elif event.index == look_id:
 			heading -= event.relative.x*0.004
 			pitch = clampf(pitch-event.relative.y*0.004,-0.75,0.15)
 	elif event is InputEventMouseMotion and Input.is_mouse_button_pressed(MOUSE_BUTTON_RIGHT):
 		heading -= event.relative.x*0.004
 		pitch = clampf(pitch-event.relative.y*0.004,-0.75,0.15)
+
+# Change ground speed over several physics ticks, independently of rendering.
+# A reversal plants the trailing foot before picking up speed in the new direction.
+static func stride(current:Vector2,desired:Vector2,dt:float)->Vector2:
+	if current.dot(desired)<0.:
+		var stop:=current.length()/42.
+		if dt<=stop:return current.move_toward(Vector2.ZERO,dt*42.)
+		return Vector2.ZERO.move_toward(desired,32.*(dt-stop))
+	var rate:=38. if desired.length_squared()<current.length_squared() else 32.
+	return current.move_toward(desired,rate*dt)
 
 func _physics_process(delta: float) -> void:
 	var keyboard := Vector2(
@@ -410,15 +422,27 @@ func _physics_process(delta: float) -> void:
 	if life and life.football.squad and life.football.squad.approach_left>0.:
 		local=life.football.squad.approach_velocity(delta)
 		run_speed=1.
-	player.velocity.x = local.x*run_speed
-	player.velocity.z = local.z*run_speed
+	var planar:=Vector2(local.x,local.z)*run_speed
+	# Football has a separate approach and release contract. Dialogues, film
+	# returns and inactive controls must not inherit momentum from the last step.
+	var roaming:bool=playing and life and life.zone=="outside" and life.can_move()
+	if roaming:
+		planar=stride(Vector2(player.velocity.x,player.velocity.z),planar,delta)
+	player.velocity.x=planar.x
+	player.velocity.z=planar.y
 	if not player.is_on_floor():
 		player.velocity.y -= 19*delta
 	else:
 		player.velocity.y = -0.1
 	player.move_and_slide()
 	var speed := Vector2(player.velocity.x,player.velocity.z).length()
-	if speed>.1:
+	if roaming:
+		# Measure the displacement after sliding. A wall must not play a run cycle.
+		var travelled:=player.get_position_delta()
+		speed=Vector2(travelled.x,travelled.z).length()/delta
+		if speed>.10 and not planar.is_zero_approx():
+			avatar.rotation.y=rotate_toward(avatar.rotation.y,atan2(-planar.x,-planar.y),delta*14.)
+	elif speed>.1:
 		avatar.rotation.y=lerp_angle(avatar.rotation.y,atan2(-local.x,-local.z),minf(delta*12,1))
 	avatar.animate(delta,speed)
 	_advance_residents(delta)
