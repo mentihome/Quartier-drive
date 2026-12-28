@@ -202,3 +202,16 @@ Die Nahaufnahme zeigt 120 Bilder beim Aufheben, Gehen und Absetzen. Für die Mes
 Der lokale Abgleich umfasste 24 Läufe mit 15 Schritten pro Sekunde und 12 weitere mit 60 Schritten pro Sekunde. Über beide Ausrichtungen und alle sechs Rollen blieben mindestens 62,1 mm vom Knie zur Kiste und 141,4 mm vom Knie zur Unterarmachse. In den 8424 Handproben bei voller Last ausserhalb der Hocke reichte der Messpunkt des Mittelfingers mindestens 8,3 mm hinter die Seitenebene. Die zusätzliche dichte Prüfung mit Figur 1 deckt insbesondere die letzten drei Bilder vor dem Loslassen ab.
 
 Abgleich mit [#27 bei 3d430d4](https://github.com/mentihome/Quartier-drive/commit/3d430d4) nach d0800b6. Die Positionen der Kiste und der Hände in `neighbor_avatar.gd` stimmen überein. Die Projektion der Schulter und die engere Knieführung aus dem späteren Branch bleiben dort. Im gemeinsamen Spiel erreicht die Figur das Ziel bereits durch den Oberkörper, ohne den Schulteransatz im Skelett zu verschieben. Der reguläre Test umfasst auch die enge Vierteldrehung mit Figur 5 aus #27. Zwölf zusätzliche 60-Hz-Läufe bei 79 cm ergaben mindestens 61,86 mm zwischen Knie und Kiste. Über alle 48 Läufe blieben die Hände bei vollem Griff innerhalb 0,01 mm der Zielpunkte. Die Reserve zur Kollisionsgrenze ist beim langen Griff nach der Vierteldrehung am kleinsten. Die reguläre Prüfung enthält deshalb auch diesen Fall mit Figur 3.
+
+## Von beiden Seiten auf die Bühne
+
+Der [Aufgang aus #27](https://github.com/mentihome/Quartier-drive/commit/9c7830d) verbindet die bestehenden Stufen mit dem Bühnenboden. Die Kapsel folgt einer durchgehenden Fläche. Für die Beinbewegung verwendet das Spiel die sichtbaren Tritte in 20, 40 und 60 cm Höhe. Auf der kleinen Bühne haben die beiden vorhandenen Handläufe der Rampe jetzt schmale Kollisionskörper. Die lichte Breite zwischen ihnen beträgt 1,06 m. Die Bühnenmitte und die Zugänge haben ihre Position behalten.
+
+```sh
+XDG_DATA_HOME=$(mktemp -d) godot --headless --path game --fixed-fps 30 \
+  -s tests/stage_steps.gd --quit-after 1100
+XDG_DATA_HOME=$(mktemp -d) godot --headless --path game --fixed-fps 30 \
+  -s "$PWD/tools/characters/check_stride.gd" --quit-after 1400
+```
+
+Die erste Prüfung beginnt mit zwei geraden Wegen aus unterschiedlichen Abständen. Danach startet die Figur 70 cm rechts und links der Mitte. Auf der Rampenseite drückt sie zunächst gegen den Handlauf. Bei beiden schrägen Wegen geht sie mit demselben Stickausschlag auf die Bühne, hält an und kehrt zurück. Bergab bremst sie früher. Der Test prüft jeden Bewegungsabschnitt bei 30 Bildern pro Spielsekunde auf Bodenkontakt und eine Rückkehr bis auf 5 cm zum Ausgangspunkt. Er kontrolliert die Auflagepunkte der Füsse auf den drei Stufen beim geraden Gang. Die separate Rollstuhlfahrt verwendet vorgegebene Wegpunkte. Eine eigenständige Anfahrt vom Quartierweg und ein Sprint über die Aussenkante bleiben offen.
