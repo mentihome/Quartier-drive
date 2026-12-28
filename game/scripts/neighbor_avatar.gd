@@ -412,7 +412,8 @@ func _dialogue(life,dt:float) -> bool:
 		if npc.name!=title or not npc.node.visible:continue
 		if not controlled and npc.node!=self:continue
 		var other= npc.node if controlled else world.avatar
-		if route:
+		# Look towards a visitor, but don't swivel the chair into a rail.
+		if route and not route.on_ramp():
 			var offset:Vector3=other.global_position-global_position
 			var facing:=atan2(-offset.x,-offset.z)
 			var next:=rotate_toward(rotation.y,facing,dt*2.4)

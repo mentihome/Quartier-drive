@@ -8,6 +8,8 @@ const LIGHT:=Color("#ffcb76")
 var kit
 var world
 var resting_food:Node3D
+var ramp_entry: Vector2
+var turning_point: Vector2
 
 func setup(w,k):
 	world=w
@@ -91,6 +93,7 @@ func mic_base(p:Vector3,side:int)->Vector3:
 	return p+Vector3(side*.87,.64,-.6)
 
 func platform(p:Vector3,large:bool):
+	install_ramp(p)
 	if not large: apron(p)
 	# The story creates its two solid wing blocks. Cap them at their local elevations.
 	if large:
@@ -123,10 +126,15 @@ func platform(p:Vector3,large:bool):
 	kit.piece(desk+Vector3(0,.98,-.2),Vector3(.29,.04,.04),LINEN)
 	kit.piece(desk+Vector3(.55,.89,0),Vector3(.29,.05,.4),LINEN)
 
-func apron(p:Vector3):
+func install_ramp(p:Vector3):
 	# Access from the left of the steps. Keep the stage interaction point free.
-	var start:Vector3=world._ground_point(p.x-1.69,p.z-5.45,.046)
-	var end:=p+Vector3(-1.69,.625,-1.79)
+	# Align the top face (half the 90 mm slab above its axis) with
+	# the gravel at the foot and the visible decking 628 mm up.
+	var start:Vector3=world._ground_point(p.x-1.69,p.z-5.45)
+	var end:=p+Vector3(-1.69,.583,-1.79)
+	# Allow room to line up before the rails, and turn only on the deck.
+	ramp_entry = Vector2(start.x, start.z - .71)
+	turning_point = Vector2(end.x, end.z + 1.41)
 	var axis:=(end-start).normalized()
 	var rot:=Basis.looking_at(axis)
 	var ramp:=StaticBody3D.new()
@@ -155,6 +163,8 @@ func apron(p:Vector3):
 			var q:=start.lerp(end,i*.25)+offset
 			kit.bar(q,world._ground_point(q.x,q.z,-.07),.068,OAK)
 			kit.piece(q+Vector3.UP*.06,Vector3(.09,.12,.09),LIGHT,"bulb",Basis.IDENTITY,"round")
+
+func apron(p:Vector3):
 	for i in 23:
 		kit.piece(p+Vector3((i-11)*.215,.295,-1.83),Vector3(.208,.59,.064),OAK.darkened(.045*(i%4)),"timber")
 	for i in 3:

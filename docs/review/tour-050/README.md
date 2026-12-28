@@ -214,7 +214,7 @@ XDG_DATA_HOME=$(mktemp -d) godot --headless --path game --fixed-fps 30 \
   -s "$PWD/tools/characters/check_stride.gd" --quit-after 1400
 ```
 
-Die erste Prüfung beginnt mit zwei geraden Wegen aus unterschiedlichen Abständen. Danach startet die Figur 70 cm rechts und links der Mitte. Auf der Rampenseite drückt sie zunächst gegen den Handlauf. Bei beiden schrägen Wegen geht sie mit demselben Stickausschlag auf die Bühne, hält an und kehrt zurück. Bergab bremst sie früher. Der Test prüft jeden Bewegungsabschnitt bei 30 Bildern pro Spielsekunde auf Bodenkontakt und eine Rückkehr bis auf 5 cm zum Ausgangspunkt. Er kontrolliert die Auflagepunkte der Füsse auf den drei Stufen beim geraden Gang. Die separate Rollstuhlfahrt verwendet vorgegebene Wegpunkte. Eine eigenständige Anfahrt vom Quartierweg und ein Sprint über die Aussenkante bleiben offen.
+Die erste Prüfung beginnt mit zwei geraden Wegen aus unterschiedlichen Abständen. Danach startet die Figur 70 cm rechts und links der Mitte. Auf der Rampenseite drückt sie zunächst gegen den Handlauf. Bei beiden schrägen Wegen geht sie mit demselben Stickausschlag auf die Bühne, hält an und kehrt zurück. Bergab bremst sie früher. Der Test prüft jeden Bewegungsabschnitt bei 30 Bildern pro Spielsekunde auf Bodenkontakt und eine Rückkehr bis auf 5 cm zum Ausgangspunkt. Er kontrolliert die Auflagepunkte der Füsse auf den drei Stufen beim geraden Gang. Der isolierte Bewegungstest in `check_stride.gd` gibt die Wegpunkte vor. Die selbständige Fahrt hat einen eigenen Test. Ein Sprint über die Aussenkante bleibt offen.
 
 ### Fussbewegung über die Stufenkante
 
@@ -232,3 +232,14 @@ XDG_DATA_HOME=$(mktemp -d) godot --headless --path game --fixed-fps 15 -s tests/
 ```
 
 Der erste Test verformt die Punkte der Hand mit den aktuellen Knochentransformationen. Er vergleicht die Haut in 85 Posen je Rolle mit den beiden Schienenachsen und misst den Handgelenkwinkel. Der zweite prüft die Übung mit Bedienung und Abbruch in der Hauptszene. Die sechs öffentlichen Erwachsenen ergaben zwischen 9,34 und 13,67 mm von der jeweils nächsten Schienenachse zum nächstliegenden Hautpunkt. Der Aussenradius beträgt 9 mm. Ein Luftspalt und Schnittpunkte zwischen den Stichproben bleiben möglich. Der Unterarm dreht sich noch zu wenig mit der Zange mit.
+
+## Selbständige Fahrt zur Bühne
+
+Nach dem Aufbau in M12 zweigt die Figur im Rollstuhl am Ende ihrer normalen Runde vom Quartierweg ab. Tagsüber fährt sie einmal pro Spieltag zur Bühne, hält an, dreht auf dem Podest und fährt zur ursprünglichen Runde zurück. Nach dem Neuladen kann sie den Besuch wiederholen. Der Spielstand braucht dafür keine neuen Felder. Die Rampe ist an beiden Bühnen vorhanden. Die linke Box steht hinten, der Radius des Trampolins am selben Standort beträgt jetzt 1,58 m.
+
+```sh
+XDG_DATA_HOME=$(mktemp -d) godot --headless --path game --fixed-fps 15 \
+  -s tests/stage_visit.gd --quit-after 2100
+```
+
+Die Prüfung lädt für jede Bühne einen Nachmittag in M15. Sie setzt weder Position noch Ziel der Figur im Rollstuhl. An der kleinen Bühne steht die Spielfigur 36 Physikschritte neben der Rampe. Die Fahrt muss anhalten, die Richtung beibehalten und danach weitergehen. An der grossen Bühne bleibt die Spielfigur am Start. Beide Fahrten müssen am Ausgangspunkt enden. Die Prüfung misst die Drehung, die Höhe und die Abstände der Achsmitte zu Netz, Box und Mikrofon. Zusätzlich prüft ein Zylinder mit 34,5 cm Radius und 93 cm Höhe den Freiraum gegenüber den Kollisionskörpern. Das deckt weder jede Speiche noch alle Handkontakte ab. Die Figur folgt den vorhandenen Weganschlüssen. Sie plant keinen Umweg um eine dauerhaft blockierte Rampe.

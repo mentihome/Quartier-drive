@@ -15,6 +15,37 @@ var rise := 0.
 var grade := 0.
 var angular_speed := 0.
 var floor_query := PhysicsRayQueryParameters3D.new()
+var visit := PackedVector2Array()
+var leg := 0
+var last_visit_day := -1
+
+# Keep both ends of the usual neighbourhood trip intact. At home, after
+# M12, take the paved fork to the installed ramp once per daytime session.
+func _arrive(world) -> void:
+	if not visit.is_empty():
+		leg += 1
+		if leg < visit.size():
+			if leg == 3: pause = 1.35
+			return
+		visit.clear()
+		leg = 0
+		pause = .65
+		return
+	arrivals += 1
+	returning = not returning
+	pause = .65
+	if returning or not world.life: return
+	var summer = world.life.summer
+	if summer.stage_size.is_empty() or summer.dark() or last_visit_day == int(summer.state.day): return
+	var way = world.detail.corridor
+	var stage = world.detail.dressing
+	if not home.is_equal_approx(world.terrace.LANDING) or stage.ramp_entry == Vector2.ZERO: return
+	visit = PackedVector2Array([way.STAGE_FORK, stage.ramp_entry, stage.turning_point,
+			stage.ramp_entry, way.STAGE_FORK, home])
+	last_visit_day = int(summer.state.day)
+
+func on_ramp() -> bool:
+	return not visit.is_empty() and leg in [2, 3]
 
 func _init(origin:Vector2) -> void:
 	home=origin
@@ -48,6 +79,7 @@ func _plan(world) -> void:
 
 func advance(actor:Node3D,world,dt:float) -> void:
 	var target:=home if returning else end
+	if not visit.is_empty(): target = visit[leg]
 	var before:=point
 	var previous := yaw
 	var already_planned := planned
@@ -61,12 +93,11 @@ func advance(actor:Node3D,world,dt:float) -> void:
 		var delta:=target-point
 		var heading:=atan2(-delta.x,-delta.y)
 		yaw=rotate_toward(yaw,heading,dt*2.8)
-		if absf(angle_difference(yaw,heading))<.03:
+		# Finish the stationary half turn on the deck before rolling out.
+		var turning := on_ramp() and absf(angle_difference(previous, heading)) > .001
+		if not turning and absf(angle_difference(yaw,heading))<.03:
 			point=point.move_toward(target,dt*.85)
-			if point==target:
-				arrivals+=1
-				returning=not returning
-				pause=.65
+			if point == target: _arrive(world)
 	speed=before.distance_to(point)/dt
 	actor.position=world._ground_point(point.x,point.y,.76*actor.scale.y)
 	actor.rotation.y=yaw
@@ -101,4 +132,11 @@ func _height_at(world, point_on_ground: Vector3, elevation: float) -> float:
 	var hit: Dictionary = world.get_world_3d().direct_space_state.intersect_ray(floor_query)
 	if hit.is_empty() or hit.normal.y < .95:
 		return point_on_ground.y
+	# The solid stage is 600 mm high, with 28 mm of visible boards.
+	# Keep the axle level with the top face as the tyre leaves the ramp.
+	var steps = world.detail.stage_stairs
+	if steps and elevation > .45:
+		var offset: Vector3 = hit.position - steps.base
+		if absf(offset.x) <= 2.5 and absf(offset.z) <= 1.8 and absf(offset.y - .60) < .001:
+			return steps.base.y + .628
 	return hit.position.y
