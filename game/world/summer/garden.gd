@@ -21,12 +21,26 @@ func build(world,kit):
 	for line in [[-55,-24,-55,4],[-55,4,-36,4],[-35,5,-36,11],[-9,-19,-10,-6],[-15.85,-27,-16.7,-12],[-16.7,-8,-16.7,.7],[-18,8,-18,14],[-7,-67,-6,-58],[-3,-55,-5,-35]]:
 		var a:=Vector2(line[0],line[1])
 		var b:=Vector2(line[2],line[3])
-		# Two hedge rows enclose the garden. The walk to the oak stays open.
-		if a in [Vector2(-15.85,-27),Vector2(-16.7,-8)]:
+		# Keep the cross street and the legacy workshop marker open.
+		var driveway:=a==Vector2(-9,-19)
+		var split:=a.lerp(b,7./13.)
+		var resume:=a.lerp(b,11./13.)
+		if driveway:
+			w.detail.solids.rail(a,split,.52,.78)
+			w.detail.solids.rail(resume,b,.52,.78)
+		elif a in [Vector2(-15.85,-27),Vector2(-16.7,-8),Vector2(-18,8),Vector2(-7,-67)]:
 			w.detail.solids.rail(a,b,.52,.72)
 		var n:=ceili(a.distance_to(b)/.35)
+		# Seven metres before the driveway, two metres after it.
+		var first_count:=roundi(n*7./9.)
 		for i in n:
 			var v:=a.lerp(b,float(i)/n)
+			if driveway:
+				# Redistribute the same number of plants without changing later RNG draws.
+				if i<first_count:
+					v=a.lerp(split,float(i)/(first_count-1))
+				else:
+					v=resume.lerp(b,float(i-first_count)/(n-first_count))
 			plant(w._ground_point(v.x,v.y),.5+.15*sin(i*.36)+r.randf()*.25,i)
 	# Plant the verge outside the paved turning and access envelopes.
 	for pair in [[-26.6,-8.1,-29.3,-7.6],[-34,10,-34.1,15],[-21.8,-11.55,-18.45,-11.6],[-19.8,-5.7,-18.3,-5.1],[-8.9,-2.1,-9.6,4.6]]:

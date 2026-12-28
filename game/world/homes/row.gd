@@ -108,6 +108,10 @@ func setup(world,kit):
 			var light:OmniLight3D=kit.light(anchor+basis*Vector3(9.65,2.52,-.42),2.55)
 			light.set_meta("diffuser",.38)
 			continue
+		# The two visible supports of the glass awning flank the access path.
+		for x in [4.08,9.98]:
+			var post:=anchor+basis*(size*Vector3(x,0,-2.22))
+			world.detail.solids.post(Vector2(post.x,post.z),.096,2.72)
 		for j in 7:
 			var point:=anchor+basis*Vector3(4.13+j*.965,2.47,-2.25)
 			kit.piece(point,Vector3(.095,.15,.095),Color("#ffe2ab"),"bulb",basis,"round",55)
@@ -173,12 +177,20 @@ func front_bed(world,kit,anchor:Vector3,basis:Basis):
 	# The planter stops short of the diagonal approach to the door.
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=631
+	var solids=world.detail.solids
+	# Close the whole bed, including the narrow gap against the house.
+	var centre:=anchor+basis*Vector3(3.38,0,-.66)
+	solids.box(Vector2(centre.x,centre.z),Vector3(7.78,.76,1.32),basis.get_euler().y)
+	var hedge_a:=anchor+basis*Vector3(-.86,0,-.75)
+	var hedge_b:=anchor+basis*Vector3(-.86,0,3.13)
+	solids.rail(Vector2(hedge_a.x,hedge_a.z),Vector2(hedge_b.x,hedge_b.z),.72,1.62)
 	var curb:=Color("#b7ae99")
 	kit.piece(anchor+basis*Vector3(3.38,-.16,-1.25),Vector3(7.78,.92,.14),curb,"gravel",basis)
 	for x in [-.44,7.20]:
 		kit.piece(anchor+basis*Vector3(x,-.16,-.61),Vector3(.14,.92,1.21),curb,"gravel",basis)
 	kit.piece(anchor+basis*Vector3(3.38,.086,-.6),Vector3(7.58,.24,1.18),Color("#574638"),"gravel",basis)
 	var at:=anchor+basis*Vector3(7.42,.16,-.86)
+	solids.post(Vector2(at.x,at.z),.16,2.45)
 	preload("res://world/oak/trees.gd").plant(kit,Vector2(at.x,at.z),at,5.7)
 	for i in 94:
 		var x:=rng.randf_range(-.28,7.07)

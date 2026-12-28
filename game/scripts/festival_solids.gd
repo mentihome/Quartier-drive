@@ -53,8 +53,33 @@ func _overlaps(p:Vector3,radius:float)->bool:
 		elif distance.length()<part.shape.radius+radius:return true
 	return false
 
+# Trimesh walls are hollow. A capsule can fit behind the wall of the
+# workshop even though it cannot get back out. Only query nearby outlines
+# during recovery, never in the movement loop.
+func nearby_buildings(saved:Vector3)->Array[PackedVector2Array]:
+	var outlines:Array[PackedVector2Array]=[]
+	for building in world.map_data.buildings:
+		var points:=PackedVector2Array()
+		for vertex in building.points:
+			points.append(Vector2(vertex[0],vertex[1]))
+		if points.size()<3: continue
+		var bounds:=Rect2(points[0],Vector2.ZERO)
+		for v in points: bounds=bounds.expand(v)
+		if bounds.grow(3.5).has_point(Vector2(saved.x,saved.z)):
+			outlines.append(points)
+	return outlines
+
+func clear_of_walls(p:Vector2,outlines:Array[PackedVector2Array])->bool:
+	for outline in outlines:
+		if Geometry2D.is_point_in_polygon(p,outline): return false
+		for j in outline.size():
+			if p.distance_to(Geometry2D.get_closest_point_to_segment(p,outline[j-1],outline[j]))<.45:
+				return false
+	return true
+
 func restore_position(saved:Vector3)->Vector3:
 	if not _overlaps(saved,.389):return saved
+	var outlines:=nearby_buildings(saved)
 	var probe:=PhysicsShapeQueryParameters3D.new()
 	probe.shape=world.player.get_child(0).shape
 	probe.exclude=[world.player.get_rid()]
@@ -64,6 +89,7 @@ func restore_position(saved:Vector3)->Vector3:
 			var offset:=Vector2.from_angle(turn*TAU/24.)*ring*.1
 			var candidate:Vector3=world._ground_point(saved.x+offset.x,saved.z+offset.y,.95)
 			if _overlaps(candidate,.45):continue
+			if not clear_of_walls(Vector2(candidate.x,candidate.z),outlines): continue
 			probe.transform=Transform3D(Basis.IDENTITY,candidate)
 			if space.intersect_shape(probe,1).is_empty():return candidate
 	# Preserve the record even if a future prop has blocked the entire area.
