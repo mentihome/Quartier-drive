@@ -208,9 +208,11 @@ for key,(vertices,faces) in parts.items():
                     uv.data[j].uv=((v[axis]-low[0])/size[0],(v.z-low[1])/size[1])
     obj=bpy.data.objects.new(key,mesh)
     bpy.context.collection.objects.link(obj)
-    if key in ('Frame','Door','Deck','Cedar'):
+    # Fine double bevels on each narrow muntin and gable batten cost
+    # more than 30k triangles per building. Reserve them for the entrance.
+    if key in ('Door','Deck'):
         bevel=obj.modifiers.new('Milled edge','BEVEL')
         bevel.width=.007
-        bevel.segments=2
+        bevel.segments=1
 target=Path(__file__).resolve().parents[1]/'game/world/homes/Emme.glb'
 bpy.ops.export_scene.gltf(filepath=str(target),export_apply=True,export_materials='NONE',export_animations=False)

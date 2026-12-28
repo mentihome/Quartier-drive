@@ -94,7 +94,7 @@ func flush():
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = mm
 		node.material_override = tree_materials[group[0]] if tree_materials.has(group[0]) else material(group[0])
-		if group[0] in ["grass","bulb"] or group[1] in ["bloom","pantiles"] or group[2]>300:
+		if group[0] in ["grass","bulb"] or group[1] in ["bloom","pantiles","EmmeTiles","EmmeSlats"] or group[2]>300:
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(node)
 		batches.append([node,group[2],group[1]])
