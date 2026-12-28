@@ -138,6 +138,7 @@ func traverse(enabled: bool) -> Dictionary:
 	var end: Vector3 = world.player.position
 	var climb := summit - end.y
 	if enabled:
+		if not await check_turn(world, sample, clearance): return {}
 		if not await check_box(world, sample, clearance): return {}
 		if not await check_ramp(world): return {}
 	world.queue_free()
@@ -147,6 +148,60 @@ func traverse(enabled: bool) -> Dictionary:
 	var result := {"samples": count, "pairs": pairs, "height": height/count, "slide": slide/pairs, "end": end}
 	print("STRIDE ", report, " ", result)
 	return result
+
+# Both directions, using the game's own yaw controller. Interrupt before
+# the pickup so the box remains available for the independent grip test.
+func check_turn(world, sample: Sample, clearance: float) -> bool:
+	var item = world.life.items[0]
+	var saved: Vector3 = world.player.position
+	var actor = world.avatar
+	world.player.position = world._ground_point(item.home.x, item.home.z + .79, .91)
+	for i in 15: await process_frame
+	var player: Vector3 = world.player.position
+	for angle in [140., -140.]:
+		actor.rotation.y = deg_to_rad(angle)
+		for i in 8: await process_frame
+		var last := sample.ankles.duplicate()
+		var peaks := Vector2.ZERO
+		var skid := 0.
+		var swings := 0
+		var pairs := 0
+		var active := -1
+		var previous := -1
+		world.life.crate_approach.start(0)
+		for i in 11:
+			await process_frame
+			var height := Vector2.ZERO
+			for j in 2:
+				var p := sample.ankles[j]
+				var ray := PhysicsRayQueryParameters3D.create(p + Vector3.UP * .32,
+						p - Vector3.UP * .55, 1, [world.player.get_rid()])
+				var hit := root.world_3d.direct_space_state.intersect_ray(ray)
+				if hit.is_empty(): return false
+				height[j] = p.y - hit.position.y - actor.ground.lift(p, hit.position.y) - clearance
+			if height[height.max_axis_index()] > .02:
+				var moving := height.max_axis_index()
+				if moving != active:
+					active = moving
+					swings += 1
+				var foot := 1 - moving
+				if previous == moving:
+					var drift: Vector3 = sample.ankles[foot] - last[foot]
+					skid = maxf(skid, Vector2(drift.x, drift.z).length())
+					pairs += 1
+				previous = moving
+			else:
+				previous = -1
+			peaks = peaks.max(height)
+			last = sample.ankles.duplicate()
+		world.life.crate_approach.cancel()
+		print("TURN ", angle, " swings ", swings, " peaks ", peaks, " support ", skid)
+		if swings != 4 or pairs < 3 or minf(peaks.x, peaks.y) < .03 or skid > .004: return false
+		if world.life.held >= 0 or player.distance_to(world.player.position) > .003: return false
+	actor.rotation.y = PI
+	world.player.position = saved
+	for i in 8: await process_frame
+	return true
 
 # Reuse the game's route update and solid stage. Only the two endpoints are
 # supplied by the test. The normal resident loop stays by the story anchor.

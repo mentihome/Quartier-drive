@@ -15,6 +15,8 @@ class Leg:
 	var probe := Vector3.ZERO
 	var goal := Vector3.ZERO
 	var influence := 0.
+	var twist := 0.
+	var rise := 0.
 
 var legs: Array[Leg] = []
 var avatar: Node3D
@@ -24,6 +26,8 @@ var clearance := 0.
 var last_clip := ""
 var pelvis := 0.
 var knee_out := 0.
+var sweep := 0.
+var previous_yaw := NAN
 
 func bind(owner_avatar: Node3D, rig: Skeleton3D) -> bool:
 	avatar = owner_avatar
@@ -71,11 +75,51 @@ func _physics_process(_delta: float) -> void:
 			leg.surface = hit.position
 			leg.normal = hit.normal
 
+# Follow the actual physics turn, including partial first / last frames.
+# Each foot keeps its last heading until its next swing. The final pair
+# have to land facing the pickup before Grip starts lowering the hips.
+func _turn_steps(idle: bool) -> float:
+	var yaw := avatar.rotation.y
+	var start := yaw if is_nan(previous_yaw) else previous_yaw
+	previous_yaw = yaw
+	var life = avatar.world.life
+	var item: int = life.crate_approach.index if idle else -1
+	for leg in legs:
+		leg.twist = 0.
+		leg.rise = 0.
+	if item < 0:
+		sweep = 0.
+		return 0.
+	var offset: Vector3 = life.items[item].node.global_position - avatar.global_position
+	var goal := atan2(-offset.x, -offset.z)
+	var left := angle_difference(yaw, goal)
+	if absf(left) < .005 or Vector2(offset.x, offset.z).length_squared() < .0001:
+		sweep = 0.
+		return 0.
+	if sweep == 0.:
+		sweep = angle_difference(start, goal)
+	if absf(sweep) < .32: return 0.
+	var steps := maxi(2, ceili(absf(sweep) / .8))
+	var progress := clampf(1. - left / sweep, 0., 1.) * steps
+	var side := 0 if sweep < 0. else 1
+	for leg in legs:
+		leg.twist = left - sweep
+	for i in steps:
+		var leg := legs[side]
+		var t := smoothstep(0., 1., progress - i)
+		var landing := 1. if i >= steps - 2 else (i + 1.5) / steps
+		leg.twist = lerpf(leg.twist, left + (landing - 1.) * sweep, t)
+		leg.rise += .055 * 4. * t * (1. - t) * minf(1., absf(sweep))
+		side = 1 - side
+	return (legs[0].rise - legs[1].rise) * .34
+
 func _process_modification() -> void:
 	var sk := get_skeleton()
 	if not sk or not _enabled_for_pose():
 		last_clip = ""
 		pelvis = 0.
+		sweep = 0.
+		previous_yaw = NAN
 		return
 	var player: AnimationPlayer = avatar.motion
 	var clip := player.current_animation
@@ -94,7 +138,8 @@ func _process_modification() -> void:
 	knee_out = 0.
 	if lifting:
 		knee_out = avatar.grip.squat * clampf(.97 - avatar.grip.box_depth, 0., .46)
-	var lowering := 0.
+	var shift := _turn_steps(clip == "Idle")
+	var lowering := absf(shift)
 	for leg in legs:
 		var foot := sk.get_bone_global_pose(leg.ankle)
 		var ankle := sk.to_global(foot.origin)
@@ -107,6 +152,10 @@ func _process_modification() -> void:
 			leg.planted = false
 		var target := ankle
 		if weight > 0.:
+			if leg.twist != 0. or leg.rise > 0.:
+				leg.probe = leg.probe.rotated(Vector3.UP, leg.twist)
+				target = origin + leg.probe
+				target.y = ankle.y + leg.rise
 			if (moving or lifting) and weight > .95:
 				if not leg.planted:
 					leg.anchor = ankle
@@ -130,9 +179,9 @@ func _process_modification() -> void:
 		leg.influence = weight
 	last_clip = clip
 	pelvis = move_toward(pelvis, minf(.063, lowering), get_process_delta_time() * .65)
-	if pelvis > 0.:
+	if pelvis > 0. or shift != 0.:
 		var root := sk.get_bone_global_pose(root_bone)
-		root.origin -= sk.global_basis.inverse() * Vector3.UP * pelvis
+		root.origin += Vector3.RIGHT * shift - sk.global_basis.inverse() * Vector3.UP * pelvis
 		sk.set_bone_global_pose(root_bone, root)
 	for leg in legs:
 		if leg.influence > 0.:
@@ -148,7 +197,7 @@ func _solve(sk: Skeleton3D, leg: Leg, target: Vector3, weight: float) -> void:
 	var axis := (target - thigh.origin).normalized()
 	var d := clampf(target.distance_to(thigh.origin), absf(a - b) + .0001, a + b - .0001)
 	var along := (a*a - b*b + d*d) / (2.*d)
-	var pole := Vector3.BACK
+	var pole := Vector3.BACK.rotated(Vector3.UP, leg.twist * .65)
 	if knee_out > 0.:
 		pole.x = signf(thigh.origin.x) * knee_out
 	pole = pole.slide(axis).normalized()
@@ -163,5 +212,5 @@ func _solve(sk: Skeleton3D, leg: Leg, target: Vector3, weight: float) -> void:
 	sk.set_bone_global_pose(leg.knee, shin)
 	foot = sk.get_bone_global_pose(leg.ankle)
 	var normal := (sk.global_basis.inverse() * leg.normal).normalized()
-	foot.basis = Basis(Quaternion.IDENTITY.slerp(Quaternion(Vector3.UP, normal), weight)) * shoe.basis
+	foot.basis = Basis(Quaternion.IDENTITY.slerp(Quaternion(Vector3.UP, normal), weight)) * Basis(Vector3.UP, leg.twist) * shoe.basis
 	sk.set_bone_global_pose(leg.ankle, foot)
