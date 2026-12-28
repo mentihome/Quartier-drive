@@ -99,6 +99,19 @@ static func load_model(path: String, buffer:=PackedByteArray(), data:={}) -> Nod
 			for surface in mesh.mesh.get_surface_count():
 				var source=mesh.mesh.surface_get_material(surface)
 				if not source is StandardMaterial3D or not source.normal_texture:continue
+				# Keep the pilot's face on native glTF PBR. The existing kit
+				# switch only tints the fabric islands of the clothing atlas.
+				if source.resource_name.begins_with("Rocketbox_head"):continue
+				if source.resource_name.begins_with("Rocketbox_body"):
+					var hoodie := ShaderMaterial.new()
+					hoodie.shader = preload("res://scripts/rocketbox_hoodie.gdshader")
+					hoodie.set_shader_parameter("diffuse_map", source.albedo_texture)
+					hoodie.set_shader_parameter("bump_map", source.normal_texture)
+					hoodie.set_shader_parameter("surface_map", source.roughness_texture)
+					hoodie.set_shader_parameter("strength", source.normal_scale)
+					model.set_meta("jersey", hoodie)
+					mesh.set_surface_override_material(surface, hoodie)
+					continue
 				if not materials.has(source):
 					var fabric:=ShaderMaterial.new()
 					fabric.shader=preload("res://scripts/textile.gdshader")
