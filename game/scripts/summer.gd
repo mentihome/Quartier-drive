@@ -50,7 +50,9 @@ func setup(life:Node) -> void:
 		if i<names.size(): n.name=str(names[i])
 		n.label.text="• "+n.name
 		n.home=n.base
-	w.npcs[8].home=Vector2(-21,-4.3)
+	# Keep the two walking circles clear of the picnic benches and of each other.
+	w.npcs[0].home=Vector2(-22.5,-5.85)
+	w.npcs[8].home=Vector2(-20.25,-4.85)
 	# Use separate sections along the 2.70 m footway at the workshop.
 	# Their phases can diverge when one adult is rehearsing on stage.
 	w.npcs[4].radius=.85

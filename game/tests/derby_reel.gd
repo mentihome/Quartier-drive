@@ -82,6 +82,8 @@ func run():
 	for i in 28:
 		w.heading=lerpf(PI*.45,-PI*.5,smoothstep(0.,27.,i))
 		await physics_frame
+	await walk(Vector2(-31.5,-12.2))
+	await walk(Vector2(-27.7,-12.2))
 	await walk(Vector2(-26.5,-10))
 	for i in 12: await physics_frame
 	if not folder.is_empty(): RenderingServer.frame_post_draw.disconnect(record)

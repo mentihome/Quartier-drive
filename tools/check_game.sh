@@ -59,6 +59,10 @@ for phase in start reopen; do
 done
 grep -q 'EXIT FAILURE RECOVERY PASS' "$logs/exit-start.log"
 grep -q 'EXIT COLD PASS' "$logs/exit-reopen.log"
+check_game obstacles --fixed-fps 30 -s tests/obstacles.gd --quit-after 3200 -- --tour-play --festival-zone
+grep -q 'SOLIDS PASS' "$logs/obstacles.log"
+check_game obstacle_save --fixed-fps 15 -s tests/obstacle_save.gd --quit-after 1250
+grep -q 'OBSTACLE SAVE PASS' "$logs/obstacle_save.log"
 check_game compact_hud --fixed-fps 15 -s tests/compact_hud.gd --quit-after 1350
 grep -q 'COMPACT HUD PASS' "$logs/compact_hud.log"
 check_game festival_zone --fixed-fps 60 -s tests/festival_zone.gd --quit-after 800 -- --tour-play --festival-zone

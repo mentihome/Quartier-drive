@@ -2,6 +2,10 @@
 
 ## Aktueller Kandidat [#21](https://github.com/mentihome/Quartier-drive/pull/21)
 
+- **Kollisionen im Quartier** – [Prüfablauf](docs/HANDYTEST_050.md) für 34 Anläufe, die zwölf Rundwege und vier ältere Teststände. Die neuen Kollisionsformen blockieren die 18 reproduzierten Durchgänge. Die Tortenstation ist vom Gang erreichbar. Beim Gespräch neben der Festdekoration hat der angesprochene Nachbar Vorrang. Bewegliche Objekte, Ballphysik, weitere Hecken, Türanimationen und ein erneuter Handytest sind offen.
+
+- **[Geprüfte Exporte von 0bac8e6](https://github.com/mentihome/Quartier-drive/actions/runs/52374571591)** – Das Upgrade im Emulator erhielt die ursprüngliche Datei bytegleich. Nach Zurück, Bestätigung und Kaltstart waren Schritt 6, Figur 2, 137 QF und zwei Kontakte vorhanden. Die Windows-EXE lief bis M07 und M16. Zwei Windows-Editorprozesse prüften zusätzlich M01, einen Schreibfehler, die Sicherung und das Weiterspielen. Die Kollisionsänderung folgte danach.
+
 - **Rückmeldung vom Android-Spieltest** – Im [Prüfablauf](docs/HANDYTEST_050.md) stehen Beenden, Kaltstart und kompakte Anzeige. Mit isolierten Linux-Profilen bestanden Abbruch, Schreibfehler, erneutes Speichern, Wiederanlauf in einem neuen Prozess sowie der Wechsel auf die ausführliche Anzeige. Der frühere Handytest belegt den Start einer älteren Version. Ergebnisse dieses Kandidaten auf Windows, im Android-Emulator und am Gerät getrennt prüfen.
 
 - **M19** – Die Kamera zeigt erst die beiden Zeugen und dann das Rauchsignal beim Baum. Die Partikel pausieren mit der Festsequenz. Beide Ausgänge der Festkasse wurden mit Godot geprüft. Der Film verwendet die lokale Sprachschnittstelle und bleibt ohne freigegebene Dateien ein Textdialog.

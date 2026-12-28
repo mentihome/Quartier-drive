@@ -193,7 +193,8 @@ func _build_destinations() -> void:
 		["wash","Wäsche sortieren",Vector2(-4,-15)],
 		["garden","Garten · Rasenmähen",Vector2(-39,-7)],
 		["gelato","Glacestand",Vector2(-1,10)],
-		["cake","Tortenstation",Vector2(-26,-5)],
+		# The cake is served from the aisle in front of the solid bench.
+		["cake","Tortenstation",Vector2(-26,-6.42)],
 		# The large stage occupies the old meeting point inside its right wing.
 		["party","Festdekoration",Vector2(-28,-1.85)]
 	]:
@@ -460,6 +461,12 @@ func nearest() -> Dictionary:
 	var distance:=3.2
 	for c in list:
 		var d:=_distance(c.pos)
+		# An adult walking past the decoration must remain the interaction target
+		# while the player reaches for the conversation button.
+		if c.kind=="npc" and d<1.8 and held<0 and summer.objective_id()=="adult":
+			if c.pos.is_equal_approx(summer.target()):return c
+			# A second conversation should win a near tie with a pickup.
+			d-=.25
 		if (c.kind=="door" and summer.current()[2]=="kit" and c.index==4 or c.kind=="destination" and destinations[c.index].id==summer.objective_id()) and d<1.65 and held<0: return c
 		if d<distance:
 			distance=d
@@ -908,7 +915,8 @@ func _load_progress() -> void:
 			var index:=int(loc[0].right(1))
 			world.player.position=doors[index].pos+Vector3.UP
 			enter_room(index)
-		world.player.position=_restore_point(v,loc,.9)
+		var loaded:=_restore_point(v,loc,.9)
+		world.player.position=world.detail.solids.restore_position(loaded) if loc[0]=="outside" else loaded
 	else:
 		v=Saves.legacy()
 	if v is Dictionary:

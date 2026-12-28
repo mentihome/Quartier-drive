@@ -16,10 +16,14 @@ func build(world,kit):
 	preload("res://world/oak/trees.gd").prepare(k)
 	k.meshes["shrub"]=preload("res://world/summer/foliage.gd").cluster(718,25)
 	for center in [Vector2(-25,-10),Vector2(-27,5),Vector2(-56,4),Vector2(-21,-18),Vector2(-48,6),Vector2(-16,-17),Vector2(-54,-61),Vector2(-58,-39),Vector2(-17,18)]:
+		if center!=w.detail.corridor.TRUNK:w.detail.solids.post(center,.21,2.75)
 		crown(center,10.6 if center==Vector2(-25,-10) else r.randf_range(5.8,8.5))
 	for line in [[-55,-24,-55,4],[-55,4,-36,4],[-35,5,-36,11],[-9,-19,-10,-6],[-15.85,-27,-16.7,-12],[-16.7,-8,-16.7,.7],[-18,8,-18,14],[-7,-67,-6,-58],[-3,-55,-5,-35]]:
 		var a:=Vector2(line[0],line[1])
 		var b:=Vector2(line[2],line[3])
+		# Two hedge rows enclose the garden. The walk to the oak stays open.
+		if a in [Vector2(-15.85,-27),Vector2(-16.7,-8)]:
+			w.detail.solids.rail(a,b,.52,.72)
 		var n:=ceili(a.distance_to(b)/.35)
 		for i in n:
 			var v:=a.lerp(b,float(i)/n)
@@ -111,6 +115,7 @@ func festival_beds():
 					k.piece(at+Vector3.UP*.18*h_scale,Vector3.ONE*h_scale,bloom,"leaf",Basis(Vector3.UP,t)*Basis(Vector3.RIGHT,.25),"Salvia",21)
 
 func fence(a:Vector2,b:Vector2):
+	w.detail.solids.rail(a,b,.105,1.05)
 	var n:=ceili(a.distance_to(b)/1.8)
 	var prev:=Vector3.ZERO
 	for i in n+1:

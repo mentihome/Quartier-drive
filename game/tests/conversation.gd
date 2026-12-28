@@ -108,12 +108,27 @@ func run():
 	var reverse:Transform3D=w.camera.global_transform
 	print("ANGLE ",shot.origin," -> ",reverse.origin," ",g.conversation._framed)
 	assert(g.conversation._framed and reverse.origin.distance_to(shot.origin)>1.)
-	# The solid wall takes precedence even if the other angle has foliage.
-	var cover:int=w.detail.hedge_cover(reverse.origin,faces)
+	# The new path through the hedge changes the NPC's phase. Put a real
+	# shrub on the alternative sight line to exercise the same fallback
+	# independently of where the two actors stopped to talk.
+	g.close_dialog()
+	var bush:=MeshInstance3D.new()
+	bush.mesh=w.detail.kit.meshes["shrub"]
+	bush.position=reverse.origin.lerp(faces[0],.5)
+	w.add_child(bush)
+	w.detail._hedges.append(bush.global_transform)
+	g._open_dialog("Test","Test",[])
+	await wait_frames(2)
+	g.talk(i)
+	await wait_frames(5)
+	assert(g.conversation._framed and reverse.origin.distance_to(w.camera.global_position)<.3)
+	var cover:int=w.detail.hedge_cover(w.camera.global_position,faces)
 	assert(cover>0)
 	print("HEDGE PASS · M01 clear, obstructed samples behind wall fallback ",cover)
 	check_view(actor)
 	g.close_dialog()
+	w.detail._hedges.pop_back()
+	bush.queue_free()
 	var other_wall=obstacle(reverse.origin)
 	g._open_dialog("Test","Test",[])
 	await wait_frames(2)

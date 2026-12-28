@@ -15,6 +15,25 @@
 - Der Windows-Test benutzt den Godot-Editor ohne Bildausgabe. Der Test der exportierten EXE ist separat. Der Android-Upgradeablauf nutzt einen isolierten Emulator mit synthetischem 0.4.0-Profil. Die Prüfung am Telefon erfordert dieselbe Paketkennung und Signatur wie die installierte Fassung. Bei einer Signaturabweichung die bestehende Installation erhalten.
 - Weder synthetische Aussparungen noch Emulatorbilder belegen die Darstellung auf einem konkreten Handy. Für die Geräteabnahme Modell, Android-Version, Build, Anzeigeformat, Bildrate bei Bewegung und Ergebnis des Kaltstarts dokumentieren.
 
+## Hindernisse am Festplatz
+
+Der Ausgangsstand `0bac8e6` liess die Figur bei 18 von 34 Anläufen durch ein sichtbares Objekt laufen. Der Test stellt die Figur für jeden Versuch an den Anfang der Strecke. Dann bewegen echte Godot-Eingabeereignisse den Spieler mit Umschalt + W oder einer Touch-Bewegung. Das sind automatisierte Eingaben, keine Messungen an einer Handytastatur. Prüfkriterien sind Anlaufgeschwindigkeit, Weg, Abstand und die Kontaktnormale des Spielerkörpers.
+
+| Gegenstand | Testumfang |
+| --- | --- |
+| Festmöbel und Trampolin | Drei Tischgruppen, Hängesessel, Feuerschale und Sprungnetz |
+| Garten und Festplatz | Ein Holzgeländer am Feld, eine dichte Heckenreihe, eine kleinere Eiche und der bisherige Festbaum |
+| Wege und Gebäude | Glacewagen, Bühnenseiten, Garage und vier geschlossene Hausfronten |
+
+In `game/tests/obstacles.gd` wechseln die Anläufe bei freistehenden Objekten die Seite. Bei den Gebäuden kommen beide Versuche von aussen. Die Bühnentreppe und die Rampe bleiben begehbar. Die Torte wird an der Bank von der Wegseite bedient. Die zwei neuen Heckenreihen halten den Durchgang am Weg zum Festbaum frei. Der Test prüft zusätzlich die zwölf Rundwege an je 96 Punkten. Das erfasst weder jede Pflanze noch alle Sonderwege bei Festen und Aufträgen.
+
+`game/tests/obstacle_save.gd` lädt vier Teststände am Tisch, im Netz, am Zaun und in der Hecke. Die Suche nach einer freien Stelle betrifft nur Aussenpositionen, die mit der neuen Geometrie kollidieren. Die Prüfung vergleicht Original und Sicherung vor dem Fortsetzen byteweise sowie Schritt und alle sechs Konten. Die Tests laufen über `tools/check_game.sh`. Für eine lokale Aufnahme nur mit fiktiven Figuren und leerem Profil `NEIGHBORS_OBSTACLES` auf ein neues, leeres Verzeichnis setzen und Godot mit `--path game --fixed-fps 15 -s tests/obstacles.gd -- --tour-play --festival-zone` starten.
+
 ## Offene Spielarbeit aus #8
 
 Weitere Kollisionen mit echten Eingaben, längere verzweigte Gespräche, freigegebene Stimmen, räumliche Geräusche und Ballkontrolle im 3 gegen 3. Glaceverkauf, Rasenpflege, Laubblasen, Autowäsche, Wäsche und der steuerbare Scooter-Parcours sind eigene Arbeiten. Der neue Picknickkorb gehört zur bisherigen Picknickaktion. Er enthält keine Wäsche.
+
+
+### Getrennte Fortschritte
+
+Bei künftigen Hilfsdiensten wie Wäsche, Strassenreinigung, gegenseitiger Gartenpflege und Abfalltransport zählt Sympathie pro Rolle und Haushalt. Bei Gemeinschaftsaufgaben steigt zusätzlich die Quartier-Sympathie. Verkäufe, vereinbarte bezahlte Aufträge und Turnierpreise werden separat in QF verbucht. Die bisherigen Storyzahlungen bleiben bestehen. Das Scooter-Training hat einen eigenen Fortschritt. Die Abnahme der neuen Dienste verlangt zwei abgeschlossene Hilfsdienste ohne QF, einen tatsächlichen Verkauf und einen Kaltstart mit unveränderten Salden. Die Umsetzung ist offen.

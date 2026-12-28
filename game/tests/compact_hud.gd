@@ -6,9 +6,16 @@ func run():
 	assert(Overlay.margins(Rect2(104,0,1432,720),Transform2D(0.,Vector2(140,0)),canvas)==Vector4.ZERO)
 	assert(Overlay.margins(Rect2(38,96,986,672),Transform2D(0.,Vector2(.8,.8),0.,Vector2(0,96)),canvas)==Vector4(48,0,0,0))
 	assert(Overlay.margins(Rect2(22,14,1220,675),Transform2D.IDENTITY,canvas)==Vector4(22,14,38,31))
-	await approach()
+	await start()
+	w.ambience.stop()
+	s.film.finish()
+	await walk(Vector2(-12,-10))
+	await action()
+	await wait_frames(2)
 	assert(w.compact_hud and not w.status.visible and not g.manual.visible and not g.score_label.visible)
 	assert(w.credit.is_visible_in_tree() and g.map_view.scale.x<.8 and g.objective.visible)
+	# The path via the opening in the hedge may outlast the six-second banner.
+	await walk()
 	await wait_frames(112)
 	assert(not g.objective.visible and w.movement_hints[0].self_modulate.a==0.)
 	var partner=w.npcs[g.nearest().index]
