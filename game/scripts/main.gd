@@ -365,6 +365,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			life.activity.rehearsal.press(int(event.keycode in [KEY_D,KEY_RIGHT]))
 		return
 	if event is InputEventKey and event.pressed and event.keycode == KEY_E:
+		if life and event.echo and life.crate_approach.busy():return
 		_do_action()
 		return
 	if life and event is InputEventKey and event.pressed:
@@ -423,7 +424,11 @@ func _physics_process(delta: float) -> void:
 	var local := Vector3(direction.x,0,direction.y).rotated(Vector3.UP,heading)
 	var run_speed:=5.5 if (Input.is_physical_key_pressed(KEY_SHIFT) and not Saves.scripted()) or (life and life.sprint) else 3.5
 	if run_speed>3.5 and life and life.zone=="outside" and life.summer.wears_shoes():run_speed=6.1
-	if life and life.football.squad and life.football.squad.approach_left>0.:
+	var picking:bool=playing and life and life.crate_approach.busy()
+	if picking:
+		local=life.crate_approach.velocity(life,delta)
+		run_speed=1.
+	elif life and life.football.squad and life.football.squad.approach_left>0.:
 		local=life.football.squad.approach_velocity(delta)
 		run_speed=1.
 	elif playing and life and life.activity.kettle_walk>0.:
@@ -432,7 +437,7 @@ func _physics_process(delta: float) -> void:
 	var planar:=Vector2(local.x,local.z)*run_speed
 	# Football has a separate approach and release contract. Dialogues, film
 	# returns and inactive controls must not inherit momentum from the last step.
-	var roaming:bool=playing and life and life.zone=="outside" and life.can_move()
+	var roaming:bool=not picking and playing and life and life.zone=="outside" and life.can_move()
 	if roaming:
 		planar=stride(Vector2(player.velocity.x,player.velocity.z),planar,delta)
 	player.velocity.x=planar.x
@@ -449,7 +454,7 @@ func _physics_process(delta: float) -> void:
 		speed=Vector2(travelled.x,travelled.z).length()/delta
 		if speed>.10 and not planar.is_zero_approx():
 			avatar.rotation.y=rotate_toward(avatar.rotation.y,atan2(-planar.x,-planar.y),delta*14.)
-	elif speed>.1:
+	elif speed>.1 and not picking:
 		avatar.rotation.y=lerp_angle(avatar.rotation.y,atan2(-local.x,-local.z),minf(delta*12,1))
 	avatar.animate(delta,speed)
 	_advance_residents(delta)
@@ -711,6 +716,7 @@ func _open_menu() -> void:
 		Saves.change_tour(get_tree(),"")
 		return
 	if life:
+		life.crate_approach.cancel()
 		life.close_dialog()
 		life.save_progress()
 		if life.football.active: life.football.abandon()

@@ -11,6 +11,7 @@ var steering := 0.
 var sweep := 0.
 var squat := 0.0
 var crate_transfer := false
+var box_depth := 0.
 var bend_separately := false
 var weight := 0.0
 
@@ -179,7 +180,10 @@ func _bend_down(sk: Skeleton3D) -> void:
 	# Add flexion to the 43 degree knee bend authored into Pickup/PutDown.
 	var angle := deg_to_rad(23.0)*squat
 	pose.origin.y -= 0.87*(cos(deg_to_rad(43.)*squat)-cos(deg_to_rad(43.)*squat+angle))
-	pose.origin.z += 0.15*squat
+	# The authored crouch draws the chest forward. Sit back at close
+	# range, then follow the box out as it reaches the drop point.
+	var shift := clampf(box_depth - .82, -.33, .15) if crate_transfer else .15
+	pose.origin.z += shift * squat
 	sk.set_bone_global_pose(root, pose)
 	_rotate(sk,"spine05",angle*1.6)
 	_rotate(sk,"head",-angle*0.6)

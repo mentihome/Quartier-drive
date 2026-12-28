@@ -22,6 +22,7 @@ var items: Array[Dictionary] = []
 var doors: Array[Dictionary] = []
 var destinations: Array[Dictionary] = []
 var held := -1
+var crate_approach:=preload("res://scripts/crate_approach.gd").new()
 var zone := "outside"
 var return_point := Vector3.ZERO
 var room_root: Node3D
@@ -285,9 +286,10 @@ func _button(parent:Control,text_value:String,fn:Callable) -> Button:
 	return b
 
 func can_move() -> bool:
-	return not dialog_open and (not activity or not activity.active)
+	return not crate_approach.busy() and not dialog_open and (not activity or not activity.active)
 
 func _open_dialog(title:String,body:String,choices:Array) -> void:
+	crate_approach.cancel()
 	for c in dialog_box.get_children():
 		dialog_box.remove_child(c)
 		c.queue_free()
@@ -438,6 +440,10 @@ func swap_control():
 	if football.squad: football.squad.control(football.squad.nearest())
 
 func interact() -> void:
+	if crate_approach.index>=0:
+		crate_approach.cancel()
+		notify("Aufheben abgebrochen.")
+		return
 	if dialog_open or not world.playing:
 		return
 	if football.active:
@@ -463,6 +469,8 @@ func interact() -> void:
 					_open_dialog("Grillschale","Die Teams treffen sich am grossen Grill unter dem Festbaum.",[["Mitnehmen",func(): close_dialog(); pick(c.index)]])
 					return
 				_open_dialog("Grillschale","Bereit zum Grillieren.",[["Grillieren",func(): close_dialog(); activity.start("grill")],["Mitnehmen",func(): close_dialog(); pick(c.index)]])
+			elif held<0 and items[c.index].id=="crate":
+				crate_approach.start(c.index)
 			else: pick(c.index)
 		"destination": destination(c.index)
 
@@ -745,6 +753,9 @@ func tick(delta:float) -> void:
 		if activity.active: activity.tick(delta)
 		world.action_button.visible=not activity.rehearsal.running
 		world.action_button.text="Treffen" if activity.active else ("Aktion" if c.is_empty() else {"npc":"Reden","item":"Nehmen","door":"Tür","exit":"Raus","destination":"Benutzen"}[c.kind])
+		if crate_approach.index>=0:
+			world.action_button.text="Abbrechen"
+			hint.text="Zur Getränkekiste · E bricht ab"
 		_update_objective_marker()
 
 func _update_objective_marker() -> void:

@@ -335,14 +335,17 @@ func _transfer(item:Dictionary, picking:bool) -> void:
 	grip.squat=smoothstep(.04,.44,phase)*(1.-smoothstep(.52,.94,phase)) if remaining>0 and transition in ["Pickup","PutDown"] and pace<.1 else 0.
 	var handle:Vector3=centre+Vector3.UP*(item.size.y*.39)
 	if grip.crate_transfer:
-		# Rotate only the visible box. Its two long sides are interchangeable.
-		# The logical item stays with Life and the mesh returns to rest on release.
-		var yaw := wrapf(global_rotation.y - item.node.global_rotation.y, -PI / 2, PI / 2)
-		held_mesh.rotation.y = yaw * grip.weight
+		# Preserve the player's quarter turns from the inventory. Align the
+		# visible mesh before Life updates the parent later in the same tick.
+		var angle:=float(item.get("angle",0.))
+		var across:=absf(sin(angle))>.5
+		var yaw:=wrapf(global_rotation.y+angle-item.node.global_rotation.y,-PI/2,PI/2)
+		held_mesh.rotation.y=0. if picking else yaw*grip.weight
 		# Target the centre of the palm outside the near half of each wall.
 		var forward := -global_basis.z.normalized()
+		grip.box_depth = forward.dot(centre - global_position)
 		handle += Vector3.UP * .009 - forward * .095
-		half = item.size.x * .5 + .036
+		half = (item.size.z if across else item.size.x) * .5 + .036
 	if item.id=="ball":
 		handle=centre
 		half=item.size.x*.5
