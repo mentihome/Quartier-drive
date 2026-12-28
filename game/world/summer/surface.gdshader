@@ -48,6 +48,16 @@ void fragment(){
 		float pasture = smoothstep(45.,110.,length(p.xz));
 		float meadow = sin(p.x*.034+1.6*sin(p.z*.017))*cos(p.z*.05+p.x*.013);
 		base *= mix(vec3(1.),mix(vec3(.62,.77,.68),vec3(1.12,1.,.74),smoothstep(-.5,.55,meadow)),pasture);
+		// Curved field boundaries follow the slope. Use the packed gravel-free
+		// soil signal to break up both the hay rows and their edges.
+		vec2 field=p.xz+vec2(5.1*sin(p.z*.057),8.3*sin(p.x*.038));
+		float cut=sin(field.x*.086+field.y*.029)+.34*cos(field.y*.128);
+		float hay=smoothstep(.02,.28,cut+.26*(patch-.5));
+		float drift=sin(p.z*.52+p.x*.21+3.*sin(p.x*.15));
+		float bank=smoothstep(.035,.245,1.-axis.y);
+		vec3 crop=mix(vec3(.62,.84,.68),vec3(1.24,1.07,.84),hay);
+		crop*=1.+.085*drift-.18*bank;
+		base*=mix(vec3(1.),crop,smoothstep(18.,53.,length(p.xz-vec2(-10.,-22.))));
 		float verge = smoothstep(32.,65.,length(p.xz+vec2(9.,20.)));
 		float stripe = smoothstep(-.22,.22,sin((p.z+p.x*.3)*2.55));
 		base *= mix(.88+stripe*.12,1.,verge) * (.61+.54*patch);

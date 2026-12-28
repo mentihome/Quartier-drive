@@ -128,7 +128,7 @@ func update_sky(minutes:int,number:int):
 	env.ambient_light_color=Color("#93abef").lerp(Color("#cad8eb").lerp(Color("#ffe2c4"),evening),day)
 	env.ambient_light_energy=lerpf(.34,.64-evening*.05,day)-cloud*.11
 	env.fog_light_color=Color("#15254a").lerp(Color("#bccddc").lerp(Color("#bca798"),evening),day)
-	env.fog_density=(.00112 if RenderingServer.get_current_rendering_method()=="forward_plus" else .0016)+cloud*.003
+	env.fog_density=(.00096 if RenderingServer.get_current_rendering_method()=="forward_plus" else .00121)+cloud*.003
 	for lamp in kit.lights:
 		lamp.light_energy=(1.-day)*3.4+evening*2.4
 		lamp.visible=lamp.light_energy>.1

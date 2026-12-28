@@ -14,6 +14,7 @@ func build(w, k, lane_centers:Dictionary):
 	var row:=preload("res://world/homes/row.gd").new()
 	row.setup(w,k)
 	var roads:Dictionary={}
+	var windows:Dictionary={}
 	# The map generator owns collisions. Dress its render surfaces before actors spawn.
 	for node in w.get_children():
 		if not node is MeshInstance3D: continue
@@ -48,11 +49,30 @@ func build(w, k, lane_centers:Dictionary):
 				"595854": node.material_override=k.material("clay",Color("#a6563a"))
 				"3e4d54":
 					node.material_override=k.material("glass",Color("#6593ac"))
-					node.visibility_range_end=155
-					if node.get_aabb().get_center().length()<73: frames(node)
+					var centre:Vector3=node.get_aabb().get_center()
+					if centre.length()<73:
+						frames(node)
+					else:
+						# Keep fenestration across the valley without one draw per lot.
+						var cell:=Vector2i(floori(centre.x/96.),floori(centre.z/96.))
+						if not windows.has(cell):
+							var batch:=SurfaceTool.new()
+							batch.begin(Mesh.PRIMITIVE_TRIANGLES)
+							windows[cell]=batch
+						windows[cell].append_from(node.mesh,0,node.transform)
+						node.hide()
+						node.queue_free()
 				_: node.material_override=k.material("lime",color.darkened(.145) if node.get_aabb().get_center().length()>78 else color)
 		elif node.mesh is BoxMesh:
 			node.material_override=k.material("timber",color)
+	for batch in windows.values():
+		var panes:=MeshInstance3D.new()
+		panes.mesh=batch.commit()
+		panes.material_override=k.material("glass",Color("#374750"))
+		panes.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		panes.visibility_range_end=385.
+		panes.add_to_group("valley_windows")
+		k.add_child(panes)
 	# Preserve the generator's triangles. Only its non-colliding road strips are batched.
 	for surface in roads.values():
 		var road:=MeshInstance3D.new()

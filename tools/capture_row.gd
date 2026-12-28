@@ -12,6 +12,10 @@ func run():
 	w.detail.weather.set_quality(0 if "walk" in OS.get_cmdline_user_args() else 2)
 	var preview:="preview" in OS.get_cmdline_user_args()
 	if not preview: await collect_kit()
+	if "festival" in OS.get_cmdline_user_args():
+		summer.state.step=28
+		summer.state.choices["M12-build"]="Kleine Bühne"
+		summer.refresh()
 	summer.state.minutes=1140
 	w.detail.weather.last_clock=-1
 	w.detail.weather.transition=0
@@ -35,18 +39,27 @@ func run():
 		w.add_child(camera)
 		camera.current=true
 		camera.fov=51.
-		for key in ["panorama","second","fourth","lane","lawn"]:
+		var keys:=["panorama","second","fourth","lane","lawn"]
+		if "festival" in OS.get_cmdline_user_args():
+			keys=["panorama","gate","valley","cart","grove","net","pitch"]
+		for key in keys:
 			var view:Array={
 				"panorama":[Vector3(-25,18,-85),Vector3(-9,2,-27)],
 				"second":[Vector3(-11,2.2,-40),Vector3(0,3.1,-27)],
 				"fourth":[Vector3(-15,2.2,10),Vector3(-3,3.2,21)],
 				"lane":[Vector3(-12,1.72,-46),Vector3(-7,2,-25)],
+				"gate":[Vector3(-13,17,-108),Vector3(-11,2,-50)],
+				"valley":[Vector3(-25,10,-28),Vector3(-100,6,100)],
+				"cart":[w._ground_point(-3,13.2,1.55),w._ground_point(-1,10,1.19)],
+				"grove":[w._ground_point(-22.7,-6.8,1.69),w._ground_point(-27.5,-9.2,1.05)],
+				"net":[w._ground_point(-31,-9,1.85),w._ground_point(-35,-4,1.25)],
+				"pitch":[w._ground_point(-49,-25,3.6),w._ground_point(-42,-6,1.4)],
 				"lawn":[Vector3(-10,1.4,-26),Vector3(-7.6,.8,-24)]}[key]
 			camera.position=view[0]
 			camera.look_at(view[1])
 			if preview and key not in ["panorama","second"]: continue
 			if not preview:
-				for i in 3: await process_frame
+				await process_frame
 			await shot(output,key)
 			print(key," ",RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)," ",RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
 	w.queue_free()
