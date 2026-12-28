@@ -79,6 +79,10 @@ func run():
 	await wait_frames(4)
 	print("MENU state ",w.playing," ",w.menu.visible," ",w.menu.enter.text," ",frames)
 	assert(not w.playing and w.menu.visible and w.menu.enter.text.begins_with("Weiterspielen"))
+	var point:Vector2=w.continue_point()
+	var back_to_ui:=root.get_final_transform().affine_inverse()*point
+	assert(w.menu.enter.get_global_rect().has_point(back_to_ui))
+	print("CONTINUE CENTRE ",point)
 	var old:Vector3=w.player.position
 	var money=s.state.wallet.duplicate()
 	var prev=s.state.step
