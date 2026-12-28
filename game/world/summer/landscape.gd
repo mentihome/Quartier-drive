@@ -47,6 +47,13 @@ func build(world,kit,corridor):
 		if i%22==0 and h>.14:
 			k.piece(w._ground_point(x,z,h),Vector3(.066,.045,.066),Color("#ffe291"),"leaf",Basis.IDENTITY,"round",25)
 
+	# Small stands along the outer meadow and forest edge.
+	for i in 190:
+		var x:=rng.randf_range(29,62)
+		var z:=rng.randf_range(-113,-58)
+		if sin(x*.23)+cos(z*.32)>-.24:
+			fir(w._ground_point(x,z),rng.randf_range(6.,13.))
+
 func tuft() -> ArrayMesh:
 	var st:=SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
