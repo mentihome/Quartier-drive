@@ -8,6 +8,7 @@ const LABEL_LAYER:=1<<19
 var world
 var vista:=Camera3D.new()
 var selector:=Label.new()
+var build:Label
 var enter:Button
 const Saves=preload("res://scripts/save_service.gd")
 const Panels=preload("res://scripts/menu_panels.gd")
@@ -23,6 +24,16 @@ var leave:Button
 var gameplay_lod:=1.
 var label_layers:Dictionary={}
 var shortcuts:Control
+
+static func identify(stamp:String)->String:
+	var version:=str(ProjectSettings.get_setting("application/config/version"))
+	var key:=stamp.trim_suffix("\n").trim_prefix("NEIGHBORS@")
+	if not stamp.begins_with("NEIGHBORS@") or key.length()!=40:
+		return "Version "+version+"  ·  lokal"
+	for digit in key:
+		if not digit in "0123456789abcdef":
+			return "Version "+version+"  ·  lokal"
+	return "Version "+version+"  ·  "+key.left(8)
 
 func setup(owner_world:Node3D,buttons:Control):
 	world=owner_world
@@ -70,6 +81,14 @@ func setup(owner_world:Node3D,buttons:Control):
 	selector.position=Vector2(0,210)
 	selector.add_theme_font_size_override("font_size",17)
 	selector.add_theme_color_override("font_color",GOLD)
+	var path:="res://world/BUILD.txt"
+	var stamp:=FileAccess.get_file_as_string(path) if FileAccess.file_exists(path) else ""
+	build=_text(screen,identify(stamp),210,16,SOFT)
+	build.add_theme_constant_override("outline_size",3)
+	build.add_theme_color_override("font_outline_color",Color("#102629"))
+	build.horizontal_alignment=HORIZONTAL_ALIGNMENT_RIGHT
+	build.position.x=164
+	build.size.x=310
 	world.menu_label=_text(screen,"",237,39,LIGHT,true)
 	world.task_label=_text(screen,"",294,21,SOFT)
 	for label in [world.menu_label,world.task_label]:

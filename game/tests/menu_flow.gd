@@ -58,6 +58,12 @@ func run():
 	await menu_ready()
 	assert(w.music.stream==null and w.selected==0 and w.menu.visible and not w.playing)
 	assert(w.menu.enter.text.begins_with("Quartier betreten"))
+	assert(w.menu.identify("NEIGHBORS@"+"ab".repeat(20)+"\n").ends_with("abababab"))
+	for invalid in ["", "NEIGHBORS@oops", "NEIGHBORS@-"+"a".repeat(39), "a".repeat(40), "NEIGHBORS@"+"p".repeat(40)]:
+		assert(w.menu.identify(invalid).ends_with("lokal"))
+	assert(root.get_visible_rect().encloses(w.menu.build.get_global_rect()))
+	assert(not w.menu.build.get_global_rect().intersects(w.menu.selector.get_global_rect()))
+	print("BUILD LABEL PASS ",w.menu.build.text)
 	if not folder.is_empty():
 		RenderingServer.render_loop_enabled=true
 		RenderingServer.frame_post_draw.connect(capture)

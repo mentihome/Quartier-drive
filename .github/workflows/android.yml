@@ -65,14 +65,14 @@ jobs:
       - name: Export installable debug APK
         run: |
           mkdir -p game/build
-          godot --headless --path game --export-debug Android build/quartier-drive.apk
+          python3 tools/stamp_export.py Android build/quartier-drive.apk
           test -s game/build/quartier-drive.apk
           bash tools/check_android.sh game/build/quartier-drive.apk
       - name: Export single-file Windows build and identify the tested tree
         run: |
           out="$RUNNER_TEMP/pc"
           mkdir "$out"
-          godot --headless --path game --export-release Windows "$out/NEIGHBORS.exe" 2>&1 | tee "$RUNNER_TEMP/windows.log"
+          python3 tools/stamp_export.py Windows "$out/NEIGHBORS.exe" 2>&1 | tee "$RUNNER_TEMP/windows.log"
           if grep -E 'ERROR:|SCRIPT ERROR' "$RUNNER_TEMP/windows.log"; then exit 1; fi
           test -s "$out/NEIGHBORS.exe"
           file "$out/NEIGHBORS.exe" | grep -E 'PE32[+] .*x86-64'
