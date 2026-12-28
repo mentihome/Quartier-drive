@@ -25,6 +25,15 @@ func bake(world,kit):
 	image.fill(Color.BLACK)
 	var footprints:={"shrub":Vector2(.94,.94),"parkBark":Vector2(4.8,4.5),"laneBark":Vector2(2.25,2.12),"RockA":Vector2(.6,.55),"RockB":Vector2(.5,.45),"RockC":Vector2(.58,.48)}
 	for group in kit.groups_pending.values():
+		if group[1]=="PicnicFir":
+			for item in group[3]:
+				var p:Vector3=item[0].origin
+				stamp(p,Vector2(1.75,1.24))
+				for side in [-1,1]:
+					stamp(p+Vector3.BACK*side*.82,Vector2(1.59,.52))
+					for x in [-.8,.8]:
+						for z in [.39,.82]:
+							stamp(p+Vector3(x,0,z*side),Vector2(.32,.32))
 		if not footprints.has(group[1]): continue
 		for item in group[3]: stamp(item[0].origin,footprints[group[1]])
 	for key in ["CartEnamel","FireIron","SeatCane"]:

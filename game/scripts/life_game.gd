@@ -121,11 +121,12 @@ func _make_item(id:String,n:String,p:Vector3,size:Vector3,c:Color,z:String) -> v
 		m.mesh=preload("res://world/summer/football.tres")
 		# The match camera uses an enlarged ball for visibility on a phone.
 		m.scale=Vector3.ONE*(size.y/m.mesh.height)
-	elif id=="crate":
+	elif id in ["crate","snack"]:
 		# Keep the mesh at child 0 for both grip rigs and child 1 for the label.
 		# The four rails match the palm targets after a quarter turn.
-		var source:=preload("res://world/summer/orchard.glb").instantiate()
-		m.mesh=source.find_child("Orchard",true,false).mesh
+		var scene:=preload("res://world/summer/orchard.glb") if id=="crate" else preload("res://world/summer/Hamper.glb")
+		var source:=scene.instantiate()
+		m.mesh=source.find_child("Orchard" if id=="crate" else "Hamper",true,false).mesh
 		source.free()
 		var paint:=StandardMaterial3D.new()
 		paint.vertex_color_use_as_albedo=true

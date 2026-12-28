@@ -125,7 +125,7 @@ func set_quality(level:int):
 			item[0].cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if level>0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if item[2] in ["parkOak","parkBark","laneOak","laneBark"]:
 			item[0].lod_bias=[.25,.65,1.][level]
-		if item[2] in ["pantiles","EmmeTiles","EmmeSlats","SeatWeave","JumpMark","CartFlute","PendantCane"]: item[0].visible=level>0
+		if item[2] in ["pantiles","EmmeTiles","EmmeSlats","SeatWeave","JumpMark","CartFlute","PendantCane","Rivet"]: item[0].visible=level>0
 		var reach:float=item[1]*[.55,1.,1.5][level] if item[1]<400 else item[1]
 		# Keep the solid hedge behind the expensive leaf sprays.
 		if item[2] in ["Fescue","Sedge","Privet","Salvia","Hydrangea"]:
@@ -142,7 +142,7 @@ func set_quality(level:int):
 			var mm:MultiMesh=item[0].multimesh
 			mm.visible_instance_count=ceili(mm.instance_count*[.44,.78,1.][level])
 
-func light(p:Vector3, radius:float, color:=Color("#ffbb69")):
+func light(p:Vector3, radius:float, color:=Color("#ffbb69")) -> OmniLight3D:
 	var lamp := OmniLight3D.new()
 	lamp.position = p
 	lamp.light_color = color
@@ -152,3 +152,4 @@ func light(p:Vector3, radius:float, color:=Color("#ffbb69")):
 	lamp.distance_fade_length = 10
 	add_child(lamp)
 	lights.append(lamp)
+	return lamp
