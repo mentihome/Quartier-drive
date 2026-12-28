@@ -335,7 +335,10 @@ func journal() -> void:
 	if held>=0: choices.append(["Gegenstand drehen",func(): items[held].angle=float(items[held].get("angle",0))+PI/2; close_dialog()])
 	var details:=_mission_text()
 	if summer.state.has("best"): details+="\nGarage-Cup · %.1f s" % summer.state.best
-	if summer.state.choices.get("contact-tal-kicker")==true: details+="\nFussballkontakt · Tal-Kicker"
+	if summer.state.choices.get("contact-tal-kicker")==true: details+="\nTal-Kicker · "+str(summer.state.choices.get("derby_result","Kontakt"))
+	if summer.state.step>=22: details+="\nSpur · Blauer Stoffpfeil"
+	if summer.state.step>=24: details+=" · Festwimpel"
+	if summer.state.step>=25: details+=" · Schuppen"
 	_open_dialog("Tag %d · "%summer.state.day+summer.clock_text(),details,choices)
 
 func advance(message:String) -> void:
@@ -656,7 +659,7 @@ func _update_objective_marker() -> void:
 	if active:
 		score_label.text+="  •  Ziel "+str(roundi(_distance(p)))+" m"
 
-func match_finished(won:bool,tournament:bool) -> void:
+func match_finished(won:bool,tournament:bool,draw:=false) -> void:
 	matches+=1
 	if won: reputation+=5
 	if tournament and summer.current()[1] in ["cup","final"]:
@@ -668,8 +671,12 @@ func match_finished(won:bool,tournament:bool) -> void:
 		if won and mission==4:
 			mission=5
 			reputation+=10
+		var derby:bool=summer.current()[0]=="M06"
+		if derby:
+			summer.state.choices["derby_result"]="Remis" if draw else ("Sieg" if won else "Niederlage")
 		summer.event("match",won)
-		_open_dialog("Derby · "+("Sieg · +25 QF" if won else "Niederlage"),"Neuer Kontakt · Tal-Kicker. Beim Turnier sehen wir uns wieder!",[])
+		if derby: summer.film.play("C04")
+		else: _open_dialog("Derby","Sieg!" if won else "Niederlage",[])
 		return
 	if tournament and won:
 		tournament_round+=1

@@ -104,7 +104,10 @@ func start(is_tournament:bool,r:int,exercise:="",teams:=false) -> void:
 		ball.add_child(patch)
 	opponent=Avatar.new()
 	opponent.setup({"shirt":"#ff9100","pants":"#343c47","hair":"#594330"})
+	opponent.field_role="adult"+str((world.selected+1)%6) if drill=="pass" else "guest0"
+	opponent.visiting=drill!="pass"
 	arena.add_child(opponent)
+	indicator(opponent,opponent.visiting)
 	if drill!="":
 		opponent.visible=drill=="pass"
 		opponent.position=CENTER+Vector3(0,.76,-5)
@@ -122,6 +125,18 @@ func start(is_tournament:bool,r:int,exercise:="",teams:=false) -> void:
 	world.pitch=-.38
 	reset_positions()
 	world.camera.position=world.player.position+Vector3(0,2,5)
+
+func indicator(actor:Node3D,visiting:bool):
+	var ring:=MeshInstance3D.new()
+	var shape:=TorusMesh.new()
+	shape.inner_radius=.37
+	shape.outer_radius=.43
+	shape.rings=24
+	shape.ring_segments=6
+	ring.mesh=shape
+	ring.position.y=-.705
+	ring.material_override=world._material(Color("#f04c28") if visiting else Color("#32e9e9"))
+	actor.add_child(ring)
 
 func _build_away():
 	_box(Vector3(0,-.2,0),Vector3(17,.4,26),Color("#608e45"),true)
@@ -256,7 +271,10 @@ func tick(delta:float) -> void:
 			ball_velocity.y=-absf(ball_velocity.y)*.65
 	_move_ball(delta)
 	if timer<=0:
-		if goals==cpu_goals: timer=30.0
+		if goals==cpu_goals and squad and life.summer.current()[0]=="M06":
+			abandon()
+			life.match_finished(false,false,true)
+		elif goals==cpu_goals: timer=30.0
 		else: finish(goals>cpu_goals)
 
 # Evaluate at the goal line, not at the end of the simulation step.

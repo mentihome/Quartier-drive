@@ -136,6 +136,8 @@ const ACTIVITIES := {
 	"gelato":"Reach", "pass":"Football", "dribble":"Football", "shoot":"Football"
 }
 var role := ""
+var field_role := ""
+var visiting := false
 var model: Node3D
 var motion: AnimationPlayer
 var skeleton: Skeleton3D
@@ -148,7 +150,7 @@ var staged_clip := ""
 func stage_pose(clip:String) -> void:
 	# StoryFilm supplies the same beats to the prototype and the active rig.
 	staged_clip=clip
-	if role=="adult4" and not controlled and grip:
+	if (role=="adult4" or visiting) and not controlled and grip:
 		grip.weight=0.
 		grip.squat=0.
 	if not clip.is_empty():pace=0.
@@ -185,6 +187,9 @@ func _bind() -> void:
 	if not is_inside_tree() or is_queued_for_deletion():return
 	controlled=get_parent() is CharacterBody3D
 	world=get_parent().get_parent() if controlled else get_parent()
+	if not field_role.is_empty():
+		world=get_parent().get_parent()
+		role=field_role
 	if not world or not "npcs" in world:return
 	if controlled:
 		if world.avatar!=self:return
@@ -204,10 +209,10 @@ func _bind() -> void:
 				break
 	if role.is_empty():return
 	last_yaw=rotation.y
-	model=Library.load_id(role,not controlled)
+	model=Library.public_actor(role) if visiting else Library.load_id(role,not controlled)
 	if not model:return
 	for part_node in get_children():
-		if part_node is Node3D and not part_node is Label3D:part_node.hide()
+		if part_node is Node3D and not part_node is Label3D and not (part_node is MeshInstance3D and part_node.mesh is TorusMesh):part_node.hide()
 	add_child(model)
 	kitchen=model.find_child("Kitchen",true,false)
 	if kitchen:kitchen.hide()
@@ -281,8 +286,9 @@ func _gait() -> String:
 func _player_clip(dt:float, life) -> String:
 	remaining=maxf(0,remaining-dt)
 	if life.zone!=previous_zone:
+		var doorway:bool=life.zone!="football" and previous_zone!="football"
 		previous_zone=life.zone
-		if life.zone!="football":
+		if doorway:
 			transition="OpenDoor"
 			remaining=.6
 	if last_held!=life.held:

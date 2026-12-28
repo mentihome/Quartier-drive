@@ -24,7 +24,7 @@ func run():
 		assert(w.avatar.model.get_meta("slot")=="41")
 		assert(rider.model and rider.skeleton.find_bone("WheelL")>=0)
 		assert(w.npcs[1].node.model.get_meta("slot")=="42")
-		assert(not w.npcs[7].node.model)
+		assert(not w.npcs[7].node.model or w.npcs[7].node.model.get_meta("slot")=="child1")
 	w._start_play()
 	w.player.position=w._ground_point(-8,-65.2,.9)
 	for i in 185:await physics_frame

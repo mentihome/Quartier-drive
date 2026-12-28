@@ -1,7 +1,7 @@
 extends CanvasLayer
 
 # Story-only staging. No changes to the save schema, rewards or item ownership.
-const DURATIONS := {"C00":30.0,"C03":10.0}
+const DURATIONS := {"C00":30.0,"C03":10.0,"C04":12.0,"C05":14.0,"C06":15.0}
 var scene_id := ""
 var elapsed := 0.0
 var paused := false
@@ -37,6 +37,15 @@ func setup(owner_story: Node) -> void:
 	blower.hide()
 	for npc in world.npcs:
 		actors[npc.id] = npc.node
+	var visitors:=Node3D.new()
+	world.add_child(visitors)
+	var captain=preload("res://scripts/neighbor_avatar.gd").new()
+	captain.field_role="guest0"
+	captain.visiting=true
+	captain.setup({"shirt":"#ef5428","hair":"#392324"})
+	visitors.add_child(captain)
+	captain.hide()
+	actors.captain=captain
 	for item in story.g.items:
 		if item.id=="ball": ball=item.node
 	# Connect after the existing entry callback. A new game is persisted by
@@ -155,7 +164,7 @@ func play(id: String) -> void:
 	if story.g.ui.visible:
 		hidden.append(story.g.ui)
 		story.g.ui.hide()
-	for actor in actors.values()+[ball,world.avatar]:
+	for actor in actors.values()+[ball,world.avatar,story.cup]:
 		poses[actor]=[actor.transform,actor.visible]
 		actor.hide()
 	if id=="C00": world.avatar.rotation.y=world.heading
@@ -233,8 +242,12 @@ func _sample() -> void:
 	for arm in actors.adult4.arms: arm.rotation.z=0
 	var duration: float=DURATIONS[scene_id]
 	veil.color=Color(0,0,0,1.0-_beat(0,.45))
-	if scene_id=="C00": _morning()
-	else: _pitch()
+	match scene_id:
+		"C00": _morning()
+		"C03": _pitch()
+		"C04": _derby()
+		"C05": _missing()
+		"C06": _found()
 	if elapsed>duration-2.0:
 		world.avatar.show()
 		var weight:=_beat(duration-2.0,2.0)
@@ -322,3 +335,48 @@ func _pitch() -> void:
 	else:
 		_shot(return_view.origin+Vector3.UP*1.5,world.player.position+Vector3.UP*.8,60)
 		caption.text="Ab is Training   ·   Dr erscht Pass"
+
+func _derby():
+	var result:String=story.state.choices.get("derby_result","")
+	var move:=_beat(0.,3.5)
+	var captain:=_pose("captain",-43.4-move,-10,_p(-46,-10),.7,"Talk")
+	_pose("adult4",-46.6+move,-10,captain.position,.8,"Gesture")
+	if elapsed<3.5:
+		title.text="QUARTIERDERBY   ·   "+result.to_upper()
+		_shot(_p(-45, -3-3*move,3.8-move*2.),_p(-45,-10,1.),51)
+		caption.text="Sieg   ·   +25 QF" if result=="Sieg" else "Abpfiff   ·   "+result
+	else:
+		var t:=_beat(3.5,6.5)
+		_shot(_p(-46.2,-8.6-.42*t,1.52),captain.position+Vector3.UP*.69,39.)
+		caption.text="Itz wüsse mir, wo mir dran si." if elapsed<6.7 else "Am Grümpeli gseh mir üs wieder."
+
+func _missing():
+	var p:Vector3=story.stand.position
+	var t:=_beat(0.,5.)
+	_pose("adult1",-22.8,-11.6,p,.87,"Talk")
+	_pose("adult5",-23.3,-9.6,p,.5,"Concern")
+	if elapsed<5.:
+		_shot(p+Vector3(1.2,.82+t*.31,.57-t*.82),p+Vector3(.22,.72,0),37)
+		caption.text="Dr Socku isch läär. Was isch das Blaue?"
+	elif elapsed<8.5:
+		_shot(_p(-24.4,-10.1,1.5),_p(-22.8,-11.6,1.42),40)
+		caption.text="Vorhär isch er no do gsi!"
+	else:
+		_shot(_p(-24,-11,1.28),_p(-23.3,-9.6,1.5),48)
+		caption.text="Das isch sicher nid nume dr Wind."
+
+func _found():
+	var p:=_p(-46,3,.18)
+	var lift:=_beat(1.,3.)
+	story.cup.show()
+	story.cup.position=p+Vector3.UP*lift*.83
+	var captain:=_pose("captain",-46,2.52,p,1.1,"Talk" if elapsed<6. else "Smile")
+	captain.stage_ball(story.cup.position+Vector3.UP*.15,lift)
+	_pose("adult4",-45,3.65,p,.6,"Smile")
+	if elapsed<5.:
+		_shot(p+Vector3(.9,.56+lift,1.8),story.cup.position+Vector3.UP*.32,41)
+		caption.text="Da isch er. Kei Chratzer!"
+	else:
+		var t:=_beat(5.,8.)
+		_shot(p+Vector3(-1.6+t*.9,1.34,2.4),p+Vector3(.42,1.15,0),46)
+		caption.text="Es isch doch nume e Schatzsuechi gsi!" if elapsed<8. else str(story.state.choices.get("M10-find",""))

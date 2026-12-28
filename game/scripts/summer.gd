@@ -28,6 +28,7 @@ var leaves:Array=[]
 var officer:Node3D
 var stage_size:=""
 var cup:Node3D
+var stand:Node3D
 var police_timer:=0.0
 
 func setup(life:Node) -> void:
@@ -110,6 +111,16 @@ func setup(life:Node) -> void:
 	cup=Node3D.new()
 	w.add_child(cup)
 	cup.position=w._ground_point(-22,-13,1)
+	stand=Node3D.new()
+	w.add_child(stand)
+	stand.position=w._ground_point(-24,-10.65)
+	w.detail.shape(stand,Vector3.UP*.43,Vector3(.51,.86,.51),Color("#855e40"),false)
+	w.detail.shape(stand,Vector3.UP*.89,Vector3(.64,.07,.64),Color("#462e1c"),false)
+	var blue:=Color("#1876e6")
+	w.detail.shape(stand,Vector3(.26,.64,0),Vector3(.025,.075,.34),blue,false)
+	for side in [-1,1]:
+		w.detail.shape(stand,Vector3(.265,.64+side*.055,-.155),Vector3(.025,.065,.19),blue,false)
+		stand.get_child(-1).rotation.x=-side*.73
 	w.detail.shape(cup,Vector3.ZERO,Vector3(.42,.13,.42),Color.DARK_SLATE_GRAY,false)
 	w.detail.shape(cup,Vector3.UP*.2,Vector3(.12,.38,.12),Color.GOLD,false)
 	w.detail.shape(cup,Vector3.UP*.5,Vector3(.48,.48,.48),Color.GOLD,true)
@@ -245,6 +256,7 @@ func event(action:String,value:Variant=null) -> void:
 		state.help=value=="Zusammen"
 		if state.help: state.unity+=2
 		else: practice("Handwerk")
+	if action=="clue": practice("Spurensuche")
 	if action=="find": state.rival=0 if value=="Versöhnen" else 1
 	state.choices[a[0]+"-"+action]=value
 	state.step+=1
@@ -254,6 +266,8 @@ func event(action:String,value:Variant=null) -> void:
 	refresh()
 	g.save_progress()
 	if action=="goals": film.play("C03")
+	if action=="missing": film.play("C05")
+	if action=="find": film.play("C06")
 
 func practice(key:String) -> void:
 	var id:String=str(w.selected)
@@ -275,7 +289,9 @@ func skill(key:String) -> void:
 
 func refresh() -> void:
 	letter.visible=state.step==0
-	cup.visible=(state.step>=10 and state.step<21) or (state.step>=28 and state.get("champion",true))
+	stand.visible=state.step>=21 and state.step<28
+	cup.visible=(state.step>=10 and state.step<21) or (state.step>=27 and state.get("champion",true))
+	cup.position=w._ground_point(-46,3,.12) if current()[0]=="M10" else w._ground_point(-22,-13,1)
 	officer.visible=dark() and state.night in ["called","done"]
 	officer.position=w._ground_point(-7,-77,.76)
 	if stage_size=="" and state.choices.has("M12-build"):
@@ -383,6 +399,11 @@ func interact(id:String) -> bool:
 		else: g.notify(prompt())
 		return true
 	var a:=current()
+	if id=="wash" and a[1]=="game" and a[2]==id:
+		g._open_dialog("Die Wäscheleine","Ein dreieckiges Stück Stoff flattert zwischen zwei Tüchern. Was passt zum Pfeil am Sockel?",[
+			["Blauen Festwimpel abnehmen",func(): g.close_dialog(); skill("wash")],
+			["Rotes Handtuch prüfen",func(): g.close_dialog(); g.notify("Der Pfeil war blau. Schau noch einmal hin.")]])
+		return true
 	if a[2]!=id: return false
 	if a[1]=="free": return false
 	var entry:Dictionary=registry.entries[int(state.step)]

@@ -18,6 +18,10 @@ from zipfile import ZipFile
 
 with ZipFile(argv[1]) as apk:
     paths = {PurePosixPath(name.lower()) for name in apk.namelist() if name.startswith("assets/")}
+    roster = {f"assets/cast/{role}{i}.res" for role, count in
+              [("adult", 6), ("child", 6), ("guest", 3)] for i in range(count)}
+    if {str(path) for path in paths if path.parent == PurePosixPath("assets/cast")} != roster:
+        raise SystemExit("Missing or unexpected cast resource")
     public = {"assets/world/mission_registry.json", "assets/world/quartier.json"}
     if {str(path) for path in paths if path.suffix==".json"} != public:
         raise SystemExit("Unexpected or missing game data in APK")

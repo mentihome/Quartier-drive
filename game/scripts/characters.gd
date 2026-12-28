@@ -27,6 +27,19 @@ static func valid_profile(id: String, data: Dictionary) -> bool:
 	var mode: String = {"child0":"wheel", "child2":"crawl"}.get(id,"walk")
 	return data.get("mobility","") == mode
 
+# Only deterministic generic Blender outputs are bundled. Atelier bindings
+# and explicitly supplied local packs retain priority on every platform.
+const VISITORS:=["guest0","guest1","guest2"]
+
+static func public_actor(id:String) -> Node3D:
+	if (id not in IDS and id not in VISITORS) or "--fallback" in OS.get_cmdline_user_args(): return null
+	var path:="res://cast/"+id+".res"
+	if not ResourceLoader.exists(path): return null
+	var asset:=load(path)
+	var data:Dictionary=asset.get_meta("profile")
+	if not valid_profile("adult0" if id in VISITORS else id,data): return null
+	return load_model(path,asset.get_meta("model"),data)
+
 static func load_id(id: String, reduced: bool) -> Node3D:
 	if id not in IDS:return null
 	var suffix := "_lod" if reduced else ""
@@ -43,7 +56,7 @@ static func load_id(id: String, reduced: bool) -> Node3D:
 			return load_model(path)
 	# Only present in a local private export. Never import raw model files under res://.
 	var pack := "res://world/private_actor_"+id+suffix+".json"
-	if not FileAccess.file_exists(pack):return null
+	if not FileAccess.file_exists(pack):return public_actor(id)
 	var payload=JSON.parse_string(FileAccess.get_file_as_string(pack))
 	if not payload is Dictionary or not payload.get("profile") is Dictionary:return null
 	if not valid_profile(id,payload.profile) or not payload.get("glb") is String:return null

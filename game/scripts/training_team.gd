@@ -18,7 +18,10 @@ func setup(match_game):
 	for i in 4:
 		var actor=Avatar.new()
 		actor.setup(game.world.profiles[roles[i]] if i<2 else {"shirt":"#ff9100","pants":"#343c47"})
+		actor.field_role="adult"+str(roles[i]) if i<2 else "guest"+str(i-1)
+		actor.visiting=i>=2
 		game.arena.add_child(actor)
+		game.indicator(actor,actor.visiting)
 		players.append(actor)
 		if i<2:
 			var label:=Label3D.new()
@@ -51,7 +54,9 @@ func control(i:int):
 	var previous:=players[i]
 	players[i]=Avatar.new()
 	players[i].setup(w.profiles[current])
+	players[i].field_role="adult"+str(current)
 	game.arena.add_child(players[i])
+	game.indicator(players[i],false)
 	var label:Label3D=labels[i]
 	label.reparent(players[i],false)
 	previous.queue_free()
