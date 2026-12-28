@@ -17,6 +17,8 @@ for test in save_integrity recovery grill_contact stride equipment cup_60 smoke 
 done
 check_game conversation --fixed-fps 15 -s tests/conversation.gd --quit-after 1200
 grep -q "CONVERSATION PASS" "$logs/conversation.log"
+check_game dialogue_reel --fixed-fps 15 -s tests/dialogue_reel.gd --quit-after 1200
+grep -q "DIALOGUE REEL PASS" "$logs/dialogue_reel.log"
 echo "Testing campaign_walk"
 check_game campaign_walk --fixed-fps 15 -s tests/campaign_walk.gd
 echo "Testing derby_roles"

@@ -1,5 +1,7 @@
 # Changelog
 
+- **0.5.0 · PR #21** – Bei der Taktikbesprechung in M02 bleiben beide Köpfe sichtbar. Auf Armlänge entfällt die grosse Begrüssungsgeste. Neuer Godot-Aufnahmetest für M01.
+
 - **0.5.0 · PR #21** – Gespräche zeigen beide Figuren neben den Antworten. Blickkontakt verwendet die gewählte Figur. In M01 und M02 steht der persönliche Hinweis erst in der Antwort. Die Blicksteuerung aus #27 unterstützt künftige Modelle mit zwei Augengelenken.
 
 - **0.5.0 · PR #21** – Beim Verlassen des Podests bleiben die Reifen an der oberen Rampenkante auf den Planken. Die Prüfung aus #27 misst am sichtbaren Rad während der selbständigen Fahrt.

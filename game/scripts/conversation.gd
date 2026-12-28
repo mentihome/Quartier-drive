@@ -11,10 +11,12 @@ var _fov := 0.
 
 var elapsed := 0.
 var _reply_end := 0.
+var _room_for_gestures := false
 
 # Alternate the greeting and the reply. Keep eye contact while the player
 # reads, without looping the same hand motion on both characters.
 func speaking(controlled:bool) -> bool:
+	if not _room_for_gestures: return false
 	return elapsed < .5 if controlled else elapsed >= .5 and elapsed < _reply_end
 
 func begin(game, actor:Node3D, body:String) -> void:
@@ -25,6 +27,9 @@ func begin(game, actor:Node3D, body:String) -> void:
 	if not actor: return
 	speaker = actor
 	var w = game.world
+	# A standing greeting can cross a seated partner's face at arm's length.
+	var separation:Vector3 = speaker.global_position - w.avatar.global_position
+	_room_for_gestures = separation.slide(Vector3.UP).length_squared() >= .85 * .85
 	for item in [w.status, w.action_button.get_parent(), w.action_label, game.objective,
 			game.journal_button.get_parent(), game.map_view, game.score_label] + w.movement_hints:
 		if item.visible:
@@ -77,9 +82,13 @@ func frame(w) -> bool:
 	_viewport = view
 	var a := _eyes(w.avatar)
 	var b := _eyes(speaker)
+	# When the actors lean in, frame the standing and seated positions
+	# instead of rejecting the shot based on the head joints alone.
 	var axis := (b - a).slide(Vector3.UP)
+	if axis.length_squared() < .25:
+		axis = (speaker.global_position - w.avatar.global_position).slide(Vector3.UP)
 	var span := axis.length()
-	if span < .5 or span > 3.: return false
+	if span < .3 or span > 3.: return false
 	axis /= span
 	var middle := (a + b) * .5 - Vector3.UP * .23
 	# Leave the right side of the picture for the response panel.

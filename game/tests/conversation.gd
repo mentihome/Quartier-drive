@@ -29,12 +29,18 @@ func check_view(actor):
 	assert(points[0].distance_to(points[1])>view.size.x*.18)
 	print("FACES ",points," PANEL ",panel," VIEW ",view)
 
-func run():
+func approach():
 	await start()
+	w.ambience.stop()
+	w.ambience.stream=null
 	s.film.finish()
+	w.detail.weather.set_quality(0)
 	await walk(Vector2(-12,-10))
 	await action()
 	await walk()
+
+func run():
+	await approach()
 	await wait_frames(12)
 	var i:int=g.nearest().index
 	var actor=w.npcs[i].node

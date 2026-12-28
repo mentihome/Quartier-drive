@@ -2,6 +2,7 @@
 
 ## Aktueller Kandidat [#21](https://github.com/mentihome/Quartier-drive/pull/21)
 
+- **Nahes Gespräch in M02** – Die Kamera nutzt bei engem Blickkontakt die Positionen von Rollstuhl und Spielfigur. Die [Aufnahme für den Modellabgleich](docs/review/tour-050/README.md#aufnahme-für-den-modellabgleich) ermöglicht #9 denselben M01-Ablauf vor und nach dem Einbau. Das Pilotmodell mit Augen und Lidern steht aus.
 - **Gespräche** – Der [M01-Test](docs/review/tour-050/README.md#gespräch-am-quartierweg) prüft zwei Blickwinkel, verdeckte Sicht, gleichnamige Figuren, Eingabe und Wiederladen. Die Gesprächspartner wechseln sich mit den Gesten ab. Bei der Übernahme von [30556f6 aus #27](https://github.com/mentihome/Quartier-drive/commit/30556f6) hatte keine der zwölf Quartierfiguren und keine der drei Gastfiguren die beiden benötigten Augengelenke. An diesen Figuren sind Kopf- und Körperdrehung sichtbar. Die Augenbewegung wurde nur an Prüfskeletten getestet.
 - **Radkontakt** – Die [neue Messung](docs/review/tour-050/README.md#radkontakt-an-der-oberen-rampenkante) erweitert die Fahrt aus 012a917 um die sichtbare Reifenoberfläche an der oberen Kante. Bei 30 festen Schritten pro Sekunde sank die grösste Überschneidung von 29,85 mm auf 1,69 mm. Der Rampenfuss und die einzelnen Vorderräder bleiben offen.
 - **Kampagnenwege** – [M13 bis M18](docs/review/tour-050/README.md#freie-wege-beim-fest) nutzen den Vorplatz. Die grosse Bühne gehört im Test zum Turniersieg, die kleine zum Platzierungsspiel. Die Bühnenwahl im Spiel bleibt unabhängig vom Turnier.

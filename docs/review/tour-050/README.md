@@ -278,3 +278,22 @@ Im regulären Spiel den Turnierbrief lesen und der ersten erwachsenen Zielperson
 Die Kamera verwendet die beiden Kopfpositionen zu Gesprächsbeginn. Sie bleibt bis zum Schliessen oder einem Wechsel der Fenstergrösse ruhig. Ist die erste Blickrichtung durch einen Körper mit Kollision versperrt, prüft sie die Gegenseite. Sind beide blockiert, gilt die normale Schulterkamera. Blätter ohne Kollisionskörper können ins Bild ragen. Die Körper der beiden Figuren bleiben am Spielort. Beim Tragen dreht sich die Spielfigur nicht samt Gegenstand und der Rollstuhl dreht sich auf der Rampe nicht quer.
 
 `game/tests/conversation.gd` geht vom Start zum Brief und zur ersten Zielperson. Die Prüfung misst beide Kopfpositionen im Bild, prüft die Antworten auch bei Namensgleichheit, versperrt nacheinander beide Kamerapositionen und lädt den gespeicherten Kontakt nach einem Neustart. `game/tests/eye_contact.gd` prüft die optionale Blicksteuerung an Skeletten mit null, einem und zwei Augengelenken. Die Qualität der Mimik und die Lesbarkeit auf echten Mobilgeräten bleiben offen.
+
+### Aufnahme für den Modellabgleich
+
+`tests/dialogue_reel.gd` spielt den Brief und den ersten Kontakt mit den gebündelten Figuren. Der Vergleich verwendet die Spielkamera, sechs Mausklicks, Esc und anschliessendes Weggehen. Die Aufnahme läuft im niedrigen Grafikprofil stumm über 240 Bilder. Die 15 Bilder je Spielsekunde bestimmen das Abspieltempo. Für eine Messung der Geräteleistung muss das Spiel ohne feste Bildrate laufen.
+
+Im Repository mit importiertem Projekt unter Linux und mit grafischer Sitzung ausführen.
+
+```bash
+export XDG_DATA_HOME="$(mktemp -d)"
+export DIALOGUE_FOLDER="$(mktemp -d)"
+godot --path game --audio-driver Dummy --rendering-method gl_compatibility \
+  --resolution 960x540 --fixed-fps 15 --disable-vsync -s tests/dialogue_reel.gd --quit-after 1200
+ffmpeg -framerate 15 -i "$DIALOGUE_FOLDER/%04d.jpg" -an -c:v libx264 -pix_fmt yuv420p \
+  "$DIALOGUE_FOLDER/M01-$(git rev-parse --short HEAD).mp4"
+```
+
+Nur mit öffentlichen Figuren ausführen. Geprüft werden die Schaltflächen, das Ende des Gesprächs, der gespeicherte Kontakt und die Rückgabe der Bewegung. Der sichtbare Blickwechsel eines neuen Modells und das Blinzeln sind separat zu beurteilen.
+
+In M02 stehen die beiden Figuren auf dem Testweg nur rund 52 cm auseinander. Beim Vorbeugen können ihre Kopfgelenke näher als 50 cm zusammenkommen. Die Kamera verwendet dann die Standorte für die seitliche Blickrichtung. Bei weniger als 85 cm Abstand bleiben die Hände unten, während sich die Figuren einander zuwenden. Die Rollstuhlroute und die Spielerposition bleiben unverändert. Der Kapiteltest prüft, dass der horizontale Abstand der Köpfe grösser als ein Zehntel der Bildbreite bleibt.
