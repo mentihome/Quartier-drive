@@ -400,6 +400,16 @@ var _arm_length:=0.0
 func _update_camera(delta: float) -> void:
 	var outside:bool=life!=null and life.zone=="outside"
 	var arena:bool=life!=null and life.zone=="football"
+	if arena and not life.football.tournament:
+		# Keep both ball and controlled player in shot during passes.
+		var focus:Vector3=player.position.lerp(life.football.ball.global_position,.42)
+		focus.y=life.football.CENTER.y+.48
+		var elevated:=Vector3(0,7.8,8.7).rotated(Vector3.RIGHT,pitch+.38).rotated(Vector3.UP,heading)
+		elevated.y=maxf(elevated.y,4.)
+		camera.position=focus+elevated
+		camera.fov=65.
+		camera.look_at(focus)
+		return
 	var target:=player.global_position+Vector3.UP*(.55 if outside else .8)
 	var distance:=3.65 if outside else (6. if arena else 3.15)
 	var speed:=Vector2(player.velocity.x,player.velocity.z).length()
@@ -504,7 +514,7 @@ func _load_profiles() -> void:
 				profiles[i].name=str(names[i])
 
 func _make_npcs() -> void:
-	var coords := [Vector2(-21,9),Vector2(-11,-25),Vector2(-10,-40),Vector2(-26,5),Vector2(-11,-8),Vector2(-11,14)]
+	var coords := [Vector2(-21,-5),Vector2(-11,-25),Vector2(-10,-40),Vector2(-26,-9),Vector2(-11,-8),Vector2(-11,14)]
 	for i in profiles.size():
 		var a := Avatar.new()
 		a.setup(profiles[i])
@@ -522,7 +532,7 @@ func _make_npcs() -> void:
 		var a := Avatar.new()
 		a.setup(kids[i])
 		add_child(a)
-		npcs.append({"node":a,"base":Vector2(-23.5-i%3*3.3,13+i*2.2),"phase":i*1.9})
+		npcs.append({"node":a,"base":Vector2(-23.5-i%3*3.3,-1+i*2.2),"phase":i*1.9})
 	
 func _make_audio() -> void:
 	ambience=AudioStreamPlayer.new()

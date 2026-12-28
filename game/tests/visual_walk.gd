@@ -41,12 +41,13 @@ func run():
 		quit()
 		return
 	RenderingServer.frame_post_draw.connect(record)
-	await walk(Vector2(-12.9,4))
+	var cross:float=summer.letter.position.z
+	await walk(Vector2(-12.9,cross))
 	game.sprint=false
 	for i in 45:
 		w.heading=lerp_angle(PI,PI*.5,smoothstep(0.,44.,i))
 		await physics_frame
-	await walk(Vector2(-23.7,4))
+	await walk(Vector2(-23.7,cross))
 	game.drop_or_shoot()
 	assert(game.held==-1 and summer.state.step==6)
 	for i in 135:

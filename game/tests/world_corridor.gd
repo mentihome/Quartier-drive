@@ -52,7 +52,7 @@ func clearance():
 	assert(chair.id=="child0" and chair.node.chair)
 	sphere.radius=.48
 	for side in [-1,1]:
-		var bench:=Vector2(-35+w.detail.near_bench_offset(side).x,26+w.detail.near_bench_offset(side).y)
+		var bench:=Vector2(w.terrace.CENTER+w.detail.near_bench_offset(side))
 		for x in [-1.27,0.,1.27]: assert(not w.detail.corridor.on_path(bench+Vector2(x,0)))
 	for i in 96:
 		var p:Vector2=chair.base+Vector2.from_angle(i*TAU/96.)*1.3
@@ -117,16 +117,16 @@ func run():
 		summer.film.play("C00")
 		await verify_shot("C00")
 	await collect_kit()
-	await walk(Vector2(-12.9,4))
-	await walk(Vector2(-23.7,4))
+	await walk(Vector2(-12.9,-10))
+	await walk(Vector2(-23.7,-10))
 	game.drop_or_shoot()
 	assert(game.held==-1 and summer.state.step==6)
-	await walk(Vector2(-18,4))
-	await walk(Vector2(-21,7))
-	await walk(Vector2(-23.5,13))
-	await walk(Vector2(-24.4,18.3))
-	await walk(Vector2(-30,20.5))
-	await walk(Vector2(-34,22))
+	await walk(Vector2(-18,-10))
+	await walk(Vector2(-21,-7))
+	await walk(Vector2(-23.5,-1))
+	await walk(Vector2(-28,-3))
+	await walk(Vector2(-34,-6))
+	await walk(Vector2(-37,-10))
 	assert(not summer.built)
 	# Trigger the real goal action at the last M03 step.
 	summer.state.step=13
@@ -145,10 +145,9 @@ func run():
 	await start()
 	assert(summer.built and summer.stage_size=="" and summer.state.step==14)
 	# Exercise the return route with goals present, then trigger M12 at its actual marker.
-	await walk(Vector2(-30,20.5))
-	await walk(Vector2(-24.4,18.3))
-	await walk(Vector2(-28,12.25))
-	await walk(Vector2(-30,12.25))
+	await walk(Vector2(-34,-6))
+	await walk(Vector2(-28,-3))
+	await walk(Vector2(-30,-2))
 	for i in summer.STEPS.size():
 		if summer.STEPS[i][0]=="M12" and summer.STEPS[i][1]=="build":
 			summer.state.step=i

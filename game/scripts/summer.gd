@@ -44,14 +44,14 @@ func setup(life:Node) -> void:
 		if i<names.size(): n.name=names[i]
 		n.label.text="• "+n.name
 		n.home=n.base
-	w.npcs[8].home=Vector2(-21,9.7)
+	w.npcs[8].home=Vector2(-21,-4.3)
 	w.npcs[10].home=Vector2(-12,-7)
 	w.npcs[11].home=Vector2(-11,-7)
 	garage=g.doors.size()
 	for entry in [["Garage · Trikots",-2,-72],["Schuppen",-9,-48]]:
 		var p:Vector3=w._ground_point(entry[1],entry[2])
 		g.doors.append({"pos":p,"name":entry[0],"label":g._label3(entry[0],p+Vector3.UP*2.3)})
-	for a in [["shop","Quartierladen",-14,-34],["leaves","Laub sammeln",-43,23],["pass","Pass",-33,30],["dribble","Dribbling",-38,30],["shoot","Schuss",-40,26],["gate1","Start",-20,-20],["gate2","Slalom",-31,-14],["gate3","Ziel",-38,-5],["tree2","Schatzsuche",-46,3],["band","Bandprobe",-34,14],["dance","Tanzfläche",-34,9],["watch","Nachtwache",-8,-78]]:
+	for a in [["shop","Quartierladen",-14,-34],["leaves","Laub sammeln",-40,-14],["pass","Pass",-41,0],["dribble","Dribbling",-45,0],["shoot","Schuss",-49,0],["gate1","Start",-20,-20],["gate2","Slalom",-31,-14],["gate3","Ziel",-38,-5],["tree2","Schatzsuche",-46,3],["band","Bandprobe",-34,0],["dance","Tanzfläche",-34,-6],["watch","Nachtwache",-8,-78]]:
 		var p:Vector3=w._ground_point(a[2],a[3])
 		g.destinations.append({"pos":p,"name":a[1],"id":a[0],"label":g._label3(a[1],p+Vector3.UP*1.7)})
 		if a[0] in ["leaves","pass","dribble","shoot","band","dance"]:
@@ -76,7 +76,7 @@ func setup(life:Node) -> void:
 	g.items.back().node.get_child(0).mesh=bowl
 	letter=Node3D.new()
 	w.add_child(letter)
-	letter.position=w._ground_point(-25,4,1.4)
+	letter.position=w._ground_point(-25,-10,1.4)
 	for side in [-1,1]:
 		w.detail.shape(letter,Vector3(0,0,side*.3),Vector3(.44,.57,.02),Color.CORNSILK,false)
 		var print_text := Label3D.new()
@@ -92,13 +92,13 @@ func setup(life:Node) -> void:
 		var row:=Node3D.new()
 		w.add_child(row)
 		lawn.append(row)
-		for j in 12:
-			w.detail.shape(row,w._ground_point(-40.5+j,23+i*2,.04),Vector3(1.02,.05,1.94),Color("#8da956") if i%2 else Color("#638b42"),false)
+		for j in 14:
+			w.detail.shape(row,w._ground_point(-51.5+j,-18.25+i*5.5,.04),Vector3(1.02,.05,5.5),Color("#8da956") if i%2 else Color("#638b42"),false)
 		var pile:=Node3D.new()
 		w.add_child(pile)
 		leaves.append(pile)
 		for j in 12:
-			w.detail.shape(pile,w._ground_point(-42+cos(j)*.7,22+i*1.3+sin(j)*.48,.11),Vector3(.36,.13,.23),Color("#b36e30") if j%2 else Color.GOLDENROD,true)
+			w.detail.shape(pile,w._ground_point(-40+cos(j)*.7,-17+i*1.3+sin(j)*.48,.11),Vector3(.36,.13,.23),Color("#b36e30") if j%2 else Color.GOLDENROD,true)
 	officer=g.Avatar.new()
 	officer.setup({"shirt":"#1f3676","pants":"#132548"})
 	w.add_child(officer)
@@ -109,12 +109,12 @@ func setup(life:Node) -> void:
 	officer.add_child(badge)
 	cup=Node3D.new()
 	w.add_child(cup)
-	cup.position=w._ground_point(-22,1,1)
+	cup.position=w._ground_point(-22,-13,1)
 	w.detail.shape(cup,Vector3.ZERO,Vector3(.42,.13,.42),Color.DARK_SLATE_GRAY,false)
 	w.detail.shape(cup,Vector3.UP*.2,Vector3(.12,.38,.12),Color.GOLD,false)
 	w.detail.shape(cup,Vector3.UP*.5,Vector3(.48,.48,.48),Color.GOLD,true)
-	signboard=g._label3("",w._ground_point(-36,26,2.6))
-	for v in [Vector2(-10,-70),Vector2(-12,-32),Vector2(-13,-5),Vector2(-24,4),Vector2(-35,26)]:
+	signboard=g._label3("",w._ground_point(-54,-10,3.8))
+	for v in [Vector2(-10,-70),Vector2(-12,-32),Vector2(-13,-5),Vector2(-24,-10),w.terrace.CENTER]:
 		var lamp:=OmniLight3D.new()
 		w.add_child(lamp)
 		lamp.position=w._ground_point(v.x,v.y,3)
@@ -128,7 +128,7 @@ func setup(life:Node) -> void:
 	night_actor.position=w._ground_point(-6,-80,.76)
 	smoke=Node3D.new()
 	w.add_child(smoke)
-	smoke.position=w._ground_point(-31,15)
+	smoke.position=w._ground_point(-31,1)
 	for i in 5:
 		var puff:=MeshInstance3D.new()
 		puff.mesh=SphereMesh.new()
@@ -280,15 +280,15 @@ func refresh() -> void:
 	officer.position=w._ground_point(-7,-77,.76)
 	if stage_size=="" and state.choices.has("M12-build"):
 		stage_size=state.choices["M12-build"]
-		w.detail.stage(-31,15)
+		w.detail.stage(-31,1)
 		if stage_size=="Grosse Bühne":
-			for x in [-35,-27]: w._box(w._ground_point(x,15,.4),Vector3(3,.8,3.6),Color.SADDLE_BROWN)
+			for x in [-35,-27]: w._box(w._ground_point(x,1,.4),Vector3(3,.8,3.6),Color.SADDLE_BROWN)
 	for i in 4:
 		lawn[i].visible=state.step>=12
 		leaves[i].visible=state.step<13
 	var ready_pitch:bool=state.step>=14
 	if ready_pitch and not built:
-		w.detail.pitch(-35,26)
+		w.detail.pitch()
 		built=true
 	var display:String="NEIGBOURS FC  ·  "+str(state.badge)+"  "+str(state.strip)
 	if state.has("champion"): display+="  ·  "+("Pokal" if state.champion else "Medaille")
@@ -309,7 +309,7 @@ func refresh() -> void:
 		var n:Dictionary=w.npcs[i]
 		n.node.visible=not night and i!=w.selected and (i<6 or not smoke.visible)
 		n.base=n.home
-		if state.help and current()[0]=="M03" and i in [2,4,5]: n.base=Vector2(-42+i,20)
+		if state.help and current()[0]=="M03" and i in [2,4,5]: n.base=Vector2(-45+i,-6)
 		if i in state.team: n.label.text="FC · "+n.name
 	g._refresh_visibility()
 

@@ -35,8 +35,8 @@ func setup(w: Node3D) -> void:
 	corridor.setup(world,kit)
 	preload("res://world/summer/landscape.gd").new().build(w,kit,corridor)
 	for point in corridor.PICNIC: table(point.x,point.y)
-	grill(-28,1)
-	screen(-30,-4)
+	grill(-28,-13)
+	screen(-30,-18)
 	# Keep the existing cart collision and laundry positions.
 	var cart: Vector3 = world._ground_point(-1,10)
 	world._box(cart+Vector3(0,.55,0),Vector3(1.8,1.1,.8),Color("#493b43"),true)
@@ -57,14 +57,14 @@ func setup(w: Node3D) -> void:
 func shape(parent:Node3D,pos:Vector3,size:Vector3,color:Color,sphere:bool) -> void:
 	var m:=MeshInstance3D.new()
 	# Mowing rows remain children of their mission toggles. Fit each patch to the hill.
-	if size.is_equal_approx(Vector3(1.02,.05,1.94)):
+	if size.is_equal_approx(Vector3(1.02,.05,5.5)):
 		var ground:=SurfaceTool.new()
 		ground.begin(Mesh.PRIMITIVE_TRIANGLES)
 		for i in 4:
 			for j in 8:
 				for d in [Vector2.ZERO,Vector2.RIGHT,Vector2.DOWN,Vector2.RIGHT,Vector2.ONE,Vector2.DOWN]:
 					var x:float=pos.x-.5+(i+d.x)*.25
-					var z:float=pos.z-1+(j+d.y)*.25
+					var z:float=pos.z-2.75+(j+d.y)*.6875
 					ground.add_vertex(world._ground_point(x,z,.007))
 		ground.generate_normals()
 		m.mesh=ground.commit()
@@ -138,7 +138,7 @@ func stage(x:float,z:float) -> void:
 	for side in [-1,1]:
 		kit.piece(p+Vector3(side*1.97,1,-1.37),Vector3(.56,.91,.5),STEEL)
 		kit.piece(p+Vector3(side*1.97,1,-1.64),Vector3(.42,.42,.085),Color("#1d2626"),"lime",Basis.IDENTITY,"round")
-		garland(p+Vector3(side*2.4,3,-1.81),world._ground_point(-25,4,4.1))
+		garland(p+Vector3(side*2.4,3,-1.81),world._ground_point(-25,-10,4.1))
 	dressing.platform(p,world.life.summer.stage_size=="Grosse Bühne")
 	kit.light(p+Vector3.UP*2.4,7)
 	kit.flush()
@@ -218,8 +218,8 @@ func garland(a:Vector3,b:Vector3):
 
 func festival(cart:Vector3):
 	dressing.cart(cart)
-	var tree:Vector3=world._ground_point(-25,4,4.2)
-	for v in [Vector2(-19,-3),Vector2(-32,0),Vector2(-19,14)]:
+	var tree:Vector3=world._ground_point(-25,-10,4.2)
+	for v in [Vector2(-19,-17),Vector2(-32,-14),Vector2(-19,0)]:
 		var p:Vector3=world._ground_point(v.x,v.y)
 		kit.bar(p,p+Vector3.UP*3.25,.11,WOOD)
 		garland(tree,p+Vector3.UP*3.25)
@@ -252,56 +252,60 @@ func festival(cart:Vector3):
 		if i%4==0:
 			kit.bar(a-Vector3.UP*.09,b-Vector3.UP*.09,.078,STEEL,"lime",42)
 
-func pitch(x:float,z:float):
-	var center:=Vector2(x,z)
+var field_score:Label3D
+
+func pitch():
+	if is_instance_valid(field_score): return
+	var center:Vector2=world.terrace.CENTER
+	var half:Vector2=world.terrace.HALF
+	var goal:float=world.terrace.GOAL
+	var origin:Vector3=world._ground_point(center.x,center.y)
 	for side in [-1,1]:
-		line(center+Vector2(-6,side*4),center+Vector2(6,side*4),.085,WHITE,.026)
-		line(center+Vector2(side*6,-4),center+Vector2(side*6,4),.085,WHITE,.026)
-		var p:Vector3=world._ground_point(x+side*6,z,0.)
-		for j in [-1,1]:
-			var post:=p+Vector3(0,0,j*.89)
-			kit.bar(post,post+Vector3.UP*1.45,.079,WHITE,"lime")
-			kit.bar(post+Vector3.UP*1.45,post+Vector3(side*.73,1.45,0),.05,WHITE)
-			var mast:Vector3=world._ground_point(x+side*6.6,z+j*4.65)
+		var z:float=side*half.y
+		line(center+Vector2(-half.x,z),center+Vector2(half.x,z),.085,WHITE,.026)
+		line(center+Vector2(side*half.x,-half.y),center+Vector2(side*half.x,half.y),.085,WHITE,.026)
+		var bar:=origin+Vector3(0,2.3,z)
+		var depth:Vector3=Vector3.BACK*side*1.1
+		kit.bar(bar-Vector3.RIGHT*goal,bar+Vector3.RIGHT*goal,.1,WHITE)
+		for edge in [-1,1]:
+			var post:Vector3=bar+Vector3.RIGHT*edge*goal
+			kit.bar(post,post-Vector3.UP*2.3,.105,WHITE)
+			kit.bar(post,post+depth,.055,WHITE)
+			kit.bar(post+depth,post+depth-Vector3.UP*2.3,.05,WHITE)
+			var mast:=origin+Vector3(edge*8.6,0,z)
 			kit.bar(mast,mast+Vector3.UP*5,.13,STEEL)
 			kit.piece(mast+Vector3.UP*5,Vector3(1.2,.54,.24),WHITE,"bulb")
-			kit.light(mast+Vector3.UP*4.9,10,Color("#eff6ff"))
-		kit.bar(p+Vector3(0,1.45,-.9),p+Vector3(0,1.45,.9),.08,WHITE,"lime")
-		var back:Vector3=p+Vector3.RIGHT*side*.73
-		for i in 14:
-			var q:=back+Vector3(0,.11*i,-.89)
-			kit.bar(q,q+Vector3.BACK*1.78,.014,WHITE)
-			for j in [0.,1.78]:
-				kit.bar(q+Vector3.BACK*j,q+Vector3.BACK*j+Vector3.LEFT*side*.73,.014,WHITE)
-		for i in 17:
-			var q:=back+Vector3.BACK*(i-8)*.11
-			kit.bar(q,q+Vector3.UP*1.45,.014,WHITE)
-		for j in [-1,1]:
-			kit.bar(back+Vector3(0,0,j*.89),back+Vector3(0,1.45,j*.89),.045,WHITE,"lime")
-		for i in 8:
-			var q:Vector3=back-Vector3.RIGHT*side*.102*i
-			kit.bar(q+Vector3(0,1.45,-.89),q+Vector3(0,1.45,.89),.013,WHITE,"lime")
-			for j in [-1,1]:
-				kit.bar(q+Vector3(0,0,j*.89),q+Vector3(0,1.45,j*.89),.013,WHITE,"lime")
-		for i in 17:
-			var v:=back+Vector3(0,1.45,(i-8)*.11)
-			kit.bar(v,v-Vector3.RIGHT*side*.73,.013,WHITE,"lime")
-		var seat:Vector3=world._ground_point(x+side*2.6,z+5.65)
-		bench(kit,seat)
-		# Keep both near-side benches west of the approach from the stage.
-		var offset:=near_bench_offset(side)
-		bench(kit,world._ground_point(x+offset.x,z+offset.y))
-	var board:Vector3=world._ground_point(x,z+6.38,2.5)
-	scoreboard(kit,board,"FC   0 : 0   GÄSTE")
-	line(center+Vector2(0,-4),center+Vector2(0,4),.07,WHITE,.026)
+			kit.light(mast+Vector3.UP*4.9,14,Color("#eff6ff"))
+			line(center+Vector2(edge*4,z),center+Vector2(edge*4,z-side*3),.065,WHITE,.024)
+			for i in 7:
+				var top:=post+depth*i/7.
+				kit.bar(top,top-Vector3.UP*2.3,.014,WHITE)
+				kit.bar(top,top-Vector3.RIGHT*edge*2*goal,.014,WHITE)
+		line(center+Vector2(-4,z-side*3),center+Vector2(4,z-side*3),.065,WHITE,.024)
+		for i in 16:
+			var row:=bar-Vector3.UP*i*2.3/15.
+			var a:=row-Vector3.RIGHT*goal
+			var b:=row+Vector3.RIGHT*goal
+			kit.bar(a+depth,b+depth,.014,WHITE)
+			kit.bar(a,a+depth,.014,WHITE)
+			kit.bar(b,b+depth,.014,WHITE)
+		for i in 29:
+			var strand:=bar+Vector3.RIGHT*goal*(i/14.-1.)
+			kit.bar(strand,strand+depth,.014,WHITE)
+			kit.bar(strand+depth,strand+depth-Vector3.UP*2.3,.014,WHITE)
+		var seat:=center+near_bench_offset(side)
+		bench(kit,world._ground_point(seat.x,seat.y))
+	field_score=scoreboard(kit,origin+Vector3(0,3,-12.8),"FC   0 : 0   GÄSTE")
+	field_score.rotation.y=0
+	field_score.position.z+=.24
+	line(center+Vector2(-half.x,0),center+Vector2(half.x,0),.07,WHITE,.026)
 	for i in 36:
-		line(center+Vector2.from_angle(i*TAU/36)*1.36,center+Vector2.from_angle((i+1)*TAU/36)*1.36,.069,WHITE,.026)
-	garland(world._ground_point(x-6.6,z+4.65,4.7),world._ground_point(x+6.6,z+4.65,4.7))
+		line(center+Vector2.from_angle(i*TAU/36)*2.,center+Vector2.from_angle((i+1)*TAU/36)*2.,.069,WHITE,.026)
 	kit.flush()
 	weather.minute=-1
 
 func near_bench_offset(side:int) -> Vector2:
-	return Vector2(-3.1+side*1.52,-5.54)
+	return Vector2(side*8.45,7.5)
 
 func bench(k,p:Vector3):
 	for side in [-1,1]:
@@ -327,6 +331,9 @@ func scoreboard(k,p:Vector3,value:String) -> Label3D:
 func _process(_delta:float):
 	var match_game=world.life.football
 	if not match_game.active: return
+	if not match_game.tournament:
+		field_score.text="FC   %d : %d   GÄSTE"%[match_game.goals,match_game.cpu_goals]
+		return
 	if not is_instance_valid(arena_visuals) or arena_visuals.get_parent()!=match_game.arena:
 		arena_visuals=preload("res://world/summer/kit.gd").new()
 		match_game.arena.add_child(arena_visuals)

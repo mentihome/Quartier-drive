@@ -10,7 +10,7 @@ func run():
 	root.add_child(w)
 	w._start_play()
 	await physics_frame
-	for point in [Vector2(-12,1),Vector2(-24,4),Vector2(-12,1),Vector2(-10,-69),Vector2(-2,-72)]:
+	for point in [Vector2(-12,-10),Vector2(-24,-10),Vector2(-12,-10),Vector2(-10,-69),Vector2(-2,-72)]:
 		for i in 1600:
 			var diff=point-Vector2(w.player.position.x,w.player.position.z)
 			if diff.length()<1: break
@@ -18,7 +18,7 @@ func run():
 			await physics_frame
 		assert(Vector2(w.player.position.x,w.player.position.z).distance_to(point)<1.1)
 		print(point," ",w.player.position," ",w.player.is_on_floor())
-		if point==Vector2(-24,4):
+		if point==Vector2(-24,-10):
 			w._do_action()
 			assert(w.life.dialog_open)
 			w.life.close_dialog()

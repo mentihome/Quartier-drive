@@ -32,10 +32,10 @@ func run():
 	var lo:=INF
 	var hi:=-INF
 	var error:=0.
-	for i in 25:
-		for j in 17:
-			var x:float=-41.+i*.5
-			var z:float=22.+j*.5
+	for i in 29:
+		for j in 45:
+			var x:float=-52.+i*.5
+			var z:float=-21.+j*.5
 			var raw:float=w._source_height(x,z)
 			lo=minf(lo,raw)
 			hi=maxf(hi,raw)
@@ -47,7 +47,7 @@ func run():
 			error=maxf(error,absf(at.y-spot.y))
 			assert(absf(spot.y-w.terrace.LEVEL)<.001)
 	assert(error<.002)
-	print("12 x 8 m, original min/max ",lo," / ",hi," flat ",w.terrace.LEVEL," collision delta ",error)
+	print("14 x 22 m, original min/max ",lo," / ",hi," flat ",w.terrace.LEVEL," collision delta ",error)
 	var count=kit.batches.size()
 	summer.refresh()
 	assert(kit.batches.size()==count)
@@ -77,8 +77,14 @@ func run():
 		w.life.football.start(tournament,0)
 		await process_frame
 		await process_frame
-		assert(is_instance_valid(detail.score))
-		assert(detail.score.is_inside_tree())
+		var f=w.life.football
+		if tournament:
+			assert(detail.score.is_inside_tree() and f.CENTER==f.AWAY)
+		else:
+			assert(detail.field_score.is_inside_tree() and f.CENTER==w._ground_point(-45,-10))
+			assert(not is_instance_valid(detail.arena_visuals))
+			assert(f.ball.global_position.distance_to(f.CENTER)<.25)
+			assert(w.player.is_on_floor() or w.player.position.y<f.CENTER.y+1.)
 		w.life.football.abandon()
 		await process_frame
 		assert(not is_instance_valid(detail.score))

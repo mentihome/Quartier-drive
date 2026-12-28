@@ -1,7 +1,8 @@
 extends Node3D
 ## World anchors only. The shared movie controller owns camera, input and timing.
-const PICNIC := [Vector2(-22,1), Vector2(-26,9), Vector2(-20,11)]
-const TRUNK := Vector2(-25,4)
+const Site = preload("res://world/summer/terrace.gd")
+const PICNIC := [Vector2(-22,-13), Vector2(-26,-5), Vector2(-20,-3)]
+const TRUNK := Site.TREE
 const WIDTH := 1.8
 var world:Node3D
 var tracks := {}
@@ -11,15 +12,15 @@ func setup(w:Node3D,kit):
 	world=w
 	name="Quartier"
 	# These positions follow the existing lane, leaving the interaction points intact.
-	var junction:=Vector2(-18,4)
-	var turn:=Vector2(-21,7)
-	var approach:=Vector2(-23.5,10)
-	pave(kit,[Vector2(-13,4),junction,Vector2(-23.8,4)])
-	pave(kit,[junction,turn,approach,Vector2(-23.5,13)])
-	pave(kit,[Vector2(-23.5,13),Vector2(-24.4,18.3),Vector2(-30,20.5),Vector2(-34,21.05)])
-	pave(kit,[Vector2(-24.4,18.3),Vector2(-28,12.25),Vector2(-30,12.25)])
+	var junction:=Vector2(-18,-10)
+	var turn:=Vector2(-21,-7)
+	var approach:=Vector2(-23.5,-4)
+	pave(kit,[Vector2(-13,-10),junction,Vector2(-23.8,-10)])
+	pave(kit,[junction,turn,approach,Site.LANDING])
+	pave(kit,[Site.LANDING,Vector2(-28,-3),Vector2(-34,-6),Vector2(-36,-10)])
+	pave(kit,[Vector2(-28,-3),Vector2(-30,-2),Vector2(-32.69,-4.45)])
 	# Leave room for child0's turning circle, including the outside wheel.
-	var court:=Vector2(-23.5,13)
+	var court:=Site.LANDING
 	var surface:=SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for i in 32:
@@ -44,8 +45,8 @@ func setup(w:Node3D,kit):
 	body.add_child(collider)
 	add_child(body)
 	track("C00",[Vector3(-17,9,-91),Vector3(-11,6,-76),Vector3(-10,5,-58),
-		Vector3(-11.5,4,-33),Vector3(-12.9,3,-10),Vector3(-15,2.4,2),Vector3(-19,1.9,4)])
-	track("C03",[Vector3(-34,6,17),Vector3(-31,5,18.5),Vector3(-28,4,22),Vector3(-27,3,26)])
+		Vector3(-11.5,4,-33),Vector3(-12.9,3,-19),Vector3(-15,2.4,-12),Vector3(-19,1.9,-10)])
+	track("C03",[Vector3(-42,7,-24),Vector3(-37,6,-20),Vector3(-36,4,-14),Vector3(-37,3,-10)])
 
 func add_surface(kit,surface:SurfaceTool):
 	surface.generate_normals()
@@ -56,7 +57,7 @@ func add_surface(kit,surface:SurfaceTool):
 	add_child(node)
 
 func on_path(point:Vector2) -> bool:
-	if point.distance_squared_to(Vector2(-23.5,13))<4.8: return true
+	if point.distance_squared_to(Site.LANDING)<4.8: return true
 	for path in paths:
 		for i in range(1,path.size()):
 			var near_point:=Geometry2D.get_closest_point_to_segment(point,path[i-1],path[i])
@@ -107,7 +108,7 @@ func shot(id:String,progress:float) -> Transform3D:
 	var curve:Curve3D=tracks[id]
 	var distance:=curve.get_baked_length()*clampf(progress,0.,1.)
 	var eye:=curve.sample_baked(distance,true)
-	var target:Vector3=world._ground_point(-35,26,.25)
+	var target:Vector3=world._ground_point(Site.CENTER.x,Site.CENTER.y,.25)
 	if id=="C00":
 		var ahead:=curve.sample_baked(minf(distance+14.,curve.get_baked_length()),true)
 		target=ahead.lerp(world._ground_point(TRUNK.x,TRUNK.y,1.65),smoothstep(.76,1.,progress))

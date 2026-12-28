@@ -1,12 +1,19 @@
 extends RefCounted
 ## One metre triangles only on the earthworks. Sample exactly the same diagonal
 ## as the render and collision mesh. Outer edges interpolate the old 10 m grid.
-const MIN_X := -60
-const MIN_Z := 0
-const SIZE := 50
-const CENTER := Vector2(-35,26)
-const RUNOFF := Vector2(8,6)
-const LEVEL := -4.65
+const MIN_X := -70
+const MIN_Z := -40
+const SIZE := 60
+# The third house is at z=-10. Keep the playing surface and the festival
+# forecourt on the same cross-street without moving any source buildings.
+const CENTER := Vector2(-45,-10)
+const HALF := Vector2(7,11)
+const GOAL := 2.25
+const RUNOFF := HALF + Vector2(2,2)
+const LEVEL := -2.0
+const STAGE := Vector2(-31,1)
+const TREE := Vector2(-25,-10)
+const LANDING := Vector2(-23.5,-1)
 var rows:Array[PackedFloat32Array]=[]
 
 func build(source:Callable):
@@ -16,21 +23,13 @@ func build(source:Callable):
 		for x in range(MIN_X,MIN_X+SIZE+1):
 			var point:=Vector2(x,z)
 			var distance:=((point-CENTER).abs()-RUNOFF).max(Vector2.ZERO)
-			var blend:=1.-smoothstep(0.,1.,(distance/Vector2(16,14)).length())
+			var blend:=1.-smoothstep(0.,1.,(distance/Vector2(15,14)).length())
 			var y:=lerpf(source.call(x,z),LEVEL,blend)
-			var patio:=((point-Vector2(-31,14)).abs()-Vector2(3,3)).max(Vector2.ZERO)
-			y=lerpf(y,-1.95,1.-smoothstep(0.,1.,(patio/Vector2(7,3)).length()))
-			# Grade the footpath continuously from the turning area to the apron.
-			var near:=Geometry2D.get_closest_point_to_segment(point,Vector2(-23.5,13),Vector2(-30,20))
-			var amount:=1.-smoothstep(1.,4.,near.distance_to(point))
-			var along:=(near.y-13.)/7.
-			if z<20:
-				y=lerpf(y,lerpf(source.call(-23.5,13),LEVEL,along),amount*smoothstep(9.,13.,z))
-			# Preserve the 2.4 m independent trip, both wheel tracks and the
-			# turning circle. Blend beyond the level landing, before the run-off.
-			var landing:=((point-Vector2(-22,13)).abs()-Vector2(2,1)).max(Vector2.ZERO)
-			var apron:=1.-smoothstep(0.,2.,landing.length())
-			y=lerpf(y,source.call(-23.5,13),apron)
+			# A level apron includes the full ramp and both stage sizes.
+			var patio:=((point-STAGE).abs()-Vector2(5,6)).max(Vector2.ZERO)
+			y=lerpf(y,-1.25,1.-smoothstep(0.,1.,(patio/Vector2(2,4)).length()))
+			var landing:=((point-LANDING).abs()-Vector2(3.5,2)).max(Vector2.ZERO)
+			y=lerpf(y,source.call(LANDING.x,LANDING.y),1.-smoothstep(0.,3.,landing.length()))
 			row.append(y)
 		rows.append(row)
 

@@ -96,7 +96,7 @@ func _build_items() -> void:
 	_make_item("basket","Wäschekorb",Vector3(-90,180.35,-3),Vector3(.55,.45,.45),Color("#d9dfce"),"room0")
 	_make_item("decor","Festdekoration",world._ground_point(-9,-25,.24),Vector3(.54,.4,.54),Color("#9f72b0"),"outside")
 	_make_item("tool","Werkzeugkiste",Vector3(-90,180.35,-3),Vector3(.52,.43,.32),Color("#506d8d"),"room2")
-	_make_item("snack","Picknickkorb",world._ground_point(-24,8,.26),Vector3(.48,.4,.38),Color("#cfa067"),"outside")
+	_make_item("snack","Picknickkorb",world._ground_point(-24,-6,.26),Vector3(.48,.4,.38),Color("#cfa067"),"outside")
 
 func _make_item(id:String,n:String,p:Vector3,size:Vector3,c:Color,z:String) -> void:
 	var root:=Node3D.new()
@@ -151,19 +151,19 @@ func _dress_kit(mesh:MeshInstance3D) -> void:
 
 func _build_destinations() -> void:
 	for data in [
-		["fest","Grosser Baum · Festplatz",Vector2(-24,4)],
+		["fest","Grosser Baum · Festplatz",Vector2(-24,-10)],
 		["laundry","Wäscheplatz",Vector2(-4,-12)],
-		["stage","Bühne · Dekoration abstellen",Vector2(-30,13)],
-		["pitch","Fussballplatz · Spielen",Vector2(-34,22)],
+		["stage","Bühne · Dekoration abstellen",Vector2(-30,-2)],
+		["pitch","Fussballplatz · Spielen",Vector2(-37,-10)],
 		["bus","Treffpunkt · Trubschachen",Vector2(-10,-62)],
 		["work","Werkbank · Werkzeug",Vector2(-7,12)],
-		["picnic","Picknick · Korb abstellen",Vector2(-22,11)],
-		["grill","Grill · Flügeli",Vector2(-28,1)],
+		["picnic","Picknick · Korb abstellen",Vector2(-22,-3)],
+		["grill","Grill · Flügeli",Vector2(-28,-13)],
 		["wash","Wäsche sortieren",Vector2(-4,-15)],
-		["garden","Garten · Rasenmähen",Vector2(-42,10)],
+		["garden","Garten · Rasenmähen",Vector2(-39,-7)],
 		["gelato","Glacestand",Vector2(-1,10)],
-		["cake","Tortenstation",Vector2(-26,9)],
-		["party","Festdekoration",Vector2(-28,15)]
+		["cake","Tortenstation",Vector2(-26,-5)],
+		["party","Festdekoration",Vector2(-28,1)]
 	]:
 		var p:Vector3=world._ground_point(data[2].x,data[2].y)
 		destinations.append({"id":data[0],"name":data[1],"pos":p,"label":_label3(data[1],p+Vector3.UP*2)})
@@ -694,6 +694,7 @@ func _manual_save() -> void:
 func save_progress() -> bool:
 	var data:Dictionary={"mission":mission,"reputation":reputation,"trophies":trophies,"matches":matches,"side_done":side_done,"skills":skills}
 	data.version=2
+	data.ground_revision=1
 	data.summer=summer.state
 	data.selected=football.squad.original if football.squad else world.selected
 	data.held=held
@@ -707,6 +708,15 @@ func save_progress() -> bool:
 	notify("Speichern fehlgeschlagen!")
 	return false
 
+# V2 saves made before the terrace moved may be underground. Keep x/z and
+# mission ownership intact. Indoor coordinates are independent of terrain.
+func _restore_point(save:Dictionary,record:Array,lift:float) -> Vector3:
+	var p:=Vector3(record[1],record[2],record[3])
+	if record[0]=="outside" and not save.has("ground_revision"):
+		if p.x>=-70 and p.x<=-10 and p.z>=-40 and p.z<=50:
+			p.y=world._height(p.x,p.z)+lift
+	return p
+
 func _load_progress() -> void:
 	var v:Variant=Saves.restore()
 	if not v.is_empty():
@@ -718,7 +728,7 @@ func _load_progress() -> void:
 			if not v.objects.has(it.id): continue
 			var d:Array=v.objects[it.id]
 			it.zone=d[0]
-			it.node.position=Vector3(d[1],d[2],d[3])
+			it.node.position=_restore_point(v,d,it.size.y*.5)
 			it.node.rotation.y=d[4]
 			it.angle=d[5]
 		held=int(v.held)
@@ -728,7 +738,7 @@ func _load_progress() -> void:
 			var index:=int(loc[0].right(1))
 			world.player.position=doors[index].pos+Vector3.UP
 			enter_room(index)
-		world.player.position=Vector3(loc[1],loc[2],loc[3])
+		world.player.position=_restore_point(v,loc,.9)
 	else:
 		v=Saves.legacy()
 	if v is Dictionary:

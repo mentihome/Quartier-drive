@@ -30,10 +30,15 @@ var cooldown:=0.0
 var ai_cooldown:=0.0
 var return_pos:=Vector3.ZERO
 var return_heading:=0.0
-const CENTER=Vector3(70,155,0)
-const HALF_WIDTH=7.0
-const HALF_LENGTH=11.0
-const GOAL_WIDTH=2.25
+const Site=preload("res://world/summer/terrace.gd")
+const AWAY=Vector3(70,155,0)
+const HOME=Vector3(Site.CENTER.x,Site.LEVEL,Site.CENTER.y)
+const HALF_WIDTH=Site.HALF.x
+const HALF_LENGTH=Site.HALF.y
+const GOAL_WIDTH=Site.GOAL
+var CENTER:=HOME
+var return_pitch:=0.
+var return_yaw:=0.
 
 func setup(g:Node,w:Node3D) -> void:
 	life=g
@@ -70,31 +75,16 @@ func start(is_tournament:bool,r:int,exercise:="",teams:=false) -> void:
 	return_heading=world.heading
 	arena=Node3D.new()
 	world.add_child(arena)
-	_box(Vector3(0,-.2,0),Vector3(17,.4,26),Color("#608e45"),true)
-	for i in range(6):
-		_box(Vector3(0,.01,-10+i*4),Vector3(14,.025,2.0),Color("#739d53"))
-	for side in [-1,1]:
-		_box(Vector3(side*HALF_WIDTH,.045,0),Vector3(.065,.035,22),Color.WHITE)
-		_box(Vector3(0,.045,side*HALF_LENGTH),Vector3(14,.035,.065),Color.WHITE)
-		_box(Vector3(side*8.3,.55,0),Vector3(.25,1.1,25),Color("#647466"),true)
-		_box(Vector3(0,.55,side*12.9),Vector3(17,1.1,.25),Color("#647466"),true)
-		for x in [-GOAL_WIDTH,GOAL_WIDTH]:
-			_box(Vector3(x,1.15,side*HALF_LENGTH),Vector3(.12,2.3,.12),Color.WHITE)
-		_box(Vector3(0,2.3,side*HALF_LENGTH),Vector3(GOAL_WIDTH*2,.12,.12),Color.WHITE)
-		for j in range(9):
-			_box(Vector3(-GOAL_WIDTH+j*GOAL_WIDTH/4,1.15,side*12.1),Vector3(.025,2.3,.025),Color("#d0ddd0"))
-		for j in range(5):
-			_box(Vector3(0,j*.5+.15,side*12.1),Vector3(4.5,.025,.025),Color("#d0ddd0"))
-	_box(Vector3(0,.05,0),Vector3(14,.035,.06),Color.WHITE)
-	for i in range(32):
-		var a:=i*TAU/32
-		_box(Vector3(cos(a)*2.0,.045,sin(a)*2.0),Vector3(.12,.035,.12),Color.WHITE)
-	var signboard:=Label3D.new()
-	signboard.position=CENTER+Vector3(0,3.5,-12.5)
-	signboard.text="TRUBSCHACHEN · GRÜMPELTURNIER" if tournament else "NEIGHBORS · QUARTIERFUSSBALL"
-	signboard.font_size=60
-	signboard.outline_size=12
-	arena.add_child(signboard)
+	return_pitch=world.pitch
+	return_yaw=world.avatar.rotation.y
+	CENTER=AWAY if tournament else HOME
+	if tournament:
+		_build_away()
+	else:
+		world.detail.pitch()
+		if life.marker: life.marker.hide()
+		life.summer.signboard.hide()
+		for n in world.npcs: n.label.hide()
 	ball=MeshInstance3D.new()
 	var sphere:=SphereMesh.new()
 	sphere.radius=.22
@@ -129,8 +119,36 @@ func start(is_tournament:bool,r:int,exercise:="",teams:=false) -> void:
 	life.zone="football"
 	life._refresh_visibility()
 	world.heading=0
+	world.pitch=-.38
 	reset_positions()
 	world.camera.position=world.player.position+Vector3(0,2,5)
+
+func _build_away():
+	_box(Vector3(0,-.2,0),Vector3(17,.4,26),Color("#608e45"),true)
+	for i in range(6):
+		_box(Vector3(0,.01,-10+i*4),Vector3(14,.025,2.0),Color("#739d53"))
+	for side in [-1,1]:
+		_box(Vector3(side*HALF_WIDTH,.045,0),Vector3(.065,.035,22),Color.WHITE)
+		_box(Vector3(0,.045,side*HALF_LENGTH),Vector3(14,.035,.065),Color.WHITE)
+		_box(Vector3(side*8.3,.55,0),Vector3(.25,1.1,25),Color("#647466"),true)
+		_box(Vector3(0,.55,side*12.9),Vector3(17,1.1,.25),Color("#647466"),true)
+		for x in [-GOAL_WIDTH,GOAL_WIDTH]:
+			_box(Vector3(x,1.15,side*HALF_LENGTH),Vector3(.12,2.3,.12),Color.WHITE)
+		_box(Vector3(0,2.3,side*HALF_LENGTH),Vector3(GOAL_WIDTH*2,.12,.12),Color.WHITE)
+		for j in range(9):
+			_box(Vector3(-GOAL_WIDTH+j*GOAL_WIDTH/4,1.15,side*12.1),Vector3(.025,2.3,.025),Color("#d0ddd0"))
+		for j in range(5):
+			_box(Vector3(0,j*.5+.15,side*12.1),Vector3(4.5,.025,.025),Color("#d0ddd0"))
+	_box(Vector3(0,.05,0),Vector3(14,.035,.06),Color.WHITE)
+	for i in range(32):
+		var a:=i*TAU/32
+		_box(Vector3(cos(a)*2.0,.045,sin(a)*2.0),Vector3(.12,.035,.12),Color.WHITE)
+	var signboard:=Label3D.new()
+	signboard.position=CENTER+Vector3(0,3.5,-12.5)
+	signboard.text="TRUBSCHACHEN · GRÜMPELTURNIER"
+	signboard.font_size=60
+	signboard.outline_size=12
+	arena.add_child(signboard)
 
 func reset_positions() -> void:
 	if squad: squad.reset()
@@ -139,7 +157,8 @@ func reset_positions() -> void:
 	ball_pos=Vector2.ZERO
 	ball_velocity=Vector2.ZERO
 	cpu_pos=Vector2(0,-4)
-	world.player.position=CENTER+Vector3(0,1,4)
+	world.player.position=CENTER+Vector3(0,.9,4)
+	world.avatar.rotation.y=0.
 	world.player.velocity=Vector3.ZERO
 	cooldown=.5
 	ai_cooldown=1.0
@@ -178,6 +197,10 @@ func kick() -> void:
 
 func tick(delta:float) -> void:
 	if not active: return
+	# Use the same playing rectangle as the chalk lines, with a short run-off.
+	var offset:Vector3=world.player.position-CENTER
+	world.player.position.x=CENTER.x+clampf(offset.x,-HALF_WIDTH-.55,HALF_WIDTH+.55)
+	world.player.position.z=CENTER.z+clampf(offset.z,-HALF_LENGTH-.55,HALF_LENGTH+.55)
 	timer=maxf(0,timer-delta)
 	cooldown=maxf(0,cooldown-delta)
 	ai_cooldown=maxf(0,ai_cooldown-delta)
@@ -271,18 +294,7 @@ func _move_ball(delta:float) -> void:
 
 func finish(won:bool) -> void:
 	if not active: return
-	if squad:
-		squad.restore()
-		squad=null
-	active=false
-	drill=""
-	arena.queue_free()
-	world.player.position=return_pos+Vector3.UP*.2
-	world.player.velocity=Vector3.ZERO
-	world.heading=return_heading
-	world.camera.position=world.player.position+Vector3(0,2,3)
-	life.zone="outside"
-	life._refresh_visibility()
+	abandon()
 	life.match_finished(won,tournament)
 
 func abandon() -> void:
@@ -293,9 +305,16 @@ func abandon() -> void:
 	active=false
 	drill=""
 	arena.queue_free()
-	world.player.position=return_pos+Vector3.UP*.2
+	world.player.position=return_pos
 	world.player.velocity=Vector3.ZERO
 	world.heading=return_heading
+	world.pitch=return_pitch
+	world.avatar.rotation.y=return_yaw
 	world.camera.position=world.player.position+Vector3(0,2,3)
 	life.zone="outside"
-	life._refresh_visibility()
+	if not tournament:
+		for n in world.npcs: n.label.show()
+		life.summer.signboard.show()
+		world.detail.field_score.text="FC   %d : %d   GÄSTE"%[goals,cpu_goals]
+	life.summer.refresh()
+	world._update_camera(1.)

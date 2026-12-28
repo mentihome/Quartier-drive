@@ -39,7 +39,7 @@ func run():
 	film.pause_button.pressed.emit()
 	while film.elapsed<15.5: await process_frame
 	assert(film.ball.visible and film.ball.transform!=ball)
-	assert(film.actors.child0.position.distance_to(w._ground_point(-21,14))<1.5)
+	assert(film.actors.child0.position.distance_to(w._ground_point(-21,0))<1.5)
 	for wheel in film.actors.child0.wheel: assert(wheel.transform.is_finite())
 	assert(w.player.position==start and not w.is_processing_unhandled_input())
 	var event:=InputEventKey.new()
