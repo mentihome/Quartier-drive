@@ -109,8 +109,8 @@ func action(choice := 0):
 		elif g.activity.phase >= 0.6: key(KEY_E)
 	if g.dialog_open and s.current()[0]=="M12":
 		key(KEY_ESCAPE)
-	if s.film.scene_id=="C08":
-		assert(g.Saves.restore().summer.step==33)
+	if s.film.scene_id in ["C08","C09","C10"]:
+		assert(g.Saves.restore().summer.step=={"C08":33,"C09":36,"C10":37}[s.film.scene_id])
 		while s.film.scene_id!="":await process_frame
 		assert(w.camera.current and w.is_physics_processing())
 

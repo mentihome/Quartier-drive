@@ -409,9 +409,10 @@ func club_log():
 	if income is float or income is int:
 		details+="\nGrillabend · beide Teams eingeladen · +%s QF"%str(int(income))
 		if summer.state.choices.get("M11-quiz",false):details+=" · Rätsel gelöst"
-	if summer.state.step>=22: details+="\nSpur · Blauer Stoffpfeil"
-	if summer.state.step>=24: details+=" · Festwimpel"
-	if summer.state.step>=25: details+=" · Schuppen"
+	if summer.state.step>=37:details+="\n"+summer.Case.summary(summer)
+	elif summer.state.step>=22: details+="\nSpur · Blauer Stoffpfeil"
+	if summer.state.step>=24 and summer.state.step<37: details+=" · Festwimpel"
+	if summer.state.step>=25 and summer.state.step<37: details+=" · Schuppen"
 	_open_dialog("Verein und Spuren",details,[["Zurück",journal]])
 
 func advance(message:String) -> void:
@@ -449,7 +450,7 @@ func nearest() -> Dictionary:
 	var distance:=3.2
 	for c in list:
 		var d:=_distance(c.pos)
-		if (c.kind=="door" and summer.current()[2]=="kit" and c.index==4 or c.kind=="destination" and destinations[c.index].id==summer.current()[2]) and d<1.65 and held<0: return c
+		if (c.kind=="door" and summer.current()[2]=="kit" and c.index==4 or c.kind=="destination" and destinations[c.index].id==summer.objective_id()) and d<1.65 and held<0: return c
 		if d<distance:
 			distance=d
 			best=c

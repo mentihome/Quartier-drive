@@ -8,6 +8,7 @@ const LIGHT:=Color("#ffcb76")
 var kit
 var world
 var resting_food:Node3D
+var till:Node3D
 var ramp_entry: Vector2
 var turning_point: Vector2
 
@@ -122,8 +123,14 @@ func platform(p:Vector3,large:bool):
 		for side in [-1,1]:
 			kit.bar(desk+Vector3(x,0,side*.34),desk+Vector3(x,.8,-side*.34),.071,IRON)
 	kit.piece(desk+Vector3.UP*.81,Vector3(1.96,.1,.86),OAK,"timber")
-	kit.piece(desk+Vector3.UP*.96,Vector3(.52,.22,.39),Color("#456457"))
-	kit.piece(desk+Vector3(0,.98,-.2),Vector3(.29,.04,.04),LINEN)
+	till=Node3D.new()
+	kit.add_child(till)
+	till.position=desk+Vector3.UP*.96
+	world.detail.shape(till,Vector3.ZERO,Vector3(.52,.22,.39),Color("#275e60"),false)
+	world.detail.shape(till,Vector3.UP*.11,Vector3(.54,.035,.41),Color("#468988"),false)
+	world.detail.shape(till,Vector3(0,.02,-.2),Vector3(.29,.04,.04),LINEN,false)
+	world.detail.shape(till,Vector3(0,.02,.2),Vector3(.08,.085,.03),LIGHT,false)
+	world.detail.shape(till,Vector3(0,.146,0),Vector3(.2,.034,.06),IRON,false)
 	kit.piece(desk+Vector3(.55,.89,0),Vector3(.29,.05,.4),LINEN)
 
 func install_ramp(p:Vector3):

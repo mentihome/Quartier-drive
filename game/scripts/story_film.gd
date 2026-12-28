@@ -1,7 +1,8 @@
 extends CanvasLayer
 
 # Cutscenes and the friendly match result. No changes to the save schema, rewards or item ownership.
-const DURATIONS := {"C00":30.0,"C03":10.0,"C04":12.0,"C05":14.0,"C06":15.0,"C08":14.0}
+const DURATIONS := {"C00":30.0,"C03":10.0,"C04":12.0,"C05":14.0,"C06":15.0,"C08":14.0,"C09":18.0,"C10":20.0}
+const Songs=preload("res://scripts/setlist.gd")
 const RESULT:="friendly_result"
 var result_label:=Label.new()
 var result_reply:=""
@@ -150,6 +151,7 @@ func toggle_pause() -> void:
 	if scene_id=="": return
 	paused=not paused
 	pause_button.text="Weiter" if paused else "Pause"
+	if scene_id=="C09":story.g.activity.audio.player.stream_paused=paused
 
 func show_result(score:Vector2i,gain:int) -> void:
 	result_label.text="Quartier-FC     %d   :   %d     Tal-Kicker       ·       "%[score.x,score.y]
@@ -192,6 +194,8 @@ func play(id: String) -> void:
 		poses[actor]=[actor.transform,actor.visible]
 		actor.hide()
 	if id=="C00": world.avatar.rotation.y=world.heading
+	if id=="C09":story.g.activity.audio.play(story,0,Songs.Mode.FILM)
+	if id=="C10":story.g.activity.audio.play(story,-1,Songs.Mode.FILM)
 	return_view=world.camera.global_transform
 	camera.current=true
 	visible=true
@@ -199,6 +203,9 @@ func play(id: String) -> void:
 
 func finish() -> void:
 	if scene_id=="": return
+	if scene_id in ["C09","C10"]:
+		story.g.activity.audio.player.stream_paused=false
+		story.g.activity.audio.stop()
 	scene_id=""
 	result_label.hide()
 	visible=false
@@ -282,7 +289,9 @@ func _sample() -> void:
 		"C05": _missing()
 		"C06": _found()
 		"C08": _rehearsal()
-	if scene_id in ["C04","C05","C06","C08"] and elapsed>=duration-2.0:
+		"C09": _opening_night()
+		"C10": _empty_till()
+	if scene_id in ["C04","C05","C06","C08","C09","C10"] and elapsed>=duration-2.0:
 		# A flight to the touchline would travel through the cast and show
 		# the selected player twice. Change cameras under a short fade.
 		var cut:=duration-1.42
@@ -489,4 +498,54 @@ func _rehearsal():
 		# This is a two-shot, between the solo close-up and the return to play.
 		var drift:=_beat(9.,3.)
 		_shot(centre+Vector3(-1.46+.26*drift,1.94,-3.72-.35*drift),centre+Vector3(0,1.56,0),49)
-		caption.text=preload("res://scripts/setlist.gd").program(story)
+		caption.text=Songs.program(story)
+
+func stage_guests(guests:int,previous:Variant=null):
+	var centre:=_p(-31,1)
+	# Use the four walking youngsters and non-performing neighbours. The
+	# wheelchair and crawling residents keep their independent terrain routes.
+	var marks:=[Vector2(-.51,-2.75),Vector2(.44,-2.45),Vector2(1.38,-2.66),Vector2(2.32,-2.4),
+			Vector2(3.29,-3.25),Vector2(-.92,-3.93),Vector2(.17,-3.91),Vector2(1.29,-4.12)]
+	for i in guests:
+		var id:String=["child1","child3","child4","child5"][i] if i<4 else "adult"+str((world.selected+i-2)%6)
+		var actor=actors[id]
+		if previous!=null:previous[actor]=[actor.transform,actor.visible]
+		_pose(id,-31+marks[i].x,marks[i].y,centre,.8,"Dance" if i%2==0 else "Gesture")
+
+func _opening_night():
+	var centre:=_p(-31,1)
+	if elapsed<5.:
+		var table:=_p(-32,8)
+		_shot(table+Vector3(1.08-.45*_beat(.2,4.7),1.52,2.21),table+Vector3(0,.92,0),40)
+		caption.text="D Iinahme vom Stand chöme i d Feschtkasse."
+		return
+	stage_duet()
+	var tier:int=Songs.tier(story)
+	stage_guests([1,2,5,8][tier])
+	if elapsed<11.:
+		var t:=_beat(5.,6.)
+		_shot(centre+Vector3(1.2-.85*t,3.42,-9.97+.54*t),centre+Vector3(0,.78,0),47)
+		caption.text=Songs.program(story)
+	else:
+		var t:=_beat(11.,5.)
+		_shot(centre+Vector3(-1.43+.46*t,2.12,-3.2),centre+Vector3(-.21,1.78,0),44)
+		caption.text="Lueg, sogar d Tal-Kicker mache mit!"
+
+func _empty_till():
+	var desk:=_p(-32,8)
+	var witness:=_pose("adult1",-32.98,7.26,desk,.8,"Talk" if elapsed<9. else "Idle")
+	var host:=_pose("adult4",-31.12,7.19,witness.position,.6,"Gesture" if elapsed>8. else "Idle")
+	witness.staged_partner=host.skeleton
+	host.staged_partner=witness.skeleton
+	if elapsed<4.6:
+		_shot(desk+Vector3(1.08-.45*_beat(.2,4.5),1.52,2.21),desk+Vector3(0,.92,0),40)
+		caption.text="D Kasse … Si isch doch grad no da gsi!"
+	elif elapsed<9.:
+		_shot(desk+Vector3(.07,1.61,1.23),witness.position+Vector3.UP*.68,37)
+		caption.text="D Kapitänin isch zletscht bim Tisch gsi. Oder?"
+	elif elapsed<14.:
+		_shot(desk+Vector3(-.51,1.62,1.24),host.position+Vector3.UP*.71,37)
+		caption.text="Halt mau. Mir beschuldige niemer ohni Beweis."
+	else:
+		_shot(desk+Vector3(.14,1.69,3.+.52*_beat(14.,4.)),desk+Vector3.UP*1.21,45)
+		caption.text="Gsehsch dä Rouch bim Boum? Mir müesse d Füürwehr rüefe!"

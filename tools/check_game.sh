@@ -30,6 +30,9 @@ check_game placement --fixed-fps 15 -s tests/campaign_walk.gd -- --placement
 echo "Testing tournament"
 check_game cup_reel --fixed-fps 15 -s tests/cup_reel.gd
 check_game cup_recovery --fixed-fps 15 -s tests/cup_recovery.gd
+echo "Testing the festival opening, missing till, evidence and both council outcomes"
+check_game festival_story --fixed-fps 15 -s tests/festival_story.gd --quit-after 3200
+grep -q 'FESTIVAL STORY PASS' "$logs/festival_story.log"
 echo "Testing setlist and C08"
 check_game setlist --fixed-fps 15 -s tests/setlist.gd
 check_game stage_reel --fixed-fps 15 -s tests/stage_reel.gd

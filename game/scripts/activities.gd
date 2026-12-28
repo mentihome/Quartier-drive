@@ -195,7 +195,7 @@ func start(id:String,slot:=1) -> void:
 	time_left=25.0
 	phase=0.0
 	if id in ["band","dance"]:
-		audio.play(life.summer,slot,true)
+		audio.play(life.summer,slot,Setlist.Mode.PRACTICE)
 		rehearsal.begin(slot)
 		return
 	if id=="party" and life.summer.state.step>=46:audio.play(life.summer,slot)

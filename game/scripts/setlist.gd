@@ -107,7 +107,9 @@ func setup(w):
 	player.volume_db=world.music.volume_db
 	player.finished.connect(next_track)
 
-func play(s,slot:int,practice:=false):
+enum Mode { LISTEN, PRACTICE, FILM }
+
+func play(s,slot:int,mode:=Mode.LISTEN):
 	stop()
 	if world.music.stream_paused:return
 	var library:=catalog()
@@ -115,12 +117,13 @@ func play(s,slot:int,practice:=false):
 		if (slot==0 or i==slot) and library.has(i) and library[i].path!="":
 			queue.append(library[i])
 	# The silent drill must not play over an unrelated title or recording.
-	if queue.is_empty() and not practice:return
+	if queue.is_empty() and mode==Mode.LISTEN:return
 	paused_title=world.music.playing
 	if paused_title:world.music.stream_paused=true
-	if practice:
+	if mode==Mode.PRACTICE:
 		if not queue.is_empty() and not queue[0].cues.is_empty():next_track(true)
-	else:next_track()
+		queue.clear()
+	elif not queue.is_empty():next_track()
 
 func next_track(practice:=false):
 	while not queue.is_empty():

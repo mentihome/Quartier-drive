@@ -206,15 +206,7 @@ func enter_stage():
 			item.hide()
 	film.stage_duet()
 	var centre:Vector3=w._ground_point(-31,1)
-	# Use the four walking youngsters and non-performing neighbours. The
-	# wheelchair and crawling residents keep their independent terrain routes.
-	var marks:=[Vector2(-.51,-2.75),Vector2(.44,-2.45),Vector2(1.38,-2.66),Vector2(2.32,-2.4),
-			Vector2(3.29,-3.25),Vector2(-.92,-3.93),Vector2(.17,-3.91),Vector2(1.29,-4.12)]
-	for i in guests:
-		var id:String=["child1","child3","child4","child5"][i] if i<4 else "adult"+str((w.selected+i-2)%6)
-		var actor=film.actors[id]
-		actors[actor]=[actor.transform,actor.visible]
-		film._pose(id,-31+marks[i].x,marks[i].y,centre,.8,"Dance" if i%2==0 else "Gesture")
+	film.stage_guests(guests,actors)
 	if not w.detail.weather.sun.shadow_enabled:
 		shade.used=0
 		for actor in actors:
