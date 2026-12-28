@@ -1,9 +1,11 @@
 import bpy,json,math,sys
 from pathlib import Path
 dest=Path(__file__).resolve().parents[2]/'game/world/oak'
+hero='--hero' in sys.argv
 pine='--pines' in sys.argv
 source=Path('node_modules/@dgreenheck/ez-tree/src/lib/assets').resolve()
 for stem in (['pine','spire'] if pine else ['oak','grove']):
+ if hero and stem!='oak': break
  bpy.ops.wm.read_factory_settings(use_empty=True)
  for name,(xyz,uv,norm,idx) in json.load(open(stem+'.json')).items():
     coords=[]
@@ -15,16 +17,23 @@ for stem in (['pine','spire'] if pine else ['oak','grove']):
         r=math.hypot(x,z)
         foot=max(0,1-y/5)
         s=.114*(1+.75*foot)
+        if hero:
+            # Root flare and asymmetric buttresses. Keep clear of the path.
+            a=math.atan2(z,x)
+            s*=1+.32*foot**2*(.5+.5*math.sin(7*a+.4*math.sin(a*3)))
+            s*=1+.09*math.sin(2*a+.2)*min(1,r/19)
+            if y<.1: y-=1.1
         coords.append((x*s,-z*s,.089*y+1.9*min(1,r/19)*max(0,1-y/90)+min(y/15,1)*.92))
     mesh=bpy.data.meshes.new(name)
     mesh.from_pydata(coords,[],list(zip(*[iter(idx)]*3)))
     mesh.update()
+    if hero: mesh.validate(clean_customdata=False)
     layer=mesh.uv_layers.new()
     for loop in mesh.loops:
         i=loop.vertex_index*2
         layer.data[loop.index].uv=(uv[i],uv[i+1])
     for f in mesh.polygons: f.use_smooth=True
-    mesh.normals_split_custom_set_from_vertices([(x,-z,y) for x,y,z in zip(*[iter(norm)]*3)])
+    if not hero or name!="Bark": mesh.normals_split_custom_set_from_vertices([(x,-z,y) for x,y,z in zip(*[iter(norm)]*3)])
     obj=bpy.data.objects.new(name,mesh)
     bpy.context.collection.objects.link(obj)
     mat=bpy.data.materials.new(name)
@@ -40,6 +49,7 @@ for stem in (['pine','spire'] if pine else ['oak','grove']):
     mesh.materials.append(mat)
     print(stem,name,len(mesh.polygons),list(obj.dimensions))
  if not pine: bpy.ops.export_scene.gltf(filepath=str(dest/(stem+'.glb')),export_materials='NONE',export_animations=False,export_cameras=False,export_lights=False)
+ if hero: break
  scene=bpy.context.scene
  scene.render.engine='CYCLES'
  scene.cycles.samples=5

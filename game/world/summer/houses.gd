@@ -287,6 +287,13 @@ func flower_box(p:Vector3,dir:Vector3):
 	kit.piece(p-Vector3.UP*.16,Vector3(1.12,.23,.56),Color("#995133"),"timber",rot,"box",50)
 	for j in 7:
 		var center:=p+dir*(j-3)*.145
+		if p.z>12. and p.z<23. and p.x> -8. and p.x<5.:
+			var d:=sin(3.7*j+p.x)
+			var spin:=rot*Basis(Vector3.UP,d*2.6)
+			kit.piece(center-Vector3.UP*.064,Vector3(.42,.48,.53),Color("#73914b"),"leaf",spin,"Privet",26)
+			var buds:=Color("#d85e77").lerp(Color("#fff3ce"),.49+.46*d)
+			kit.piece(center+Vector3.UP*(.05+.05*d)+rot.z*.08,Vector3.ONE*(.66+.19*d),buds,"leaf",spin,"Hydrangea",28)
+			continue
 		kit.piece(center,Vector3(.27,.24,.58),Color("#506634"),"leaf",rot,"round",43)
 		var bloom:Color=[Color("#e54963"),Color("#f8c8a5"),Color("#b72843")][j%3]
 		kit.piece(center+Vector3.UP*(.12+.06*sin(j)),Vector3(.145,.17,.54),bloom,"leaf",rot,"round",37)

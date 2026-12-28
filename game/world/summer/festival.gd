@@ -68,26 +68,20 @@ func projector_screen(p:Vector3):
 	kit.piece(shelf+Vector3(.11,.95,-.17),Vector3(.115,.08,.115),Color("#678ea7"),"glass",Basis(Vector3.RIGHT,PI/2),"drum")
 
 func cart(p:Vector3):
-	for i in 13:
-		kit.piece(p+Vector3(-.92,.78,(i-6)*.058),Vector3(.08,.638,.052),OAK,"timber")
-	for i in 21:
-		kit.piece(p+Vector3((i-10)*.082,.78,.411),Vector3(.074,.638,.047),Color("#50877c"),"timber")
-	for i in 5:
-		var q:=p+Vector3((i-2)*.32,1.28,0)
-		kit.piece(q,Vector3(.285,.12,.34),IRON)
-		var flavour:Color=[LINEN,RED,Color("#a4bb75"),Color("#74452c"),Color("#ecafc2")][i]
-		kit.piece(q+Vector3.UP*.1,Vector3(.25,.14,.29),flavour,"lime",Basis.IDENTITY,"round",32)
-	for side in [-1,1]:
-		kit.piece(p+Vector3(0,.576,side*.449),Vector3(1.81,.036,.037),LIGHT,"timber")
-		kit.piece(p+Vector3(0,1.086,side*.449),Vector3(1.81,.036,.037),LIGHT,"timber")
+	kit.material("gravel_stand").set_shader_parameter("stand_origin",Vector3(p.x,p.z,1.))
+	# The hardstand follows the bank. Keep the player's ground collision.
+	for i in 7:
+		for j in 5:
+			var q:Vector3=world._ground_point(p.x+(i-3)*.42,p.z+(j-2)*.39)
+			kit.piece(q-Vector3.UP*.038,Vector3(.419,.125,.389),Color.WHITE,"gravel_stand",Basis.IDENTITY,"box",65)
 	var sign:=Label3D.new()
 	sign.text="G L A C E"
-	sign.font_size=51
+	sign.font_size=29
 	sign.modulate=LINEN
-	sign.position=p+Vector3(0,.81,.46)
+	sign.position=p+Vector3(0,.79,.424)
 	sign.visibility_range_end=36
 	kit.add_child(sign)
-	kit.light(p+Vector3.UP*1.94,.93)
+	kit.light(p+Vector3.UP*1.59,1.15)
 
 # Shared with both the rehearsal and the C08 hand targets.
 func mic_base(p:Vector3,side:int)->Vector3:
@@ -107,16 +101,19 @@ func platform(p:Vector3,large:bool):
 				kit.piece(wing+Vector3(side*1.39,1.9,z),Vector3(.14,2.52,.14),OAK,"timber")
 	for i in 23:
 		var x:=(i-11)*.205
-		kit.piece(p+Vector3(x,1.8,1.62),Vector3(.19,2.44,.086),OAK.darkened(.05*(i%4)),"timber")
 		if i%2==0:
 			kit.piece(p+Vector3(x,2.89,-1.84),Vector3(.13,.19,.13),LIGHT,"bulb",Basis.IDENTITY,"round")
 	for side in [-1,1]:
-		kit.bar(p+Vector3(side*2.35,2.33,-1.6),p+Vector3(side*1.64,3.05,-1.6),.13,OAK)
 		var mic:=mic_base(p,side)
 		kit.piece(mic,Vector3(.4,.065,.4),IRON,"lime",Basis.IDENTITY,"drum",42)
 		kit.bar(mic,mic+Vector3.UP*1.5,.035,IRON)
 		kit.bar(mic+Vector3.UP*1.5,mic+Vector3(0,1.56,.22),.052,IRON)
 		kit.piece(mic+Vector3(0,1.56,.23),Vector3(.073,.073,.098),Color("#788687"),"lime",Basis.IDENTITY,"round")
+	# Match the skirt to the deck along the exposed side behind the rail.
+	for side in [-1,1]:
+		for i in 17:
+			var board:=p+Vector3(2.51*side,.282,(i-8)*.208)
+			kit.piece(board,Vector3(.048,.604,.201),OAK.darkened(.035*(i%4)),"timber",Basis.IDENTITY,"box",68)
 	# A physical till on a trestle table for C09/C10. No parallel wallet.
 	var desk:Vector3=world._ground_point(-32,8)
 	for x in [-.75,.75]:
@@ -177,8 +174,6 @@ func apron(p:Vector3):
 	for i in 3:
 		for j in 7:
 			kit.piece(p+Vector3((j-3)*.272,.143+i*.2,-2.79+i*.34),Vector3(.082,.053,.05),LIGHT,"bulb")
-	for j in 12:
-		kit.piece(p+Vector3((j-5.5)*.465,3.07,0),Vector3(.103,.18,4.23),OAK,"timber")
 	for side in [-1,1]:
 		for z in [-1.58,1.55]:
 			var edge:=p+Vector3(side*2.35,2.18,z)

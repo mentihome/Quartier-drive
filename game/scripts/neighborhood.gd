@@ -57,11 +57,6 @@ func setup(w: Node3D) -> void:
 	chassis.position=cart+Vector3.UP*.55
 	chassis.add_child(collision)
 	world.add_child(chassis)
-	kit.piece(cart+Vector3.UP*.778,Vector3(1.8,.65,.8),Color("#395651"),"timber")
-	kit.piece(cart+Vector3.UP*.443,Vector3(1.86,.077,.85),STEEL)
-	for side in [-1,1]:
-		kit.piece(cart+Vector3(side*.63,.39,0),Vector3(.073,.15,.72),STEEL)
-	world._box(cart+Vector3(0,1.18,0),Vector3(1.85,.16,.85),Color("#e6d9c3"))
 	var laundry: Vector3 = world._ground_point(1,-12)
 	for x in [-1.5,1.5]:
 		world._box(laundry+Vector3(x,.9,0),Vector3(.06,1.8,.06),Color("#b8bfc0"))
@@ -172,12 +167,8 @@ func grill(x:float,z:float) -> void:
 func stage(x:float,z:float) -> void:
 	var p:Vector3=world._ground_point(x,z)
 	world._box(p+Vector3(0,.3,0),Vector3(5,.6,3.6),Color("#a38155"),true)
-	for a in [-2.35,2.35]:
-		for b in [-1.6,1.6]:
-			kit.piece(p+Vector3(a,1.7,b),Vector3(.13,2.8,.13),WOOD,"timber")
-	kit.piece(p+Vector3(0,3.1,0),Vector3(5.0,.12,.2),WOOD,"timber")
-
-	kit.piece(p+Vector3.UP*3.18,Vector3(5.6,.16,4.1),WOOD,"timber")
+	kit.piece(p,Vector3.ONE,Color("#a48562"),"timber",Basis.IDENTITY,"StageOak",155)
+	kit.piece(p,Vector3.ONE,Color("#434640"),"lime",Basis.IDENTITY,"StageIron",78)
 	for i in 19:
 		kit.piece(p+Vector3(0,.608,i*.19-1.71),Vector3(5,.04,.18),WOOD,"timber")
 	stage_stairs = Steps.new()
@@ -290,8 +281,7 @@ func festival(cart:Vector3):
 		kit.piece(p+Vector3.UP*.94,Vector3(.16,.23,.16),GOLD,"bulb")
 		if i%2==0: kit.light(p+Vector3.UP,4)
 	preload("res://world/summer/furniture.gd").place(world,kit,cart,TRAMPOLINE,NET_RADIUS)
-	for side in [-1,1]:
-		kit.bar(cart+Vector3(side*.84,1,0),cart+Vector3(side*.84,2.49,0),.047,STEEL)
+
 
 var field_score:Label3D
 

@@ -44,6 +44,8 @@ check_game grill_reel --fixed-fps 15 -s tests/grill_reel.gd
 echo "Testing the title menu, two isolated tour modes, cancellation and return"
 check_game menu_flow --fixed-fps 15 -s tests/menu_flow.gd --quit-after 620
 grep -q 'SAVE SLOTS PASS' "$logs/menu_flow.log"
+check_game festival_zone --fixed-fps 60 -s tests/festival_zone.gd --quit-after 800 -- --tour-play --festival-zone
+grep -q 'FESTIVAL ZONE PASS' "$logs/festival_zone.log"
 check_game tour_modes --fixed-fps 15 -s tests/tour_modes.gd
 grep -q 'TOUR MENU PASS' "$logs/tour_modes.log"
 echo "Checking the full resident visit to both stages from the neighbourhood path"
