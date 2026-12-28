@@ -163,3 +163,22 @@ XDG_DATA_HOME=$(mktemp -d) godot --headless --path game --fixed-fps 30 \
 ```
 
 Zwei Startabstände, Aufstieg und Rückweg. Der Test prüft die Höhe der Kapsel, die Rückkehr auf den Platz und die Auflagepunkte für die Füsse. Alle drei Stufen wurden erfasst, mit 121 Proben über beide Wege. Der höchste Punkt der Kapselunterkante lag 60,1 cm über dem Ausgangsniveau. Diese Messung belegt keine lückenlose Sohlenauflage im Schwung. Lange Schritte können eine Stufe überspringen. Schräge Annäherung und Sprint über die seitlichen Kanten sind offen.
+
+## Griff an der Grillzange und Abgleich mit e687b7d
+
+![Freies Grillieren im Quartier, alter Griff links und geschlossene Hand rechts](tongs.jpg)
+
+Beide Bildspalten zeigen die fiktive Rolle adult0 am bestehenden Kugelgrill, aufgenommen in Godot 4.8 mit GL Compatibility und Mesa llvmpipe. Der Ablauf startet die Hauptszene und wählt die Übung über den Dialog. Tageszeit, Kamerapositionen und Animationszeiten sind vorgegeben. Die Bedienoberfläche ist bis auf die Quellenangabe ausgeblendet. Links läuft die Griffsteuerung aus 9c7830d, rechts die neue. Die Zange berührte zuvor einen berechneten Punkt mitten in der Hand. Die Finger blieben offen und die Griffschienen schnitten durch den Handrücken.
+
+Die Hand folgt jetzt der Längsachse. Der Unterarm erreicht den Griff über das Handgelenk. Die Finger schliessen sich um die beiden Schienen, der Daumen liegt gegenüber. Bei maximaler Reichweite rücken Zange und Grillgut zusammen in Reichweite. Die geänderte Darstellung beeinflusst weder die Eingabe noch die Bewertung der Grillrunde. Die Zange dreht sich weiterhin innerhalb der Hand. Die Unterarmdrehung und die Abstände zwischen Fingerkuppen und Schienen brauchen weitere Arbeit.
+
+Geprüft mit den fiktiven Rollen und frischen Spielständen im gemeinsamen Projekt, jeweils mit Godot 4.8 und dem Parameter `--headless --path game`.
+
+| Test | Befund |
+| --- | --- |
+| `--fixed-fps 60 -s tests/grill_contact.gd` | 6 × 85 Posen. Der nächstgelegene verformte Hautpunkt liegt je Pose 9,34 bis 13,67 mm von einer Schienenachse entfernt. Die sechseckigen Griffe haben 9 mm Aussenradius. Der grösste Winkel zwischen Unterarm und Hand beträgt 38,88 Grad aufgerundet. |
+| `--fixed-fps 15 -s tests/free_grill.gd` | Alle sechs Rollen erreichen die Station, greifen, grillieren oder brechen ab. Auch Annäherung vom Rand und tragbarer Grill geprüft. |
+| `--fixed-fps 60 -s tests/crate_contact.gd -- --across --dense --role=3` | Beim Anheben der weit entfernten Querkiste schrumpfte der Abstand des rechten Kniepunkts auf 57,97 mm. Das Becken bleibt beim Übergang länger hinten. Der minimale Abstand beträgt jetzt 66,10 mm. |
+| Dieselbe Kistenprüfung über alle sechs Rollen mit und ohne `--close` | Alle zwölf Durchläufe erfüllen die unveränderten Grenzwerte. Kleinster Abstand zwischen Kniepunkt und Kiste 61,46 mm, zwischen Kniepunkt und Unterarmachse 151,54 mm. |
+
+Die Messung prüft die Hautpunkte im Bereich des Griffs. Sie erfasst keine vollständige Dreieckskollision oder Kontaktkräfte. Ein kleiner Luftspalt bleibt möglich. Die Aufnahme ist kein Nachweis der Bildrate auf Mobilgeräten. Das gemeinsame Kistenverhalten von #8 samt zusätzlicher Kamera und den erweiterten CI-Prüfungen ersetzt die frühere Schulterkorrektur in diesem Zweig. Die Stufenprüfung bleibt erhalten.

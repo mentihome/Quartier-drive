@@ -1,6 +1,59 @@
 extends SceneTree
 # Adapted from tests/grill.gd at 9ff3b9f (#4). Use only the six public adult slots.
 
+# Evaluate the right hand with the skin matrices of the current pose.
+# Measuring a virtual palm centre on the axis missed a handle inside the hand.
+class Hand:
+	var vertices: PackedVector3Array
+	var weights: PackedFloat32Array
+	var joints: PackedInt32Array
+	var ids: Array[int] = []
+	var bones: Array[int] = []
+	var binds: Array[Transform3D] = []
+
+	func _init(sk: Skeleton3D, body: MeshInstance3D):
+		var surface := body.mesh.surface_get_arrays(0)
+		vertices = surface[Mesh.ARRAY_VERTEX]
+		weights = surface[Mesh.ARRAY_WEIGHTS]
+		joints = surface[Mesh.ARRAY_BONES]
+		assert(joints.size() == vertices.size() * 4)
+		var selected := {}
+		for i in body.skin.get_bind_count():
+			var bone := body.skin.get_bind_bone(i)
+			if bone < 0: bone = sk.find_bone(body.skin.get_bind_name(i))
+			assert(bone >= 0)
+			bones.append(bone)
+			binds.append(body.skin.get_bind_pose(i))
+			var joint := sk.get_bone_name(bone)
+			if joint == "wrist.R" or (joint.begins_with("finger") and joint.ends_with(".R")):
+				selected[i] = true
+		for i in vertices.size():
+			for k in 4:
+				var j := i * 4 + k
+				if joints[j] in selected and weights[j] > 0.:
+					ids.append(i)
+					break
+		assert(ids.size() > 100)
+
+	func nearest_axis(sk: Skeleton3D, handle: Transform3D) -> float:
+		var to_tool := handle.affine_inverse() * sk.global_transform
+		var poses: Array[Transform3D] = []
+		for i in bones.size():
+			poses.append(to_tool * sk.get_bone_global_pose(bones[i]) * binds[i])
+		var nearest := INF
+		for i in ids:
+			var p := Vector3.ZERO
+			for k in 4:
+				var j := i * 4 + k
+				if weights[j] > 0.:
+					p += (poses[joints[j]] * vertices[i]) * weights[j]
+			if p.y < -.043 or p.y > .063: continue
+			# Two flared hexagonal rails, 9 mm circumradius. Reflect to
+			# the nearer side and interpolate its axis between the end caps.
+			var x := absf(p.x) - lerpf(.010, .009, (p.y + .043) / .106)
+			nearest = minf(nearest, x*x + p.z*p.z)
+		return sqrt(nearest)
+
 func _initialize():
 	check.call_deferred()
 
@@ -21,7 +74,10 @@ func check_actor(actor:Node3D):
 	var sk=actor.find_children("*","Skeleton3D",true,false)[0]
 	player.play("Grill")
 	player.advance(0)
-	var worst:=0.
+	var hand := Hand.new(sk, actor.find_child("Henley", true, false))
+	var closest := INF
+	var furthest := 0.
+	var worst_angle := 0.
 	var highest:=0.
 	var lowest:=INF
 	var min_outward:=INF
@@ -42,21 +98,24 @@ func check_actor(actor:Node3D):
 		max_outward=maxf(max_outward,outward)
 		var finger:Vector3=sk.get_bone_global_pose(sk.find_bone("finger3-1.R")).origin
 		var wrist:Vector3=sk.get_bone_global_pose(sk.find_bone("wrist.R")).origin
-		var palm:Vector3=sk.to_global(finger.lerp(wrist,.23))
+		worst_angle = maxf(worst_angle, rad_to_deg((wrist-elbow).angle_to(finger-wrist)))
 		var handle:Transform3D=sk.global_transform*sk.get_bone_global_pose(sk.find_bone("Tongs"))
-		var a=handle*Vector3(0,.063,0)
-		var b=handle*Vector3(0,-.043,0)
-		var distance:=palm.distance_to(Geometry3D.get_closest_point_to_segment(palm,a,b))
-		worst=maxf(worst,distance)
+		var distance := hand.nearest_axis(sk, handle)
+		closest = minf(closest, distance)
+		furthest = maxf(furthest, distance)
 		var food:Vector3=sk.to_global(sk.get_bone_global_pose(sk.find_bone("Wing")).origin)
 		var tip:Vector3=handle*Vector3(0,-.23,0)
 		highest=maxf(highest,food.distance_to(tip))
 		lowest=minf(lowest,food.y)
-	print("Maximum palm-to-handle-axis distance in metres ",worst)
+	print("Nearest skin vertex to a rail axis, metres ", closest, " to ", furthest)
+	print("Maximum wrist angle in degrees ", worst_angle)
 	print("Maximum wing-to-tip distance in metres ",highest)
 	print("Minimum wing centre height in metres ",lowest)
 	print("Outward elbow displacement in upper-arm lengths ",min_outward," to ",max_outward)
 	assert(min_outward>.075 and max_outward<.65)
-	assert(worst<.005)
+	# A vertex closer than the inradius is definitely inside the grip.
+	# Also reject a floating hand and a sharp bend at the wrist.
+	assert(closest > .00779 and furthest < .015)
+	assert(worst_angle < 45.)
 	assert(highest<.005)
 	actor.free()
