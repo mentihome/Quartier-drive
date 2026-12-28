@@ -3,8 +3,21 @@ extends RefCounted
 # Only move the visual mesh, leaving the shared physics and save positions alone.
 const CELL := 10.
 var cells := {}
+var paving: TriangleMesh
+var paving_bounds: Rect2
 
 func _init(world) -> void:
+	# The gravel and landing are above the terrain collider. Share one
+	# acceleration structure over their rendered triangles across the cast.
+	var faces := PackedVector3Array()
+	for path in world.detail.corridor.footpaths:
+		faces.append_array(path.global_transform * path.mesh.get_faces())
+	if not faces.is_empty():
+		paving = TriangleMesh.new()
+		paving.create_from_faces(faces)
+		paving_bounds = Rect2(Vector2(faces[0].x,faces[0].z),Vector2.ZERO)
+		for v in faces:
+			paving_bounds = paving_bounds.expand(Vector2(v.x,v.z))
 	for road in world.map_data.get("roads",[]):
 		for i in range(1,road.points.size()):
 			var a:=Vector2(road.points[i-1][0],road.points[i-1][1])
@@ -42,4 +55,9 @@ func lift(position:Vector3,foot:float) -> float:
 			top=maxf(top,h[0]+u*(h[2]-h[0])+v*(h[1]-h[0]))
 		else:
 			top=maxf(top,h[3]+(1-u)*(h[1]-h[3])+(1-v)*(h[2]-h[3]))
+	if paving and paving_bounds.has_point(point):
+		var start := Vector3(point.x,foot+.55,point.y)
+		var hit := paving.intersect_segment(start,Vector3(point.x,foot,point.y))
+		if not hit.is_empty():
+			top = maxf(top,hit.position.y)
 	return clampf(top-foot,0,.55)
