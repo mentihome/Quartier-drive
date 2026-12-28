@@ -5,9 +5,14 @@ const Cast = preload("res://scripts/characters.gd")
 
 class Sample extends SkeletonModifier3D:
 	var ankles: Array[Vector3] = []
+	var spine: Array[Vector3] = []
 
 	func _process_modification():
 		var rig := get_skeleton()
+		spine.clear()
+		for bone in ["spine05", "spine03", "spine01"]:
+			var joint := rig.find_bone(bone)
+			if joint >= 0: spine.append(rig.to_global(rig.get_bone_global_pose(joint).origin))
 		ankles.clear()
 		for side in [".R", ".L"]:
 			var index := rig.find_bone("foot" + side)
@@ -204,20 +209,40 @@ func check_box(world, sample: Sample, clearance: float) -> bool:
 	var maximum := 0.
 	var reach := 0.
 	var grips := 0
+	var passes := {}
+	var closest := INF
+	var gap := INF
+	var mesh: MeshInstance3D = item.node.get_child(0)
 	var clips := {}
 	var query := PhysicsRayQueryParameters3D.new()
 	query.exclude = [world.player.get_rid()]
 	query.collision_mask = 1
 	for frame in 75:
 		if frame == 0: world.life.pick(0)
+		if frame >= 25 and frame < 38: world.avatar.rotation.y += .055
 		if frame == 42: world.life.drop_or_shoot()
 		await process_frame
 		await physics_frame
 		var grip = world.avatar.grip
 		clips[world.avatar.motion.current_animation] = true
+		if sample.spine.is_empty(): return false
+		for point in sample.spine:
+			var distance: Vector3 = mesh.to_local(point).abs() - item.size * .5
+			gap = minf(gap, distance[distance.max_axis_index()])
+		if grip.weight > .25 and grip.weight < .75:
+			var rig: Skeleton3D = world.avatar.skeleton
+			var clip: String = world.avatar.motion.current_animation
+			for side in [".L", ".R"]:
+				if not grip.contacts.has(side): return false
+				var sign_x := 1. if side == ".L" else -1.
+				var outside := sign_x * rig.to_local(grip.contacts[side]).x
+				closest = minf(closest, outside)
+				passes[clip + side] = true
 		if grip.weight >= .999:
 			for side in [".L", ".R"]:
 				if not grip.contacts.has(side): return false
+				var palm := mesh.to_local(grip.contacts[side])
+				if not palm.is_finite() or absf(absf(palm.x) - item.size.x * .5) > .05: return false
 				reach = maxf(reach, grip.contacts[side].distance_to(grip.targets[side]))
 				grips += 1
 		for ankle in sample.ankles:
@@ -226,6 +251,8 @@ func check_box(world, sample: Sample, clearance: float) -> bool:
 			var ground := root.world_3d.direct_space_state.intersect_ray(query)
 			if ground.is_empty() or not ankle.is_finite(): return false
 			maximum = maxf(maximum, absf(ankle.y - ground.position.y - clearance))
-	print("BOX ", maximum, " hands ", grips, " error ", reach)
+	print("BOX ", maximum, " hands ", grips, " error ", reach, " approach ", closest, " spine ", gap)
+	if gap < .10 or closest < .30 or not passes.has_all(["Pickup.L", "Pickup.R", "PutDown.L", "PutDown.R"]): return false
+	if world.avatar.grip.crate_transfer or not mesh.transform.is_equal_approx(Transform3D.IDENTITY): return false
 	return maximum < .025 and reach < .025 and grips > 40 and world.life.held == -1 \
 			and clips.has_all(["Pickup", "Carry", "PutDown"])

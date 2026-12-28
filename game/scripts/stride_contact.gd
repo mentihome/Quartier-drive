@@ -73,6 +73,7 @@ func _process_modification() -> void:
 	var player: AnimationPlayer = avatar.motion
 	var clip := player.current_animation
 	var moving := clip == "Walk" or clip == "Run"
+	var lifting: bool = clip in ["Pickup", "PutDown"] and avatar.grip.crate_transfer
 	var phase := player.current_animation_position / maxf(.001, player.current_animation_length)
 	var half_stance := .15 if clip == "Run" else .25
 	var origin: Vector3 = avatar.model.global_position
@@ -93,14 +94,14 @@ func _process_modification() -> void:
 			leg.planted = false
 		var target := ankle
 		if weight > 0.:
-			if moving and weight > .95:
+			if (moving or lifting) and weight > .95:
 				if not leg.planted:
 					leg.anchor = ankle
 				leg.planted = true
 			if leg.planted:
 				# Release excessive twist on a reversal instead of crossing the knees.
 				var delta := (leg.anchor - ankle) * Vector3(1, 0, 1)
-				leg.anchor = ankle + delta.limit_length(.125)
+				leg.anchor = ankle + delta.limit_length(.36 if lifting else .125)
 				target = ankle.lerp(leg.anchor, weight)
 			var y := leg.surface.y - leg.normal.dot((target - leg.surface) * Vector3(1, 0, 1)) / leg.normal.y
 			y += avatar.ground.lift(target, y)

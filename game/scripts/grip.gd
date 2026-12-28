@@ -9,6 +9,8 @@ var steer := 0.
 var steering := 0.
 var sweep := 0.
 var squat := 0.0
+var crate_transfer := false
+var box_depth := 0.
 var bend_separately := false
 var weight := 0.0
 
@@ -63,29 +65,72 @@ func _process_modification() -> void:
 		var hand := sk.get_bone_global_pose(wrist).origin
 		var palm := sk.get_bone_global_pose(finger).origin.lerp(hand, 0.23)
 		var goal := palm.lerp(sk.to_local(targets[side]), weight)
-		var axis := (goal - shoulder).normalized()
 		var a := shoulder.distance_to(mid)
-		var b := mid.distance_to(palm)
+		var outward := Vector3.RIGHT if side == ".L" else Vector3.LEFT
+		# Approach the box from outside the knees. At both ends the arc
+		# vanishes so we keep the authored rest pose and the exact grip.
+		var wrist_basis := sk.get_bone_global_pose(wrist).basis
+		if crate_transfer:
+			wrist_basis = _grasp_basis(sk, side, hand, palm, wrist_basis)
+			var local_palm := sk.get_bone_global_pose(wrist).basis.inverse() * (palm - hand)
+			goal -= wrist_basis * local_palm
+			goal += outward * (a * .56 * sin(PI * weight))
+		var axis := (goal - shoulder).normalized()
+		var b := mid.distance_to(hand if crate_transfer else palm)
 		var distance := clampf(shoulder.distance_to(goal), absf(a-b)+0.001, a+b-0.001)
 		var along := (a*a - b*b + distance*distance) / (2.0*distance)
 		var pole := Vector3(0.65 if side == ".L" else -0.65, -1, -0.25)
 		var bend := (pole - axis * pole.dot(axis)).normalized()
 		# Bias the elbow away from the torso during the turn. The authored
 		# position retains the swing and the offset scales with upper-arm length.
-		if motion and motion.current_animation == "Grill":
-			var outward := Vector3.RIGHT if side == ".L" else Vector3.LEFT
-			var offset := mid - shoulder + outward * a * .65
+		if crate_transfer or (motion and motion.current_animation == "Grill"):
+			var bias := .74 * sqrt(weight) if crate_transfer else .65
+			var offset := mid - shoulder + outward * a * bias
 			var projected := offset - axis * axis.dot(offset)
 			if projected.length_squared() > 0.000025:
 				bend = projected.normalized()
 		var new_mid := shoulder + axis * along + bend * sqrt(maxf(a*a-along*along, 0))
 		_aim(sk, upper, mid-shoulder, new_mid-shoulder)
 		var now := sk.get_bone_global_pose(finger).origin.lerp(sk.get_bone_global_pose(wrist).origin, 0.23)
+		if crate_transfer:
+			now = sk.get_bone_global_pose(wrist).origin
 		_aim(sk, elbow, now-new_mid, shoulder+axis*distance-new_mid)
+		if crate_transfer:
+			var pose := sk.get_bone_global_pose(wrist)
+			pose.basis = wrist_basis
+			sk.set_bone_global_pose(wrist, pose)
+			_flatten_fingers(sk, side, outward)
 		contacts[side] = sk.to_global(sk.get_bone_global_pose(finger).origin.lerp(sk.get_bone_global_pose(wrist).origin, 0.23))
 
 		if rings.has(side):
 			_close_hand(sk,side,rings[side])
+
+# Match the knuckle line to the wall of the crate. Blend before
+# solving the elbow so the wrist still places the palm on target.
+func _grasp_basis(sk: Skeleton3D, side: String, hand: Vector3, palm: Vector3, base: Basis) -> Basis:
+	var index := sk.find_bone("finger2-1" + side)
+	var little := sk.find_bone("finger5-1" + side)
+	if mini(index, little) < 0 or hand.is_equal_approx(palm): return base
+	var line := sk.get_bone_global_pose(index).origin - sk.get_bone_global_pose(little).origin
+	var direction := (palm - hand).normalized()
+	if direction.cross(line).length_squared() < .000001: return base
+	var current := Basis.looking_at(direction, line)
+	var desired := Basis.looking_at(Vector3(0, -.45, 1.), Vector3.UP)
+	var rotation := (desired * current.inverse()).get_rotation_quaternion()
+	return Basis(Quaternion.IDENTITY.slerp(rotation, weight)) * base
+
+# Open curled fingertips against the flat wall while leaving the thumb free.
+func _flatten_fingers(sk: Skeleton3D, side: String, outward: Vector3) -> void:
+	for digit in range(2, 6):
+		var slope := -.45 - .097 * (digit - 3)
+		for part in range(1, 4):
+			var bone := sk.find_bone("finger%d-%d%s" % [digit, part, side])
+			if bone < 0: break
+			var pose := sk.get_bone_global_pose(bone)
+			var along := pose.basis.y.normalized()
+			var desired := (Vector3(0, slope, 1.) - outward * .15).normalized()
+			pose.basis = Basis(Quaternion.IDENTITY.slerp(Quaternion(along, desired), weight)) * pose.basis
+			sk.set_bone_global_pose(bone, pose)
 
 # Bend the three finger joints around the vertical outer wire. Do not
 # change joint lengths or assume the optional pilot rig has full fingers.
@@ -121,7 +166,10 @@ func _bend_down(sk: Skeleton3D) -> void:
 	# Add flexion to the 43 degree knee bend authored into Pickup/PutDown.
 	var angle := deg_to_rad(23.0)*squat
 	pose.origin.y -= 0.87*(cos(deg_to_rad(43.)*squat)-cos(deg_to_rad(43.)*squat+angle))
-	pose.origin.z += 0.15*squat
+	# The authored crouch draws the chest forward. Sit back at close
+	# range, then follow the box out as it reaches the drop point.
+	var shift := clampf(box_depth - .82, -.33, .15) if crate_transfer else .15
+	pose.origin.z += shift * squat
 	sk.set_bone_global_pose(root, pose)
 	_rotate(sk,"spine05",angle*1.6)
 	_rotate(sk,"head",-angle*0.6)
