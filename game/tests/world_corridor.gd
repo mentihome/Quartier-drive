@@ -33,6 +33,27 @@ func walk(to:Vector2):
 	push_error("Blocked at %s heading for %s"%[w.player.position,to])
 	quit(1)
 
+# M02 pauses the resident at the landing. Follow the real speaker,
+# complete the conversation at arm's length and continue past the chair.
+func meet_at_landing():
+	var resident=w.npcs[6].node
+	assert(summer.approach_actor()==resident)
+	for frame in 440:
+		var direction:Vector3=(resident.position-w.player.position).slide(Vector3.UP)
+		if direction.length()<1.26:break
+		w.move_touch=Vector2(direction.x,direction.z).normalized().rotated(w.heading)
+		await physics_frame
+	w.move_touch=Vector2.ZERO
+	var gap:float=(resident.position-w.player.position).slide(Vector3.UP).length()
+	assert(gap>=1.10 and gap<1.26)
+	assert(game.nearest().get("kind")=="npc" and game.nearest().index==6)
+	w._do_action()
+	assert(game.dialog_open and game.conversation.speaker==resident)
+	game.dialog_box.get_child(2).pressed.emit()
+	assert(not game.dialog_open and summer.state.step==7 and summer.approach_actor()==null)
+	assert(game.Saves.restore().summer.step==7)
+	print("LANDING TALK PASS · M02 ",gap," m · plan saved")
+
 func clearance():
 	var space=w.get_world_3d().direct_space_state
 	var query:=PhysicsShapeQueryParameters3D.new()
@@ -147,6 +168,7 @@ func run():
 	assert(game.held==-1 and summer.state.step==6)
 	await walk(Vector2(-18,-10))
 	await walk(Vector2(-21,-7))
+	await meet_at_landing()
 	await walk(Vector2(-23.5,-1))
 	await walk(Vector2(-28,-3))
 	await walk(Vector2(-34,-6))

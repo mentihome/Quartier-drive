@@ -15,6 +15,8 @@ for test in save_integrity recovery grill_contact stride equipment cup_60 smoke 
     echo "Testing $test"
     check_game "$test" --fixed-fps 60 -s "tests/$test.gd"
 done
+grep -q "LANDING TALK PASS" "$logs/world_corridor.log"
+grep -q "WORLD CORRIDOR PASS" "$logs/world_corridor.log"
 check_game conversation --fixed-fps 15 -s tests/conversation.gd --quit-after 1200
 grep -q "CONVERSATION PASS" "$logs/conversation.log"
 check_game dialogue_reel --fixed-fps 15 -s tests/dialogue_reel.gd --quit-after 1200
