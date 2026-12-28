@@ -1,5 +1,7 @@
 # Changelog
 
+- **0.5.0 · PR #21** – Bei den Gesprächen in M02 und M08 bleibt Platz vor der angesprochenen Figur und vor den Fussstützen des Rollstuhls. Ein Schritt zur Seite oder zurück ist weiterhin möglich.
+
 - **0.5.0 · PR #21** – Das Beet an Haus 3 und weitere Hecken und Pfosten blockieren die Figur. Der Weg zur Werkstatt bleibt durch eine Lücke in der Hecke offen. Beim Laden blockierter Aussenpositionen prüft das Spiel auch die Gebäudegrundrisse.
 
 - **0.5.0 · PR #21** – Im 3 gegen 3 zeigt ein Pfeil die Schussrichtung. Die Haltedauer bestimmt die Stärke. Sprint und Erholung gelten pro Figur. Die Hinterräder des Rollstuhls drehen sich mit dem zurückgelegten Weg. Die Werkstatt ist auch direkt an der sichtbaren Tür erreichbar. Die Hausreihe aus #28 verwendet sechs Dachstudios und zwei höhere Hälften. In M08 führt der Kampagnentest durch die Öffnung der Hecke.

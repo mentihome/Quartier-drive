@@ -173,6 +173,29 @@ func destination(id:String) -> Vector3:
 		if d.id==id: return d.pos
 	return Vector3.ZERO
 
+# Keep the last step of a conversation approach clear of feet and
+# wheelchair footrests. Only limit motion into the current speaker.
+# A sidestep or a step away remains fully controlled by the player.
+func approach_actor():
+	if dark() or g.zone!="outside":return null
+	var id:String=current()[2]
+	if id not in ["child0","child1"]:return null
+	var actor=w.npcs[preload("res://scripts/characters.gd").IDS.find(id)].node
+	return actor if actor.visible else null
+
+func approach_speaker(velocity:Vector2,dt:float)->Vector2:
+	if velocity.is_zero_approx():return velocity
+	var actor=approach_actor()
+	if not actor:return velocity
+	var to:Vector3=actor.global_position-w.player.global_position
+	var offset:=Vector2(to.x,to.z)
+	var distance:=offset.length()
+	if distance>2. or distance<.001:return velocity
+	var axis:=offset/distance
+	var room:=1.16 if actor.chair else 1.
+	var speed:=maxf(0.,distance-room)/maxf(.001,dt)
+	return velocity-axis*maxf(0.,velocity.dot(axis)-speed)
+
 func objective_id()->String:
 	if Case.pending(self) and not dark():return Case.goal(self)
 	return current()[2]

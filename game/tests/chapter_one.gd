@@ -67,7 +67,7 @@ func _walk_direct(via = null):
 		var p: Vector3 = s.target()
 		var point: Vector2 = via if via != null else Vector2(p.x,p.z)
 		var diff := point - Vector2(w.player.position.x,w.player.position.z)
-		if via==null and s.current()[2]=="adult" and diff.length()<1.25:
+		if via==null and s.current()[2] in ["adult","child0","child1"] and diff.length()<1.25:
 			var nearby:Dictionary=g.nearest()
 			if nearby.get("kind")=="npc" and w.npcs[nearby.index].node.position.is_equal_approx(p):
 				origin.pressed=false
@@ -109,6 +109,12 @@ func action(choice := 0):
 	print(s.state.step," ",s.current()[1]," ",g.nearest().get("kind")," ",g.zone)
 	key(KEY_E)
 	if g.dialog_open:
+		if s.current()[2] in ["child0","child1"]:
+			var speaker=g.conversation.speaker
+			assert(speaker and speaker.position.is_equal_approx(s.target()))
+			var gap:float=(speaker.global_position-w.player.global_position).slide(Vector3.UP).length()
+			assert(gap>=(.98 if speaker.chair else .86))
+			print("CLUE APPROACH ",s.current()[2]," ",gap)
 		await read_dialog()
 		g.dialog_box.get_child(2+choice).pressed.emit()
 		if g.dialog_open: key(KEY_ESCAPE)

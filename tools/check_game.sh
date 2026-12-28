@@ -59,6 +59,8 @@ for phase in start reopen; do
 done
 grep -q 'EXIT FAILURE RECOVERY PASS' "$logs/exit-start.log"
 grep -q 'EXIT COLD PASS' "$logs/exit-reopen.log"
+check_game approach_space --fixed-fps 15 -s tests/approach_space.gd --quit-after 1900
+grep -q 'PERSONAL SPACE PASS' "$logs/approach_space.log"
 check_game workshop_entry --fixed-fps 30 -s tests/workshop_entry.gd --quit-after 2500
 grep -q "WORKSHOP PASS" "$logs/workshop_entry.log"
 check_game match_input --fixed-fps 15 -s tests/match_input.gd --quit-after 1900

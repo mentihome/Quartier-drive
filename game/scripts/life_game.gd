@@ -468,6 +468,9 @@ func nearest() -> Dictionary:
 	var distance:=3.2
 	for c in list:
 		var d:=_distance(c.pos)
+		# The speaker and the clue should agree even near another resident.
+		if c.kind=="npc" and held<0 and d<1.75 and world.npcs[c.index].id==summer.objective_id():
+			return c
 		# An adult walking past the decoration must remain the interaction target
 		# while the player reaches for the conversation button.
 		if c.kind=="npc" and d<1.8 and held<0 and summer.objective_id()=="adult":
