@@ -1,4 +1,5 @@
 extends Node
+const Case=preload("res://scripts/festival_case.gd")
 const Cup=preload("res://scripts/cup.gd")
 var g:Node
 var w:Node3D
@@ -157,6 +158,7 @@ func prompt() -> String:
 	if dark() and state.night=="called": return "N03 · Die Spiel-Polizei ist unterwegs."
 	if dark(): return "N03 · "+(registry.report.prompt if state.night=="hint" else "Nachtwache · Im Auftragsbuch bis morgen schlafen.")
 	var a:=current()
+	if Case.pending(self):return Case.prompt(self)
 	var extra:=""
 	if a[1]=="meet": extra=" %d/2"%state.seen.size()
 	if a[1]=="invite": extra=" %d/3"%state.team.size()
@@ -177,6 +179,10 @@ func destination(id:String) -> Vector3:
 		if d.id==id: return d.pos
 	return Vector3.ZERO
 
+func objective_id()->String:
+	if Case.pending(self) and not dark():return Case.goal(self)
+	return current()[2]
+
 func target() -> Vector3:
 	if dark(): return destination("watch")
 	if current()[1]=="bring" and g.held<0:
@@ -185,7 +191,7 @@ func target() -> Vector3:
 				if it.zone==g.zone: return it.node.position
 				if g.zone=="outside": return g.doors[int(it.zone.right(1))].pos
 	var a:=current()
-	var key:String=a[2]
+	var key:String=objective_id()
 	if g.zone!="outside":
 		for it in g.items:
 			if it.id==key and it.zone==g.zone and g.held<0: return it.node.position
@@ -252,6 +258,9 @@ func event(action:String,value:Variant=null,fixture:Dictionary={},score:=Vector2
 		state.help=value=="Zusammen"
 		if state.help: state.unity+=2
 		else: practice("Handwerk")
+	if action=="council":
+		if Case.pending(self):return
+		Case.council(self,value)
 	if action=="clue": practice("Spurensuche")
 	if action=="find": state.rival=0 if value=="Versöhnen" else 1
 	state.choices[a[0]+"-"+action]=value
@@ -264,6 +273,8 @@ func event(action:String,value:Variant=null,fixture:Dictionary={},score:=Vector2
 	if action=="goals": film.play("C03")
 	if action=="missing": film.play("C05")
 	if action=="find": film.play("C06")
+	if a[0]=="M17":film.play("C09")
+	if action=="lights":film.play("C10")
 
 func practice(key:String) -> void:
 	var id:String=str(w.selected)
@@ -303,6 +314,10 @@ func refresh() -> void:
 			spot.label.position = spot.pos + Vector3.UP * 2
 		if stage_size=="Grosse Bühne":
 			for x in [-35,-27]: w._box(w._ground_point(x,1,.4),Vector3(3,.8,3.6),Color.SADDLE_BROWN)
+	if stage_size!="":
+		w.detail.dressing.dress_show(w._ground_point(-31,1),g.activity.Setlist.tier(self))
+		var till=w.detail.dressing.till
+		till.visible=current()[0] not in ["M19","M20"]
 	for i in 4:
 		lawn[i].visible=state.step>=12
 		leaves[i].visible=state.step<13
@@ -365,6 +380,24 @@ func time_jump() -> void:
 	g.close_dialog()
 	g.save_progress()
 
+# The choice stays immediate even if the player skips the exchange or
+# a recording is absent. Only the next line waits for playback.
+func _ask_about_letter(i:int, entry:Dictionary) -> void:
+	var npc:Dictionary = w.npcs[i]
+	var reply:String = entry.reply.replace("{line}",entry.speakers[npc.id])
+	var role := "adult"+str(w.selected)
+	event("meet",i)
+	g._speak(i,reply,[["Weiter",g.close_dialog]])
+	var title:Label = g.dialog_box.get_child(0)
+	var text:Label = g.dialog_box.get_child(1)
+	var respond := func():
+		title.text = npc.name
+		w.speech.show_line("M01.reply."+npc.id,npc.node,text,reply)
+	if w.speech.show_line("M01.ask."+role,w.avatar,text,entry.question,respond):
+		title.text = w.profiles[w.selected].name
+	else:
+		respond.call()
+
 func talk(i:int) -> bool:
 	var a:=current()
 	if dark() or a[1]=="free": return false
@@ -375,6 +408,11 @@ func talk(i:int) -> bool:
 		if i in group:
 			var reminder := "Dr Brief? Dä hesch mir scho zeigt." if a[1]=="meet" else "I bi scho im Team!"
 			g._speak(i,reminder+" Frag no öpper angers.",[["Witeri Frage",func(): g.talk(i,true)]])
+			return true
+		if a[1]=="meet":
+			g._speak(i,entry.get("dialog","Hoi!"),[[entry.question,_ask_about_letter.bind(i,entry)],
+				["Witeri Frage",func(): g.talk(i,true)]])
+			w.speech.show_line("M01.hello."+n.id,n.node,g.dialog_box.get_child(1),entry.get("dialog","Hoi!"))
 			return true
 		var line:String=entry.speakers[n.id]
 		g._speak(i,entry.get("dialog","Hoi!"),[[entry.question,func():
@@ -407,6 +445,7 @@ func interact(id:String) -> bool:
 			g._open_dialog("N03 · "+registry.report.title,registry.report.dialog,[[registry.report.choice,report]])
 		else: g.notify(prompt())
 		return true
+	if Case.interact(self,id):return true
 	var a:=current()
 	if id=="wash" and a[1]=="game" and a[2]==id:
 		g._open_dialog("Die Wäscheleine","Ein dreieckiges Stück Stoff flattert zwischen zwei Tüchern. Was passt zum Pfeil am Sockel?",[
@@ -432,6 +471,9 @@ func interact(id:String) -> bool:
 	var buttons:Array=[]
 	for opt in entry.choices: buttons.append([entry.choices[opt],choose.bind(a,opt)])
 	var body:String=entry.get("dialog",prompt())
+	if a[1]=="council":
+		body+="\n"+("Die Spiel-Polizei hat die Kasse gefunden. +30 QF für den FC." if state.choices.get("M20-report")=="Belege" else "Wir starten mit einer Ersatzkasse.")
+		body+="\nArbeit stärkt den Zusammenhalt. Das Benefizfest bringt %d QF. Eine Entschuldigung gibt 5 Ruf."%(10+2*g.activity.Setlist.count(self))
 	if a[1]=="build" and state.choices.get("M11-invited")==true:
 		body+="\nDie Tal-Kicker sind eingeladen und helfen beim Aufbau."
 	g._open_dialog(a[0]+" · "+("Der Brief unter dem Baum" if a[1]=="read" else "Quartier-FC"),body,buttons)

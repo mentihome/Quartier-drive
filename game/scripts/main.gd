@@ -33,6 +33,7 @@ var task_label: Label
 var music_label: Label
 var music: AudioStreamPlayer
 var ambience: AudioStreamPlayer
+var speech := preload("res://scripts/speech.gd").new()
 var playing := false
 var npcs: Array[Dictionary] = []
 var action_label: Label
@@ -65,6 +66,7 @@ func _ready() -> void:
 	_make_npcs()
 	_make_audio()
 	_make_menu()
+	if OS.has_feature("android"):get_tree().quit_on_go_back=false
 	life=Life.new()
 	add_child(life)
 	life.setup(self)
@@ -80,8 +82,25 @@ func _ready() -> void:
 		add_child(route)
 		route.run.call_deferred(self)
 
+func _notification(what:int):
+	if what!=NOTIFICATION_WM_GO_BACK_REQUEST or not life:return
+	if life.summer.film.scene_id!="":life.summer.film.finish()
+	elif playing:
+		var back:=InputEventKey.new()
+		back.keycode=KEY_ESCAPE
+		back.pressed=true
+		_unhandled_input(back)
+	elif menu.panel or menu.resume:menu.back()
+	else:get_tree().quit()
+
+func continue_point()->Vector2:
+	return get_viewport().get_final_transform()*menu.enter.get_global_rect().get_center()
+
 func _report_android_frame() -> void:
-	# The activity can be running long before the first menu frame is drawn.
+	# Report the live control in window pixels after letterboxing. Do not
+	# log any of the profile, save location or selected character.
+	var target:=continue_point()
+	print("NEIGHBORS menu target ",roundi(target.x)," ",roundi(target.y))
 	print("NEIGHBORS menu frame ", RenderingServer.get_current_rendering_method(),
 			" lights ", ProjectSettings.get_setting_with_override("rendering/limits/opengl/max_lights_per_object"))
 
@@ -656,6 +675,7 @@ func _make_npcs() -> void:
 func _make_audio() -> void:
 	ambience=AudioStreamPlayer.new()
 	add_child(ambience)
+	add_child(speech)
 	if ResourceLoader.exists("res://audio/neighborhood.ogg"):
 		ambience.stream=load("res://audio/neighborhood.ogg")
 		ambience.stream.loop=true
@@ -729,7 +749,9 @@ func _start_play() -> void:
 	if life.summer.current()[1]=="bring" and life.held<0: life.notify("Hol den abgelegten Gegenstand beim Zielmarker.")
 	playing=true
 	life.summer.refresh()
-	life.save_progress()
+	var stored:bool=life.save_progress()
+	if OS.has_feature("android") and OS.is_debug_build():
+		print("NEIGHBORS continue save ",stored)
 	menu.hide()
 
 func _open_menu() -> void:

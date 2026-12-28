@@ -9,8 +9,16 @@ var world
 var vista:=Camera3D.new()
 var selector:=Label.new()
 var enter:Button
-var ambience:Button
-var score:Button
+const Saves=preload("res://scripts/save_service.gd")
+const Panels=preload("res://scripts/menu_panels.gd")
+const PREFS:="user://summer_options.cfg"
+var screen:=Control.new()
+var panel
+var progress:Label
+var volumes:=[100,100]
+var profile:=-1
+var resume:=false
+var gameplay_lod:=1.
 var label_layers:Dictionary={}
 var shortcuts:Control
 
@@ -20,6 +28,8 @@ func setup(owner_world:Node3D,buttons:Control):
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	world.add_child(vista)
 	vista.fov=52
+	gameplay_lod=get_viewport().mesh_lod_threshold
+	_load_options()
 	vista.cull_mask=world.camera.cull_mask & ~LABEL_LAYER
 	vista.global_transform=world.detail.corridor.shot("C00",.055)
 	if not preload("res://scripts/save_service.gd").benchmark and ResourceLoader.exists("res://world/private_menu.png"):
@@ -40,42 +50,47 @@ func setup(owner_world:Node3D,buttons:Control):
 	shade.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
 	add_child(shade)
 	shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var screen:=Control.new()
 	add_child(screen)
 	screen.set_anchors_preset(Control.PRESET_CENTER_LEFT)
 	screen.position=Vector2(76,-332)
 	screen.size=Vector2(530,664)
 	screen.offset_top=-332
 	screen.offset_bottom=332
-	_text(screen,"BÄRAU    /    DER SOMMER, DER ALLES VERÄNDERT",34,16,SOFT)
-	_text(screen,"NEIGHBORS",53,78,LIGHT,true)
-	_text(screen,"U N I T E D   B Y   T H E   F E N C E",159,19,GOLD,true)
+	_text(screen,"BÄRAU    /    DER SOMMER, DER ALLES VERÄNDERT",17,16,SOFT)
+	_text(screen,"NEIGHBORS",32,78,LIGHT,true)
+	_text(screen,"U N I T E D   B Y   T H E   F E N C E",133,19,GOLD,true)
 	var line:=ColorRect.new()
 	screen.add_child(line)
 	line.color=Color("78a29482")
-	line.position=Vector2(0,227)
+	line.position=Vector2(0,188)
 	line.size=Vector2(474,1)
 	screen.add_child(selector)
-	selector.position=Vector2(0,263)
+	selector.position=Vector2(0,210)
 	selector.add_theme_font_size_override("font_size",17)
 	selector.add_theme_color_override("font_color",GOLD)
-	world.menu_label=_text(screen,"",293,39,LIGHT,true)
-	world.task_label=_text(screen,"",351,21,SOFT)
+	world.menu_label=_text(screen,"",237,39,LIGHT,true)
+	world.task_label=_text(screen,"",294,21,SOFT)
 	for label in [world.menu_label,world.task_label]:
 		label.clip_text=true
 		label.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 		label.size.x=337 if label==world.menu_label else 474
-	_action(screen,"‹",Vector2(349,299),Vector2(56,58),world._select.bind(-1),34)
-	_action(screen,"›",Vector2(418,299),Vector2(56,58),world._select.bind(1),34)
-	enter=_action(screen,"Quartier betreten    →",Vector2(0,414),Vector2(474,68),world._start_play,25,true)
-	_action(screen,"Proberunde spielen",Vector2(0,492),Vector2(225,49),_tour.bind("play"),17)
-	_action(screen,"90 s ansehen",Vector2(239,492),Vector2(235,49),_tour.bind("auto"),17)
-	ambience=_action(screen,"",Vector2(0,550),Vector2(225,50),_ambient,17)
-	score=_action(screen,"",Vector2(239,550),Vector2(235,50),_music,17)
-	world.music_label=_text(screen,"",604,15,SOFT)
-	_sound_caption()
+	_action(screen,"‹",Vector2(349,245),Vector2(56,58),world._select.bind(-1),34)
+	_action(screen,"›",Vector2(418,245),Vector2(56,58),world._select.bind(1),34)
+	progress=_text(screen,"",343,17,LIGHT)
+	progress.clip_text=true
+	progress.size.x=474
+	progress.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
+	enter=_action(screen,"Quartier betreten    →",Vector2(0,389),Vector2(474,66),world._start_play,25,true)
+	for i in 4:
+		var titles:=["Neues Spiel","Spielstände","Aufträge & Karte","Musikbibliothek"]
+		_action(screen,titles[i],Vector2((i%2)*242,463+floori(i/2.)*55),Vector2(232,47),open.bind(["new","saves","guide","songs"][i]),18)
+	_action(screen,"Proberunde spielen",Vector2(0,573),Vector2(181,47),_tour.bind("play"),16)
+	_action(screen,"90 s ansehen",Vector2(189,573),Vector2(129,47),_tour.bind("auto"),16)
+	_action(screen,"Einstellungen",Vector2(326,573),Vector2(148,47),open.bind("options"),16)
+	world.music_label=_text(screen,"",623,14,GOLD)
+	if world.music.stream:world.music_label.text="Neighbors   /   Frescoflow    ·    Seasons of the Valley"
 	var source:="© OpenStreetMap contributors  ·  © swisstopo" if world.map_data.has("sources") else "Fiktive Testkarte"
-	_text(screen,source,632,14,SOFT)
+	_text(screen,source,644,14,SOFT)
 	visibility_changed.connect(sync)
 
 func _text(parent:Control,words:String,y:float,pt:int,ink:Color,bold:=false) -> Label:
@@ -94,6 +109,7 @@ func _text(parent:Control,words:String,y:float,pt:int,ink:Color,bold:=false) -> 
 
 func _action(parent:Control,words:String,at:Vector2,extent:Vector2,fn:Callable,pt:int,gold:=false) -> Button:
 	var btn:Button=world._button(parent,words,fn)
+	btn.clip_text=true
 	btn.custom_minimum_size=extent
 	btn.size=extent
 	btn.position=at
@@ -119,20 +135,64 @@ func _tour(mode:String):
 	if not world.playing:
 		world.life.Saves.change_tour(get_tree(),mode,world.selected)
 
-func _ambient():
-	world.ambience.stream_paused=not world.ambience.stream_paused
-	_sound_caption()
+func _load_options():
+	if Saves.benchmark or not FileAccess.file_exists(PREFS):return
+	var config:=ConfigFile.new()
+	if config.load(PREFS)!=OK:return
+	for i in 2:
+		var value:Variant=config.get_value("volume",str(i),100)
+		if value is int:set_volume(i,clampi(value,0,100))
+	var captions:Variant=config.get_value("speech","captions",0)
+	var voices:Variant=config.get_value("speech","enabled",true)
+	if captions is int and captions>=0 and captions<=2:world.speech.mode=captions
+	if voices is bool:world.speech.enabled=voices
+	var quality:Variant=config.get_value("display","quality",-1)
+	if quality is int and quality>=0 and quality<=2:
+		profile=quality
+		world.detail.weather.set_quality(profile)
 
-func _music():
-	world.music.stream_paused=not world.music.stream_paused
-	_sound_caption()
+func set_volume(index:int,percent:int):
+	volumes[index]=percent
+	var channel:AudioStreamPlayer=[world.ambience,world.music][index]
+	channel.volume_linear=db_to_linear([-12.,-15.][index])*percent*.01
+	if index==1 and world.life:world.life.activity.audio.player.volume_db=channel.volume_db
 
-func _sound_caption():
-	ambience.disabled=world.ambience.stream==null
-	ambience.text="Umgebung  ·  "+("Aus" if ambience.disabled or world.ambience.stream_paused else "Ein")
-	score.disabled=world.music.stream==null
-	score.text="Musik  ·  "+("Nicht geladen" if score.disabled else ("Aus" if world.music.stream_paused else "Ein"))
-	world.music_label.text="Frescoflow  ·  Neighbors" if not score.disabled else ""
+func save_options()->bool:
+	if Saves.benchmark:return false
+	var config:=ConfigFile.new()
+	for i in 2:config.set_value("volume",str(i),volumes[i])
+	config.set_value("display","quality",profile)
+	config.set_value("speech","captions",world.speech.mode)
+	config.set_value("speech","enabled",world.speech.enabled)
+	return config.save(PREFS)==OK
+
+func open(section:String):
+	if panel or Saves.benchmark:return
+	panel=Panels.new()
+	add_child(panel)
+	panel.setup(self,section)
+
+func close_panel():
+	if not panel:return
+	world.life.activity.audio.stop()
+	var focus=panel.previous
+	remove_child(panel)
+	panel.queue_free()
+	panel=null
+	if is_instance_valid(focus) and focus.is_visible_in_tree():focus.grab_focus()
+
+func back():
+	if panel:close_panel()
+	elif resume and not enter.disabled:enter.pressed.emit()
+
+func _input(event:InputEvent):
+	if not is_visible_in_tree() or not event is InputEventKey or not event.pressed or event.echo:return
+	if event.keycode==KEY_ESCAPE:
+		back()
+		get_viewport().set_input_as_handled()
+	elif panel and event.keycode in [KEY_LEFT,KEY_RIGHT,KEY_ENTER] and not get_viewport().gui_get_focus_owner():
+		panel.back.grab_focus()
+		get_viewport().set_input_as_handled()
 
 func choice():
 	selector.text="FIGUR    %02d   /   %02d"%[world.selected+1,world.profiles.size()]
@@ -143,26 +203,35 @@ func sync():
 	world.status.get_parent().visible=not opened
 	shortcuts.visible=not opened
 	world.action_label.visible=not opened
+	# Preserve the distant hills while reducing mesh detail under the title.
+	get_viewport().mesh_lod_threshold=maxf(4.,gameplay_lod) if opened else gameplay_lod
 	if opened:
 		if world.life:
 			world.life.ui.hide()
-			enter.text="Weiterspielen    →" if world.life.Saves.restore().size()>0 else "Quartier betreten    →"
+			var saved:=not Saves.restore().is_empty() or not Saves.legacy().is_empty()
+			enter.text="Weiterspielen    →" if saved else "Quartier betreten    →"
+			enter.disabled=Saves.active_slot()<0
+			progress.text=world.life.summer.prompt() if saved else "Dein Sommer beginnt mit einem Brief am Zaun."
+			if enter.disabled:progress.text="Bitte wähle einen Spielstand aus."
+			elif saved:progress.text="Tag %d    /    "%world.life.summer.state.day+progress.text
 		# Do not hide prompts permanently when returning from the menu.
 		for label in world.find_children("*","Label3D",true,false):
 			if not label_layers.has(label):label_layers[label]=label.layers
 			label.layers=LABEL_LAYER
 		vista.current=true
 	else:
+		resume=true
+		close_panel()
 		for label in label_layers:
 			if is_instance_valid(label):label.layers=label_layers[label]
 		label_layers.clear()
 		world.camera.current=true
 
 func _unhandled_key_input(event:InputEvent):
-	if not is_visible_in_tree() or not event.pressed or event.is_echo():return
+	if panel or not is_visible_in_tree() or not event.pressed or event.is_echo():return
 	if event.keycode in [KEY_LEFT,KEY_RIGHT]:
 		world._select(-1 if event.keycode==KEY_LEFT else 1)
-	elif event.keycode==KEY_ENTER and not get_viewport().gui_get_focus_owner():
+	elif event.keycode==KEY_ENTER and not enter.disabled and not get_viewport().gui_get_focus_owner():
 		enter.pressed.emit()
 	else:return
 	get_viewport().set_input_as_handled()

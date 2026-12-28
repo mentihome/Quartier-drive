@@ -9,6 +9,25 @@ from tempfile import TemporaryDirectory
 
 @unittest.skipUnless(shutil.which("bash"), "Bash is needed for the hosted Linux job")
 class UpgradeInstallTests(unittest.TestCase):
+    def test_continue_target(self):
+        for value, expected in [
+            ("I godot : NEIGHBORS menu target 313 450\r\n", "313 450"),
+            ("NEIGHBORS menu target 190 360\nNEIGHBORS menu target 240 334", "240 334"),
+            ("NEIGHBORS menu target 0 0", ""),
+            ("NEIGHBORS menu target 1280 496", ""),
+            ("NEIGHBORS menu target 310 720", ""),
+            ("NEIGHBORS menu target -2 480", ""),
+            ("NEIGHBORS menu target 290 422 trailing", ""),
+            ("NEIGHBORS menu frame gl_compatibility lights 8", ""),
+        ]:
+            with self.subTest(value=value):
+                result = subprocess.run(
+                    ["bash", "-c", "set -euo pipefail; source tools/ci_install.sh; menu_target"],
+                    input=value, capture_output=True, text=True, cwd=Path(__file__).resolve().parents[1],
+                )
+                self.assertEqual(result.returncode == 0, bool(expected))
+                self.assertEqual(result.stdout.strip(), expected)
+
     def simulate(self, scenario):
         script = r"""
 set -euo pipefail

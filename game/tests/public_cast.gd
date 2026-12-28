@@ -21,7 +21,13 @@ func run():
 	var ui=w.menu
 	var panel=ui.get_node("CastPreview")
 	assert(ui.vista.current and not w.status.get_parent().visible and not ui.shortcuts.visible)
-	assert(ui.score.disabled==(w.music.stream==null))
+	# The old score toggle now lives in the library and audio settings.
+	assert(w.music_label.text.is_empty()==(w.music.stream==null))
+	ui.open("songs")
+	assert(ui.panel.cards.size()==10 and ui.panel.preview.disabled)
+	assert(not w.life.activity.audio.player.playing)
+	ui.close_panel()
+	assert(ui.panel==null and ui.vista.current)
 	var layers:Dictionary=ui.label_layers.duplicate()
 	assert(not layers.is_empty())
 	for item in layers:assert(item.layers & ui.vista.cull_mask==0)

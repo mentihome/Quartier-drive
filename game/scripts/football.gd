@@ -1,6 +1,7 @@
 extends Node
 # Arcade football: player-controlled shooting, ball friction, CPU opponent,
 # goals, match timer, and three distinct knockout rounds.
+const MatchStrip=preload("res://scripts/match_strip.gd")
 const Avatar=preload("res://scripts/neighbor_avatar.gd")
 var life: Node
 var world: Node3D
@@ -10,6 +11,7 @@ var opponent: Node3D
 var active:=false
 var drill:=""
 var squad
+var strip:MatchStrip
 var fixture:Dictionary={}
 var gate:=0
 var struck:=false
@@ -112,6 +114,9 @@ func start(is_tournament:bool,r:int,exercise:="",teams:=false) -> void:
 	if teams and drill=="":
 		squad=preload("res://scripts/training_team.gd").new()
 		squad.setup(self)
+		strip=MatchStrip.new()
+		life.ui.add_child(strip)
+		strip.setup(self)
 	var shade:=preload("res://scripts/pitch_shade.gd").new()
 	shade.setup(self)
 	arena.add_child(shade)
@@ -329,6 +334,8 @@ func finish(won:bool) -> void:
 func abandon() -> void:
 	if not active: return
 	if squad:
+		strip.close()
+		strip=null
 		squad.restore()
 		squad=null
 	active=false

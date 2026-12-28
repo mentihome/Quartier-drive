@@ -146,6 +146,18 @@ for side in (-1,1):
             for a,b in zip(profile[:4],profile[1:5]):
                 face('Tiles',a,b,b+step,a+step)
             face('Tiles',profile[0]+step,profile[4]+step,profile[5]+step,profile[6]+step)
+    # Flush roof lights. The flashing laps over the rolled tile crests.
+    down = run.normalized()
+    normal = (Z + Y*(side*slope)).normalized()
+    for x in (2.18, 10.68):
+        centre = peak + run*2.68 + X*x + normal*.158
+        board('Flash', centre, X*1.24, down*1.68, normal*.043)
+        board('Recess', centre+normal*.039, X*1.10, down*1.52, normal*.056)
+        board('Skylight', centre+normal*.071, X*.985, down*1.38, normal*.024)
+        for edge in (-1,1):
+            board('Flash', centre+X*(edge*.531)+normal*.089, X*.06, down*1.53, normal*.061)
+            board('Flash', centre+down*(edge*.726)+normal*.089, X*1.05, down*.062, normal*.061)
+        board('Zinc', centre+down*.823+normal*.04, X*1.25, down*.092, normal*.048)
     gutter = lip+Y*side*.125-Z*.035
     arc = [gutter+Y*(.106*cos(i*tau/20))-Z*(.106*sin(i*tau/20)) for i in range(11)]
     for a,b in zip(arc,arc[1:]):
@@ -174,10 +186,27 @@ for j in range(11):
     x=3.84+j*.638
     board('Frame',Vector((x,-1.2,2.895)),X*.082,Y*2.48+Z*.302,Z*.105)
     if j<10:
-        board('Zinc',Vector((x+.319,-1.2,2.94)),X*.599,Y*2.45+Z*.30,Z*.044)
+        board('Canopy',Vector((x+.319,-1.2,2.94)),X*.599,Y*2.45+Z*.30,Z*.044)
 for j in range(17):
     board('Deck',Vector((7.03,-.077-j*.154,.081)),X*6.4,Y*.148,Z*.076)
 board('Stone',Vector((7.03,-1.27,-.38)),X*6.31,Y*2.55,Z*.86)
+
+# Deep glazing beads and drip edges for the existing terrace openings.
+for x,w in [(5.15,1.66),(8.2,2.65),(10.99,1.34)]:
+    for side in (-1,1):
+        board('Reveal', Vector((x+side*(w/2+.044),-.036,1.655)),X*.076,Y*.135,Z*1.63)
+    board('Reveal',Vector((x,-.055,2.49)),X*(w+.27),Y*.192,Z*.094)
+    board('PorchMetal',Vector((x,-.195,.877)),X*(w+.23),Y*.143,Z*.044)
+    for edge in (-1,1):
+        board('PorchMetal',Vector((x+edge*w*.38,-.116,.771)),X*.05,Y*.185,Z*.16)
+# Formed gutter and brackets along the existing glass eave.
+for z,y,dy,dz in [(2.74,-2.475,.145,.027),(2.798,-2.54,.025,.138)]:
+    board('PorchMetal',Vector((7.03,y,z)),X*6.58,Y*dy,Z*dz)
+for i in range(11):
+    board('PorchMetal',Vector((3.84+i*.638,-2.365,2.712)),X*.048,Y*.327,Z*.059)
+for a,b in [(Vector((9.98,-2.493,2.73)),Vector((10.11,-2.22,2.53))),
+            (Vector((10.11,-2.22,2.53)),Vector((10.11,-2.22,.13)))]:
+    pipe(a,b,.042,'PorchMetal')
 
 # A zinc-clad dormer for the entrance house only. The slope intersects
 # the back of each cheek, leaving the tile courses intact below the front.
@@ -188,6 +217,36 @@ for x in (5.69,7.75):
     for offset in (-.88,0,.88):
         board('Dormer',Vector((x+offset,2.008,8.64)),X*.059,Y*.135,Z*1.18)
     board('Dormer',Vector((x,2.02,8.08)),X*1.92,Y*.29,Z*.068)
+
+# Slatted gallery on the second house. The deck replaces the metal canopy.
+board('Gallery',Vector((7.03,-1.24,3.124)),X*6.62,Y*2.55,Z*.148)
+for i in range(7):
+    x=3.82+i*1.07
+    board('Gallery',Vector((x,-2.42,3.73)),X*.105,Y*.105,Z*1.1)
+board('Gallery',Vector((7.03,-2.42,4.29)),X*6.61,Y*.168,Z*.081)
+for j in range(47):
+    board('Gallery',Vector((3.88+j*.137,-2.49,3.75)),X*.101,Y*.041,Z*.92)
+for x in (3.82,10.24):
+    board('Gallery',Vector((x,-1.2,4.29)),X*.168,Y*2.45,Z*.081)
+    for j in range(17):
+        board('Gallery',Vector((x,-.11-j*.137,3.75)),X*.044,Y*.1,Z*.92)
+
+# Stitched canvas and a scalloped valance over the family terrace.
+for j in range(22):
+    x=3.84+(j+.5)*.29
+    key='Awning' if j%2 else 'Stripe'
+    board(key,Vector((x,-1.20,2.96)),X*.29,Y*2.45+Z*.3,Z*.034)
+    edge=[Vector((x+.145*cos(tau*n/16),-2.417,2.70+.096*sin(tau*n/16))) for n in range(8,17)]
+    sweep(key,edge+[Vector((x+.145,-2.417,2.82)),Vector((x-.145,-2.417,2.82))],-Y*.024)
+
+for key in ('Chimney','Cap'):
+    if key=='Chimney':
+        board(key,Vector((9.62,5.94,9.42)),X*.69,Y*.64,Z*1.75)
+    else:
+        board(key,Vector((9.62,5.94,10.32)),X*.85,Y*.8,Z*.095)
+        for x in (9.46,9.78):
+            pipe(Vector((x,5.94,10.36)),Vector((x,5.94,10.72)),.128,key)
+            pipe(Vector((x,5.94,10.72)),Vector((x,5.94,10.76)),.163,key)
 
 for key,(vertices,faces) in parts.items():
     mesh=bpy.data.meshes.new(key)

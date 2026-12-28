@@ -14,6 +14,7 @@ func build(w, k, lane_centers:Dictionary):
 	var row:=preload("res://world/homes/row.gd").new()
 	row.setup(w,k)
 	var roads:Dictionary={}
+	var distant:Dictionary={}
 	# The map generator owns collisions. Dress its render surfaces before actors spawn.
 	for node in w.get_children():
 		if not node is MeshInstance3D: continue
@@ -23,7 +24,7 @@ func build(w, k, lane_centers:Dictionary):
 			node.hide() # keep the map boundary colliders
 		elif node.mesh is ArrayMesh:
 			if row.replaces(node,color.to_html(false)=="3e4d54"):
-				# The source wall triangles face inward on these two lots.
+				# The source wall triangles face inward on these lots.
 				# Keep the exact collision mesh and support approaches from both sides.
 				for shape in node.find_children("*","CollisionShape3D",true,false):
 					if shape.shape is ConcavePolygonShape3D:
@@ -45,14 +46,37 @@ func build(w, k, lane_centers:Dictionary):
 						roads[cell].append_from(node.mesh,0,node.transform)
 					node.hide()
 					node.queue_free()
-				"595854": node.material_override=k.material("clay",Color("#a6563a"))
+				"595854":
+					if node.get_aabb().get_center().length()<73:
+						node.material_override=k.material("clay",Color("#a6563a"))
+					else:
+						group_surface(distant,node,"roof")
 				"3e4d54":
 					node.material_override=k.material("glass",Color("#6593ac"))
-					node.visibility_range_end=155
-					if node.get_aabb().get_center().length()<73: frames(node)
-				_: node.material_override=k.material("lime",color.darkened(.145) if node.get_aabb().get_center().length()>78 else color)
+					var centre:Vector3=node.get_aabb().get_center()
+					if centre.length()<73:
+						frames(node)
+					else:
+						group_surface(distant,node,"windows")
+				_:
+					if node.get_aabb().get_center().length()>78:
+						group_surface(distant,node,"wall",color.darkened(.145))
+					else:
+						node.material_override=k.material("lime",color)
 		elif node.mesh is BoxMesh:
 			node.material_override=k.material("timber",color)
+	for key:Vector3i in distant:
+		var section:=MeshInstance3D.new()
+		section.mesh=distant[key].commit()
+		match key.y:
+			0: section.material_override=k.material("clay",Color("#a6563a"))
+			1:
+				section.material_override=k.material("glass",Color("#374750"))
+				section.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				section.visibility_range_end=385.
+				section.add_to_group("valley_windows")
+			2: section.material_override=k.material("lime")
+		k.add_child(section)
 	# Preserve the generator's triangles. Only its non-colliding road strips are batched.
 	for surface in roads.values():
 		var road:=MeshInstance3D.new()
@@ -79,6 +103,12 @@ func build(w, k, lane_centers:Dictionary):
 			var d:=outline[(i+1)%outline.size()]-outline[i]
 			if d.length()>edge.length(): edge=d
 		var angle:=edge.angle()
+		var linked:=-1
+		if outline.size()==9 and row.joins.has(outline[-1]):
+			var join:Dictionary=row.joins[outline[-1]]
+			if join.end==outline[0]:
+				angle=join.angle
+				linked=join.index
 		var rect:=Rect2(outline[0].rotated(-angle),Vector2.ZERO)
 		for v in outline: rect=rect.expand(v.rotated(-angle))
 		if rect.size.x>35 or rect.size.y>24 or rect.size.y<3: continue
@@ -87,7 +117,7 @@ func build(w, k, lane_centers:Dictionary):
 		var near_home:=mid.x>-8 and mid.x<20 and mid.y>-56 and mid.y<30
 		var rot:=Basis(Vector3.UP,-angle)
 		if rot.x.x<0: rot=rot.rotated(Vector3.UP,PI)
-		roof(p,rot,rect.size,near_home)
+		roof(p,rot,rect.size,near_home,linked)
 		if near_home:
 			trim(outline,p.y)
 			if mid.x<8: cladding(outline,p.y,roundi((mid.y+46.)/23.))
@@ -117,6 +147,33 @@ func build(w, k, lane_centers:Dictionary):
 		k.piece(p+Vector3.UP*1.56-rot.z*.22,Vector3(.76,.62,.05),IVORY,"glass",rot)
 		k.piece(p+Vector3.UP*2.4-rot.z*.45,Vector3(2.1,.13,1.3),IRON,"lime",rot)
 		k.piece(p+Vector3.UP-.42*rot.x-.22*rot.z,Vector3(.055,.34,.07),IVORY)
+
+# Original shell bodies remain on the map. Only the render triangles move
+# into per-material cells. Source walls from main._building are non-indexed.
+func group_surface(groups:Dictionary,node:MeshInstance3D,kind:String,tint:=Color.WHITE):
+	var centre:=node.get_aabb().get_center()
+	var layer:=["roof","windows","wall"].find(kind)
+	var id:=Vector3i(floori(centre.x/128.),layer,floori(centre.z/128.))
+	if not groups.has(id):
+		var batch:=SurfaceTool.new()
+		batch.begin(Mesh.PRIMITIVE_TRIANGLES)
+		groups[id]=batch
+	var surface:SurfaceTool=groups[id]
+	if kind=="wall":
+		var arrays:=node.mesh.surface_get_arrays(0)
+		var positions:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+		var normals:PackedVector3Array=arrays[Mesh.ARRAY_NORMAL]
+		var pigment:=tint.srgb_to_linear()
+		if RenderingServer.get_current_rendering_method()=="gl_compatibility":
+			pigment=Color(pow(tint.r,1.26),pow(tint.g,1.26),pow(tint.b,1.26))
+		for i in positions.size():
+			surface.set_color(pigment)
+			surface.set_normal(node.transform.basis*normals[i])
+			surface.add_vertex(node.transform*positions[i])
+	else:
+		surface.append_from(node.mesh,0,node.transform)
+	node.hide()
+	if node.get_child_count()==0: node.queue_free()
 
 func frames(node:MeshInstance3D):
 	var vs:PackedVector3Array=node.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
@@ -150,11 +207,12 @@ func frames(node:MeshInstance3D):
 			for h in [-.42,.42]:
 				kit.bar(mid-.2*dir+Vector3.UP*h,mid+.2*dir+Vector3.UP*h,.10,IRON,"timber",35)
 
-func roof(p:Vector3,r:Basis,size:Vector2,detail:bool):
+func roof(p:Vector3,r:Basis,size:Vector2,detail:bool,linked:int):
 	var half:=size.y*.5+.63
-	var rise:=minf(half*.58,4.4)
+	var rise:=minf(half*(.42 if linked>=0 else .58),4.4)
 	var span:=size.x+1.5
 	var shade:Color=[Color("#aa5539"),Color("#754237"),Color("#975538"),Color("#664d48")][posmod(roundi(p.z*.12),4)]
+	if linked>=0: shade=Color(preload("res://world/homes/row.gd").ROOFS[linked])
 	for side in [-1,1]:
 		var slope:=r*Basis(Vector3.RIGHT,side*atan2(rise,half))
 		kit.piece(p+r.z*side*half*.5+Vector3.UP*rise*.5,Vector3(span,.23,Vector2(half,rise).length()),shade,"clay",slope,"box",440)
@@ -174,6 +232,10 @@ func roof(p:Vector3,r:Basis,size:Vector2,detail:bool):
 					var at:Vector3=start+tiles.x*(x+.5)*span/nx-tiles.z*(z+.5)*pitch/nz
 					var tint:=shade.lightened(.045+.035*sin(14*x+63*z+p.x))
 					kit.piece(at,Vector3(span/nx,1,pitch/nz),tint,"clay",tiles,"pantiles",42)
+			if linked>=0:
+				var light:=lip-tiles.z*pitch*.56+tiles.y*.19-tiles.x*span*.21
+				kit.piece(light,Vector3(1.17,.092,1.58),Color("#aaa69e"),"lime",tiles,"box",110)
+				kit.piece(light+tiles.y*.054,Vector3(1.01,.04,1.41),Color("#374d60"),"reflective",tiles,"box",110)
 			# Half-round zinc gutter and brackets below the lower course.
 			var gutter:Vector3=lip+tiles.z*.095+tiles.y*.04
 			kit.piece(gutter,Vector3(.142,span,.142),IRON,"lime",tiles*Basis(Vector3.BACK,PI*.5),"drum",85)
@@ -225,6 +287,13 @@ func flower_box(p:Vector3,dir:Vector3):
 	kit.piece(p-Vector3.UP*.16,Vector3(1.12,.23,.56),Color("#995133"),"timber",rot,"box",50)
 	for j in 7:
 		var center:=p+dir*(j-3)*.145
+		if p.z>12. and p.z<23. and p.x> -8. and p.x<5.:
+			var d:=sin(3.7*j+p.x)
+			var spin:=rot*Basis(Vector3.UP,d*2.6)
+			kit.piece(center-Vector3.UP*.064,Vector3(.42,.48,.53),Color("#73914b"),"leaf",spin,"Privet",26)
+			var buds:=Color("#d85e77").lerp(Color("#fff3ce"),.49+.46*d)
+			kit.piece(center+Vector3.UP*(.05+.05*d)+rot.z*.08,Vector3.ONE*(.66+.19*d),buds,"leaf",spin,"Hydrangea",28)
+			continue
 		kit.piece(center,Vector3(.27,.24,.58),Color("#506634"),"leaf",rot,"round",43)
 		var bloom:Color=[Color("#e54963"),Color("#f8c8a5"),Color("#b72843")][j%3]
 		kit.piece(center+Vector3.UP*(.12+.06*sin(j)),Vector3(.145,.17,.54),bloom,"leaf",rot,"round",37)

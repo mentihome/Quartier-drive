@@ -8,7 +8,10 @@ func build(world,kit):
 	w=world
 	k=kit
 	r.seed=2308
-	k.meshes["bough"]=spray(17)
+	var border:=preload("res://world/oak/Borders.glb").instantiate()
+	for part in border.get_children(): k.meshes[String(part.name)]=part.mesh
+	border.free()
+	k.meshes["bough"]=spray(11)
 	k.meshes["bloom"]=flower()
 	preload("res://world/oak/trees.gd").prepare(k)
 	k.meshes["shrub"]=preload("res://world/summer/foliage.gd").cluster(718,25)
@@ -56,6 +59,39 @@ func build(world,kit):
 	verges()
 	entry_bend()
 	if not "survey-layout" in OS.get_cmdline_user_args(): pasture()
+	rock_gardens()
+	festival_beds()
+	# Irregular grass fringes. Keep clear of the paved paths and stage ramp.
+	for bed in [Vector2(-25,-10),Vector2(-29.6,-11.5),Vector2(-29,-8.2),Vector2(-2.8,14.4),Vector2(.96,10.85),Vector2(-3.3,8.65)]:
+		for i in 145:
+			var q:Vector2=bed+Vector2.from_angle(i*2.4)*r.randf_range(.42,1.52)
+			if q.y>5 and (q.distance_to(Vector2(-1,10))<1.72 or absf(q.y-(8.56-.294*q.x))<1.16): continue
+			if q.y<0 and q.x> -24.02 and absf(q.y+10)<1.04: continue
+			var h:=r.randf_range(.49,1.28)
+			var hue:=Color("#697532").lerp(Color("#b4b65e"),r.randf())
+			k.piece(w._ground_point(q.x,q.y),Vector3(h,h,h),hue,"grass",Basis(Vector3.UP,i),"Fescue",18)
+
+func festival_beds():
+	# Keep the ramp, pickup, kerb cuts and the centre of the lane open.
+	r.seed=1803
+	for pair in [[-3.8,14.1,-2.2,14.32],[1.1,13.66,4.4,12.63],[-2.91,9.05,-1.89,8.9],[.36,9.86,1.54,10.75],[-32.93,-1.13,-32.32,-1.26],[-30.29,-11.8,-28.84,-11.96],[-26.2,-10.24,-26.4,-9.3]]:
+		var a:=Vector2(pair[0],pair[1])
+		var b:=Vector2(pair[2],pair[3])
+		var n:=ceili(a.distance_to(b)/.47)
+		var variety:=r.randi_range(0,3)
+		for j in n+1:
+			var v:=a.lerp(b,float(j)/n)+Vector2.from_angle(j*2.4)*.17
+			var h:=r.randf_range(.43,.98)
+			var pos:Vector3=w._ground_point(v.x,v.y)
+			plant(pos,h,7*variety+j%4)
+			for t in 9:
+				var q:=v+Vector2.from_angle(t*2.4)*r.randf_range(.27,.64)
+				var at:Vector3=w._ground_point(q.x,q.y)
+				var h_scale:=r.randf_range(.69,1.28)
+				k.piece(at,Vector3(1.,h_scale,1.),Color("#879758"),"grass",Basis(Vector3.UP,t),"Sedge" if t%3 else "Fescue",23)
+				var bloom:=Color("#efd5df") if j%2 else Color("#bc83c7")
+				if t%3==1:
+					k.piece(at+Vector3.UP*.18*h_scale,Vector3.ONE*h_scale,bloom,"leaf",Basis(Vector3.UP,t)*Basis(Vector3.RIGHT,.25),"Salvia",21)
 
 func fence(a:Vector2,b:Vector2):
 	var n:=ceili(a.distance_to(b)/1.8)
@@ -70,15 +106,28 @@ func fence(a:Vector2,b:Vector2):
 		prev=p
 
 func plant(p:Vector3,h:float,index:int):
+	var near:=(p.x> -34 and p.x< -16 and p.z> -14 and p.z<3) or (p.x> -8 and p.x<5 and p.z>7 and p.z<16)
 	var shade:=Color("#a8bd59").darkened(.15+.28*r.randf())
+	if near: shade=Color("#699051").lerp(Color("#435d34"),.5+.44*sin(p.z*6.+p.x))
 	k.piece(p+Vector3.UP*h*.46,Vector3(1.02,h*1.07,1.08),shade,"leaf",Basis(Vector3.UP,p.z*3.),"shrub",72)
 	for j in 5:
 		var offset:=Vector3.RIGHT.rotated(Vector3.UP,j*2.4)*.23
 		var q:=p+offset+Vector3.UP*h*r.randf_range(.42,.99)
-		k.piece(q,Vector3.ONE*.5,shade.lightened(.08*r.randf()),"leaf",Basis(Vector3.UP,j),"bough",50)
+		var tip:=shade.lightened(.08*r.randf())
+		if near:
+			k.piece(q-Vector3.UP*.12,Vector3(1.,h,1.),tip,"leaf",Basis(Vector3.UP,p.x+j*2.4),"Privet",24)
+		else:
+			k.piece(q,Vector3.ONE*.5,tip,"leaf",Basis(Vector3.UP,j),"bough",50)
 		if index%7<4:
 			var color:Color=[Color("#f76d75"),Color("#fff4db"),Color("#be5480"),Color("#b9a1f6")][(index/7)%4]
-			k.piece(q+offset*.46+Vector3.UP*.17,Vector3.ONE*r.randf_range(.13,.22),color,"leaf",Basis(Vector3.UP,j),"bloom",36)
+			var size:=r.randf_range(.13,.22)
+			if near:
+				var angle:=j*2.4+p.z
+				var flower_type:="Hydrangea" if index%3 else "Salvia"
+				var tilt:=Basis(Vector3.UP,angle)*Basis(Vector3.RIGHT,.38*sin(angle))
+				k.piece(q+offset*.41+Vector3.UP*.021,Vector3.ONE*size*5.7,color,"leaf",tilt,flower_type,27)
+			else:
+				k.piece(q+offset*.46+Vector3.UP*.17,Vector3.ONE*size,color,"leaf",Basis(Vector3.UP,j),"bloom",36)
 
 func crown(site:Vector2,h:float):
 	preload("res://world/oak/trees.gd").plant(k,site,w._ground_point(site.x,site.y),h)
@@ -89,12 +138,18 @@ func spray(count:int) -> ArrayMesh:
 	for i in count:
 		var axis:=Vector3(cos(i*2.4),r.randf_range(-1.,1.),sin(i*2.4)).normalized()
 		var center:=axis*r.randf_range(.17,.48)
-		var x:=axis.cross(Vector3.UP)*.062
-		var y:=(axis-Vector3.UP*.32)*.109
+		# A folded blade with a raised vein and tapered tip.
+		var x:=axis.cross(Vector3.UP).normalized()*.055
+		var y:=(axis-Vector3.UP*.32)*.119
 		var normal:=(axis+Vector3.UP*1.35).normalized()
-		for v in [-y,-x,x,-x,y,x]:
-			st.set_normal(normal)
-			st.add_vertex(center+v)
+		var vein:=normal*.024
+		for sign in [-1,1]:
+			var edge:Vector3=x*sign
+			for v in [-y,edge,vein,vein,edge,y]:
+				var shade:=.55 if v==-y else (1. if v==y else .82)
+				st.set_color(Color(shade,shade,shade*.86))
+				st.set_normal((normal+edge*6.).normalized())
+				st.add_vertex(center+v)
 	return st.commit()
 
 func flower() -> ArrayMesh:
@@ -241,3 +296,28 @@ func pasture():
 		k.piece(pos,Vector3(.68,h,.68),Color("#bec948").darkened(r.randf()*.34),"grass",Basis(Vector3.UP,i),"tuft",41)
 		if i%4==0:
 			k.piece(pos+Vector3.UP*h*.73,Vector3.ONE*.138,Color("#ffda63"),"leaf",Basis.IDENTITY,"bloom",53)
+
+# Low dry planting at the lot edges, away from the four approaches.
+func rock_gardens():
+	var rocks:=preload("res://world/stone/Fieldstones.glb").instantiate()
+	for part in rocks.get_children():
+		k.meshes[String(part.name)]=part.mesh
+	rocks.free()
+	var mat:=ShaderMaterial.new()
+	mat.shader=preload("res://world/stone/stone.gdshader")
+	mat.set_shader_parameter("quartz",preload("res://world/stone/rock023_alb_ht.png"))
+	mat.set_shader_parameter("relief",preload("res://world/stone/rock023_nrm_rgh.png"))
+	k.tree_materials["fieldstone"]=mat
+	r.seed=2715
+	for bed in [Vector2(-5.7,-43),Vector2(-7.4,-24),Vector2(-11.2,2.8),Vector2(-10.5,25),Vector2(-5.2,-63.6)]:
+		var height:=r.randf_range(4.3,5.8)
+		if bed.y< -60:
+			preload("res://world/oak/trees.gd").plant(k,bed,w._ground_point(bed.x,bed.y),7.4,true)
+		else:
+			crown(bed,height)
+		for i in 12:
+			var v:Vector2=bed+Vector2(-.61+.22*sin(i*1.2),.35*(i-6))
+			var radius:=r.randf_range(.33,.75)
+			var shade:=Color("#fff5e6").lerp(Color("#d8d9ce"),r.randf())
+			k.piece(w._ground_point(v.x,v.y),Vector3(radius,.74*radius,radius),shade,"fieldstone",Basis(Vector3.UP,i*2.37),["RockA","RockB","RockC"][i%3],64)
+			if i%2==0: plant(w._ground_point(v.x+.54,v.y),r.randf_range(.4,.75),i+14)

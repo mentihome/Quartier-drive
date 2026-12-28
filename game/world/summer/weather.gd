@@ -122,15 +122,19 @@ func update_sky(minutes:int,number:int):
 	sky.set_shader_parameter("evening",evening)
 	sky.set_shader_parameter("storm",cloud)
 	sun.look_at(sun.global_position-direction if direction.y>0 else sun.global_position+direction)
-	sun.light_color=Color("#9eb7ff").lerp(Color("#fff0d6").lerp(Color("#ffab60"),evening),day)
-	energy=lerpf(.15,.73+evening*.13,day)*(1.-cloud)
+	sun.light_color=Color("#9eb7ff").lerp(Color("#fff0d6").lerp(Color("#ffbf88"),evening),day)
+	energy=lerpf(.15,.73+evening*.30,day)*(1.-cloud)
 	sun.light_energy=energy
-	env.ambient_light_color=Color("#93abef").lerp(Color("#cad8eb").lerp(Color("#ffe2c4"),evening),day)
-	env.ambient_light_energy=lerpf(.34,.64+evening*.13,day)-cloud*.11
+	env.ambient_light_color=Color("#93abef").lerp(Color("#cad8eb").lerp(Color("#e2dddf"),evening),day)
+	env.ambient_light_energy=lerpf(.34,.64-evening*.05,day)-cloud*.11
 	env.fog_light_color=Color("#15254a").lerp(Color("#bccddc").lerp(Color("#bca798"),evening),day)
-	env.fog_density=(.00112 if RenderingServer.get_current_rendering_method()=="forward_plus" else .0016)+cloud*.003
+	env.fog_density=(.00096 if RenderingServer.get_current_rendering_method()=="forward_plus" else .00121)+cloud*.003
 	for lamp in kit.lights:
 		lamp.light_energy=(1.-day)*3.4+evening*2.4
+		if lamp.position.distance_to(Vector3(-1,lamp.position.y,10))<9.:
+			# Protect the wood highlights and avoid lighting behind the counter.
+			lamp.light_energy*=.56
+			lamp.omni_attenuation=1.24
 		lamp.visible=lamp.light_energy>.1
 	for key in kit.materials:
 		var m:ShaderMaterial=kit.materials[key]

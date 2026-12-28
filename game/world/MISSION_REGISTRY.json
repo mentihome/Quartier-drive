@@ -423,6 +423,7 @@
           "action": "lights",
           "target": "stage",
           "prompt": "Wähle die Lichtshow.",
+          "dialog": "Das Konzert ist vorbei. Welche Farbe soll über der Bühne leuchten?",
           "choices": {
             "Violett": "Violett",
             "Türkis": "Türkis"
@@ -441,6 +442,7 @@
           "action": "alert",
           "target": "fest",
           "prompt": "Rauch am Festplatz! Ruf die Spiel-Feuerwehr.",
+          "dialog": "Die Festkasse ist weg. Jetzt zählt zuerst, dass alle sicher am Sammelplatz ankommen.",
           "choices": {
             "Feuerwehr rufen": "Feuerwehr rufen"
           }
@@ -467,6 +469,7 @@
           "action": "council",
           "target": "fest",
           "prompt": "Entscheidet beim Baum, wie es weitergeht.",
+          "dialog": "Die Kapitänin war bei den Kindern. Die Spur führt zu einem Fremden aus der Liefercrew. Wie retten wir unser Fest?",
           "choices": {
             "Arbeitseinsatz": "Arbeitseinsatz",
             "Benefizfest": "Benefizfest",

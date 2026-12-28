@@ -91,6 +91,7 @@ for pass in 1 2; do
     # The emulator can still be in portrait orientation at the first input.
     # Use the real keyboard and touch paths and test the backup before retrying.
     menu_ready=0
+    inputs=0
     for attempt in {1..40}; do
         sleep 4
         if ! device shell pidof "$pkg" >/dev/null; then
@@ -101,12 +102,21 @@ for pass in 1 2; do
                 && cmp -s "$seed" "$work/backup"; then break; fi
         if (( ! menu_ready )); then
             if ! device logcat -d -s godot:I | grep -F 'NEIGHBORS menu frame '; then continue; fi
+            if ! target=$(device logcat -d -s godot:I | menu_target); then
+                echo "Waiting for a valid Godot menu centre"
+                continue
+            fi
+            read -r x y <<< "$target"
+            echo "Godot continue centre $x $y"
             menu_ready=1
         fi
-        if (( attempt % 2 )); then
+        # Always try Enter first, regardless of emulator boot time. A fixed
+        # tap near the button edge could select New Game after a resize.
+        inputs=$((inputs+1))
+        if (( inputs % 2 )); then
             device shell input keyevent 66
         else
-            device shell input tap 314 474
+            device shell input tap "$x" "$y"
         fi
     done
     sleep 2

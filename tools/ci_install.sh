@@ -28,3 +28,13 @@ check_android_rendering() {
     fi
     echo 'Android startup log checked for shader and script failures'
 }
+
+# Accept only the two debug coordinates within the 1280 × 720 emulator.
+menu_target() {
+    local line
+    line=$(tr -d '\r' | grep -F 'NEIGHBORS menu target ' | tail -1) || return 1
+    [[ $line =~ NEIGHBORS\ menu\ target\ ([1-9][0-9]{0,3})\ ([1-9][0-9]{0,2})$ ]] || return 1
+    local x=${BASH_REMATCH[1]} y=${BASH_REMATCH[2]}
+    (( x < 1280 && y < 720 )) || return 1
+    printf '%d %d\n' "$x" "$y"
+}

@@ -47,8 +47,16 @@ func setup(w: Node3D) -> void:
 	screen(-30,-18)
 	# Keep the existing cart collision and laundry positions.
 	var cart: Vector3 = world._ground_point(-1,10)
-	world._box(cart+Vector3(0,.55,0),Vector3(1.8,1.1,.8),Color("#493b43"),true)
-	world._box(cart+Vector3(0,1.18,0),Vector3(1.85,.16,.85),Color("#e6d9c3"))
+	# The original full collision envelope also protects the undercarriage.
+	var chassis:=StaticBody3D.new()
+	var collision:=CollisionShape3D.new()
+	var shape:=BoxShape3D.new()
+	shape.size=Vector3(1.8,1.1,.8)
+	collision.shape=shape
+	chassis.name="GlaceChassis"
+	chassis.position=cart+Vector3.UP*.55
+	chassis.add_child(collision)
+	world.add_child(chassis)
 	var laundry: Vector3 = world._ground_point(1,-12)
 	for x in [-1.5,1.5]:
 		world._box(laundry+Vector3(x,.9,0),Vector3(.06,1.8,.06),Color("#b8bfc0"))
@@ -159,12 +167,8 @@ func grill(x:float,z:float) -> void:
 func stage(x:float,z:float) -> void:
 	var p:Vector3=world._ground_point(x,z)
 	world._box(p+Vector3(0,.3,0),Vector3(5,.6,3.6),Color("#a38155"),true)
-	for a in [-2.35,2.35]:
-		for b in [-1.6,1.6]:
-			kit.piece(p+Vector3(a,1.7,b),Vector3(.13,2.8,.13),WOOD,"timber")
-	kit.piece(p+Vector3(0,3.1,0),Vector3(5.0,.12,.2),WOOD,"timber")
-
-	kit.piece(p+Vector3.UP*3.18,Vector3(5.6,.16,4.1),WOOD,"timber")
+	kit.piece(p,Vector3.ONE,Color("#a48562"),"timber",Basis.IDENTITY,"StageOak",155)
+	kit.piece(p,Vector3.ONE,Color("#434640"),"lime",Basis.IDENTITY,"StageIron",78)
 	for i in 19:
 		kit.piece(p+Vector3(0,.608,i*.19-1.71),Vector3(5,.04,.18),WOOD,"timber")
 	stage_stairs = Steps.new()
@@ -178,7 +182,10 @@ func stage(x:float,z:float) -> void:
 		var speaker := p + (LEFT_SPEAKER if side < 0 else Vector3(1.97, 1.083, -1.37))
 		kit.piece(speaker, SPEAKER_SIZE, STEEL)
 		kit.piece(speaker + Vector3.FORWARD * .27, Vector3(.42,.42,.085),Color("#1d2626"),"lime",Basis.IDENTITY,"round")
-		garland(p+Vector3(side*2.4,3,-1.81),world._ground_point(-25,-10,4.1))
+		# Hold both strings above the concert sight line, even at the sag.
+		var mast:=p+Vector3(side*2.35,3.9,-1.6)
+		kit.bar(mast-Vector3.UP*.75,mast,.085,WOOD)
+		garland(mast,world._ground_point(-25,-10,4.1),.22)
 	dressing.platform(p,world.life.summer.stage_size=="Grosse Bühne")
 	kit.light(p+Vector3.UP*2.4,7)
 	kit.flush()
@@ -216,13 +223,19 @@ func forecourt(y:float):
 		kit.bar(a,a+Vector3.UP*2.49,.23,WHITE,"lime")
 		kit.piece(a+Vector3(-.13,2.19,0),Vector3(.18,.32,.17),GOLD,"bulb")
 		if i==4: break
-		for j in 14:
-			kit.piece(a+Vector3(-.02,1.11,.33+.224*j),Vector3(.08,2.13,.208),WOOD.lightened((j%3)*.045),"timber")
-		kit.piece(a+Vector3(-.06,2.16,1.78),Vector3(.12,.095,3.12),STEEL)
+		# Recessed weathered boards, perimeter seal and paired latch plates.
+		var stain:Color=[Color("#91847a"),Color("#887969"),Color("#948477"),Color("#85796f")][i]
+		var mid:=a+Vector3(-.02,1.11,1.775)
+		kit.piece(mid,Vector3(.092,2.2,3.26),STEEL)
+		for j in 18:
+			var board:=mid+Vector3(-.064,0,(j-8.5)*.174)
+			kit.piece(board,Vector3(.055,2.09,.168),stain.darkened(.12*absf(sin(j*27.+i))),"timber")
+		kit.piece(mid+Vector3(-.035,1.17,0),Vector3(.20,.21,3.35),Color("#bab4a6"),"lime")
 		kit.piece(a+Vector3(.11,-.15,1.78),Vector3(.28,.42,3.61),STEEL)
-		for j in 4:
-			kit.piece(a+Vector3(-.08,1.77,.68+.73*j),Vector3(.052,.25,.58),STEEL,"glass")
-		kit.piece(a+Vector3(-.09,.64,1.78),Vector3(.08,.09,.48),STEEL)
+		for side in [-1,1]:
+			var latch:=mid+Vector3(-.104,-.22,side*.131)
+			kit.piece(latch,Vector3(.03,.21,.082),STEEL,"lime",Basis.IDENTITY,"box",36)
+			kit.piece(latch+Vector3(-.053,.045,.069*side),Vector3(.08,.034,.181),Color("#c7bba6"),"lime",Basis.IDENTITY,"box",36)
 	kit.light(world._ground_point(-2,-77,2.65),9)
 	for road in world.map_data.roads:
 		if road.type!="footway" or absf(road.points[0][0]+9.86)>.1: continue
@@ -241,12 +254,12 @@ func forecourt(y:float):
 					var right:Vector3=world._ground_point(v.x,v.y,.052)
 					kit.piece((left+right)*.5,Vector3(.17,.096,left.distance_to(right)-.009),Color("#b8ad98").darkened(.048*(j%4)),"gravel",Basis.looking_at(right-left),"box",72)
 
-func garland(a:Vector3,b:Vector3):
+func garland(a:Vector3,b:Vector3,sag:=.55):
 	var last:=a
 	var n:=ceili(a.distance_to(b)*1.75)
 	for i in range(1,n+1):
 		var t:=float(i)/n
-		var q:=a.lerp(b,t)-Vector3.UP*sin(t*PI)*.55
+		var q:=a.lerp(b,t)-Vector3.UP*sin(t*PI)*sag
 		kit.bar(last,q,.022,STEEL)
 		kit.piece(q-Vector3.UP*.08,Vector3(.088,.121,.088),GOLD,"bulb",Basis.IDENTITY,"round")
 		if i%2==0:
@@ -267,28 +280,8 @@ func festival(cart:Vector3):
 		kit.bar(p,p+Vector3.UP*.91,.115,STEEL)
 		kit.piece(p+Vector3.UP*.94,Vector3(.16,.23,.16),GOLD,"bulb")
 		if i%2==0: kit.light(p+Vector3.UP,4)
-	for side in [-1,1]:
-		kit.bar(cart+Vector3(side*.84,1,0),cart+Vector3(side*.84,2.25,0),.055,STEEL)
-		for z in [-.42,.42]:
-			kit.piece(cart+Vector3(side*.63,.26,z),Vector3(.49,.49,.09),STEEL,"lime",Basis.IDENTITY,"round")
-	for i in 11:
-		kit.piece(cart+Vector3((i-5)*.2,2.28,0),Vector3(.2,.13,1.5),WHITE if i%2 else Color("#db5b57"))
-	var center:Vector3=world._ground_point(TRAMPOLINE.x,TRAMPOLINE.y,.81)
-	kit.piece(center,Vector3(2*NET_RADIUS,.12,2*NET_RADIUS),STEEL,"lime",Basis.IDENTITY,"drum")
-	for i in 32:
-		var a:=center+Vector3.RIGHT.rotated(Vector3.UP,TAU*i/32)*NET_RADIUS
-		var b:=center+Vector3.RIGHT.rotated(Vector3.UP,TAU*(i+1)/32)*NET_RADIUS
-		kit.bar(a,b,.14,Color("#3988ad"))
-		kit.bar(a+Vector3.UP*1.8,b+Vector3.UP*1.8,.04,STEEL)
-		if i%4==0: kit.bar(world._ground_point(a.x,a.z),a+Vector3.UP*1.8,.06,STEEL)
-		for j in 4:
-			var point:=a.lerp(b,j*.25)
-			kit.bar(point,point+Vector3.UP*1.8,.012,STEEL,"lime",24)
-		for j in range(1,8):
-			var offset:=Vector3.UP*j*.224
-			kit.bar(a+offset,b+offset,.009,STEEL,"lime",26)
-		if i%4==0:
-			kit.bar(a-Vector3.UP*.09,b-Vector3.UP*.09,.078,STEEL,"lime",42)
+	preload("res://world/summer/furniture.gd").place(world,kit,cart,TRAMPOLINE,NET_RADIUS)
+
 
 var field_score:Label3D
 

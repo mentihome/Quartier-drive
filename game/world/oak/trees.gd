@@ -18,9 +18,14 @@ static func prepare(kit):
 	bark.normal_enabled=true
 	bark.normal_texture=preload("res://world/oak/oak_normal_1k.jpg")
 	bark.uv1_scale=Vector3(1.,.32,1.)
-	kit.tree_materials={"crown":leaves,"rind":bark}
+	var trunk:=bark.duplicate() as StandardMaterial3D
+	trunk.ao_enabled=true
+	trunk.ao_texture=preload("res://world/oak/oak_ao_1k.jpg")
+	trunk.uv1_scale=Vector3(1.45,.47,1.)
+	trunk.normal_scale=1.28
+	kit.tree_materials={"crown":leaves,"rind":bark,"park_rind":trunk}
 
-static func plant(kit,site:Vector2,ground:Vector3,height:float):
+static func plant(kit,site:Vector2,ground:Vector3,height:float,copper:=false):
 	var large:=site==preload("res://world/summer/terrace.gd").TREE
 	var variation:=sin(site.x*42.+site.y*13.)
 	var spin:=Basis(Vector3.UP,variation*PI)
@@ -28,13 +33,30 @@ static func plant(kit,site:Vector2,ground:Vector3,height:float):
 	if large: size=Vector3(1.05,1.08,1.05)
 	var species:="park" if large else "lane"
 	var tint:=Color("#fff6ce").lerp(Color("#bdd28d"),.37+variation*.3)
+	if copper: tint=Color("#9b675f")
 	var pivot:=ground-Vector3.UP*.15
-	kit.piece(pivot,size,Color.WHITE,"rind",spin,species+"Bark",190)
+	kit.piece(pivot,size,Color.WHITE,"park_rind" if large else "rind",spin,species+"Bark",190)
 	kit.piece(pivot,size,tint,"crown",spin,species+"Oak",190)
 
 # Three planes per tree at the forest edge. These are Blender bakes of the
 # same assets, not a background panorama. Each instance follows the slope.
 static func forest(kit):
+	kit.meshes["edge"]=crossed_planes(1.21,1.16,1.4)
+	# Blender camera centre 5 m, orthographic span 14 m, pine height 12.3 m.
+	kit.meshes["fir"]=crossed_planes(1.13,.957,1.13)
+	var maps:={
+		"wide":preload("res://world/oak/oak_view.png"),
+		"upright":preload("res://world/oak/grove_view.png"),
+		"pine":preload("res://world/oak/pine_view.png"),
+		"spire":preload("res://world/oak/spire_view.png")
+	}
+	for kind in maps:
+		var m:=ShaderMaterial.new()
+		m.shader=preload("res://world/oak/edge.gdshader")
+		m.set_shader_parameter("silhouette",maps[kind])
+		kit.tree_materials[kind]=m
+
+static func crossed_planes(width:float,top:float,height:float)->ArrayMesh:
 	var st:=SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for angle in [0.,PI/3.,2.*PI/3.]:
@@ -42,10 +64,5 @@ static func forest(kit):
 		for uv in [Vector2.ZERO,Vector2.DOWN,Vector2.RIGHT,Vector2.RIGHT,Vector2.DOWN,Vector2.ONE]:
 			st.set_uv(uv)
 			st.set_normal(Vector3.UP)
-			st.add_vertex(across*(uv.x-.5)*1.21+Vector3.UP*(1.16-1.4*uv.y))
-	kit.meshes["edge"]=st.commit()
-	for kind in ["wide","upright"]:
-		var m:=ShaderMaterial.new()
-		m.shader=preload("res://world/oak/edge.gdshader")
-		m.set_shader_parameter("silhouette",preload("res://world/oak/oak_view.png") if kind=="wide" else preload("res://world/oak/grove_view.png"))
-		kit.tree_materials[kind]=m
+			st.add_vertex(across*(uv.x-.5)*width+Vector3.UP*(top-height*uv.y))
+	return st.commit()

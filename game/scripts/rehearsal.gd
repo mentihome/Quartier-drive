@@ -5,6 +5,10 @@ const BEAT:=1.1
 const WINDOW:=.215
 var slot:=1
 var beat:=0
+var cues:Array=[]
+var playhead:=0.
+var guests:=0
+var tier:=0
 var elapsed:=0.
 var hits:=0
 var answered:=false
@@ -25,12 +29,15 @@ var concealed:Array[Node]=[]
 var previous_view:Transform3D
 var previous_fov:float
 var light:=OmniLight3D.new()
+var shade:=preload("res://scripts/ground_shade.gd").new()
 
 func setup(a):
 	activity=a
 	light.hide()
 	light.omni_range=4.5
 	a.world.add_child(light)
+	a.world.add_child(shade)
+	shade.prepare(10)
 	a.life.ui.add_child(self)
 	set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	# Keep the full row below the projected soles. Large pads stay within
@@ -94,6 +101,10 @@ func _pads(side:int,style:StyleBoxFlat):
 
 func begin(number:int):
 	slot=number
+	cues=activity.audio.cues
+	playhead=0.
+	tier=Setlist.tier(activity.life.summer)
+	guests=[0,2,5,8][tier]
 	running=true
 	elapsed=0.
 	hits=0
@@ -107,28 +118,32 @@ func begin(number:int):
 	for i in Setlist.CUES:
 		var side:=rng.randi_range(0,1)
 		if i>1 and sequence[i-1]==sequence[i-2]:side=1-sequence[i-1]
-		sequence.append(side)
-		lights[i].text=["A","D"][side]
+		sequence.append(side if cues.is_empty() else cues[i][1])
+		lights[i].text=["A","D"][sequence[i]]
 		lights[i].modulate=Color("#91b2ae")
 	show()
 	refresh()
 
+func offset()->float:
+	return elapsed-BEAT*.64 if cues.is_empty() else playhead-cues[beat][0]
+
 func in_window()->bool:
-	return absf(elapsed-BEAT*.64)<=WINDOW
+	return absf(offset())<=WINDOW
 
 func update_score():
-	label.text="Probe %02d   ·   %d/8 Treffer   ·   Ziel 6   ·   Bestwert %d"%[slot,hits,Setlist.best(activity.life.summer,slot)]
+	var mode:="Stumm" if cues.is_empty() else "Zeitmarken"
+	label.text="%s %02d   ·   %d/8 Treffer   ·   Ziel 6   ·   Bestwert %d"%[mode,slot,hits,Setlist.best(activity.life.summer,slot)]
 
 func refresh():
 	update_score()
 	var ready:=in_window()
 	lights[beat].modulate=Color("#70ffbf") if ready else Color("#ffd17a")
-	timing.text="Jetzt   ·   "+["Links","Rechts"][sequence[beat]] if ready else ("Bereit…" if elapsed<BEAT*.64 else "Verpasst")
+	timing.text="Jetzt   ·   "+["Links","Rechts"][sequence[beat]] if ready else ("Bereit…" if offset()<0 else "Verpasst")
 	_pads(sequence[beat],ready_pad if ready else next_pad)
 	timing.modulate=lights[beat].modulate
 
 func press(side:int):
-	if not running or answered:return
+	if not running or answered or (not cues.is_empty() and offset()<-.45):return
 	answered=true
 	var good:=in_window() and side==sequence[beat]
 	if good:
@@ -144,6 +159,14 @@ func press(side:int):
 func tick(delta:float):
 	elapsed+=delta
 	light.light_energy=move_toward(light.light_energy,.8,delta*3.5)
+	if not cues.is_empty():
+		var sound=activity.audio.player
+		if not sound.playing:
+			activity.finish(false)
+			return
+		var clock:float=sound.get_playback_position()+AudioServer.get_time_since_last_mix()-AudioServer.get_output_latency()
+		advance_to(maxf(playhead,clock))
+		return
 	while elapsed>=BEAT:
 		if not answered:press(-1)
 		elapsed-=BEAT
@@ -152,6 +175,20 @@ func tick(delta:float):
 			activity.finish(hits>=Setlist.HITS)
 			return
 		answered=false
+	if not answered:refresh()
+
+# Advance past missed windows, including multiple markers after a slow frame.
+# Ignore early taps between markers, without consuming the following cue.
+func advance_to(seconds:float):
+	playhead=seconds
+	while offset()>WINDOW+.04:
+		if not answered:press(-1)
+		beat+=1
+		if beat==Setlist.CUES:
+			activity.finish(hits>=Setlist.HITS)
+			return
+		answered=false
+		elapsed=0.
 	if not answered:refresh()
 
 func enter_stage():
@@ -169,8 +206,16 @@ func enter_stage():
 			item.hide()
 	film.stage_duet()
 	var centre:Vector3=w._ground_point(-31,1)
+	film.stage_guests(guests,actors)
+	if not w.detail.weather.sun.shadow_enabled:
+		shade.used=0
+		for actor in actors:
+			var ground:Vector3=actor.position+Vector3.DOWN*.76*actor.scale.y
+			var turn:=Basis.IDENTITY.scaled(Vector3(1.04,1.,.81)*actor.scale.y)
+			shade.place(ground+Vector3.UP*.035,turn,.68)
+		shade.multimesh.visible_instance_count=shade.used
 	light.position=centre+Vector3(0,2.75,-1.5)
-	light.light_color=Color("#ffe1b8")
+	light.light_color=[Color("#ffe1b8"),Color("#ffc879"),Color("#8eefff"),Color("#ffa6d5")][tier]
 	light.light_energy=.8
 	light.show()
 	frame_stage()
@@ -179,6 +224,12 @@ func frame_stage():
 	var w=activity.world
 	var centre:Vector3=w._ground_point(-31,1)
 	var t:=smoothstep(0.,1.,(beat+elapsed/BEAT)/Setlist.CUES)
+	if guests>0:
+		var wide:=clampf((beat+minf(elapsed,BEAT)/BEAT)/Setlist.CUES,0.,1.)
+		w.camera.position=centre+Vector3(1.24-.77*wide,3.39+.14*wide,-9.97+.35*wide)
+		w.camera.look_at(centre+Vector3(0,.23,0))
+		w.camera.fov=49.
+		return
 	w.camera.position=centre+Vector3(-1.84+.22*t,2.22,-3.84+.26*t)
 	w.camera.look_at(centre+Vector3(0,1.23,0))
 	w.camera.fov=47.
@@ -189,6 +240,7 @@ func cancel():
 	w.camera.global_transform=previous_view
 	w.camera.fov=previous_fov
 	light.hide()
+	shade.multimesh.visible_instance_count=0
 	for actor in actors:
 		actor.transform=actors[actor][0]
 		actor.visible=actors[actor][1]

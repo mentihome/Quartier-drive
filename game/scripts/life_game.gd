@@ -59,6 +59,7 @@ func setup(w: Node3D) -> void:
 	activity=Activities.new()
 	add_child(activity)
 	activity.setup(self,world)
+	conversation.speech = world.speech
 	add_child(summer)
 	summer.setup(self)
 	var contact=preload("res://scripts/walk_shade.gd").new()
@@ -289,6 +290,7 @@ func _speak(i:int,body:String,choices:Array) -> void:
 	_open_dialog(world.npcs[i].name,body,choices,world.npcs[i].node)
 
 func _open_dialog(title:String,body:String,choices:Array,actor:Node3D=null) -> void:
+	world.speech.cancel()
 	conversation.begin(self,actor,body)
 	crate_approach.cancel()
 	for c in dialog_box.get_children():
@@ -338,6 +340,7 @@ func _open_dialog(title:String,body:String,choices:Array,actor:Node3D=null) -> v
 	world.look_id=-1
 
 func close_dialog() -> void:
+	world.speech.cancel()
 	conversation.end(self)
 	dialog.hide()
 	dialog_open=false
@@ -409,9 +412,10 @@ func club_log():
 	if income is float or income is int:
 		details+="\nGrillabend · beide Teams eingeladen · +%s QF"%str(int(income))
 		if summer.state.choices.get("M11-quiz",false):details+=" · Rätsel gelöst"
-	if summer.state.step>=22: details+="\nSpur · Blauer Stoffpfeil"
-	if summer.state.step>=24: details+=" · Festwimpel"
-	if summer.state.step>=25: details+=" · Schuppen"
+	if summer.state.step>=37:details+="\n"+summer.Case.summary(summer)
+	elif summer.state.step>=22: details+="\nSpur · Blauer Stoffpfeil"
+	if summer.state.step>=24 and summer.state.step<37: details+=" · Festwimpel"
+	if summer.state.step>=25 and summer.state.step<37: details+=" · Schuppen"
 	_open_dialog("Verein und Spuren",details,[["Zurück",journal]])
 
 func advance(message:String) -> void:
@@ -449,7 +453,7 @@ func nearest() -> Dictionary:
 	var distance:=3.2
 	for c in list:
 		var d:=_distance(c.pos)
-		if (c.kind=="door" and summer.current()[2]=="kit" and c.index==4 or c.kind=="destination" and destinations[c.index].id==summer.current()[2]) and d<1.65 and held<0: return c
+		if (c.kind=="door" and summer.current()[2]=="kit" and c.index==4 or c.kind=="destination" and destinations[c.index].id==summer.objective_id()) and d<1.65 and held<0: return c
 		if d<distance:
 			distance=d
 			best=c
@@ -756,8 +760,11 @@ func tick(delta:float) -> void:
 		world.action_button.text={"pass":"Pass","dribble":"Führen"}.get(football.drill,"Schuss")
 		football.tick(delta)
 		if not football.active: return
-		objective.size.x=536 if football.squad else 770
-		objective.text=football.title_text()
+		if football.squad:
+			football.strip.update_match(football)
+		else:
+			objective.size.x=770
+			objective.text=football.title_text()
 		hint.text="E   Schuss     Q   Pass     Tab   Wechsel" if football.squad else "Aktion / E   Schuss"
 		if football.kickoff_left>0:
 			hint.text="Anstoss · Lauf zum Ball oder warte %d s"%ceili(football.kickoff_left)

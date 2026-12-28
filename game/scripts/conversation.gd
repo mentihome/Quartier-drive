@@ -3,6 +3,7 @@ extends RefCounted
 # A two-shot uses the existing camera and both live actors. No scene doubles
 # and no changes to the player's orbit, routes or saved transform.
 var speaker: Node3D
+var speech
 var _hidden: Array[Control] = []
 var _viewport := Vector2.ZERO
 var _framed := false
@@ -17,6 +18,8 @@ var _room_for_gestures := false
 # reads, without looping the same hand motion on both characters.
 func speaking(controlled:bool) -> bool:
 	if not _room_for_gestures: return false
+	if speech and speech.playing:
+		return (speech.actor != speaker) == controlled
 	return elapsed < .5 if controlled else elapsed >= .5 and elapsed < _reply_end
 
 func begin(game, actor:Node3D, body:String) -> void:

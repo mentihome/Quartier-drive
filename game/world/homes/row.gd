@@ -2,8 +2,24 @@ extends RefCounted
 
 # The coordinates are the front corners of existing six-point map shells.
 const SITES := [Vector2(-1.33,-50.16),Vector2(-5.2,-26.61),Vector2(-8.99,-3.07),Vector2(-8.52,20.98)]
-const PILOTS := [0,2]
+const ROOFS := ["#886e60","#806962","#996750","#75665c"]
+const PALETTES := [
+	{"Cedar":"#996849","Render":"#e7dbd0","Door":"#364143","Slats":"#596261"},
+	{"Cedar":"#ad7852","Render":"#fff3cf","Door":"#385947","Slats":"#4e745c"},
+	{},
+	{"Cedar":"#85644e","Render":"#af9dc9","Door":"#692e2b","Slats":"#903a32"}
+]
 const PARTS := {
+	"Reveal":["timber","#604738",74],
+	"PorchMetal":["lime","#666564",65],
+	"Flash":["lime","#b0aaa0",115],
+	"Skylight":["reflective","#374d60",115],
+	"Chimney":["lime","#dfd0b5",250],
+	"Cap":["lime","#414648",110],
+	"Gallery":["timber","#86513a",145],
+	"Awning":["lime","#59715b",95],
+	"Stripe":["lime","#ffefca",95],
+	"Canopy":["lime","#596266",105],
 	"Stone":["gravel","#afa696",260],
 	"Render":["lime","#f6ead9",450],
 	"Frame":["lime","#fff2d8",160],
@@ -20,6 +36,7 @@ const PARTS := {
 	"Tiles":["clay","#94513a",55]
 }
 var sites:Dictionary={}
+var joins:Dictionary={}
 
 func clear_deck(kit,a:Vector2,angle:float):
 	# Exclude the deck plus the overhang of the individual tuft blades.
@@ -42,7 +59,7 @@ func setup(world,kit):
 		var outline:=PackedVector2Array()
 		for pair in b.points: outline.append(Vector2(pair[0],pair[1]))
 		var index:=SITES.find(outline[1])
-		if index not in PILOTS: continue
+		if index<0: continue
 		var along:=outline[0]-outline[1]
 		var basis:=Basis(Vector3.UP,-along.angle())
 		var size:=Vector3(along.length()/12.46,1.,outline[0].distance_to(outline[5])/10.22)
@@ -52,17 +69,40 @@ func setup(world,kit):
 		var bounds:=Rect2(a,Vector2.ZERO)
 		for v in outline: bounds=bounds.expand(v)
 		sites[index]=bounds
+		# The companion shell traverses the party wall in reverse order.
+		joins[outline[0]]={"end":outline[5],"angle":along.angle(),"index":index}
 		clear_deck(kit,a,along.angle())
 		for part in PARTS:
 			if index!=0 and part.begins_with("Dormer"): continue
+			if part=="Canopy" and index==1: continue
+			if part=="Gallery" and index!=1: continue
+			if part in ["Awning","Stripe"]: continue
+			if part in ["Reveal","PorchMetal"] and index!=3: continue
+			if part in ["Chimney","Cap"] and index not in [1,3]: continue
 			var spec:Array=PARTS[part]
-			var color:=Color(spec[1])
-			if index==0:
-				color={"Cedar":Color("#996849"),"Render":Color("#e7dbd0"),"Door":Color("#364143"),"Slats":Color("#596261"),"Tiles":Color("#784435")}.get(part,color)
-			kit.piece(anchor,size,color,spec[0],basis,"Emme"+part,spec[2])
+			var color:=Color(PALETTES[index].get(part,spec[1]))
+			if part in ["Clay","Tiles"]: color=Color(ROOFS[index])
+			var finish:String=spec[0]
+			if index==3 and part=="Glass": finish="glass_porch"
+			if index==3 and part=="Cedar":
+				finish="fir"
+				var fir:=ShaderMaterial.new()
+				fir.shader=preload("res://world/homes/boards.gdshader")
+				fir.set_shader_parameter("wood",preload("res://world/homes/fir_colour.png"))
+				fir.set_shader_parameter("relief",preload("res://world/homes/fir_relief.png"))
+				kit.tree_materials[finish]=fir
+			if index==3 and part=="Canopy":
+				finish="porch_glass"
+				var glass:=StandardMaterial3D.new()
+				glass.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+				glass.albedo_color=Color(.49,.63,.69,.42)
+				glass.roughness=.19
+				glass.cull_mode=BaseMaterial3D.CULL_DISABLED
+				kit.tree_materials[finish]=glass
+			kit.piece(anchor,size,color,finish,basis,"Emme"+part,spec[2])
 		# Follow the existing interaction marker to the threshold without
 		# adding a rigid stair or changing the collision height.
-		var start:Vector3=world._ground_point(-5,-54) if index==0 else world._ground_point(-8,-10)
+		var start:Vector3=world._ground_point([-5,-6,-8,-8][index],[-54,-32,-10,12][index])
 		var end:=anchor+basis*Vector3(2.1,0,-.23)
 		var path_dir:=(end-start).slide(Vector3.UP)
 		var n:=ceili(path_dir.length()/.56)
