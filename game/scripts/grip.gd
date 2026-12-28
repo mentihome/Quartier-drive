@@ -88,7 +88,10 @@ func _process_modification() -> void:
 			wrist_basis = _grasp_basis(sk, side, hand, palm, wrist_basis)
 			var local_palm := sk.get_bone_global_pose(wrist).basis.inverse() * (palm - hand)
 			goal -= wrist_basis * local_palm
-			goal += outward * (a * .56 * sin(PI * weight))
+			# Keep the wrist outside the knee until it reaches the handle.
+			var near := 1. - smoothstep(.50, .73, box_depth)
+			var arc := lerpf(weight, weight * weight * weight, near * squat)
+			goal += outward * (a * .56 * sin(PI * arc))
 		var axis := (goal - shoulder).normalized()
 		var b := mid.distance_to(hand if crate_transfer else palm)
 		var distance := clampf(shoulder.distance_to(goal), absf(a-b)+0.001, a+b-0.001)

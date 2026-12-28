@@ -145,3 +145,15 @@ godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fix
 ```
 
 Den zweiten Lauf mit neuem, leerem Ausgabeordner und `--turn --left` starten. Ohne `CRATE_FRAMES` bleibt die Messung aktiv und es entstehen keine Bilddateien. Beide Varianten benötigen ein Grafikfenster und die öffentlichen Testfiguren. Für Zeitlupe die 90 Bilder bei 15 Bildern pro Sekunde abspielen.
+
+## Platz zwischen Unterarm, Knie und Kiste
+
+Die Korrektur aus [6f4025f](https://github.com/mentihome/Quartier-drive/commit/6f4025f) begrenzt den seitlichen Kniewinkel beim Aufheben. Die Bewegungsdatei und der Test der Steigung in 3c3598a sind identisch mit [#27 bei 6e4a932](https://github.com/mentihome/Quartier-drive/commit/6e4a932). Bei 49 cm Startabstand erreichte der erste Erwachsene damit 15,8 cm Mindestabstand zwischen dem Kniegelenk und der Unterarmachse. Bei der anderen Teststrecke mit 50 cm Abstand blieben bei Figur 3 kurz vor dem vollen Griff nur 12,1 cm. Deshalb führt die Spielfigur die Hand in der tiefen Hocke länger seitlich am Knie vorbei. Bei vollem Griff bleibt das Handziel auf der Kiste. Ab 73 cm Vorwärtsabstand behält die Bewegung den bisherigen Verlauf.
+
+Die reguläre Prüfung verwendet bei 50 cm Abstand alle sechs Rollen. Zusätzlich läuft der identische Ablauf bei Figur 3 mit viermal so vielen Bildern. Die zeitlich feinere Prüfung erfasst auch Posen direkt vor dem Griff. Nach der Anpassung verbleiben bei dieser Rolle mindestens 14,28 cm vom Kniegelenk zur Unterarmachse und 7,94 cm vom Kniegelenk zum Kistenquader. Die Grenzen von 13,5 cm und 6 cm gelten für diese Testbewegungen mit den fiktiven Figuren. Die Abstände am Skelett sind keine Prüfung der gesamten Kleidung.
+
+```sh
+export XDG_DATA_HOME=$(mktemp -d)
+godot --headless --path game --fixed-fps 60 -s tests/crate_contact.gd \
+  --quit-after 920 -- --close --role=3 --dense
+```

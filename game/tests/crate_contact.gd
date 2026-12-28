@@ -5,12 +5,17 @@ extends "res://tests/world_corridor.gd"
 class Clearance extends SkeletonModifier3D:
 	var prop:MeshInstance3D
 	var distance:=INF
+	var arm_gap:=INF
 	var nearest:=Vector3.ZERO
 
 	func _process_modification():
 		var sk:=get_skeleton()
 		for side in [".L",".R"]:
 			var pivot:=sk.get_bone_global_pose(sk.find_bone("lowerleg01"+side)).origin
+			var elbow:=sk.get_bone_global_pose(sk.find_bone("lowerarm01"+side)).origin
+			var wrist:=sk.get_bone_global_pose(sk.find_bone("wrist"+side)).origin
+			var closest:=Geometry3D.get_closest_point_to_segment(pivot,elbow,wrist)
+			arm_gap=minf(arm_gap,sk.to_global(pivot).distance_to(sk.to_global(closest)))
 			var p:=prop.to_local(sk.to_global(pivot))
 			var q:=p.abs()-Vector3(.31,.235,.215)
 			var gap:=q.max(Vector3.ZERO).length()+minf(maxf(q.x,maxf(q.y,q.z)),0.)
@@ -84,13 +89,17 @@ func run():
 	var reach:=0.
 	var poses:={}
 	var begin:Vector3=w.player.position
-	for i in 120:
-		if i==19:
+	# --dense samples the same input sequence at 60 Hz, including the
+	# short interval between passing the knee and closing on the handle.
+	var ticks:=4 if "--dense" in OS.get_cmdline_user_args() else 1
+	for frame in 120*ticks:
+		var i:=float(frame)/ticks
+		if frame==19*ticks:
 			w._do_action()
-		if i==(24 if angled else 20):assert(game.held==0)
-		if i==45:w.move_touch=Vector2(0,-.38)
-		if i==74:w.move_touch=Vector2.ZERO
-		if i==87:game.drop_or_shoot()
+		if frame==(24 if angled else 20)*ticks:assert(game.held==0)
+		if frame==45*ticks:w.move_touch=Vector2(0,-.38)
+		if frame==74*ticks:w.move_touch=Vector2.ZERO
+		if frame==87*ticks:game.drop_or_shoot()
 		for label in w.find_children("*","Label3D",true,false):label.hide()
 		var centre:Vector3=w.player.global_position
 		var wide:=smoothstep(8.,24.,i)*(1.-smoothstep(98.,119.,i))
@@ -112,15 +121,16 @@ func run():
 		if not out.is_empty():
 			assert(out.is_absolute_path() and DisplayServer.get_name()!="headless")
 			await RenderingServer.frame_post_draw
-			if not save_frame(out,i):
+			if not save_frame(out,frame):
 				quit(2)
 				return
 	print("CRATE poses ",poses," samples ",grasped," peak ",reach," travel ",begin.distance_to(w.player.position)," item ",item.node.position)
 	assert(poses.has_all(["Pickup","Carry","Walk","PutDown"]) and grasped>60)
 	assert(begin.distance_to(w.player.position)>1.5 and game.held==-1 and prop.position.is_zero_approx())
 	assert(reach<.005)
-	print("KNEE GAP ",probe.distance," m at ",probe.nearest," role ",w.selected)
+	print("KNEE GAP ",probe.distance," m at ",probe.nearest," role ",w.selected," arm ",probe.arm_gap)
 	assert(is_finite(probe.distance) and probe.distance>.06)
+	assert(is_finite(probe.arm_gap) and probe.arm_gap>.135)
 	w.detail.weather.set_quality(2)
 	for i in 3:await process_frame
 	assert(contact.used==0 and contact.multimesh.visible_instance_count==0)
