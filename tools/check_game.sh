@@ -24,3 +24,6 @@ check_game placement --fixed-fps 15 -s tests/campaign_walk.gd -- --placement
 echo "Testing tournament"
 check_game cup_reel --fixed-fps 15 -s tests/cup_reel.gd
 check_game cup_recovery --fixed-fps 15 -s tests/cup_recovery.gd
+echo "Testing setlist and C08"
+check_game setlist --fixed-fps 15 -s tests/setlist.gd
+check_game stage_reel --fixed-fps 15 -s tests/stage_reel.gd

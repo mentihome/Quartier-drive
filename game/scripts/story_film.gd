@@ -1,7 +1,7 @@
 extends CanvasLayer
 
 # Story-only staging. No changes to the save schema, rewards or item ownership.
-const DURATIONS := {"C00":30.0,"C03":10.0,"C04":12.0,"C05":14.0,"C06":15.0}
+const DURATIONS := {"C00":30.0,"C03":10.0,"C04":12.0,"C05":14.0,"C06":15.0,"C08":14.0}
 var scene_id := ""
 var elapsed := 0.0
 var paused := false
@@ -249,7 +249,8 @@ func _sample() -> void:
 		"C04": _derby()
 		"C05": _missing()
 		"C06": _found()
-	if scene_id=="C04" and elapsed>=duration-2.0:
+		"C08": _rehearsal()
+	if scene_id in ["C04","C08"] and elapsed>=duration-2.0:
 		# A flight to the touchline would travel through the cast and show
 		# the selected player twice. Change cameras under a short fade.
 		var cut:=duration-1.42
@@ -410,3 +411,24 @@ func _found():
 		var t:=_beat(5.,8.)
 		_shot(p+Vector3(-1.6+t*.9,1.34,2.4),p+Vector3(.42,1.15,0),46)
 		caption.text="Es isch doch nume e Schatzsuechi gsi!" if elapsed<8. else str(story.state.choices.get("M10-find",""))
+
+# Both characters perform at the two actual microphones on the constructed deck.
+# Scoring has already been saved. Seeking, skipping and replaying are cosmetic.
+func _rehearsal():
+	var centre:=_p(-31,1)
+	var face:=centre+Vector3(0,0,-6)
+	var singer:=_pose("adult"+str(world.selected),-31.87,1.03,face,1.,"Talk")
+	var partner:=_pose("adult"+str((world.selected+1)%6),-30.13,1.03,face,.8,"Dance")
+	for actor in [singer,partner]:actor.position.y=centre.y+.63+.76*actor.scale.y
+	for i in 3:
+		_pose("child"+str(i),-32.8+i*1.65,-3.,centre,.8,"Gesture")
+	if elapsed<4.8:
+		var t:=_beat(.2,4.4)
+		_shot(centre+Vector3(2.7-2.1*t,2.6,-8.2+t),centre+Vector3(0,1.59,0),48)
+		caption.text="Hörsch, wie s ganze Quartier mitmacht?"
+	elif elapsed<9.:
+		_shot(centre+Vector3(-.24,2.12,-2.3+.22*_beat(5.,4.)),centre+Vector3(-.87,2.05,0),42)
+		caption.text="Am Fescht ghört d Bühni üs aune."
+	else:
+		_shot(centre+Vector3(-2.7,1.72,-5.6-_beat(9.,3.)),centre+Vector3(0,1.45,0),54)
+		caption.text=preload("res://scripts/setlist.gd").program(story)

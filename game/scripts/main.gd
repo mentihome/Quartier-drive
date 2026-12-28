@@ -350,6 +350,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		if life and life.dialog_open: life.close_dialog()
 		else: _open_menu()
 		return
+	if life and life.activity.rehearsal.running and event is InputEventKey and event.pressed:
+		if not event.echo and event.keycode in [KEY_A,KEY_D,KEY_LEFT,KEY_RIGHT]:
+			life.activity.rehearsal.press(int(event.keycode in [KEY_D,KEY_RIGHT]))
+		return
 	if event is InputEventKey and event.pressed and event.keycode == KEY_E:
 		_do_action()
 		return
@@ -655,7 +659,7 @@ func _open_menu() -> void:
 		life.close_dialog()
 		life.save_progress()
 		if life.football.active: life.football.abandon()
-		if life.activity.active: life.activity.cancel()
+		life.activity.cancel()
 	playing=false
 	move_touch=Vector2.ZERO
 	move_id=-1

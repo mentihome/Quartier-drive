@@ -345,6 +345,7 @@ func journal() -> void:
 	if held>=0: choices.append(["Gegenstand drehen",func(): items[held].angle=float(items[held].get("angle",0))+PI/2; close_dialog()])
 	choices.append(["Inventar und Ausrüstung",summer.inventory])
 	var details:=_mission_text()
+	if summer.state.step>=31:details+="\n"+activity.Setlist.program(summer)
 	if summer.state.has("best"): details+="\nGarage-Cup · %.1f s" % summer.state.best
 	if summer.state.choices.has("derby_result"): details+="\nDerby · "+str(summer.state.choices.derby_result)
 	var report:String=summer.Cup.summary(summer)
@@ -500,6 +501,9 @@ func destination(i:int) -> void:
 		if held>=0:
 			notify("Lege zuerst deinen Gegenstand ab.")
 			return
+		if id in ["band","dance","party"]:
+			activity.program_dialog(id)
+			return
 		_open_dialog(str(activity.names[id]),str(activity.instructions[id]),[["Aufgabe beginnen",func(): close_dialog(); activity.start(id)]])
 		return
 	match id:
@@ -627,6 +631,7 @@ func tick(delta:float) -> void:
 	ui.show()
 	_size_world_labels()
 	summer.tick(delta)
+	activity.leave_stage()
 	drop_button.visible=held>=0 and not football.active
 	journal_button.visible=not football.active
 	map_view.visible=not football.active
@@ -664,6 +669,7 @@ func tick(delta:float) -> void:
 		notice_time=maxf(0,notice_time-delta)
 		score_label.text=summer.clock_text()+"  ·  Ruf "+str(reputation)+"  •  Pokale "+str(trophies)+"  •  Spiele "+str(matches)
 		if activity.active: activity.tick(delta)
+		world.action_button.visible=not activity.rehearsal.running
 		world.action_button.text="Treffen" if activity.active else ("Aktion" if c.is_empty() else {"npc":"Reden","item":"Nehmen","door":"Tür","exit":"Raus","destination":"Benutzen"}[c.kind])
 		_update_objective_marker()
 

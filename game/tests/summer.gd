@@ -49,7 +49,12 @@ func run():
 			print(g.nearest().get("name"))
 			w._do_action()
 			if g.dialog_open: press()
-			if g.activity.active:
+			if g.activity.rehearsal.running:
+				var r=g.activity.rehearsal
+				while r.running:
+					if r.in_window() and not r.answered:r.pads[r.sequence[r.beat]].pressed.emit()
+					await physics_frame
+			elif g.activity.active:
 				for hit in 4:
 					g.activity.phase=.65
 					w._do_action()
