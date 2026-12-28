@@ -118,6 +118,23 @@ grep -q 'MARKET FIRST PASS' "$logs/orchard-market.log"
 grep -q 'MARKET LAST PASS' "$logs/orchard-finish.log"
 grep -q 'SECOND GARDEN PASS' "$logs/orchard-second.log"
 grep -q 'ORCHARD RESTORE PASS' "$logs/orchard-restore.log"
+# One garden visit over three processes. The profile belongs to this test.
+care_home=$(mktemp -d)
+mkdir -p "$care_home/godot/app_userdata/NEIGHBORS"
+touch "$care_home/godot/app_userdata/NEIGHBORS/care-test"
+for stage in offer resume check; do
+    log="$logs/care-$stage.log"
+    XDG_DATA_HOME="$care_home" timeout 160 "${GODOT:-godot}" --headless --path game \
+        --fixed-fps 15 -s tests/lawn_help.gd --quit-after 3800 -- "--$stage" 2>&1 | tee "$log"
+    if grep -Eq 'SCRIPT ERROR|ERROR:|Assertion failed|leaked at exit' "$log"; then exit 1; fi
+    grep -q 'CARE END' "$log"
+done
+grep -q 'FROM GREETING TO MARKET PASS' "$logs/care-offer.log"
+grep -q 'LAWN REQUEST PASS' "$logs/care-offer.log"
+grep -q 'CARE PARTIAL PASS' "$logs/care-offer.log"
+grep -q 'LAST STRIP ROLLBACK PASS' "$logs/care-resume.log"
+grep -q 'CARE FINISH PASS' "$logs/care-resume.log"
+grep -q 'CARE REGROWTH PASS' "$logs/care-check.log"
 check_game obstacle_save --fixed-fps 15 -s tests/obstacle_save.gd --quit-after 2200
 grep -q 'OBSTACLE SAVE PASS' "$logs/obstacle_save.log"
 check_game compact_hud --fixed-fps 15 -s tests/compact_hud.gd --quit-after 1350

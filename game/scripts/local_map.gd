@@ -47,6 +47,11 @@ func _draw() -> void:
 		draw_circle(fruit,5.,Color("#5c281a"))
 		draw_circle(fruit,3.5,Color("#ff6a4f"))
 		draw_line(fruit+Vector2(0,-3),fruit+Vector2(3,-6),Color("#a4e555"),2.,true)
+	if life.care and life.care.Job.active(life):
+		var mower:Vector2=life.care.approach()
+		var location:=point(mower.x,mower.y)
+		draw_rect(Rect2(location-Vector2.ONE*5.,Vector2.ONE*10.),Color("#00312a"))
+		draw_rect(Rect2(location-Vector2.ONE*3.,Vector2.ONE*6.),Color("#88ef69"))
 	if life.tips.target>=0:
 		var loc:Vector3=world.npcs[life.tips.target].node.position
 		var tip:=point(loc.x,loc.z).clamp(Vector2.ONE*10.,size-Vector2.ONE*10.)

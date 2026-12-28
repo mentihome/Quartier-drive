@@ -21,7 +21,7 @@ static func score(s,role:int,other:int)->int:
 	return int(s.state.get("bonds",{}).get(pair(role,other),{}).get("trust",0))
 
 func available(g)->bool:
-	return g.world.playing and g.zone=="outside" and g.held<0 and not g.basket_busy() and g.can_move() and not g.football.active and g.summer.film.scene_id=="" and not g.summer.dark()
+	return g.world.playing and g.zone=="outside" and g.held<0 and not g.basket_busy() and not g.mowing() and g.can_move() and not g.football.active and g.summer.film.scene_id=="" and not g.summer.dark()
 
 func find_neighbor(g)->int:
 	if not available(g):return -1

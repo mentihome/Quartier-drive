@@ -529,6 +529,7 @@ func _physics_process(delta: float) -> void:
 	if roaming:
 		planar=stride(Vector2(player.velocity.x,player.velocity.z),planar,delta)
 		planar=life.summer.approach_speaker(planar,delta)
+		if life.mowing():planar=life.care.drive(Vector2(local.x,local.z),delta)
 	player.velocity.x=planar.x
 	player.velocity.z=planar.y
 	if not player.is_on_floor():
@@ -545,6 +546,7 @@ func _physics_process(delta: float) -> void:
 			avatar.rotation.y=rotate_toward(avatar.rotation.y,atan2(-planar.x,-planar.y),delta*14.)
 	elif speed>.1 and not picking:
 		avatar.rotation.y=lerp_angle(avatar.rotation.y,atan2(-local.x,-local.z),minf(delta*12,1))
+	if life and life.mowing() and roaming:life.care.move_tool(delta)
 	avatar.animate(delta,speed)
 	_advance_residents(delta)
 	if action_timer>0:
@@ -590,6 +592,7 @@ func _advance_residents(delta: float) -> void:
 var _boom:=SphereShape3D.new()
 var _camera_sweep:=PhysicsShapeQueryParameters3D.new()
 var _arm_length:=0.0
+var _yard_focus:=0.
 
 func _update_camera(delta: float) -> void:
 	if life and life.activity.grill.running:return
@@ -618,9 +621,20 @@ func _update_camera(delta: float) -> void:
 	var speed:=Vector2(player.velocity.x,player.velocity.z).length()
 	var fov:=58.0+smoothstep(3.5,5.5,speed)*4.0 if outside else 70.0
 	camera.fov=lerpf(camera.fov,fov,1.-exp(-delta*7.))
-	var orbit:=Vector3.BACK.rotated(Vector3.RIGHT,pitch)*distance
+	var tending:bool=outside and life.care and life.care.near_handle()
+	_yard_focus=move_toward(_yard_focus,1. if tending else 0.,delta*2.6)
+	var angle:=pitch
+	if _yard_focus>0. and outside and life.care:
+		# Frame the hands and the grass in front of the player. Keep normal
+		# orbit input and the same wall, near-plane and foliage probes.
+		var focus:Vector3=life.care.machine.global_position
+		var garden_centre:=target.lerp(focus,.53)
+		target=target.lerp(garden_centre,_yard_focus)
+		angle=lerpf(pitch,clampf(pitch-.50,-1.28,-.54),_yard_focus)
+		distance=lerpf(distance,3.1,_yard_focus)
+	var orbit:=Vector3.BACK.rotated(Vector3.RIGHT,angle)*distance
 	orbit.y+=1.5 if arena else .15
-	orbit.x=.52 if outside else 0.
+	orbit.x=lerpf(.52,.61,_yard_focus) if outside else 0.
 	orbit=orbit.rotated(Vector3.UP,heading)
 	# Sweep a sphere around the near plane. Retract immediately, ease out after a wall.
 	_camera_sweep.transform=Transform3D(Basis.IDENTITY,target)
@@ -832,6 +846,7 @@ func _open_menu() -> void:
 	if life:
 		life.greetings.clear(life)
 		if life.orchard:life.orchard.pause()
+		if life.care:life.care.release()
 		life.crate_approach.cancel()
 		life.close_dialog()
 		menu.save_failed=not life.save_progress()

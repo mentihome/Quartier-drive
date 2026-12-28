@@ -525,6 +525,8 @@ func inventory():
 	if g.orchard:
 		if g.orchard.carrying():body="In der Hand · Apfelkorb"
 		body+="\n"+g.orchard.inventory()
+	if g.care and g.care.Job.active(g):
+		body+="\n"+g.care.inventory()
 	if state.owned>=0:
 		var pos:Vector3=g.items[grill_index].node.position
 		body+="\nGrillschale · %s · %d m entfernt"%[w.profiles[int(state.owned)].name,roundi(g._distance(pos))]

@@ -26,6 +26,7 @@ var matches := 0
 var items: Array[Dictionary] = []
 var doors: Array[Dictionary] = []
 var destinations: Array[Dictionary] = []
+var care
 var orchard
 var held := -1
 var crate_approach:=preload("res://scripts/crate_approach.gd").new()
@@ -77,6 +78,9 @@ func setup(w: Node3D) -> void:
 		orchard=preload("res://scripts/orchard.gd").new()
 		world.add_child(orchard)
 		orchard.begin(world,false)
+		care=preload("res://scripts/push_mower.gd").new()
+		world.add_child(care)
+		care.setup(self)
 	_apply_progress()
 	summer.refresh()
 	_refresh()
@@ -375,7 +379,9 @@ func talk(i:int,extra:=false) -> void:
 		response="Schön, gsehni di wieder! Wöue mer zäme öppis aapacke?"
 	_speak(i,response,[
 		["Was läuft heute im Quartier?",func(): _answer(_mission_text(),i)],
-		["Kann ich dir helfen?",func(): _offer_help(i)],
+		["Kann ich dir helfen?",func():
+			if care:care.discuss(i)
+			else:_offer_help(i)],
 		["Wie geht es dir?",tips.open.bind(self,i)],
 		["Spielen wir Fussball?",func(): _answer("Komm zum Fussballplatz. Dort kannst du ein Trainingsspiel gegen einen Nachbarn starten.",i)]
 	])
@@ -506,10 +512,16 @@ func pass_ball():
 func swap_control():
 	if football.squad: football.squad.control(football.squad.nearest())
 
+func mowing()->bool:
+	return care!=null and care.pushing
+
 func basket_busy()->bool:
 	return orchard!=null and orchard.busy()
 
 func interact() -> void:
+	if mowing():
+		care.release()
+		return
 	if basket_busy():
 		notify("H · Korb zuerst am Stand oder am eigenen Baum abstellen.")
 		return
@@ -848,6 +860,9 @@ func tick(delta:float) -> void:
 			hint.text="Zur Getränkekiste · E bricht ab"
 		_update_objective_marker()
 		hud.field(delta,c)
+		if mowing():
+			world.action_button.hide()
+			hint.text=notice if notice_time>0. else "Vorwärts mähen · Zurückziehen · Seitlich lenken"
 
 func _update_objective_marker() -> void:
 	var p:Vector3=summer.target()
