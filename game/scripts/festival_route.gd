@@ -137,6 +137,15 @@ func run(w):
 		w.detail.weather.transition=0
 	g._apply_progress()
 	w._start_play()
+	if manual and "--market-zone" in OS.get_cmdline_user_args():
+		w.player.position=w._ground_point(-8,-54,.9)
+		w.heading=-1.76
+		w.avatar.rotation.y=w.heading
+		var practice:=preload("res://world/market/practice.gd").new()
+		practice.name="MarketPractice"
+		w.add_child(practice)
+		practice.begin(w)
+		return
 	if manual:
 		g.notify("Proberunde · Spiele am Platz 3 gegen 3 und besuche die Bühne. Menü beendet die Runde.")
 		return

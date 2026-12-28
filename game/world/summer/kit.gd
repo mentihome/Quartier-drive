@@ -123,7 +123,7 @@ func set_quality(level:int):
 		# Shadow the row with its solid shell, never with thousands of individual tiles.
 		if item[2] in ["EmmeClay","EmmeRender","EmmeRearRender","EmmeTallPanel","EmmeTallRender","EmmeTallTrim","EmmeUpperMasonry","EmmeCedar","EmmeRearCedar","EmmeTallCedar","EmmeUpperCedar"]:
 			item[0].cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if level>0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if item[2] in ["parkOak","parkBark","laneOak","laneBark"]:
+		if item[2] in ["Trunk0","Trunk1","Sprays0","Sprays1","parkOak","parkBark","laneOak","laneBark"]:
 			item[0].lod_bias=[.25,.65,1.][level]
 		if item[2] in ["pantiles","EmmeTiles","EmmeUpperSlats","SeatWeave","JumpMark","CartFlute","PendantCane","Rivet"]: item[0].visible=level>0
 		var reach:float=item[1]*[.55,1.,1.5][level] if item[1]<400 else item[1]

@@ -240,11 +240,11 @@ func verges():
 		if i:
 			k.piece((base+prev)*.5,Vector3(.224,.164,base.distance_to(prev)-.009),Color("#d0bfa5").darkened(r.randf()*.18),"gravel",Basis.looking_at(base-prev),"box",85)
 		prev=base
-		if v.y< -78.3 or v.y>-67.6: continue
+		if v.y< -78.3 or v.y>-67.6 or absf(v.y+72.)<1.4 or v.y>-69.: continue
 		var q:=v-Vector2(r.randf_range(.48,.79),0)
 		plant(w._ground_point(q.x,q.y),r.randf_range(.52,.98),i)
 	# Plant small groups with gaps at both branches and at the garage door.
-	for bed in [[-6.5,-87.5,2.,-86.5],[-5.7,-67.6,.2,-68.6],[-13.,-70.3,-14.5,-67.],[2.,-63.,13.,-66.],[-16.1,-85.7,-18.3,-82.9],[-8.,-60.,-1.,-62.]]:
+	for bed in [[-6.5,-87.5,2.,-86.5],[-5.7,-67.6,.2,-68.6],[-16.5,-67.9,-15.4,-67.],[2.,-63.,13.,-66.],[-16.1,-85.7,-18.3,-82.9],[-8.,-60.,-1.,-62.]]:
 		var a:=Vector2(bed[0],bed[1])
 		var b:=Vector2(bed[2],bed[3])
 		for j in ceili(a.distance_to(b)*2.1):
@@ -305,7 +305,7 @@ func pasture():
 	# approach from the public footpath to the stage clear.
 	r.seed=18567
 	var border:=Curve2D.new()
-	for p in [Vector2(-15.95,-88),Vector2(-14.65,-82),Vector2(-12.2,-77),Vector2(-13.2,-68),Vector2(-13.5,-59),Vector2(-14.2,-45),Vector2(-15.9,-37),Vector2(-20,-32),Vector2(-32,-28),Vector2(-46,-26),Vector2(-55,-24)]:
+	for p in [Vector2(-15.95,-88),Vector2(-17.25,-82),Vector2(-17.5,-77),Vector2(-17.3,-68),Vector2(-13.5,-59),Vector2(-14.2,-45),Vector2(-15.9,-37),Vector2(-20,-32),Vector2(-32,-28),Vector2(-46,-26),Vector2(-55,-24)]:
 		border.add_point(p)
 	for i in range(1,border.point_count-1):
 		var tangent:Vector2=(border.get_point_position(i+1)-border.get_point_position(i-1))*.16

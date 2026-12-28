@@ -23,6 +23,8 @@ func stamp(point:Vector3,radius:Vector2):
 
 func bake(world,kit):
 	image.fill(Color.BLACK)
+	for p in world.detail.market.GARDENS.values(): stamp(world._ground_point(p.x,p.y),Vector2(1.68,1.63))
+	stamp(world._ground_point(-15.6,-71.6),Vector2(1.34,2.1))
 	var footprints:={"shrub":Vector2(.94,.94),"parkBark":Vector2(4.8,4.5),"laneBark":Vector2(2.25,2.12),"RockA":Vector2(.6,.55),"RockB":Vector2(.5,.45),"RockC":Vector2(.58,.48)}
 	for group in kit.groups_pending.values():
 		if group[1]=="PicnicFir":
