@@ -77,7 +77,7 @@ func flush():
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = mm
 		node.material_override = material(group[0])
-		if group[0] in ["grass","bulb"] or group[1] in ["sprig","bloom"] or group[2]>300:
+		if group[1]=="canopy" and group[2]>155 or group[0] in ["grass","bulb"] or group[1] in ["sprig","bloom","pantiles"] or group[2]>300:
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(node)
 		batches.append([node,group[2],group[1]])
@@ -87,6 +87,7 @@ func flush():
 func set_quality(level:int):
 	quality = level
 	for item in batches:
+		if item[2]=="pantiles": item[0].visible=level>0
 		var reach:float=item[1]*[.55,1.,1.5][level] if item[1]<400 else item[1]
 		# Keep the solid canopy and hedge behind the expensive leaf sprays.
 		if item[2]=="bough": reach=minf(reach,[17.,32.,54.][level])

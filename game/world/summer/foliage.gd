@@ -12,7 +12,7 @@ static func cluster(seed_value:int, sprays:int) -> ArrayMesh:
 				var longitude:float=fmod(col+corner.x,7.)*TAU/7.
 				var lat:float=(row+corner.y)*PI/4.
 				var axis:=Vector3(cos(longitude)*sin(lat),cos(lat),sin(longitude)*sin(lat))
-				var radius:=.425+.053*sin(axis.x*9.+axis.y*5.)+.047*cos(axis.z*11.+axis.x*5.)
+				var radius:=.421+.053*sin(axis.x*9.+axis.y*5.)+.047*cos(axis.z*11.+axis.x*5.)
 				st.set_color(Color.WHITE*(.63+.26*axis.y+.11*sin(axis.z*10.)))
 				st.set_normal((axis+Vector3.UP*.46).normalized())
 				st.add_vertex(axis*radius)

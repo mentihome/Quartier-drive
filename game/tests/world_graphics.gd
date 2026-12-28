@@ -20,9 +20,16 @@ func run():
 	var ground:ShaderMaterial=kit.material("gravel",Color("#686562"))
 	var contacts:Texture2D=ground.get_shader_parameter("contacts")
 	assert(contacts!=null and contacts.get_size()==Vector2(448,576))
-	for shape in ["shrub","canopy","grove"]:
+	for shape in ["shrub","canopy","grove","pantiles"]:
 		assert(kit.meshes[shape].get_surface_count()==1)
 	var original=kit.batches.size()
+	# The new lawn must be free of old shell colliders, including in the approach.
+	if not "survey-layout" in OS.get_cmdline_user_args():
+		for b in w.map_data.buildings:
+			var center:=Vector2.ZERO
+			for v in b.points: center+=Vector2(v[0],v[1])
+			center/=b.points.size()
+			for site in preload("res://world/summer/layout.gd").MEADOW: assert(center.distance_to(site)>.02)
 	var markers={}
 	for destination in w.life.destinations:
 		markers[destination.id]=destination.pos

@@ -43,13 +43,13 @@ void fragment(){
 		float verge = smoothstep(32.,65.,length(p.xz+vec2(9.,20.)));
 		float stripe = smoothstep(-.22,.22,sin((p.z+p.x*.3)*2.55));
 		base *= mix(.88+stripe*.12,1.,verge) * (.61+.54*patch);
-		float tree = length(p.xz-vec2(-25.,4.));
+		float tree = length(p.xz-vec2(-25.,-10.));
 		base *= mix(.48,1.,smoothstep(.35,2.4,tree));
 		base *= mix(1.,.96,smoothstep(32.,110.,length(p.xz)));
 		base *= mix(vec3(.87,1.,.82),vec3(1.09,1.02,.81),smoothstep(.48,.76,patch));
 	}
 	if (windy) {
-		base *= vec3(1.1,1.09,.84)*(.96+.175*sin(p.x*21.+p.z*12.));
+		base *= vec3(1.1,1.09,.84)*(.72+.43*texture(surface_data,uv*2.7).b);
 	}
 	if(boards && axis.y<.35) {
 		float seam = smoothstep(.0,.065,fract(uv.x*5.3));

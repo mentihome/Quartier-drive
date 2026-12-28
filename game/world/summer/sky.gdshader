@@ -1,4 +1,5 @@
 shader_type sky;
+uniform bool linear_output = false;
 uniform vec3 sun_dir;
 uniform float day;
 uniform float storm;
@@ -30,5 +31,7 @@ void sky(){
 	vec3 dusk = mix(vec3(1.,.64,.39),vec3(.37,.34,.49),smoothstep(.48,.645,cloud));
 	col = mix(col,mix(vec3(.12,.14,.23),mix(vec3(.94,.94,.98),dusk,evening),day),cover*.88);
 	col += (pow(facing,16.)*.12+pow(facing,230.)*.48+smoothstep(.99978,.99992,facing))*vec3(1.,.7,.37)*day;
-	COLOR = mix(col,col*.48+vec3(.19,.2,.22),storm);
+	vec3 sky_color = mix(col,col*.48+vec3(.19,.2,.22),storm);
+	// The linear renderers need linear radiance, including the sun core.
+	COLOR = !linear_output ? sky_color : pow(max(sky_color,vec3(0.)),vec3(2.2));
 }

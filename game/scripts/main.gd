@@ -106,6 +106,7 @@ func _load_map() -> void:
 		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 		if parsed is Dictionary:
 			map_data = parsed
+	preload("res://world/summer/layout.gd").apply(map_data)
 	terrace.build(_source_height)
 	_make_terrain()
 	for road in map_data.get("roads", []):
