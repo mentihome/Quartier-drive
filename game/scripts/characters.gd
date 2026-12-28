@@ -38,10 +38,22 @@ static func public_actor(id:String) -> Node3D:
 	var asset:=load(path)
 	var data:Dictionary=asset.get_meta("profile")
 	if not valid_profile("adult0" if id in VISITORS else id,data): return null
-	return load_model(path,asset.get_meta("model"),data)
+	if asset is PackedScene:
+		# Godot caches an open scene by path. Keep it alive only while a
+		# player, NPC, preview or match instance is using that character.
+		var actor=asset.instantiate()
+		if not actor is Node3D:
+			if actor:actor.free()
+			return null
+		actor.set_meta("cast_source",asset)
+		return prepare_actor(actor,path,data)
+	# Support earlier public packages and local development checkouts.
+	if asset.has_meta("model"):return load_model(path,asset.get_meta("model"),data)
+	return null
 
 static func load_id(id: String, reduced: bool) -> Node3D:
 	if id not in IDS:return null
+	if preload("res://scripts/save_service.gd").benchmark:return public_actor(id)
 	var suffix := "_lod" if reduced else ""
 	var slot := str(bindings().get(id,""))
 	if slot.is_valid_int() and not slot.begins_with("-") and not slot.begins_with("+") and slot.length()>=2 and slot.length()<=6:
@@ -82,6 +94,9 @@ static func load_model(path: String, buffer:=PackedByteArray(), data:={}) -> Nod
 		return null
 	# Retain constant channels to restore the rest pose after another clip.
 	var model := doc.generate_scene(state, 24.0, true, false) as Node3D
+	return prepare_actor(model,path,data)
+
+static func prepare_actor(model:Node3D,path:String,data:Dictionary) -> Node3D:
 	if not model:
 		return null
 	var rigs := model.find_children("*", "Skeleton3D", true, false)
@@ -118,7 +133,8 @@ static func load_model(path: String, buffer:=PackedByteArray(), data:={}) -> Nod
 			model.free()
 			return null
 	for clip in player.get_animation_list():
-		player.get_animation(clip).loop_mode = Animation.LOOP_LINEAR
+		var track:=player.get_animation(clip)
+		if track.loop_mode!=Animation.LOOP_LINEAR:track.loop_mode=Animation.LOOP_LINEAR
 	if rigs[0].find_bone("WheelL") >= 0 or (player.has_animation("Grill") and rigs[0].find_bone("Tongs") >= 0):
 		var push := preload("res://scripts/grip.gd").new()
 		push.motion = player

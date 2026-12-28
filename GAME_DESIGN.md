@@ -1,5 +1,7 @@
 # Game design – NEIGHBORS · United by the Fence
 
+Die Auswahl zeigt das laufende Quartier. Pfeiltasten oder Schaltflächen wechseln die sechs Rollen. Das Porträt lässt sich per Ziehen drehen und zur Ganzkörperansicht umschalten. Beim Einstieg wird die Vorschau freigegeben. Ein neues Spiel öffnet C00. Ein bestehender Spielstand setzt am gespeicherten Ziel fort.
+
 ## Spielfläche im Kandidaten #21
 
 Die Querachse von Haus 3 führt zum Festbaum und weiter zur Wiese. Die lokalen Meterkoordinaten sind Spielgeometrie. Grundstücke und Kartendaten werden nicht gespiegelt. Die Wiese misst 14 × 22 m zuzüglich Auslauf. Der Heimangriff geht in Richtung kleinerer Z-Werte. Die Pfosten stehen 4,5 m auseinander. Für einen Treffer muss der Ball zwischen die Pfosten passen. Die Laufrichtung beeinflusst Anspiel und Schuss. Der Keeper deckt die Mitte. Q spielt ab, Tab wechselt und E schiesst. Auf Touch stehen entsprechende Schaltflächen bereit. Das Grümpelturnier behält die Auswärtsarena.

@@ -28,6 +28,13 @@ class CharacterEngine(unittest.TestCase):
             for bone in start:
                 self.assertLess(math.dist(start[bone], end[bone]), 1e-8)
 
+    def test_speech_has_pause_and_varying_jaw_opening(self):
+        openings = [-expression("Talk", i / 32, .5)["Jaw"][2] for i in range(33)]
+        self.assertEqual(openings[15:17], [0, 0])
+        self.assertGreater(max(openings[:15]), max(openings[17:]))
+        self.assertGreater(max(openings[17:]), .007)
+        self.assertLessEqual(max(openings), .011)
+
     def test_private_data_is_not_copied(self):
         with tempfile.TemporaryDirectory() as tmp:
             checkout = Path(tmp) / "checkout"

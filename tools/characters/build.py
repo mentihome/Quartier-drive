@@ -5,6 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from base import *
+import portrait
 from motions import actions, expression, bounce, accent
 
 random.seed(8)
@@ -93,6 +94,9 @@ def mesh(name, vs, fs, cs, ws):
     if name not in ("Mobility", "Kitchen", "Fastening"):
         z = coords[:, 2]
         x = coords[:, 0]
+        # Raise mouth corners and the adjoining cheek, including facial hair.
+        corner = np.exp(-((abs(x)-.024)/.014)**2 - ((z-1.618)/.018)**2)
+        z += (.0032 + .0007*np.sign(x)) * corner * (coords[:,1] < -.128)
         socket = np.exp(
             -(((abs(x) - 0.030) / 0.026) ** 4) - ((z - 1.69) / 0.031) ** 4
         ) * (coords[:, 1] < -0.098)
@@ -178,6 +182,12 @@ def mesh(name, vs, fs, cs, ws):
             tint = m.color_attributes["Tint"]
             for vertex in m.vertices:
                 x, y, z = vertex.co
+                # Repaint the interpolated edge after subdivision. A single
+                # continuous colour boundary follows the lower neckline.
+                if abs(x) < .15 and 1.527 < z < 1.554:
+                    mix = min(1., max(0., (z - 1.539) / .004))
+                    shade = rgb(skin) * .81 * mix + rgb(topcol) * .85 * (1-mix)
+                    tint.data[vertex.index].color = (*shade, 1)
                 band = 1.542 - z
                 if not (0.0 < band < 0.024 and abs(x) < 0.175):
                     continue
@@ -187,6 +197,8 @@ def mesh(name, vs, fs, cs, ws):
                 color.color = (*np.array(color.color[:3]) * (1 - 0.31 * ridge - 0.2 * edge), 1)
                 vertex.co += vertex.normal * (0.0028 * ridge)
             m.update()
+    if name in ("Henley", "Denim"):
+        portrait.occlusion(m)
     o.parent = rig
     o.modifiers.new("Skin", "ARMATURE").object = rig
     return o
@@ -223,7 +235,7 @@ def tube(points, r, c, w="head", n=6):
     u = d.orthogonal().normalized()
     v = d.cross(u)
     for i, p in enumerate(points):
-        rr = r[i] if type(r) == list else r
+        rr = float(r[i] if isinstance(r, list) else r)
         row = [
             add(Vec(p) + rr * (cos(a) * u + sin(a) * v), c, w)
             for a in np.arange(n) * tau / n
@@ -392,7 +404,7 @@ for f in fbody:
                 if y < -0.095:
                     orbit = exp(-((abs(x) - 0.031) / 0.021) ** 2 - ((z - 1.691) / 0.011) ** 2)
                     crease = exp(-((abs(x) - 0.011) / 0.006) ** 2 - ((z - 1.646) / 0.004) ** 2)
-                    c *= 1 - 0.39 * orbit - 0.47 * crease
+                    c *= 1 - 0.21 * orbit - 0.44 * crease
                 c *= 1 - 0.38 * exp(-((z - 1.565) / 0.027) ** 2)
                 if h or b:
                     p += N[i] * (
@@ -409,7 +421,7 @@ for f in fbody:
                     )
                     c = rgb(haircol) * (0.65 + random.random() * 0.46)
                     if b and not h and beard == "stubble":
-                        density = min(0.78, 0.36 + abs(x) * 5 + max(0, 1.6 - z) * 9)
+                        density = min(0.86, 0.62 + abs(x) * 3 + max(0, 1.6 - z) * 8)
                         c = c * density + rgb(skin) * (1 - density)
                 elif abs(x) < 0.033 and 1.6 < z < 1.63 and y < -0.15:
                     # Fade into the cheek and taper both lips at the corners.
@@ -551,36 +563,16 @@ for (i, j), count in boundary.items():
     for k in range(len(rows[0]) - 1):
         fs.append(rows[0][k : k + 2] + rows[1][k : k + 2][::-1])
 flush("Denim")
-for s, t in [(1, ".L"), (-1, ".R")]:
-    p = joint("eye" + t)
-    oval(p, [0.015, 0.0165, 0.014], "e1caba", n=20, k=12)
-    for y, r, c in [
-        (-0.1477, 0.0063, "372422"),
-        (-0.1483, 0.0056, iris),
-        (-0.149, 0.0032, "1c1312"),
-    ]:
-        oval([s * 0.030, y, 1.689], [r, 0.0013, r], c)
-    oval([s * 0.030 + 0.001, -0.1506, 1.691], [0.0007] * 3, "ffffff", n=6, k=4)
-    tube(
-        [
-            (s * x, y, z)
-            for x, y, z in [
-                (0.012, -0.16, 1.706),
-                (0.023, -0.16, 1.708),
-                (0.038, -0.156, 1.711),
-                (0.05, -0.147, 1.709),
-                (0.057, -0.139, 1.707),
-            ]
-        ],
-        [0.0008, 0.0024, 0.0023, 0.0016, 0.00025],
-        rgb(haircol) * 0.68,
-        "Brow",
-    )
+portrait.brows(sc.objects["Henley"].data, head, profile.get("face_width", 1),
+               profile.get("eye_spacing", 0), haircol, rgb, tube, female)
+for s in (1, -1):
+    portrait.eye(s, add, strip, rgb, iris)
+    oval([s*.030-.0014, -.1514, 1.6893], [.00058, .0003, .00058], "f5e6d3", n=8, k=5)
     # A thin upper eyelid sweeps over the cornea during a blink.
     for k, x in enumerate(np.linspace(-0.013, 0.013, 17)):
         curve = sqrt(max(0, 1 - (x / 0.013) ** 2))
-        y = -0.152 + 0.007 * (x / 0.013) ** 2
-        z = 1.689 + 0.0043 * curve
+        y = -0.15125 + 0.004 * (x / 0.013) ** 2 + s*x*.18
+        z = 1.6878 + 0.00385 * curve + s*x*.055
         row = [
             add((s * 0.03 + x, y + dy, z + dz), c, w)
             for dy, dz, c, w in [
@@ -599,8 +591,8 @@ for s, t in [(1, ".L"), (-1, ".R")]:
         points, widths = [], []
         for q in np.linspace(-1, 1, 17):
             arch = sqrt(max(0, 1 - q * q))
-            points.append((s * (0.03 + 0.013 * q), -0.1524 + 0.007 * q * q,
-                           1.689 + (0.0043 if upper else -0.0046) * arch))
+            points.append((s * (0.03 + 0.013 * q), -0.1515 + 0.004 * q * q + q*.00234,
+                           1.6878 + (0.00385 if upper else -0.0036) * arch + q*.00071))
             widths.append(0.00014 + arch * (0.00052 if upper else 0.00061))
         tube(points, widths, rgb(haircol if upper else skin) * 0.68,
              "Blink" if upper else "head", n=5)
@@ -693,7 +685,7 @@ for face_indices in fbody:
         )
         * 0.5
     )
-    for _ in range(min(38, 1 + int(area * 31000))):
+    for _ in range(min(38, 1 + int(area * (31000 if h else 126000)))):
         u, v = random.random(), random.random()
         bary = np.array([(1 - u) * (1 - v), u * (1 - v), u * v, (1 - u) * v])
         p = Vec(bary @ V[face_indices])
@@ -705,7 +697,7 @@ for face_indices in fbody:
         length = (
             (0.035 if p.z > 1.754 else 0.015)
             if hair
-            else (0.003 if beard == "stubble" else 0.007 if short else 0.015)
+            else (0.004 if beard == "stubble" else 0.007 if short else 0.015)
         )
         length *= random.uniform(0.76, 1.18)
         comb = (
@@ -721,8 +713,10 @@ for face_indices in fbody:
             if hair
             else 0.001 if beard == "stubble" else 0.002 if short else 0.006
         )
-        width = random.uniform(0.00054, 0.00165) if hair else 0.00064
+        width = random.uniform(0.00054, 0.00165) if hair else 0.00038
         tint = rgb(haircol) * random.uniform(0.42, 1.52)
+        if not hair and beard == "stubble":
+            tint = .75 * tint + .25 * rgb(skin)
         for t, r in [(0, 0.72), (0.38, 1), (0.78, 0.54), (1, 0.035)]:
             mid = (
                 p
@@ -788,8 +782,14 @@ def pose(name, t):
         "head": Z(4 * u + wave * 9 * v)
         @ X(grill * (18 + g * 8) + wave * 4 * sin(2 * ph)),
     }
+    if name == "Talk":
+        # A nod and return to the listener between phrases.
+        A["head"] = Z(3*u) @ X(5*g*sin(2*ph-.4))
+    if name == "Idle" and not infant:
+        A["spine01"] = Z(2.1*u) @ X(-1.3*sin(ph-.52))
+        A["head"] = Z(3*u + 1.5*sin(2*ph)) @ X(1.7 + 1.1*v)
     sway = 0.019 * bulk + 0.006
-    lift = (0.07 * v * v - 0.090) if run else (-0.016 - 0.054 * u * u)
+    lift = (0.07 * v * v - 0.116) if run else (-0.016 - 0.054 * u * u)
     rig.pose.bones["root"].location = arm.bones[
         "root"
     ].matrix_local.to_quaternion().inverted() @ Vec(
@@ -811,7 +811,8 @@ def pose(name, t):
         A["lowerleg01" + h] = X(-thigh - knee) @ Y(s * 3)
         A["foot" + h] = X(max(0, -thigh) * 0.7)
         if walk or run:
-            stance = 0.26 if run else 0.54
+            # Pin contact boundaries to whole keys at 24 fps (3 of 20, 7 of 28).
+            stance = 0.30 if run else 0.50
             phase = (t + stance / 2 + (0.5 if s > 0 else 0)) % 1
             stride = (0.375 if run else 0.303) * (
                 1 - 0.12 * (years < 12) - 0.045 * bulk
@@ -1014,16 +1015,16 @@ if style in ("long", "bun", "curls"):
         )
     if style == "bun":
         oval([0.014, 0.014, 1.805], [0.051, 0.057, 0.043], haircol)
-        for a in np.arange(38) * tau / 38:
-            tube(
-                [
-                    (0.078 * cos(a), -0.05 + 0.085 * sin(a), 1.746),
-                    (0.07 * cos(a), -0.04 + 0.09 * sin(a), 1.78),
-                    (0.02, 0.02, 1.824),
-                ],
-                [0.002, 0.007, 0.004],
-                rgb(haircol) * random.uniform(0.8, 1.3),
-            )
+        # Twist the gathered locks from the nape over the crown.
+        for a in np.arange(52) * tau / 52:
+            points = []
+            for t in np.linspace(0, 1, 15):
+                angle = a + t * 1.75
+                r = sin(.4 + t * 2.67) * (1 + .055*sin(7*a + t*3))
+                points.append((.014+.052*r*cos(angle), .014+.058*r*sin(angle),
+                               1.805-.044*cos(.4 + t*2.67)))
+            tube(points, [.001+.004*sin(pi*t) for t in np.linspace(0,1,15)],
+                 rgb(haircol)*random.uniform(.68,1.75), n=5)
 if accessory == "glasses":
     for s in [-1, 1]:
         hoop((s * 0.033, -0.171, 1.688), 0.028, 0.0026, "221d21")
@@ -1335,6 +1336,7 @@ def export(suffix):
 
 
 export("")
+portrait.remove_brow_fibers(sc.objects["EyeDetail"])
 # Apply the modifier on temporary mesh copies. Both budgets start with the
 # same bind mesh and weights, and the middle level retains all action tracks.
 originals = {}

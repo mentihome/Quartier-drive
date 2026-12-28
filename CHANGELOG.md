@@ -1,5 +1,7 @@
 # Changelog
 
+- #21 – Figuren aus e18acb2 neu kompiliert, Gärten und Wald aus 2a4171e übernommen, Auswahl mit Porträt, [Vergleich](docs/review/cast-050/README.md), Windows-Teststrecke und Build-Manifest ergänzt.
+
 - #21 – Die Einladung im Vorspann steht jetzt lesbar vor der Baumrinde. Neuer Kampagnentest von M01 bis zum Neustart bei M11 und [Godot-Aufnahmen](docs/review/field-050/README.md).
 
 - #21 – Ein gemeinsames Ballmodell für Film, Gegenstand und Match. Automatisches Dribbling blockiert keine direkte Schuss- oder Passaktion mehr. Film und Aufheben verwenden einen kleineren Ball mit angepasstem Griff. Linux- und Windows-Exportprofile sowie wiederholbare Aufnahme des Derbywegs ergänzt.
