@@ -59,6 +59,8 @@ for phase in start reopen; do
 done
 grep -q 'EXIT FAILURE RECOVERY PASS' "$logs/exit-start.log"
 grep -q 'EXIT COLD PASS' "$logs/exit-reopen.log"
+check_game workshop_entry --fixed-fps 30 -s tests/workshop_entry.gd --quit-after 2500
+grep -q "WORKSHOP PASS" "$logs/workshop_entry.log"
 check_game match_input --fixed-fps 15 -s tests/match_input.gd --quit-after 1900
 grep -q 'SHOT INPUT PASS' "$logs/match_input.log"
 grep -q 'TOUCH STEER PASS' "$logs/match_input.log"
@@ -78,6 +80,8 @@ echo "Checking the full resident visit to both stages from the neighbourhood pat
 check_game stage_visit --fixed-fps 30 -s tests/chair_landing.gd --quit-after 4200
 test "$(grep -c 'CHAIR LANDING PASS' "$logs/stage_visit.log")" = 2
 grep -q 'STAGE VISIT PASS' "$logs/stage_visit.log"
+check_game chair_wheels --fixed-fps 24 -s tests/chair_wheels.gd --quit-after 160
+grep -q 'WHEELS PASS' "$logs/chair_wheels.log"
 echo "Testing foot contact, carrying and wheelchair movement on the ramp"
 check_game footing --fixed-fps 30 -s "$PWD/tools/characters/check_stride.gd" --quit-after 1400
 grep -q 'STRIDE PASS' "$logs/footing.log"
