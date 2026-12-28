@@ -50,7 +50,7 @@ func material(kind:String, color:Color = Color.WHITE) -> ShaderMaterial:
 	return m
 
 func piece(p:Vector3, size:Vector3, color:Color, kind:="lime", rot:=Basis.IDENTITY, shape:="box", reach:=65):
-	var span:=13. if shape in ["tuft","bough","bloom"] else 32.
+	var span:=128. if reach>380 else (13. if shape in ["tuft","bough","bloom"] else 32.)
 	var cell := Vector2i(floori(p.x/span),floori(p.z/span))
 	var key := str([cell,kind,shape,reach])
 	if not groups_pending.has(key):

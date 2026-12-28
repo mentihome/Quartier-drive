@@ -47,21 +47,25 @@ func run():
 	quit()
 
 func record_walk():
-	game.sprint=true
+	var stroll:="stroll" in OS.get_cmdline_user_args()
+	game.sprint=not stroll
 	w.pitch=-.12
 	w.heading=PI-.051
 	w._update_camera(1)
 	RenderingServer.render_loop_enabled=true
-	for i in 240:
+	for i in range(348 if stroll else 240):
 		var pos:=Vector2(w.player.position.x,w.player.position.z)
 		var dest:=Vector2(-12.9,4) if pos.y<3.8 else Vector2(-23.7,4)
 		var offset:=dest-pos
 		w.heading=lerp_angle(PI-.051,PI/2,smoothstep(144.,171.,i))
+		if stroll:
+			var glance:=smoothstep(12.,50.,i)-smoothstep(82.,126.,i)
+			w.heading=lerp_angle(PI-.051+.42*glance,PI/2,smoothstep(227.,265.,i))
 		if game.held>=0 and offset.length()<.32 and dest.x<-20:
 			game.drop_or_shoot()
 		w.move_touch=offset.normalized().rotated(w.heading) if game.held>=0 else Vector2.ZERO
 		if game.held<0:
-			w.heading=lerp_angle(PI/2,PI*.94,smoothstep(188.,235.,i))
+			w.heading=lerp_angle(PI/2,PI*.94,smoothstep(295.,343.,i) if stroll else smoothstep(188.,235.,i))
 		await capture("walk-%03d"%i)
 		if i%30==0: print(i," ",w.player.position," held=",game.held)
 	assert(summer.state.step==6 and game.held==-1)
