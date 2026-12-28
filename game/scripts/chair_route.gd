@@ -130,13 +130,15 @@ func _height_at(world, point_on_ground: Vector3, elevation: float) -> float:
 	floor_query.from = point_on_ground + Vector3.UP * (elevation + .155)
 	floor_query.to = point_on_ground - Vector3.UP * .26
 	var hit: Dictionary = world.get_world_3d().direct_space_state.intersect_ray(floor_query)
-	if hit.is_empty() or hit.normal.y < .95:
-		return point_on_ground.y
-	# The solid stage is 600 mm high, with 28 mm of visible boards.
-	# Keep the axle level with the top face as the tyre leaves the ramp.
+	# The ramp end face can hide the deck from the ray for a single
+	# tick. Keep the visible boards as the lower bound over the stage
+	# even when the hit is vertical or the ray reaches the terrain.
+	var height := point_on_ground.y
+	if not hit.is_empty() and hit.normal.y >= .95:
+		height = hit.position.y
 	var steps = world.detail.stage_stairs
-	if steps and elevation > .45:
-		var offset: Vector3 = hit.position - steps.base
-		if absf(offset.x) <= 2.5 and absf(offset.z) <= 1.8 and absf(offset.y - .60) < .001:
-			return steps.base.y + .628
-	return hit.position.y
+	if is_instance_valid(steps) and elevation > .45:
+		var offset: Vector3 = point_on_ground - steps.base
+		if absf(offset.x) <= 2.5 and absf(offset.z) <= 1.8:
+			height = maxf(height, steps.base.y + .628)
+	return height

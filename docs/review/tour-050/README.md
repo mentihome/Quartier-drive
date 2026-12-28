@@ -256,3 +256,17 @@ XDG_DATA_HOME=$(mktemp -d) godot --headless --path game --fixed-fps 15 -s tests/
 ```
 
 Der erste Weg wählt die grosse Bühne, der zweite die kleine. Nach dem Neuladen gehen die Figuren mit der normalen Touch-Eingabe direkt zu den Zielen der drei aufeinanderfolgenden Aufgaben M13 bis M15. Nach dem Tanz in M17 muss auch der Weg zum Lichtschalter frei sein. Beide Prüfungen laufen bis zum Festabschluss und zur Nachtwache.
+
+### Radkontakt an der oberen Rampenkante
+
+Direkt am Übergang kann die Vorderseite eines Brettes die Bodenabfrage verdecken. Die Korrektur aus [#27](https://github.com/mentihome/Quartier-drive/commit/0fc6867f8c45c9e2f823fa074e3138cddfeb0c0b) verwendet die Oberseite des Podests innerhalb der Bühnenfläche als untere Grenze, sobald die Figur hoch genug ist. Die Fahrt benötigt weiter drei Bodenabfragen pro Aktualisierung.
+
+```sh
+for hz in 15 30 60
+do
+  XDG_DATA_HOME=$(mktemp -d) godot --headless --path game --fixed-fps "$hz" \
+    -s tests/chair_landing.gd --quit-after 8300
+done
+```
+
+Die Prüfung erweitert die selbständige Fahrt samt Gespräch. Sie prüft die gebundenen Punkte beider Hinterräder und die tiefsten Punkte der kleinen Vorderräder an den Planken. Bei 30 festen Bildern pro Spielsekunde erfasste sie 71 Posen pro Bühne. Die grösste Überschneidung sank von 29,85 mm auf 1,69 mm. Bei 15 Bildern liess sich der Fehler im alten Stand nicht zuverlässig erkennen. Deshalb verwendet die automatische Spielprüfung hier 30. Die Zahlen messen den Abstand an der oberen Kante. Am Rampenfuss, bei seitlicher Neigung und an jeder einzelnen vorderen Rolle bleibt der Kontakt gesondert zu prüfen.
