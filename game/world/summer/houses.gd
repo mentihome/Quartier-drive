@@ -14,7 +14,7 @@ func build(w, k, lane_centers:Dictionary):
 	var row:=preload("res://world/homes/row.gd").new()
 	row.setup(w,k)
 	var roads:Dictionary={}
-	var windows:Dictionary={}
+	var distant:Dictionary={}
 	# The map generator owns collisions. Dress its render surfaces before actors spawn.
 	for node in w.get_children():
 		if not node is MeshInstance3D: continue
@@ -46,33 +46,37 @@ func build(w, k, lane_centers:Dictionary):
 						roads[cell].append_from(node.mesh,0,node.transform)
 					node.hide()
 					node.queue_free()
-				"595854": node.material_override=k.material("clay",Color("#a6563a"))
+				"595854":
+					if node.get_aabb().get_center().length()<73:
+						node.material_override=k.material("clay",Color("#a6563a"))
+					else:
+						group_surface(distant,node,"roof")
 				"3e4d54":
 					node.material_override=k.material("glass",Color("#6593ac"))
 					var centre:Vector3=node.get_aabb().get_center()
 					if centre.length()<73:
 						frames(node)
 					else:
-						# Keep fenestration across the valley without one draw per lot.
-						var cell:=Vector2i(floori(centre.x/96.),floori(centre.z/96.))
-						if not windows.has(cell):
-							var batch:=SurfaceTool.new()
-							batch.begin(Mesh.PRIMITIVE_TRIANGLES)
-							windows[cell]=batch
-						windows[cell].append_from(node.mesh,0,node.transform)
-						node.hide()
-						node.queue_free()
-				_: node.material_override=k.material("lime",color.darkened(.145) if node.get_aabb().get_center().length()>78 else color)
+						group_surface(distant,node,"windows")
+				_:
+					if node.get_aabb().get_center().length()>78:
+						group_surface(distant,node,"wall",color.darkened(.145))
+					else:
+						node.material_override=k.material("lime",color)
 		elif node.mesh is BoxMesh:
 			node.material_override=k.material("timber",color)
-	for batch in windows.values():
-		var panes:=MeshInstance3D.new()
-		panes.mesh=batch.commit()
-		panes.material_override=k.material("glass",Color("#374750"))
-		panes.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		panes.visibility_range_end=385.
-		panes.add_to_group("valley_windows")
-		k.add_child(panes)
+	for key:Vector3i in distant:
+		var section:=MeshInstance3D.new()
+		section.mesh=distant[key].commit()
+		match key.y:
+			0: section.material_override=k.material("clay",Color("#a6563a"))
+			1:
+				section.material_override=k.material("glass",Color("#374750"))
+				section.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				section.visibility_range_end=385.
+				section.add_to_group("valley_windows")
+			2: section.material_override=k.material("lime")
+		k.add_child(section)
 	# Preserve the generator's triangles. Only its non-colliding road strips are batched.
 	for surface in roads.values():
 		var road:=MeshInstance3D.new()
@@ -137,6 +141,33 @@ func build(w, k, lane_centers:Dictionary):
 		k.piece(p+Vector3.UP*1.56-rot.z*.22,Vector3(.76,.62,.05),IVORY,"glass",rot)
 		k.piece(p+Vector3.UP*2.4-rot.z*.45,Vector3(2.1,.13,1.3),IRON,"lime",rot)
 		k.piece(p+Vector3.UP-.42*rot.x-.22*rot.z,Vector3(.055,.34,.07),IVORY)
+
+# Original shell bodies remain on the map. Only the render triangles move
+# into per-material cells. Source walls from main._building are non-indexed.
+func group_surface(groups:Dictionary,node:MeshInstance3D,kind:String,tint:=Color.WHITE):
+	var centre:=node.get_aabb().get_center()
+	var layer:=["roof","windows","wall"].find(kind)
+	var id:=Vector3i(floori(centre.x/128.),layer,floori(centre.z/128.))
+	if not groups.has(id):
+		var batch:=SurfaceTool.new()
+		batch.begin(Mesh.PRIMITIVE_TRIANGLES)
+		groups[id]=batch
+	var surface:SurfaceTool=groups[id]
+	if kind=="wall":
+		var arrays:=node.mesh.surface_get_arrays(0)
+		var positions:PackedVector3Array=arrays[Mesh.ARRAY_VERTEX]
+		var normals:PackedVector3Array=arrays[Mesh.ARRAY_NORMAL]
+		var pigment:=tint.srgb_to_linear()
+		if RenderingServer.get_current_rendering_method()=="gl_compatibility":
+			pigment=Color(pow(tint.r,1.26),pow(tint.g,1.26),pow(tint.b,1.26))
+		for i in positions.size():
+			surface.set_color(pigment)
+			surface.set_normal(node.transform.basis*normals[i])
+			surface.add_vertex(node.transform*positions[i])
+	else:
+		surface.append_from(node.mesh,0,node.transform)
+	node.hide()
+	if node.get_child_count()==0: node.queue_free()
 
 func frames(node:MeshInstance3D):
 	var vs:PackedVector3Array=node.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]

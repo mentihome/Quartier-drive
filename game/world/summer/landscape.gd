@@ -161,4 +161,4 @@ func woodland():
 			var p:=Vector3(v.x,elevation(v.x,v.y)-1.4,v.y)
 			var height:=r.randf_range(8.,17.)
 			var tint:=Color("#8ba587").lerp(Color("#e4d78c"),r.randf())
-			k.piece(p,Vector3.ONE*height,tint,"wide" if j%3 else "upright",Basis(Vector3.UP,v.y),"grove",790)
+			k.piece(p,Vector3.ONE*height,tint,"wide" if (floori(v.x/128.)+floori(v.y/128.))%3 else "upright",Basis(Vector3.UP,v.y),"grove",790)
