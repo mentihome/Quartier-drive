@@ -20,7 +20,7 @@ func run():
 	var ground:ShaderMaterial=kit.material("gravel",Color("#686562"))
 	var contacts:Texture2D=ground.get_shader_parameter("contacts")
 	assert(contacts!=null and contacts.get_size()==Vector2(448,576))
-	for shape in ["shrub","parkOak","parkBark","laneOak","laneBark","edge","louvre","grove","pantiles"]:
+	for shape in ["shrub","parkOak","parkBark","laneOak","laneBark","edge","fir","RockA","RockB","RockC","louvre","grove","pantiles"]:
 		assert(kit.meshes[shape].get_surface_count()==1)
 	var trees:=0
 	var forest:=0
@@ -34,16 +34,28 @@ func run():
 				assert(Vector2(foot.x,foot.z).distance_to(w.terrace.TREE)<.01)
 		if batch[2]=="edge": forest+=instances.instance_count
 	assert(trees==1 and forest==111)
+	assert(kit.meshes.fir.surface_get_array_len(0)==18)
+	for variant in ["pine","spire"]:
+		assert(kit.tree_materials[variant].get_shader_parameter("silhouette").get_width()==512)
+	for channel in ["quartz","relief"]:
+		assert(kit.tree_materials.fieldstone.get_shader_parameter(channel).get_width()==1024)
 	assert(kit.material("meadow").get_shader_parameter("sward").get_width()==1024)
 	var shells:=0
+	var rocks:=0
+	var galleries:=0
+	var awnings:=0
 	var dormers:=0
 	var asphalt:=0
 	for batch in kit.batches:
 		var count:int=batch[0].multimesh.instance_count
 		if batch[2]=="EmmeRender": shells+=count
+		if batch[2] in ["RockA","RockB","RockC"]: rocks+=count
+		if batch[2]=="EmmeGallery": galleries+=count
+		if batch[2]=="EmmeAwning": awnings+=count
 		if batch[2]=="EmmeDormer": dormers+=count
 		if batch[0].material_override==kit.material("gravel_lane"): asphalt+=count
-	assert(shells==2 and dormers==1 and asphalt>20)
+	assert(shells==4 and dormers==1 and asphalt>20)
+	assert(rocks>60 and galleries==1 and awnings==1)
 	var roof:Mesh=kit.meshes.EmmeClay
 	assert(roof.get_aabb().end.z>10. and roof.get_aabb().position.z> -1.)
 	var original=kit.batches.size()
@@ -66,7 +78,7 @@ func run():
 	await physics_frame
 	var space=w.get_world_3d().direct_space_state
 	# Collision remains on the source footprint, with a clear final approach.
-	for index in [0,2]:
+	for index in 4:
 		var corner:Vector2=preload("res://world/homes/row.gd").SITES[index]
 		var threshold:Vector3=w._ground_point(corner.x+2.,corner.y-.62,1.15)
 		var normal:=Vector3(.298,0,.955)

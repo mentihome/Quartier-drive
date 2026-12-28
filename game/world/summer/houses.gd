@@ -23,7 +23,7 @@ func build(w, k, lane_centers:Dictionary):
 			node.hide() # keep the map boundary colliders
 		elif node.mesh is ArrayMesh:
 			if row.replaces(node,color.to_html(false)=="3e4d54"):
-				# The source wall triangles face inward on these two lots.
+				# The source wall triangles face inward on these lots.
 				# Keep the exact collision mesh and support approaches from both sides.
 				for shape in node.find_children("*","CollisionShape3D",true,false):
 					if shape.shape is ConcavePolygonShape3D:

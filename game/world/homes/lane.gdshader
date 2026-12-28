@@ -21,6 +21,10 @@ void fragment(){
 	float wear = smoothstep(.42,.66,patches.b);
 	float verge = smoothstep(.39,.504,abs(across)+.08*(patches.b-.54));
 	vec3 binder = mix(vec3(.108,.108,.113),vec3(.165,.157,.142),wear);
+	// Smooth tyre tracks leave the centre and shoulders more granular.
+	float tracks = 1.-smoothstep(.04,.135,abs(abs(across)-.27+.024*(patches.r-.5)));
+	binder *= (1.-.16*tracks)*(.89+.19*patches.b);
+	chips.a *= 1.-.14*tracks;
 	vec3 gravel = mix(binder,vec3(.265,.231,.183),verge);
 	vec2 uv = (p.xz-contact_transform.xy)*contact_transform.zw;
 	float shade = 1.-.49*texture(contacts,uv).r;

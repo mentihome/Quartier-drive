@@ -27,3 +27,13 @@ options.leaves.count=6;
 options.leaves.size=8.5;
 options.seed=314;
 exportMeshes('grove');
+
+options=JSON.parse(fs.readFileSync('node_modules/@dgreenheck/ez-tree/src/lib/presets/pine_large.json'));
+options.leaves.size=3.85;
+options.branch.start[1]=.21;
+exportMeshes('pine');
+options.seed=1175;
+options.branch.length[1]=26;
+options.branch.start[1]=.12;
+options.leaves.size=3.42;
+exportMeshes('spire');

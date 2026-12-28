@@ -3,14 +3,12 @@ extends RefCounted
 var w
 var k
 var rng:=RandomNumberGenerator.new()
-const BARK:=Color("#71442a")
 
 func build(world,kit,corridor):
 	w=world
 	k=kit
 	rng.seed=742
 	k.meshes["tuft"]=tuft()
-	k.meshes["fir"]=conifer()
 	hills()
 	preload("res://world/summer/garden.gd").new().build(w,k)
 	for v in [Vector2(25,-42),Vector2(25,-20),Vector2(22,5),Vector2(23,26)]:
@@ -73,12 +71,13 @@ func bush(pos:Vector2,index:int):
 		var a:=p+Vector3(rng.randf()*.68-.34,h*.79+rng.randf()*.22,rng.randf()*.6-.3)
 		var flower:Color=[Color("#f4bbac"),Color("#f5e7ca"),Color("#e45d80"),Color("#b494e4")][index]
 		k.piece(a,Vector3(.175,.175,.175),flower,"leaf",Basis.IDENTITY,"bloom",40)
-	k.piece(p+Vector3(-.37,.06,.14),Vector3(.28,.23,.36),Color("#938a7c"),"gravel",Basis.IDENTITY,"round",46)
+	k.piece(p+Vector3(-.37,0,.14),Vector3(.34,.24,.38),Color("#eee2d3"),"fieldstone",Basis(Vector3.UP,pos.x),"RockB",46)
 
-func fir(p:Vector3,h:float):
-	k.piece(p+Vector3.UP*h*.3,Vector3(.42,.6*h,.42),BARK,"timber",Basis.IDENTITY,"trunk",330)
-	var shade:=Color("#294e3e").lerp(Color("#526c36"),.5+.45*sin(p.z*1.47))
-	k.piece(p,Vector3(h,h,h),shade,"leaf",Basis(Vector3.UP,p.x),"fir",410)
+func fir(p:Vector3,h:float,reach:=410):
+	# Distant forest only. The Blender bake includes the stem.
+	var shade:=Color("#abc5ac").lerp(Color("#ffedb4"),.5+.45*sin(p.z*1.47))
+	var kind:="pine" if sin(p.x*4.+p.z)>0. else "spire"
+	k.piece(p,Vector3.ONE*h,shade,kind,Basis(Vector3.UP,p.x),"fir",reach)
 
 func elevation(x:float,z:float) -> float:
 	var blend:=smoothstep(250,510,maxf(absf(x),absf(z)))
@@ -127,29 +126,11 @@ func hills():
 			for j in 3:
 				var q:=p+Vector3(j*7+sin(z)*5.,0,sin(x+j)*11.)
 				q.y=elevation(q.x,q.z)-1
-				k.piece(q,Vector3.ONE*(13.+4.*cos(z+j)),Color("#34553b"),"leaf",Basis(Vector3.UP,x),"fir",790)
+				fir(q,13.+4.*cos(z+j),790)
 		elif i%18==0:
 			k.piece(p,Vector3(17,15,10),Color("#ebd5ae"),"lime",Basis.IDENTITY,"box",780)
 			for s in [-1,1]:
 				k.piece(p+Vector3(0,8,s*3),Vector3(20,1,7),Color("#80432f"),"clay",Basis(Vector3.RIGHT,s*.47),"box",780)
-
-func conifer() -> ArrayMesh:
-	var st:=SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for level in 5:
-		var radius:=.215-level*.032
-		var y:=.14+level*.154
-		for i in 12:
-			var tips:=[Vector3.UP*(y+.26)]
-			for j in [i,i+1]:
-				var a:float=j*TAU/12.+level*.68
-				var spread:=radius*(1. if j%2==0 else .63)
-				tips.append(Vector3(cos(a)*spread,y+.042*(j%2),sin(a)*spread))
-			for v in tips:
-				st.set_color(Color.WHITE.darkened(.06*(4-level)))
-				st.set_normal(Vector3(v.x,.15,v.z).normalized())
-				st.add_vertex(v)
-	return st.commit()
 
 # Low-detail broadleaf trees for the hills beyond the survey. Keep the
 # distant tree line in large MultiMesh cells instead of one node per copse.

@@ -123,10 +123,10 @@ func update_sky(minutes:int,number:int):
 	sky.set_shader_parameter("storm",cloud)
 	sun.look_at(sun.global_position-direction if direction.y>0 else sun.global_position+direction)
 	sun.light_color=Color("#9eb7ff").lerp(Color("#fff0d6").lerp(Color("#ffab60"),evening),day)
-	energy=lerpf(.15,.73+evening*.13,day)*(1.-cloud)
+	energy=lerpf(.15,.73+evening*.30,day)*(1.-cloud)
 	sun.light_energy=energy
 	env.ambient_light_color=Color("#93abef").lerp(Color("#cad8eb").lerp(Color("#ffe2c4"),evening),day)
-	env.ambient_light_energy=lerpf(.34,.64+evening*.13,day)-cloud*.11
+	env.ambient_light_energy=lerpf(.34,.64-evening*.05,day)-cloud*.11
 	env.fog_light_color=Color("#15254a").lerp(Color("#bccddc").lerp(Color("#bca798"),evening),day)
 	env.fog_density=(.00112 if RenderingServer.get_current_rendering_method()=="forward_plus" else .0016)+cloud*.003
 	for lamp in kit.lights:

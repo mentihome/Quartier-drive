@@ -1,11 +1,16 @@
-import bpy,json,math
+import bpy,json,math,sys
 from pathlib import Path
 dest=Path(__file__).resolve().parents[2]/'game/world/oak'
-for stem in ['oak','grove']:
+pine='--pines' in sys.argv
+source=Path('node_modules/@dgreenheck/ez-tree/src/lib/assets').resolve()
+for stem in (['pine','spire'] if pine else ['oak','grove']):
  bpy.ops.wm.read_factory_settings(use_empty=True)
  for name,(xyz,uv,norm,idx) in json.load(open(stem+'.json')).items():
     coords=[]
     for x,y,z in zip(*[iter(xyz)]*3):
+        if pine:
+            coords.append((x*.15,-z*.15,y*.165))
+            continue
         # Broader crown, keep low branches above the access path
         r=math.hypot(x,z)
         foot=max(0,1-y/5)
@@ -26,13 +31,15 @@ for stem in ['oak','grove']:
     mat.use_nodes=True
     tree=mat.node_tree
     tex=tree.nodes.new('ShaderNodeTexImage')
-    tex.image=bpy.data.images.load(str(dest/('leaves.png' if name=='Oak' else 'oak_color_1k.jpg')))
+    path=dest/('leaves.png' if name=='Oak' else 'oak_color_1k.jpg')
+    if pine: path=source/('leaves/pine_color.png' if name=='Oak' else 'bark/pine_color_1k.jpg')
+    tex.image=bpy.data.images.load(str(path))
     bs=tree.nodes.get('Principled BSDF')
     tree.links.new(tex.outputs['Color'],bs.inputs['Base Color'])
     if name=='Oak': tree.links.new(tex.outputs['Alpha'],bs.inputs['Alpha'])
     mesh.materials.append(mat)
     print(stem,name,len(mesh.polygons),list(obj.dimensions))
- bpy.ops.export_scene.gltf(filepath=str(dest/(stem+'.glb')),export_materials='NONE',export_animations=False,export_cameras=False,export_lights=False)
+ if not pine: bpy.ops.export_scene.gltf(filepath=str(dest/(stem+'.glb')),export_materials='NONE',export_animations=False,export_cameras=False,export_lights=False)
  scene=bpy.context.scene
  scene.render.engine='CYCLES'
  scene.cycles.samples=5
