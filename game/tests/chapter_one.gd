@@ -40,6 +40,22 @@ func key(code: Key):
 	w._unhandled_input(event)
 
 func walk(via = null):
+	# Follow the open aisles between the hedges and around the cake counter.
+	var goal:Vector3=s.target()
+	var next:Vector2=via if via!=null else Vector2(goal.x,goal.z)
+	if g.zone=="outside" and w.player.position.x< -27.4 and next.x> -24.5 and maxf(next.y,w.player.position.z)> -6.7:
+		await _walk_direct(Vector2(-28,-6.95))
+		await _walk_direct(Vector2(-24,-7))
+	if g.zone=="outside" and next.x< -27.4 and w.player.position.x> -24.5 and maxf(next.y,w.player.position.z)> -6.7:
+		await _walk_direct(Vector2(-24,-7))
+		await _walk_direct(Vector2(-28,-6.95))
+	if via==null and g.zone=="outside" and goal.x> -15. and w.player.position.x < -17.:
+		if w.player.position.z> -7.:await _walk_direct(Vector2(-21,-7))
+		await _walk_direct(Vector2(-18,-10))
+		await _walk_direct(Vector2(-13,-10))
+	await _walk_direct(via)
+
+func _walk_direct(via = null):
 	var origin := InputEventScreenTouch.new()
 	origin.position = Vector2(150,350)
 	origin.pressed = true

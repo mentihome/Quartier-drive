@@ -12,8 +12,10 @@ var note:Label
 var cards:={}
 var chosen:=0
 var preview:Button
+var confirm_exit:Button
 var caption_button:Button
 var speech_button:Button
+var compact_button:Button
 var title:Label
 
 func setup(owner_menu,section:String):
@@ -39,13 +41,14 @@ func setup(owner_menu,section:String):
 	bg.add_theme_stylebox_override("panel",box)
 	board.add_child(bg)
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var headings:={"options":"Einstellungen","new":"Neues Spiel","saves":"Spielstände","songs":"Musikbibliothek","guide":"Mein Quartier"}
+	var headings:={"exit":"Spiel beenden?","options":"Einstellungen","new":"Neues Spiel","saves":"Spielstände","songs":"Musikbibliothek","guide":"Mein Quartier"}
 	line(headings[section],36,26,34,menu.LIGHT,620,true)
 	back=button("Zurück",744,26,154,50,menu.close_panel)
 	note=line("",36,543,18,menu.GOLD,861)
 	note.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	note.size=Vector2(861,61)
 	match section:
+		"exit":exit_panel()
 		"options":options()
 		"guide":guide()
 		"saves":slots()
@@ -72,6 +75,23 @@ func button(words:String,x:int,y:int,width:int,height:int,fn:Callable,gold:=fals
 
 func warn():
 	note.text="Speichern fehlgeschlagen. Bitte prüfe den freien Speicherplatz."
+
+func exit_panel():
+	if w.started:
+		line("Sommer %02d    /    Tag %d"%[w.session_slot+1,s.state.day],36,153,29,menu.GOLD,860,true)
+		line("Dein Fortschritt und die Sicherung werden vor dem Beenden geprüft.",36,225,22,menu.LIGHT,864)
+	else:
+		line("Deine bisherigen Spielstände bleiben unverändert.",36,204,23,menu.LIGHT,864)
+	button("Abbrechen",36,388,269,66,menu.close_panel)
+	confirm_exit=button("Speichern & Beenden" if w.started else "Spiel beenden",325,388,390,66,w.exit_game,true)
+	note.text="Mit «Zurück» bleibst du im Menü."
+	if OS.has_feature("android") and OS.is_debug_build():
+		RenderingServer.frame_post_draw.connect(report_exit_button, CONNECT_ONE_SHOT)
+
+func report_exit_button():
+	if not confirm_exit.is_visible_in_tree():return
+	var target:=get_viewport().get_final_transform()*confirm_exit.get_global_rect().get_center()
+	print("NEIGHBORS exit target ",roundi(target.x)," ",roundi(target.y))
 
 func new_game():
 	var free:=-1
@@ -127,15 +147,24 @@ func options():
 		control.value=menu.volumes[i]
 		control.value_changed.connect(volume.bind(i,display))
 		board.add_child(control)
-	caption_button=button("",36,459,453,58,voice_option.bind(true))
-	speech_button=button("",503,459,395,58,voice_option.bind(false))
+	caption_button=button("",36,459,315,58,voice_option.bind(true))
+	speech_button=button("",361,459,243,58,voice_option.bind(false))
+	compact_button=button("",614,459,284,58,toggle_display)
 	refresh_voice()
 	note.text="Gilt für den Turnierbrief und die Festkasse. Ohne Aufnahme bleibt der Text sichtbar."
 
 func refresh_voice():
 	var speech=w.speech
 	caption_button.text="Untertitel   ·   "+["Bärndütsch","Hochdeutsch","Aus"][speech.mode]
-	speech_button.text="Lokale Stimmen   ·   "+("Ein" if speech.enabled else "Aus")
+	compact_button.text="Anzeige   ·   "+("Kompakt" if w.compact_hud else "Ausführlich")
+	speech_button.text="Stimmen   ·   "+("Ein" if speech.enabled else "Aus")
+
+func toggle_display():
+	w.compact_hud=not w.compact_hud
+	w.life.hud.layout()
+	refresh_voice()
+	note.text="Guthaben und Ruf findest du unter Aufträge. Unter Kasse kannst du speichern." if w.compact_hud else "Ziele, Kontostände und Steuerhinweise bleiben sichtbar."
+	if not menu.save_options():warn()
 
 func voice_option(captions:bool):
 	var speech=w.speech

@@ -99,7 +99,8 @@ for pass in 1 2; do
             break
         fi
         if device shell -T run-as "$pkg" cat "$file.bak" > "$work/backup" 2>/dev/null \
-                && cmp -s "$seed" "$work/backup"; then break; fi
+                && cmp -s "$seed" "$work/backup" \
+                && device logcat -d -s godot:I | grep -F "NEIGHBORS continue save true"; then break; fi
         if (( ! menu_ready )); then
             if ! device logcat -d -s godot:I | grep -F 'NEIGHBORS menu frame '; then continue; fi
             if ! target=$(device logcat -d -s godot:I | menu_target); then
@@ -122,6 +123,7 @@ for pass in 1 2; do
     sleep 2
     device logcat -d -s godot:I AndroidRuntime:E libc:F > "$work/launch-$pass.log"
     if ! check_android_rendering "$work/launch-$pass.log"; then shader_failure=1; fi
+    grep -F "NEIGHBORS continue save true" "$work/launch-$pass.log"
     if ! device shell -T run-as "$pkg" cat "$file.bak" > "$work/backup" \
             || ! cmp -s "$seed" "$work/backup"; then
         echo "No matching backup after cold start $pass"
@@ -131,6 +133,42 @@ for pass in 1 2; do
         exit 1
     fi
     echo "Verified backup after cold start $pass at attempt $attempt"
+    if [[ $pass == 1 ]]; then
+        # Continue from the migrated M01 checkpoint. A second Back must
+        # offer a choice. Only an explicit click may end this session.
+        device shell input keyevent 4
+        for pause_wait in {1..30}; do
+            sleep 2
+            if device logcat -d -s godot:I | grep -F 'NEIGHBORS pause open'; then break; fi
+        done
+        device logcat -d -s godot:I | grep -F 'NEIGHBORS pause open'
+        device shell input keyevent 4
+        target=""
+        for choice_wait in {1..30}; do
+            sleep 2
+            if target=$(device logcat -d -s godot:I | sed -n 's/NEIGHBORS exit target /NEIGHBORS menu target /p' | menu_target); then break; fi
+        done
+        [[ -n $target ]]
+        device shell pidof "$pkg" >/dev/null
+        read -r x y <<< "$target"
+        device shell input tap "$x" "$y"
+        for exit_wait in {1..30}; do
+            sleep 2
+            if device logcat -d -s godot:I | grep -F 'EXIT PASS'; then break; fi
+        done
+        device logcat -d -s godot:I AndroidRuntime:E libc:F > "$work/exit.log"
+        grep -F 'EXIT PASS' "$work/exit.log"
+        check_android_rendering "$work/exit.log"
+        device shell -T run-as "$pkg" cat "$file.bak" > "$work/exit-backup"
+        python3 - "$work/exit-backup" <<'PY'
+import json, sys
+with open(sys.argv[1]) as fp:
+    data = json.load(fp)
+assert data["summer"]["step"] == 6 and data["selected"] == 2
+assert data["summer"]["wallet"][2] == 137 and data["summer"]["seen"] == [0, 1]
+print("ANDROID EXIT BACKUP PASS")
+PY
+    fi
     device shell am force-stop "$pkg"
     seed="$work/saved-$pass"
     device shell -T run-as "$pkg" cat "$file" > "$seed"

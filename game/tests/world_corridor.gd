@@ -48,7 +48,7 @@ func clearance():
 			assert(space.intersect_shape(query,1).is_empty())
 			assert(pose.origin.distance_to(previous)<.3)
 			previous=pose.origin
-	# Visual assets have no colliders. Check their outside edge as well.
+	# Check the outside edge of the visible furniture as well as the physical footprint.
 	var decor:=preload("res://world/summer/furniture.gd")
 	for pos in [decor.CHAIR,decor.HEARTH]:
 		var radius:=.86 if pos==decor.CHAIR else .54

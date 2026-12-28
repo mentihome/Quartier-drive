@@ -1,5 +1,9 @@
 # Changelog
 
+- **0.5.0 · PR #21** – Festmöbel, Trampolin, Zäune, zwei dichte Hecken und weitere Bäume blockieren die Spielfigur. Ältere Speicherpositionen in diesen Objekten werden beim Laden auf eine freie Stelle geprüft. Zwei Bewohnerwege und die Bedienseite der Tortenstation wurden angepasst.
+
+- **0.5.0 · PR #21** – [Kompakte Anzeige und sicheres Beenden](docs/HANDYTEST_050.md) mit Rückkehr zum letzten Spielstand. Im Festfilm führt der Blick zum Rauch am Baum. Neue Fusskontakte in der Auswahl aus #27 sowie Picknickkorb und Tischgruppen aus #28.
+
 - **0.5.0 · PR #21** – Kompakter Spielstand mit Uhr beim 3 gegen 3. [Turnierbrief und Festkasse](docs/LOCAL_DIALOGUE_050.md) mit umschaltbaren Untertiteln, optionalen lokalen Sprachdateien und Abbruch bei Szenenwechsel. Die Spielversion enthält keine Sprachaufnahmen.
 
 - **0.5.0 · PR #21** – Figurenansicht mit mehr Platz für den Sockel und optionaler Porträtanimation aus #27. Aktualisierte Häuser, Bäume, Beete und Festwiese aus #28. Der Startpunkt am Festplatz ist für Testläufe ohne Speichern verfügbar.

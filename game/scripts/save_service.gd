@@ -183,12 +183,16 @@ static func original_legacy() -> Dictionary:
 		if _integer(v.get("version",1),1,1) and _errands(v): return v
 	return {}
 
-static func write(data:Dictionary) -> bool:
+static func write(data:Dictionary,for_exit:=false) -> bool:
 	if not valid(data): return false
 	if benchmark:return true
 	var slot:=active_slot()
 	if slot<0:return false
 	var path:=ProjectSettings.globalize_path(slot_path(slot))
+	# Opening the pause menu already checkpoints a run. Keep the previous
+	# generation intact if the same snapshot is still on disk.
+	if for_exit and not read_file(path+".bak").is_empty() and not read_file(path).is_empty():
+		if FileAccess.get_file_as_string(path)==JSON.stringify(data):return true
 	var f:=FileAccess.open(path+".tmp",FileAccess.WRITE)
 	if not f: return false
 	var encoded:=JSON.stringify(data)
@@ -204,4 +208,11 @@ static func write(data:Dictionary) -> bool:
 		else:
 			if DirAccess.copy_absolute(path,path+".prev")!=OK or read_file(path+".prev").is_empty(): return false
 			if DirAccess.rename_absolute(path+".prev",path+".bak")!=OK: return false
-	return DirAccess.rename_absolute(path+".tmp",path)==OK
+	if DirAccess.rename_absolute(path+".tmp",path)!=OK:return false
+	if not for_exit:return true
+	if active_slot()!=slot or read_file(path).is_empty() or FileAccess.get_file_as_string(path)!=encoded:return false
+	if not read_file(path+".bak").is_empty():return true
+	# If a first save just became possible after running out of storage,
+	# no previous generation exists. Verify the safety copy before leaving.
+	if DirAccess.copy_absolute(path,path+".prev")!=OK or FileAccess.get_file_as_string(path+".prev")!=encoded:return false
+	return DirAccess.rename_absolute(path+".prev",path+".bak")==OK and not read_file(path+".bak").is_empty()

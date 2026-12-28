@@ -2,8 +2,7 @@ extends "res://tests/cup_reel.gd"
 
 # Rehearse from an old save that has finished M14. Input goes through the
 # two button centres in viewport coordinates. The cutscene runs to completion at game speed.
-# The trampoline is decorative geometry with no physics body. A raycast alone
-# will miss its net. Check the sight line from the lens to the performer's torso.
+# Include the outside of the visible net in the test even with a solid base. Check the sight line from the lens to the performer's torso.
 func duet_view(camera,actor):
 	assert(actor.visible and camera.is_position_in_frustum(actor.position))
 	var eye:=Vector2(camera.global_position.x,camera.global_position.z)

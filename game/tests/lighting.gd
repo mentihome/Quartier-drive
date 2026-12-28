@@ -27,6 +27,9 @@ func run():
 	assert(g.Saves.restore()==original)
 	await check_walk_shade()
 	check_distance()
+	w.compact_hud=false
+	g.hud.layout()
+	await physics_frame
 	check_labels()
 	for away in [false,true]:
 		var f=g.football

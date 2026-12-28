@@ -46,6 +46,25 @@ check_game grill_reel --fixed-fps 15 -s tests/grill_reel.gd
 echo "Testing the title menu, two isolated tour modes, cancellation and return"
 check_game menu_flow --fixed-fps 15 -s tests/menu_flow.gd --quit-after 620
 grep -q 'SAVE SLOTS PASS' "$logs/menu_flow.log"
+# A separate process must recover the actual slot and its backup.
+exit_home=$(mktemp -d)
+mkdir -p "$exit_home/godot/app_userdata/NEIGHBORS"
+touch "$exit_home/godot/app_userdata/NEIGHBORS/exit-test"
+for phase in start reopen; do
+    log="$logs/exit-$phase.log"
+    XDG_DATA_HOME="$exit_home" timeout 70 "${GODOT:-godot}" --headless --path game \
+        --fixed-fps 15 -s tests/exit_flow.gd --quit-after 1200 -- "--$phase" 2>&1 | tee "$log"
+    if grep -Eq 'SCRIPT ERROR|ERROR:|Assertion failed' "$log"; then exit 1; fi
+    grep -q 'EXIT PASS' "$log"
+done
+grep -q 'EXIT FAILURE RECOVERY PASS' "$logs/exit-start.log"
+grep -q 'EXIT COLD PASS' "$logs/exit-reopen.log"
+check_game obstacles --fixed-fps 30 -s tests/obstacles.gd --quit-after 3200 -- --tour-play --festival-zone
+grep -q 'SOLIDS PASS' "$logs/obstacles.log"
+check_game obstacle_save --fixed-fps 15 -s tests/obstacle_save.gd --quit-after 1250
+grep -q 'OBSTACLE SAVE PASS' "$logs/obstacle_save.log"
+check_game compact_hud --fixed-fps 15 -s tests/compact_hud.gd --quit-after 1350
+grep -q 'COMPACT HUD PASS' "$logs/compact_hud.log"
 check_game festival_zone --fixed-fps 60 -s tests/festival_zone.gd --quit-after 800 -- --tour-play --festival-zone
 grep -q 'FESTIVAL ZONE PASS' "$logs/festival_zone.log"
 check_game tour_modes --fixed-fps 15 -s tests/tour_modes.gd

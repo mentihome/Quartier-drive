@@ -11,20 +11,21 @@ from zipfile import ZipFile
 
 
 NOTICES = ("world/DATA-LICENSE.md", "world/oak/EZ-Tree-LICENSE.txt", "world/oak/SOURCES.md")
+PUBLIC_DATA = ("world/dialogue.json", "world/MISSION_REGISTRY.json")
 
 
-def verify_notices(apk, desktop):
+def verify_resources(apk, desktop, resources):
     """Verify the actual files in the APK and the unencrypted embedded desktop packs."""
-    expected = {path: (Path("game") / path).read_bytes() for path in NOTICES}
+    expected = {path: (Path("game") / path).read_bytes() for path in resources}
     with ZipFile(apk) as archive:
         for path, content in expected.items():
             if not content or archive.read("assets/" + path) != content:
-                raise ValueError(f"{apk.name} has an incomplete notice for {path}")
+                raise ValueError(f"{apk.name} has an incomplete resource for {path}")
     for binary in desktop:
         with binary.open("rb") as stream, mmap.mmap(stream.fileno(), 0, access=mmap.ACCESS_READ) as data:
             for path, content in expected.items():
                 if data.find(path.encode()) < 0 or data.find(content) < 0:
-                    raise ValueError(f"{binary.name} lacks the complete notice for {path}")
+                    raise ValueError(f"{binary.name} lacks the complete resource for {path}")
 
 
 def output(*args):
@@ -32,7 +33,7 @@ def output(*args):
 
 
 def manifest(apk, desktop):
-    verify_notices(apk, desktop)
+    verify_resources(apk, desktop, NOTICES + PUBLIC_DATA)
     sdk = Path(os.environ["ANDROID_HOME"]) / "build-tools/36.1.0"
     package = output(sdk / "aapt", "dump", "badging", apk).splitlines()[0]
     identity = dict(re.findall(r"\b(name|versionCode|versionName)='([^']+)'", package))

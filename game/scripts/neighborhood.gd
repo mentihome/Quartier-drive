@@ -14,6 +14,7 @@ const WOOD:=Color("#90592e")
 const STEEL:=Color("#3c4748")
 const GOLD:=Color("#ffdd93")
 const WHITE:=Color("#fff6de")
+var solids:=preload("res://scripts/festival_solids.gd").new()
 var corridor:=preload("res://world/summer/corridor.gd").new()
 var dressing:=preload("res://world/summer/festival.gd").new()
 var lane_centers:Dictionary={}
@@ -42,6 +43,7 @@ func setup(w: Node3D) -> void:
 	# Tree near middle, common garden west of lane.
 	world.add_child(corridor)
 	corridor.setup(world,kit)
+	solids.install(world)
 	preload("res://world/summer/landscape.gd").new().build(w,kit,corridor)
 	dressing.tables(corridor.PICNIC)
 	grill(-28,-13)
@@ -68,8 +70,8 @@ func setup(w: Node3D) -> void:
 	festival(cart)
 	preload("res://world/summer/houses.gd").new().build(w,kit,lane_centers)
 	preload("res://world/summer/ground_shade.gd").new().bake(w,kit)
-	# Keep just the transforms before batching. Shrubs have no collision
-	# bodies and reading back MultiMeshes on a phone can stall rendering.
+	# Keep just the transforms before batching. The dense rails alone cannot
+	# describe the leaves, and reading MultiMeshes on a phone can stall rendering.
 	_shrub=kit.meshes.shrub.generate_triangle_mesh()
 	for group in kit.groups_pending.values():
 		if group[1]!="shrub": continue
