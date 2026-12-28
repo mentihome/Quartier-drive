@@ -374,17 +374,17 @@ func talk(i:int) -> bool:
 		var group: Array=state.seen if a[1]=="meet" else state.team
 		if i in group:
 			var reminder := "Dr Brief? Dä hesch mir scho zeigt." if a[1]=="meet" else "I bi scho im Team!"
-			g._open_dialog(n.name,reminder+" Frag no öpper angers.",[["Witeri Frage",func(): g.talk(i,true)]])
+			g._speak(i,reminder+" Frag no öpper angers.",[["Witeri Frage",func(): g.talk(i,true)]])
 			return true
 		var line:String=entry.speakers[n.id]
-		g._open_dialog(n.name,line,[[entry.question,func():
+		g._speak(i,entry.get("dialog","Hoi!"),[[entry.question,func():
 			event(a[1],i)
-			g._open_dialog(n.name,entry.reply.replace("{line}",line),[["Weiter",g.close_dialog]])
+			g._speak(i,entry.reply.replace("{line}",line),[["Weiter",g.close_dialog]])
 		],["Witeri Frage",func(): g.talk(i,true)]])
 		return true
 	if n.id==a[2] and a[1] in ["plan","colour","clue"]:
 		var answer:String=entry.dialog
-		g._open_dialog(n.name,answer,[["I merke mir das",func(): event(a[1]); g.close_dialog()]])
+		g._speak(i,answer,[["I merke mir das",func(): event(a[1]); g.close_dialog()]])
 		return true
 	return false
 

@@ -33,6 +33,8 @@ Am PC bewegt WASD die Figur. E löst die Aktion aus, J öffnet das Auftragsbuch.
 
 Die Schweizerdeutsch-Texte für M01–M03 stammen aus dem [Dot-Paket aus #16](https://github.com/mentihome/Quartier-drive/blob/095fa56/docs/story/dot.de-CH.json). Das vollständige Paket übersetzt auch die späteren Schritte und N03. Die [Vorlage](docs/dot.example.json) als UTF-8 unter `user://dot.json` speichern und das Spiel neu starten. Im Godot-Editor lässt sich der Benutzerdatenordner über das Projektmenü öffnen. Lokale Inhalte bleiben ausserhalb des Repositories. Nach Entfernen der Datei gelten beim nächsten Start wieder die Originaltexte.
 
+Für M01/2 und M02/2 gibt es zusätzlich zum Dot-Paket je eine kurze Begrüssung in `dialog`. Erst die Wahl von `question` zählt als Kontakt und zeigt `reply` mit der Aussage aus `speakers`. Rückfragen und Schliessen vergeben keinen Kontakt. Die Begrüssungen lassen sich ebenfalls lokal austauschen.
+
 - Unter `texts` verweist M01/2 auf den zweiten Schritt von M01. Die Zählung beginnt pro Mission bei 1. N03 hat einen eigenen Eintrag.
 - Nur vorhandene Textfelder überschreiben. `prompt` ist der Zieltext, `dialog` der Gesprächseinstieg. `question`, `reply` und `speakers` gehören zu den Gesprächen mit adult0 bis adult5. {npc} und {line} werden in den dafür vorgesehenen Feldern ersetzt.
 - Bei `choices` bleibt links der gespeicherte Originalwert erhalten. Rechts steht der neue sichtbare Text. Antworten innerhalb eines Dialogs müssen unterscheidbar sein.

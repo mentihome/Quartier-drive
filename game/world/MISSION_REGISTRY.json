@@ -27,6 +27,7 @@
             "adult4": "Gmüetlech. Mir fange doch mit eim Ball a.",
             "adult5": "Zersch ds Loub wäg, när d Tore uufstelle. Und de git's Torte."
           },
+          "dialog": "Hoi! Was hesch de da für ne Brief?",
           "question": "Hesch dr Turnierbrief scho gseh?",
           "reply": "{line}"
         },
@@ -77,6 +78,7 @@
             "adult4": "Mir trainiere, aber ohni Stress.",
             "adult5": "I bringe Farbe is Spiel. U vielleicht e Torte."
           },
+          "dialog": "I ha ghört, dir suechet no Lüüt fürs Team.",
           "question": "Bisch bi üsem FC derbi?",
           "reply": "I bi derbi! {line}"
         },

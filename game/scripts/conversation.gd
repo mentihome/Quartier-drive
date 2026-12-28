@@ -1,0 +1,110 @@
+extends RefCounted
+
+# A two-shot uses the existing camera and both live actors. No scene doubles
+# and no changes to the player's orbit, routes or saved transform.
+var speaker: Node3D
+var _hidden: Array[Control] = []
+var _viewport := Vector2.ZERO
+var _framed := false
+var _orbit := Transform3D.IDENTITY
+var _fov := 0.
+
+var elapsed := 0.
+var _reply_end := 0.
+var _room_for_gestures := false
+
+# Alternate the greeting and the reply. Keep eye contact while the player
+# reads, without looping the same hand motion on both characters.
+func speaking(controlled:bool) -> bool:
+	if not _room_for_gestures: return false
+	return elapsed < .5 if controlled else elapsed >= .5 and elapsed < _reply_end
+
+func begin(game, actor:Node3D, body:String) -> void:
+	elapsed = 0.
+	_reply_end = .5 + clampf(body.length() * .043, 1.1, 3.5)
+	if actor == speaker: return
+	end(game)
+	if not actor: return
+	speaker = actor
+	var w = game.world
+	# A standing greeting can cross a seated partner's face at arm's length.
+	var separation:Vector3 = speaker.global_position - w.avatar.global_position
+	_room_for_gestures = separation.slide(Vector3.UP).length_squared() >= .85 * .85
+	for item in [w.status, w.action_button.get_parent(), w.action_label, game.objective,
+			game.journal_button.get_parent(), game.map_view, game.score_label] + w.movement_hints:
+		if item.visible:
+			_hidden.append(item)
+			item.hide()
+
+func end(game) -> void:
+	if not speaker: return
+	for item in _hidden: item.show()
+	_hidden.clear()
+	speaker = null
+	_restore(game.world.camera)
+	_viewport = Vector2.ZERO
+
+func _restore(camera:Camera3D) -> void:
+	if _framed:
+		camera.global_transform = _orbit
+		camera.fov = _fov
+		_framed = false
+
+func _eyes(actor) -> Vector3:
+	var sk:Skeleton3D = actor.skeleton
+	if sk:
+		var head := sk.find_bone("head")
+		if head >= 0:
+			return sk.to_global(sk.get_bone_global_pose(head).origin) + Vector3.UP * .075
+	return actor.global_position + Vector3.UP * .7 * actor.scale.y
+
+func _clear(w, at:Vector3, faces:Array) -> bool:
+	var sweep := PhysicsShapeQueryParameters3D.new()
+	var sphere := SphereShape3D.new()
+	sphere.radius = .12
+	sweep.shape = sphere
+	sweep.exclude = [w.player.get_rid()]
+	sweep.transform.origin = at
+	var space:PhysicsDirectSpaceState3D = w.get_world_3d().direct_space_state
+	if not space.intersect_shape(sweep, 1).is_empty(): return false
+	for face in faces:
+		sweep.motion = face - at
+		if space.cast_motion(sweep)[0] < 1.: return false
+	return true
+
+func frame(w) -> bool:
+	if not speaker or not w.camera.current or not speaker.is_visible_in_tree(): return false
+	var camera:Camera3D = w.camera
+	var view := camera.get_viewport().get_visible_rect().size
+	# Hold a fixed eyeline through idle animation and every answer in this exchange.
+	if view == _viewport: return _framed
+	_restore(camera)
+	_viewport = view
+	var a := _eyes(w.avatar)
+	var b := _eyes(speaker)
+	# When the actors lean in, frame the standing and seated positions
+	# instead of rejecting the shot based on the head joints alone.
+	var axis := (b - a).slide(Vector3.UP)
+	if axis.length_squared() < .25:
+		axis = (speaker.global_position - w.avatar.global_position).slide(Vector3.UP)
+	var span := axis.length()
+	if span < .3 or span > 3.: return false
+	axis /= span
+	var middle := (a + b) * .5 - Vector3.UP * .23
+	# Leave the right side of the picture for the response panel.
+	var aspect := view.aspect()
+	var half_width := maxf((span + .87) / 1.12, aspect * (.66 + absf(a.y-b.y)*.5))
+	var distance := half_width / (aspect * tan(deg_to_rad(21.)))
+	for side:float in [1., -1.]:
+		var back := (axis.cross(Vector3.UP) * side - axis * .18).normalized()
+		var aim := middle + Vector3.UP.cross(back) * half_width * .38
+		var eye := aim + back * distance + Vector3.UP * .28
+		if not _clear(w, eye, [a,b]): continue
+		_orbit = camera.global_transform
+		_fov = camera.fov
+		camera.fov = 42.
+		camera.global_position = eye
+		camera.look_at(aim)
+		_framed = true
+		return true
+	return false

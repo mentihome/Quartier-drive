@@ -68,6 +68,23 @@ func walk(via = null):
 
 func read_dialog():
 	await process_frame
+	if s.current()[1]=="plan":
+		# The M02 approach stops just over half a metre from the wheelchair.
+		# Facing heads may be closer, but should still read in profile.
+		assert(g.conversation.speaker == w.npcs[6].node and g.conversation._framed)
+		var eyes:PackedVector2Array=[]
+		for person in [w.avatar, g.conversation.speaker]:
+			var point:Vector3=g.conversation._eyes(person)
+			var pixel:Vector2=w.camera.unproject_position(point)
+			assert(root.get_visible_rect().grow(-48).has_point(pixel))
+			assert(pixel.x<g.dialog.position.x-48)
+			eyes.append(pixel)
+		var gap:=absf(eyes[0].x-eyes[1].x)
+		assert(gap>root.get_visible_rect().size.x*.1)
+		var span:Vector3 = w.avatar.global_position - g.conversation.speaker.global_position
+		if span.slide(Vector3.UP).length()<.85:
+			assert(not g.conversation.speaking(true) and not g.conversation.speaking(false))
+		print("M02 SIDE VIEW PASS · horizontal head separation ",gap)
 
 func action(choice := 0):
 	await walk()

@@ -403,27 +403,30 @@ func _player_clip(dt:float, life) -> String:
 	if gesturing:return "Gesture"
 	return ""
 
+var returning_from_talk := false
+
 func _dialogue(life,dt:float) -> bool:
 	var gaze=model.get_meta("gaze")
 	gaze.partner=null
-	if not life.dialog_open or life.dialog_box.get_child_count()==0:return false
-	var title=life.dialog_box.get_child(0).text
-	for npc in world.npcs:
-		if npc.name!=title or not npc.node.visible:continue
-		if not controlled and npc.node!=self:continue
-		var other= npc.node if controlled else world.avatar
+	var speaker=life.conversation.speaker
+	if not speaker or not speaker.visible or (not controlled and speaker!=self):return false
+	var other=speaker if controlled else world.avatar
+	var offset:Vector3=(other.global_position-global_position).slide(Vector3.UP)
+	if offset.length_squared()>.01:
+		var facing:=atan2(-offset.x,-offset.z)
 		# Look towards a visitor, but don't swivel the chair into a rail.
-		if route and not route.on_ramp():
-			var offset:Vector3=other.global_position-global_position
-			var facing:=atan2(-offset.x,-offset.z)
-			var next:=rotate_toward(rotation.y,facing,dt*2.4)
-			gaze.pivot+=angle_difference(rotation.y,next)
-			rotation.y=next
-			route.yaw=next
-			previous_route_yaw=next
-		gaze.partner=other.skeleton
-		return true
-	return false
+		if route:
+			if not route.on_ramp():
+				var next:=rotate_toward(rotation.y,facing,dt*2.4)
+				gaze.pivot+=angle_difference(rotation.y,next)
+				rotation.y=next
+				route.yaw=next
+				previous_route_yaw=next
+		elif not controlled or life.held<0:
+			rotation.y=rotate_toward(rotation.y,facing,dt*4.)
+			returning_from_talk=not controlled
+	gaze.partner=other.skeleton
+	return true
 
 # Only bystanders change shadow range. Preserve full body shadows on
 # players, the pitch and staged actors. Use the active camera in films.
@@ -475,7 +478,7 @@ func _process(delta:float) -> void:
 	if not controlled and life.dialog_open:pace=0.
 	var clip:=_player_clip(delta,life) if controlled else ""
 	gesturing=false
-	if _dialogue(life,delta) and clip=="":clip="Talk"
+	if _dialogue(life,delta) and clip=="" and life.conversation.speaking(controlled):clip="Talk"
 	if clip=="":
 		clip="Idle" if pace<.05 else _gait()
 	if not motion.has_animation(clip):clip="Idle"
