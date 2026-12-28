@@ -431,7 +431,7 @@ var _arm_length:=0.0
 func _update_camera(delta: float) -> void:
 	var outside:bool=life!=null and life.zone=="outside"
 	var arena:bool=life!=null and life.zone=="football"
-	if arena and not life.football.tournament:
+	if arena and (not life.football.tournament or life.football.squad!=null):
 		# Keep both ball and controlled player in shot during passes.
 		var focus:Vector3=player.position.lerp(life.football.ball.global_position,.42)
 		focus.y=life.football.CENTER.y+.48

@@ -1,4 +1,5 @@
 extends Node
+const Cup=preload("res://scripts/cup.gd")
 var g:Node
 var w:Node3D
 var state:Dictionary={
@@ -194,7 +195,7 @@ func book(id:String,amount:int,account:int) -> bool:
 	state.ledger.append("%s  %+d QF · %s"%[id,amount,"FC" if account<0 else w.profiles[account].name])
 	return true
 
-func event(action:String,value:Variant=null) -> void:
+func event(action:String,value:Variant=null,fixture:Dictionary={},score:=Vector2i.ZERO) -> void:
 	var a:=current()
 	if dark() or action!=a[1] or action=="free": return
 	var entry:Dictionary=registry.entries[int(state.step)]
@@ -209,15 +210,11 @@ func event(action:String,value:Variant=null) -> void:
 		if group.size()<(3 if action=="invite" else 2):
 			g.save_progress()
 			return
-	if action=="cup":
-		state.rounds=int(state.get("rounds",0))+1
-		state.wins=int(state.get("wins",0))+int(value)
-		if state.rounds<3:
+	if action in ["cup","final"]:
+		if not value is bool or not Cup.record(self,fixture,value,score):return
+		if action=="cup" and state.rounds<3:
 			g.save_progress()
 			return
-	if action=="final":
-		state.champion=state.wins>=2 and value
-		if state.champion: g.trophies+=1
 	if action=="check":
 		if a[2]=="gate1": state.clock=0.0
 		if a[2]=="gate3":
@@ -228,7 +225,7 @@ func event(action:String,value:Variant=null) -> void:
 		practice({"pass":"Teamspiel","dribble":"Ausdauer","shoot":"Technik"}[value])
 	if action=="match":
 		state.choices["contact-tal-kicker"]=true
-		if value: book("M06-Sieg",25,w.selected)
+		if value: book(a[0]+"-Sieg",25,w.selected)
 	if action=="bring":
 		for it in g.items:
 			if it.id==value: it.done=true
@@ -391,9 +388,15 @@ func interact(id:String) -> bool:
 	var entry:Dictionary=registry.entries[int(state.step)]
 	if a[1] in ["cup","final","match"]:
 		if g.held>=0: g.notify("Zuerst ablegen."); return true
-		var title:String="Derby" if id=="pitch" else "Gruppenphase"
-		if a[1]=="final": title="Finale" if state.wins>=2 else "Platzierungsspiel"
-		g._open_dialog(title,prompt(),[["Anpfiff",func(): g.close_dialog(); g.football.start(id=="bus",mini(2,int(state.get("rounds",0))),"",id=="pitch")]])
+		if id=="bus":
+			var game:=Cup.fixture(self)
+			g._open_dialog("Trubschachen · "+game.title,Cup.preview(self,game),[
+				["Anpfiff · 3 gegen 3",func():
+					g.close_dialog()
+					if not dark() and game==Cup.fixture(self):
+						g.football.start(true,game.rival,"",true)]])
+		else:
+			g._open_dialog("Derby",prompt(),[["Anpfiff",func(): g.close_dialog(); g.football.start(false,0,"",true)]])
 		return true
 	if not entry.has("choices"): return false
 	var buttons:Array=[]

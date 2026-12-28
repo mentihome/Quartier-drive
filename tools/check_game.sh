@@ -19,3 +19,8 @@ echo "Testing campaign_walk"
 check_game campaign_walk --fixed-fps 15 -s tests/campaign_walk.gd
 echo "Testing derby_roles"
 check_game derby_roles --fixed-fps 15 -s tests/derby_roles.gd
+echo "Testing placement path"
+check_game placement --fixed-fps 15 -s tests/campaign_walk.gd -- --placement
+echo "Testing tournament"
+check_game cup_reel --fixed-fps 15 -s tests/cup_reel.gd
+check_game cup_recovery --fixed-fps 15 -s tests/cup_recovery.gd

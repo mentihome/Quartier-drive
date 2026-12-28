@@ -345,7 +345,9 @@ func journal() -> void:
 	if held>=0: choices.append(["Gegenstand drehen",func(): items[held].angle=float(items[held].get("angle",0))+PI/2; close_dialog()])
 	var details:=_mission_text()
 	if summer.state.has("best"): details+="\nGarage-Cup · %.1f s" % summer.state.best
-	if summer.state.choices.get("contact-tal-kicker")==true: details+="\nTal-Kicker · "+str(summer.state.choices.get("derby_result","Kontakt"))
+	if summer.state.choices.has("derby_result"): details+="\nDerby · "+str(summer.state.choices.derby_result)
+	var report:String=summer.Cup.summary(summer)
+	if not report.is_empty():details+="\n"+report
 	if summer.state.step>=22: details+="\nSpur · Blauer Stoffpfeil"
 	if summer.state.step>=24: details+=" · Festwimpel"
 	if summer.state.step>=25: details+=" · Schuppen"
@@ -675,13 +677,16 @@ func _update_objective_marker() -> void:
 	if active:
 		score_label.text+="  •  Ziel "+str(roundi(_distance(p)))+" m"
 
-func match_finished(won:bool,tournament:bool,draw:=false) -> void:
+func match_finished(won:bool,tournament:bool,draw:=false,fixture:Dictionary={}) -> void:
+	var score:=Vector2i(football.goals,football.cpu_goals)
+	if not fixture.is_empty() or (tournament and summer.current()[1] in ["cup","final"]):
+		if not tournament or draw or not summer.Cup.valid(summer,fixture,won,score):return
 	matches+=1
 	if won: reputation+=5
-	if tournament and summer.current()[1] in ["cup","final"]:
-		summer.event(summer.current()[1],won)
-		_open_dialog("Turnier · "+("Sieg" if won else "Niederlage"),summer.prompt(),[])
-		save_progress()
+	if not fixture.is_empty():
+		summer.event(summer.current()[1],won,fixture,score)
+		if not summer.state.choices.has(fixture.id+"-score"):return
+		_open_dialog(fixture.title+" · "+("Sieg" if won else "Niederlage"),summer.Cup.result(summer,fixture),[])
 		return
 	if not tournament and summer.current()[1]=="match":
 		if won and mission==4:

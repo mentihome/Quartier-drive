@@ -10,6 +10,7 @@ var opponent: Node3D
 var active:=false
 var drill:=""
 var squad
+var fixture:Dictionary={}
 var gate:=0
 var struck:=false
 const GATES=[Vector2(0,-2),Vector2(1.7,-5),Vector2(0,-8)]
@@ -103,7 +104,8 @@ func start(is_tournament:bool,r:int,exercise:="",teams:=false) -> void:
 			for point in GATES:
 				for side in [-1,1]:
 					_box(Vector3(point.x+1.25*side,.36,point.y),Vector3(.16,.72,.16),Color.GOLD)
-	if teams and not tournament and drill=="":
+	fixture=life.summer.Cup.fixture(life.summer) if teams and tournament else {}
+	if teams and drill=="":
 		squad=preload("res://scripts/training_team.gd").new()
 		squad.setup(self)
 	life.zone="football"
@@ -171,6 +173,8 @@ func title_text() -> String:
 	if drill!="":
 		var progress:="" if drill!="dribble" else "  %d/3" % gate
 		return INSTRUCTIONS[drill]+progress+"  ·  %d s" % ceili(timer)
+	if not fixture.is_empty():
+		return "%s · FC  %d : %d  %s · %d s"%[fixture.title,goals,cpu_goals,fixture.name,ceili(timer)]
 	var team:String=["Tal-Kicker","Dorf-Elf","Emmental-Freunde"][clampi(round_index,0,2)] if tournament else ("Tal-Kicker 3v3" if squad else "Nachbar")
 	if squad: return "Quartier-FC   %d  :  %d   Tal-Kicker     ·     %d s"%[goals,cpu_goals,ceili(timer)]
 	return ("Trubschachen · "+["Vorrunde","Halbfinal","Final"][clampi(round_index,0,2)] if tournament else "Quartier-Fussball")+"  |  DU "+str(goals)+" : "+str(cpu_goals)+" "+team+"  |  "+str(ceili(timer))+" s"
@@ -225,6 +229,8 @@ func tick(delta:float) -> void:
 	var target:=ball_pos
 	var to_ball:=target-cpu_pos
 	var cpu_speed:=2.45+float(round_index)*.38
+	if not fixture.is_empty():
+		cpu_speed=[3.55,3.05,2.7][fixture.rival]
 	if to_ball.length()>.60:
 		cpu_pos+=to_ball.normalized()*minf(cpu_speed*delta,to_ball.length())
 	cpu_pos.x=clampf(cpu_pos.x,-6.8,6.8)
@@ -311,8 +317,9 @@ func _move_ball(delta:float) -> void:
 
 func finish(won:bool) -> void:
 	if not active: return
+	var played:=fixture
 	abandon()
-	life.match_finished(won,tournament)
+	life.match_finished(won,tournament,false,played)
 
 func abandon() -> void:
 	if not active: return
@@ -320,6 +327,7 @@ func abandon() -> void:
 		squad.restore()
 		squad=null
 	active=false
+	fixture={}
 	drill=""
 	arena.queue_free()
 	world.player.position=return_pos

@@ -1,14 +1,17 @@
 extends "res://tests/chapter_one.gd"
 
+var placement_path:bool="--placement" in OS.get_cmdline_user_args()
+
 # Follow the live objective from a fresh save. No mission, player position,
 # clock, match result or inventory is set by the driver.
 func run():
 	await first_contact()
 	await assemble_club()
-	for i in 2: await action()
+	for i in 2: await action(int(placement_path))
 	await walk(Vector2(-21,-7))
 	await walk(Vector2(-24,-4))
-	await action()
+	await action(int(placement_path))
+	if placement_path:assert(s.state.strip=="Blau" and not s.state.help and s.state.badge=="◆ Raute")
 	for i in 3: await action()
 	assert(s.film.scene_id=="C03")
 	while s.film.scene_id!="": await process_frame
@@ -35,7 +38,12 @@ func play_derby():
 	var f=g.football
 	assert(f.squad and f.CENTER==f.HOME)
 	assert(s.film.ball.get_child(0).mesh==f.ball.mesh)
-	await score_three()
+	if placement_path:
+		await lose_to_cpu()
+		assert(s.state.choices.derby_result=="Niederlage" and not s.state.rewarded.has("M06-Sieg"))
+	else:
+		await score_three()
+		assert(s.state.rewarded.has("M06-Sieg"))
 	assert(s.film.scene_id=="C04" and not f.active)
 	assert(g.Saves.restore().summer.step==21)
 	for i in 900:
@@ -89,7 +97,21 @@ func score_three():
 		for i in 12: await physics_frame
 		if f.squad and w.avatar.model and w.avatar.model.get_meta("slot")=="adult0":
 			assert(w.avatar.uniform_on and f.squad.players[0].uniform_on and not f.opponent.uniform_on)
-		w.move_touch=Vector2(.50 if goal%2 else -.50,-.866)
+		if f.tournament:
+			assert(f.squad and f.squad.players.size()==4 and f.CENTER==f.AWAY)
+			var passer:int=w.selected
+			w.move_touch=Vector2.ZERO
+			g.pass_button.pressed.emit()
+			for i in 24:
+				await physics_frame
+				if w.selected!=passer:break
+			assert(w.selected!=passer and f.squad.receiver==-1)
+			for i in 2:await physics_frame
+			assert(not f.squad.trapping)
+			print("CUP PASS ",passer," -> ",w.selected," · ",f.fixture.name)
+			w.move_touch=Vector2(-.17*signf(f.ball_pos.x),-1.).normalized()
+		else:
+			w.move_touch=Vector2(.50 if goal%2 else -.50,-.866)
 		await physics_frame
 		w.move_touch=Vector2.ZERO
 		w._do_action()
@@ -157,12 +179,19 @@ func festival():
 	await walk(Vector2(-12,-10))
 	await walk(Vector2(-10,-62))
 	await action()
+	assert(s.state.rewarded.has("M22-Sieg"))
+	var opening_balance:int=s.state.club
 	for round_id in 4:
 		await action()
 		await finish_match()
 		await restart()
+		var fixture_id:String=s.Cup.FIXTURES[round_id]
+		assert(s.state.choices[fixture_id+"-score"]==("0 : 3" if placement_path and round_id<3 else "3 : 0"))
+		if round_id<3: assert(s.state.choices[s.Cup.CONTACTS[round_id]])
 		print("TOURNAMENT ",round_id," ",s.state.get("wins",0)," ",s.state.get("champion",false))
-	assert(s.current()[0]=="M26" and s.state.champion)
+	assert(s.current()[0]=="M26" and s.state.champion!=placement_path and g.trophies==int(not placement_path))
+	var prize:=50 if placement_path else 120
+	assert(s.state.choices["cup-prize"]==prize and s.state.club==opening_balance+prize+10)
 	await walk(Vector2(-12,-10))
 	await action()
 	await walk(Vector2(-21,-7))
@@ -174,13 +203,17 @@ func festival():
 		var id:="M%02d"%i
 		assert(s.state.rewarded.has(id))
 		assert(s.state.ledger.filter(func(line):return line.begins_with(id+" ")).size()==1)
-	assert(s.state.champion and s.state.wins==3 and s.state.rounds==3)
-	print("M01-M27 PLAYTHROUGH PASS · free play, cup, 27 single mission payouts")
+	assert(s.state.champion!=placement_path and s.state.wins==(0 if placement_path else 3) and s.state.rounds==3)
+	assert(s.state.ledger.filter(func(line):return line.begins_with("Turnierpreis ")).size()==1)
+	print("M01-M27 PLAYTHROUGH PASS · 27 single payouts · ", "placement" if placement_path else "champion", " · +",prize," QF")
 
 func finish_match():
 	assert(g.football.tournament==(s.current()[1] in ["cup","final"]))
 	assert(g.football.active)
-	await score_three()
+	if placement_path and s.current()[1]=="cup":
+		await lose_to_cpu()
+	else:
+		await score_three()
 	assert(g.dialog_open)
 	key(KEY_ESCAPE)
 
@@ -211,3 +244,12 @@ func night_watch():
 	assert(not s.dark() and s.state.day==2 and s.state.night=="done")
 	assert(s.current()[1]=="free" and s.state.wallet[w.selected]==wallet+45)
 	print("N03 PASS · actual journal, garage, report, reload during response, morning, +45 QF")
+
+func lose_to_cpu():
+	var f=g.football
+	w.move_touch=Vector2.ZERO
+	for i in 1500:
+		await physics_frame
+		if not f.active:break
+	assert(not f.active and f.cpu_goals==3 and f.goals==0)
+	print("CPU 0-3 · ",s.state.step)

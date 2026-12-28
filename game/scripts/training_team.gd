@@ -10,11 +10,21 @@ var labels:Array[Label3D]=[]
 var receiver:=-1
 var game
 var pass_time:=0.0
+var trapping:=false
 
 func setup(match_game):
 	game=match_game
 	original=game.world.selected
-	roles=[(original+1)%6,(original+2)%6]
+	# Respect the invitations, even if the player changed character since M02.
+	# Old saves may have fewer than two invitations.
+	for member in game.life.summer.state.team:
+		var id:=int(member)
+		if id!=original and id not in roles: roles.append(id)
+		if roles.size()==2:break
+	for i in range(1,6):
+		if roles.size()==2:break
+		var id:=(original+i)%6
+		if id not in roles:roles.append(id)
 	for i in 4:
 		var actor=Avatar.new()
 		actor.setup(game.world.profiles[roles[i]] if i<2 else {"shirt":"#ff9100","pants":"#343c47"})
@@ -37,12 +47,14 @@ func setup(match_game):
 func reset():
 	slots=[Vector2(-3,0),Vector2(3,1),Vector2(-3,-5),Vector2(0,-9.8)]
 	receiver=-1
+	trapping=false
 	for i in 4: place(i)
 
 func place(i:int):
 	players[i].position=game.CENTER+Vector3(slots[i].x,.76,slots[i].y)
 
 func control(i:int):
+	trapping=false
 	var w=game.world
 	var current:int=w.selected
 	var offset:Vector3=w.player.position-game.CENTER
@@ -86,16 +98,32 @@ func pass_ball():
 	game.world.action_timer=.45
 
 func tick(dt:float):
+	# Guide the incoming ball onto the forward foot during the receiving
+	# animation. Only the receiver can trap it, never a manual Tab switch.
+	if trapping:
+		var p:Vector3=game.world.player.position-game.CENTER
+		var forward:=Vector2.UP.rotated(-game.world.avatar.rotation.y)
+		var foot:=Vector2(p.x,p.z)+forward*.56
+		foot.x=clampf(foot.x,-game.HALF_WIDTH+.23,game.HALF_WIDTH-.23)
+		foot.y=clampf(foot.y,-game.HALF_LENGTH+.23,game.HALF_LENGTH-.23)
+		game.ball_pos=game.ball_pos.move_toward(foot,10.*dt)
+		trapping=game.cooldown>0 and not game.ball_pos.is_equal_approx(foot)
 	var ball:Vector2=game.ball_pos
+	var rival:=int(game.fixture.get("rival",-1))
 	pass_time-=dt
 	if pass_time<0: receiver=-1
 	for i in 4:
 		var side:=1. if i%2 else -1.
 		var target:=Vector2(side*3.5,clampf(ball.y-2.0,-9,8))
+		if rival>=0 and i<2:
+			# Offer a forward pass on one side and a return pass on the other.
+			var attack:=side*ball.x<=0.
+			target=Vector2(side*(4.1 if attack else 3.1),clampf(ball.y+(-2.6 if attack else 1.8),-9.,8.))
 		if i==receiver:
 			target=slots[i]
 			if ball.distance_to(slots[i])<.9:
 				control(i)
+				trapping=true
 				game.ball_velocity=Vector2.ZERO
 				game.cooldown=.12
 				game.life.notify("Pass angekommen")
@@ -108,6 +136,11 @@ func tick(dt:float):
 		elif i==2:
 			target=Vector2(clampf(ball.x*.72-1.6,-5,5),clampf(ball.y-3.,-8,3))
 			if absf(ball.x)>2.: target=ball
+			if rival==1:
+				# Cover the near touchline, giving up space in the centre.
+				target=Vector2(3.8 if ball.x>0 else -3.8,clampf(ball.y-1.2,-8.,6.))
+			elif rival==2:
+				target=Vector2(clampf(ball.x*1.1,-4.5,4.5),clampf(ball.y-4.,-8.2,-5.))
 			if slots[i].distance_to(ball)<.9 and game.ai_cooldown<=0:
 				game.ball_velocity=(Vector2(0,11)-ball).normalized()*8.
 				game.ai_cooldown=1.
