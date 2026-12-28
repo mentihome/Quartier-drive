@@ -341,7 +341,6 @@ func _transfer(item:Dictionary, picking:bool) -> void:
 		held_mesh.rotation.y = yaw * grip.weight
 		# Target the centre of the palm outside the near half of each wall.
 		var forward := -global_basis.z.normalized()
-		grip.box_depth = forward.dot(centre - global_position)
 		handle += Vector3.UP * .009 - forward * .095
 		half = item.size.x * .5 + .036
 	if item.id=="ball":
@@ -384,7 +383,7 @@ func _player_clip(dt:float, life) -> String:
 	if transition=="PutDown" and remaining>0:
 		_transfer(life.items[dropping],false)
 	elif held_mesh:_release()
-	if life.activity.active:return ACTIVITIES.get(life.activity.kind,"Gesture")
+	if life.activity.active and life.activity.kettle_walk<=0.:return ACTIVITIES.get(life.activity.kind,"Gesture")
 	if life.football.active:
 		if life.football.squad and life.football.squad.approach_left>0.:return "Football"
 		if life.football.cooldown>.12 and life.football.ball_velocity.length()>0:return "Football"

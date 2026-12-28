@@ -36,3 +36,11 @@ grep -q 'TOUR MENU PASS' "$logs/tour_modes.log"
 echo "Testing foot contact, carrying and wheelchair movement on the ramp"
 check_game footing --fixed-fps 30 -s "$PWD/tools/characters/check_stride.gd" --quit-after 1400
 grep -q 'STRIDE PASS' "$logs/footing.log"
+echo "Testing crate pickup, walking, grip, release and low-preset contact shadows"
+check_game crate --fixed-fps 15 -s tests/crate_contact.gd --quit-after 620
+check_game crate_close --fixed-fps 15 -s tests/crate_contact.gd --quit-after 620 -- --close --role=1
+grep -q 'CRATE PASS' "$logs/crate.log"
+grep -q 'CRATE PASS' "$logs/crate_close.log"
+echo "Testing all six grill poses on one kettle, cancelling, approaching and returning to a portable bowl"
+check_game kettle --fixed-fps 15 -s tests/free_grill.gd --quit-after 1800
+grep -q 'FREE GRILL PASS' "$logs/kettle.log"

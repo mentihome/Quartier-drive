@@ -426,6 +426,9 @@ func _physics_process(delta: float) -> void:
 	if life and life.football.squad and life.football.squad.approach_left>0.:
 		local=life.football.squad.approach_velocity(delta)
 		run_speed=1.
+	elif playing and life and life.activity.kettle_walk>0.:
+		local=life.activity.walk_to_grill(delta)
+		run_speed=1.
 	var planar:=Vector2(local.x,local.z)*run_speed
 	# Football has a separate approach and release contract. Dialogues, film
 	# returns and inactive controls must not inherit momentum from the last step.

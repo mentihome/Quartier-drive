@@ -1,33 +1,18 @@
-extends MultiMeshInstance3D
+extends "res://scripts/ground_shade.gd"
 # The two pitches are level. Batch the ball, six soft body shadows and
 # twelve small foot contacts into one transparent draw, even on mobile.
-const MATERIAL=preload("res://scripts/pitch_shade.gdshader")
 var game
-var used:=0
 
 func setup(football):
 	game=football
 	name="PitchShade"
 	position=game.CENTER
-	cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	multimesh=MultiMesh.new()
-	multimesh.transform_format=MultiMesh.TRANSFORM_3D
-	multimesh.use_colors=true
-	var plane:=PlaneMesh.new()
-	plane.size=Vector2.ONE
-	multimesh.mesh=plane
-	multimesh.instance_count=19
-	multimesh.visible_instance_count=0
-	material_override=ShaderMaterial.new()
-	material_override.shader=MATERIAL
-	process_priority=10
+	prepare(19)
 
 func _stamp(point:Vector3,width:float,length:float,yaw:float,opacity:float):
 	var basis:=Basis(Vector3.UP,yaw).scaled_local(Vector3(width,1.,length))
 	var center:=Vector3(point.x,.042,point.z)
-	multimesh.set_instance_transform(used,Transform3D(basis,center))
-	multimesh.set_instance_color(used,Color(1,1,1,opacity))
-	used+=1
+	place(center,basis,opacity)
 
 func _actor(actor,trail:Vector3):
 	if not actor or not actor.is_visible_in_tree():return

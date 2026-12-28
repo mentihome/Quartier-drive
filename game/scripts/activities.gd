@@ -1,5 +1,6 @@
 extends Node
 # Short original skill challenges. No loot boxes, real-money purchases or streaks.
+const Grip=preload("res://scripts/grip.gd")
 const Setlist=preload("res://scripts/setlist.gd")
 var audio:=Setlist.new()
 var grill:=preload("res://scripts/grill_night.gd").new()
@@ -7,6 +8,12 @@ var rehearsal:=preload("res://scripts/rehearsal.gd").new()
 var life:Node
 var world:Node3D
 var active:=false
+var at_kettle:=false
+var kettle_walk:=0.
+var stand_point:=Vector3.ZERO
+var kettle_grip:Grip
+var kettle_yaw:=0.
+var restore_skewers:=false
 var kind:=""
 var amount:=0
 var time_left:=0.0
@@ -104,6 +111,60 @@ func begin(id:String,slot:int):
 	life.close_dialog()
 	start(id,slot)
 
+# The free grill exercise shares the existing station. The purchased bowl
+# uses start("grill") without changing its portable animation or ownership.
+func practice_at_kettle():
+	life.close_dialog()
+	if active or life.summer.current()[0]=="M11":return
+	var p:Vector3=life.summer.destination("grill")
+	var delta:Vector3=(p-world.player.global_position)*Vector3(1,0,1)
+	if delta.length()>1.10 or delta.length()<.8:
+		# Enter the exercise only after the body has walked into reach.
+		# Use the controller and its normal collisions, with a bounded timeout.
+		var outward:Vector3=-delta.normalized() if delta.length()>.01 else world.avatar.global_basis.z
+		stand_point=p+outward*.97
+		kettle_walk=2.5
+		active=true
+		kind="grill"
+		life.notify("Zum Grill gehen …")
+		return
+	at_kettle=true
+	# Offset the body so the right hand is over the grate.
+	kettle_yaw=atan2(-delta.x,-delta.z)+atan2(.23,.695)
+	var resting:Node3D=world.detail.dressing.resting_food
+	restore_skewers=resting.visible
+	resting.hide()
+	var rig:Skeleton3D=world.avatar.skeleton
+	if rig:
+		for modifier in rig.get_children():
+			if modifier is Grip and modifier.motion:
+				kettle_grip=modifier
+				kettle_grip.grate_y=p.y+preload("res://world/summer/grill_table.gd").GRATE_TOP
+				break
+	start("grill")
+
+func walk_to_grill(delta:float)->Vector3:
+	var path:Vector3=(stand_point-world.player.global_position)*Vector3(1,0,1)
+	kettle_walk=maxf(0.,kettle_walk-delta)
+	if path.length()<.035:
+		kettle_walk=0.
+		active=false
+		practice_at_kettle()
+		return Vector3.ZERO
+	if kettle_walk==0.:
+		cancel()
+		life.notify("Der Weg ist versperrt. Versuche es von der anderen Seite.")
+		return Vector3.ZERO
+	return path.normalized()*minf(1.85,path.length()*9.)
+
+func _leave_kettle():
+	kettle_walk=0.
+	if not at_kettle:return
+	if is_instance_valid(kettle_grip):kettle_grip.grate_y=-INF
+	kettle_grip=null
+	if restore_skewers:world.detail.dressing.resting_food.show()
+	at_kettle=false
+
 func start(id:String,slot:=1) -> void:
 	if active: return
 	if id=="grill" and life.summer.current()[0]=="M11":
@@ -130,10 +191,12 @@ func leave_stage():
 			audio.stop()
 
 func tick(delta:float) -> void:
-	if not active: return
+	if not active or kettle_walk>0.:return
 	if rehearsal.running:
 		rehearsal.tick(delta)
 		return
+	if at_kettle:
+		world.avatar.rotation.y=rotate_toward(world.avatar.rotation.y,kettle_yaw,delta*8.)
 	time_left-=delta
 	phase=fmod(phase+delta*.56,1.0)
 	bar.value=phase
@@ -142,7 +205,7 @@ func tick(delta:float) -> void:
 		finish(false)
 
 func action() -> void:
-	if not active or grill.running: return
+	if not active or grill.running or kettle_walk>0.: return
 	if rehearsal.running:
 		life.notify("A oder D drücken oder die Seite antippen.")
 		return
@@ -158,6 +221,7 @@ func action() -> void:
 		life.notify("Noch einmal versuchen.")
 	
 func finish(ok:bool) -> void:
+	_leave_kettle()
 	active=false
 	panel.hide()
 	if kind!="party" or not ok:audio.stop()
@@ -188,6 +252,7 @@ func finish(ok:bool) -> void:
 		life.notify("Zeit abgelaufen. Du kannst die Aufgabe jederzeit wiederholen.")
 
 func cancel() -> void:
+	_leave_kettle()
 	grill.cancel()
 	audio.stop()
 	rehearsal.cancel()

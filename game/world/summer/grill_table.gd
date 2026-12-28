@@ -1,5 +1,6 @@
 extends Node3D
 # Positioned directly on Festival.kettle, using the same ground point.
+const GRATE_TOP:=.928
 const FOOD=preload("res://world/summer/skewer.gdshader")
 var sticks:Array[MeshInstance3D]=[]
 var turn:=[0.,0.,0.]
@@ -48,7 +49,7 @@ func setup_grate():
 	for j in range(-6,7):
 		var length:=2.*sqrt(.505*.505-pow(.073*j,2))
 		var basis:=Basis(Vector3.RIGHT,PI*.5).scaled_local(Vector3(1,length,1))
-		rods.set_instance_transform(j+6,Transform3D(basis,Vector3(.073*j,.916,0)))
+		rods.set_instance_transform(j+6,Transform3D(basis,Vector3(.073*j,GRATE_TOP-rod.top_radius,0)))
 	var grate:=MultiMeshInstance3D.new()
 	grate.multimesh=rods
 	grate.material_override=steel

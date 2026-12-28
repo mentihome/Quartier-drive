@@ -59,6 +59,9 @@ func setup(w: Node3D) -> void:
 	activity.setup(self,world)
 	add_child(summer)
 	summer.setup(self)
+	var contact=preload("res://scripts/walk_shade.gd").new()
+	world.add_child(contact)
+	contact.setup(self)
 	_load_progress()
 	_apply_progress()
 	summer.refresh()
@@ -112,6 +115,17 @@ func _make_item(id:String,n:String,p:Vector3,size:Vector3,c:Color,z:String) -> v
 		m.mesh=preload("res://world/summer/football.tres")
 		# The match camera uses an enlarged ball for visibility on a phone.
 		m.scale=Vector3.ONE*(size.y/m.mesh.height)
+	elif id=="crate":
+		# Keep the mesh at child 0 for both grip rigs and child 1 for the label.
+		# The four rails match the palm targets after a quarter turn.
+		var source:=preload("res://world/summer/orchard.glb").instantiate()
+		m.mesh=source.find_child("Orchard",true,false).mesh
+		source.free()
+		var paint:=StandardMaterial3D.new()
+		paint.vertex_color_use_as_albedo=true
+		paint.roughness=.52
+		m.material_override=paint
+		m.visibility_range_end=37.
 	else:
 		var b:=BoxMesh.new()
 		b.size=size
@@ -525,8 +539,9 @@ func destination(i:int) -> void:
 		if held>=0:
 			notify("Lege zuerst deinen Gegenstand ab.")
 			return
-		if id=="grill" and summer.current()[0]=="M11":
-			activity.grill.invite()
+		if id=="grill":
+			if summer.current()[0]=="M11":activity.grill.invite()
+			else:_open_dialog(activity.names[id],activity.instructions[id],[["Aufgabe beginnen",activity.practice_at_kettle]])
 			return
 		if id in ["band","dance","party"]:
 			activity.program_dialog(id)
