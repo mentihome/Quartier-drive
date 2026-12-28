@@ -91,6 +91,11 @@ func animate(delta: float,speed: float) -> void:
 	if route and delta > 0:
 		route.advance(self,world,delta)
 		speed=route.speed
+		if model:
+			if route_started:
+				model.get_meta("gaze").pivot+=angle_difference(previous_route_yaw,route.yaw)
+			previous_route_yaw=route.yaw
+			route_started=true
 	if model:
 		if controlled:
 			pace=speed
@@ -138,6 +143,19 @@ var world
 var controlled := false
 var pace := 0.0
 var gesturing := false
+var staged_clip := ""
+
+func stage_pose(clip:String) -> void:
+	# StoryFilm supplies the same beats to the prototype and the active rig.
+	staged_clip=clip
+	if role=="adult4" and not controlled and grip:
+		grip.weight=0.
+		grip.squat=0.
+	if not clip.is_empty():pace=0.
+	if motion and clip.is_empty():
+		motion.speed_scale=1.
+		last_point=global_position
+
 var last_point := Vector3.ZERO
 var held_mesh: MeshInstance3D
 var grip: SkeletonModifier3D
@@ -155,6 +173,8 @@ var transfer_start := Vector3.ZERO
 var last_centre := Vector3.ZERO
 var last_yaw := 0.0
 var route:RefCounted
+var previous_route_yaw := 0.
+var route_started := false
 
 
 func _ready() -> void:
@@ -207,6 +227,17 @@ func _bind() -> void:
 		skeleton.add_child(grip)
 		previous_zone=world.life.zone
 		last_held=world.life.held
+
+func stage_ball(centre:Vector3,amount:float) -> void:
+	if not model or controlled:return
+	if not grip:
+		grip=Grip.new()
+		skeleton.add_child(grip)
+	# The story's training sphere has a radius of 23 cm.
+	var lateral:=global_basis.x.normalized()*.225
+	grip.targets={".L":centre-lateral,".R":centre+lateral}
+	grip.weight=smoothstep(.0,.22,amount)
+	grip.squat=.91*(1.-smoothstep(.12,.98,amount))*smoothstep(0.,.09,amount)
 
 func _release() -> void:
 	if is_instance_valid(held_mesh):held_mesh.position=Vector3.ZERO
@@ -281,7 +312,7 @@ func _player_clip(dt:float, life) -> String:
 	if gesturing:return "Gesture"
 	return ""
 
-func _dialogue(life) -> bool:
+func _dialogue(life,dt:float) -> bool:
 	var gaze=model.get_meta("gaze")
 	gaze.partner=null
 	if not life.dialog_open or life.dialog_box.get_child_count()==0:return false
@@ -290,6 +321,14 @@ func _dialogue(life) -> bool:
 		if npc.name!=title or not npc.node.visible:continue
 		if not controlled and npc.node!=self:continue
 		var other= npc.node if controlled else world.avatar
+		if route:
+			var offset:Vector3=other.global_position-global_position
+			var facing:=atan2(-offset.x,-offset.z)
+			var next:=rotate_toward(rotation.y,facing,dt*2.4)
+			gaze.pivot+=angle_difference(rotation.y,next)
+			rotation.y=next
+			route.yaw=next
+			previous_route_yaw=next
 		gaze.partner=other.skeleton
 		return true
 	return false
@@ -299,6 +338,17 @@ func _process(delta:float) -> void:
 	motion.active=is_visible_in_tree() and world.playing
 	if not motion.active:return
 	var life=world.life
+	if not staged_clip.is_empty() and life.summer.film.scene_id!="":
+		var take:=staged_clip if motion.has_animation(staged_clip) else "Idle"
+		Library.animate(model,take,.16)
+		motion.speed_scale=0. if life.summer.film.paused else 1.
+		model.get_meta("gaze").partner=null
+		model.get_meta("gaze").turn=0.
+		if kitchen:kitchen.hide()
+		var foot:=.76*scale.y
+		lift=ground.lift(global_position,global_position.y-foot)
+		model.position.y=(lift-foot)/scale.y
+		return
 	var pivot:=.85 if controlled else .76*scale.y
 	var height:float=ground.lift(global_position,global_position.y-pivot) if life.zone=="outside" else 0.
 	lift=move_toward(lift,height,delta*2.8)
@@ -306,7 +356,7 @@ func _process(delta:float) -> void:
 	if not controlled and life.dialog_open:pace=0.
 	var clip:=_player_clip(delta,life) if controlled else ""
 	gesturing=false
-	if _dialogue(life) and clip=="":clip="Talk"
+	if _dialogue(life,delta) and clip=="":clip="Talk"
 	if clip=="":
 		clip="Idle" if pace<.05 else _gait()
 	if not motion.has_animation(clip):clip="Idle"

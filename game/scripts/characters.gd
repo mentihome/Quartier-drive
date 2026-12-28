@@ -33,7 +33,11 @@ static func load_id(id: String, reduced: bool) -> Node3D:
 	var slot := str(bindings().get(id,""))
 	if slot.is_valid_int() and not slot.begins_with("-") and not slot.begins_with("+") and slot.length()>=2 and slot.length()<=6:
 		var base := "user://atelier/runtime/"+slot
+		# Keep the complete interaction library for the controlled player.
+		# PC residents also appear in close-ups during C00/C03.
 		var path := base+suffix+".glb"
+		if (reduced and quality>=2) or (not reduced and quality==1):
+			if FileAccess.file_exists(base+"_mid.glb"):path=base+"_mid.glb"
 		if not FileAccess.file_exists(path):path=base+".glb"
 		if FileAccess.file_exists(path) and valid_profile(id,profile(path)):
 			return load_model(path)
@@ -46,7 +50,7 @@ static func load_id(id: String, reduced: bool) -> Node3D:
 	return load_model(pack, Marshalls.base64_to_raw(payload.glb), payload.profile)
 
 static func profile(path: String) -> Dictionary:
-	var key := path.get_basename().trim_suffix("_lod")
+	var key := path.get_basename().trim_suffix("_lod").trim_suffix("_mid")
 	if FileAccess.file_exists(key+".json"):
 		var data = JSON.parse_string(FileAccess.get_file_as_string(key+".json"))
 		if data is Dictionary:
@@ -102,7 +106,7 @@ static func load_model(path: String, buffer:=PackedByteArray(), data:={}) -> Nod
 		push.motion = player
 		rigs[0].add_child(push)
 	model.set_meta(&"motion_player", player)
-	model.set_meta(&"slot", path.get_file().get_basename().trim_suffix("_lod"))
+	model.set_meta(&"slot", path.get_file().get_basename().trim_suffix("_lod").trim_suffix("_mid"))
 	model.set_meta(&"profile",metadata)
 	var gaze := preload("res://scripts/gaze.gd").new()
 	rigs[0].add_child(gaze)

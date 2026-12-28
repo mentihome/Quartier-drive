@@ -177,6 +177,7 @@ func finish() -> void:
 			actor.body.rotation.x=0
 			for arm in actor.arms: arm.rotation.z=0
 			actor.animate(0,0)
+			actor.stage_pose("")
 	poses.clear()
 	for node in hidden:
 		if is_instance_valid(node): node.show()
@@ -210,7 +211,7 @@ func _shot(eye: Vector3,focus: Vector3,fov:=47.0) -> void:
 	camera.look_at(focus)
 	camera.fov=fov
 
-func _pose(id: String,x: float,z: float,look: Vector3,gesture:=0.0) -> Node3D:
+func _pose(id: String,x: float,z: float,look: Vector3,gesture:=0.0,clip:="Idle") -> Node3D:
 	var actor=actors[id]
 	actor.show()
 	actor.position=_p(x,z,.76*actor.scale.y)
@@ -218,6 +219,7 @@ func _pose(id: String,x: float,z: float,look: Vector3,gesture:=0.0) -> Node3D:
 	actor.animate(0,0)
 	actor.body.position.y=.008*sin(elapsed*3.0)
 	actor.arms[1].rotation.x=gesture
+	actor.stage_pose(clip)
 	return actor
 
 func _sample() -> void:
@@ -249,7 +251,7 @@ func _morning() -> void:
 			caption.text="UNITED BY THE FENCE   /   Der Sommer, der alles verändert"
 	elif elapsed<13:
 		var t:=_beat(6,7)
-		var mower:=_pose("adult2",-35,24-2*t,_p(-35,20))
+		var mower:=_pose("adult2",-35,24-2*t,_p(-35,20),0.,"Garden")
 		mower.arms[0].rotation.x=1.18
 		mower.arms[1].rotation.x=1.18
 		for i in 2: mower.legs[i].rotation.x=sin(elapsed*4+PI*i)*.22
@@ -265,10 +267,10 @@ func _morning() -> void:
 			var f:=fmod(elapsed*.65+i*.37,1.0)
 			leaf.rotation=Vector3(7*f,i+6*f,4*f)
 			leaf.position=_p(-36.1+f*1.6,22.7-f*(1.2+i*.08),.09+.55*sin(PI*f))
-		_pose("adult5",-37,22,_p(-35,23),1.1+.1*sin(elapsed*3))
+		_pose("adult5",-37,22,_p(-35,23),1.1+.1*sin(elapsed*3),"Garden")
 		_pose("adult0",-32,25,_p(-28,1))
 		for i in [1,3]:
-			_pose("child"+str(i),-32-i,28,_p(-33,27),.7)
+			_pose("child"+str(i),-32-i,28,_p(-33,27),.7,"Gesture")
 		ball.show()
 		ball.position=_p(-34+.65*sin(2*elapsed),27.65,.23)
 		ball.rotation.z=-3*sin(2*elapsed)
@@ -276,22 +278,24 @@ func _morning() -> void:
 		caption.text="I ha nume chli wöue mähe." if elapsed<9.5 else "De muesch aber zersch ds Loub wäg näh!"
 	elif elapsed<18:
 		var lift:=_beat(14.5,1.6)
-		var hand:=_pose("adult4",-23,14,_p(-21,14),1.2*lift)
+		var hand:=_pose("adult4",-23,14,_p(-21,14),1.2*lift,"Idle")
 		hand.body.rotation.x=-.58*sin(lift*PI)
 		hand.arms[0].rotation.x=hand.arms[1].rotation.x
 		hand.arms[0].rotation.z=.24*lift
 		hand.arms[1].rotation.z=-.24*lift
-		_pose("child0",-21,14,hand.position,.6+.4*sin(elapsed*4))
+		_pose("child0",-21,14,hand.position,.6+.4*sin(elapsed*4),"Talk")
 		ball.show()
 		ball.position=_p(-22.45,11.8+2.2*_beat(13,1.7),.23+.72*lift)
-		ball.position=ball.position.lerp(hand.position+Vector3(.43,.11,0),lift)
+		var catch_offset:=Vector3(.38,.22,0) if hand.model else Vector3(.43,.11,0)
+		ball.position=ball.position.lerp(hand.position+catch_offset,lift)
+		hand.stage_ball(ball.global_position,lift)
 		ball.rotation.x=9*_beat(13,1.7)
 		_shot(_p(-22,10.85+.22*lift,1.52+.1*lift),_p(-22,14,.85),45)
 		caption.text="Mir spiele über d Syte. I zeige öich d freie Rüüm."
 	elif elapsed<21:
 		var t:=_beat(18,3)
-		_pose("adult1",-26,5,_p(-25,4),1.45)
-		_pose("adult3",-24,5,_p(-26,5),1+.45*sin(elapsed*5))
+		_pose("adult1",-26,5,_p(-25,4),1.45,"Talk")
+		_pose("adult3",-24,5,_p(-26,5),1+.45*sin(elapsed*5),"Gesture")
 		_shot(_p(-25.2,8.5-t*.55,1.55),_p(-25,4.7,1.12),46)
 		caption.text="Wenn mir scho mitmache, denn mache mir ou es Fescht!"
 	elif elapsed<25:
@@ -308,11 +312,11 @@ func _pitch() -> void:
 	if elapsed<opening:
 		camera.global_transform=world.detail.corridor.shot("C03",elapsed/opening)
 		camera.fov=58
-		_pose("adult4",-36,25,_p(-34,27),.8)
-		_pose("child0",-34,27,_p(-36,25),.5)
+		_pose("adult4",-36,25,_p(-34,27),.8,"Talk")
+		_pose("child0",-34,27,_p(-36,25),.5,"Gesture")
 		caption.text="Zäme hei mir das gschafft." if story.state.help else "Vier Bahne. U ke Blättli meh."
 	elif elapsed<8:
-		_pose("adult4",-39.9,25,_p(-38,24),1.15+.45*sin(elapsed*4))
+		_pose("adult4",-39.9,25,_p(-38,24),1.15+.45*sin(elapsed*4),"Talk")
 		_shot(_p(-37,24,1.42),_p(-40,25.25,1),43)
 		caption.text="So. Itz chöi mir ändlech tschutte."
 	else:
