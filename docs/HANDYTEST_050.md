@@ -17,6 +17,8 @@
 
 ## Hindernisse am Festplatz
 
+[Haus 3 und Zufahrt · Godot-Vergleich, Messwerte und Testablauf](handytest-a/README.md)
+
 Der Ausgangsstand `0bac8e6` liess die Figur bei 18 von 34 Anläufen durch ein sichtbares Objekt laufen. Der Test stellt die Figur für jeden Versuch an den Anfang der Strecke. Dann bewegen echte Godot-Eingabeereignisse den Spieler mit Umschalt + W oder einer Touch-Bewegung. Das sind automatisierte Eingaben, keine Messungen an einer Handytastatur. Prüfkriterien sind Anlaufgeschwindigkeit, Weg, Abstand und die Kontaktnormale des Spielerkörpers.
 
 | Gegenstand | Testumfang |
@@ -27,7 +29,7 @@ Der Ausgangsstand `0bac8e6` liess die Figur bei 18 von 34 Anläufen durch ein si
 
 In `game/tests/obstacles.gd` wechseln die Anläufe bei freistehenden Objekten die Seite. Bei den Gebäuden kommen beide Versuche von aussen. Die Bühnentreppe und die Rampe bleiben begehbar. Die Torte wird an der Bank von der Wegseite bedient. Die zwei neuen Heckenreihen halten den Durchgang am Weg zum Festbaum frei. Der Test prüft zusätzlich die zwölf Rundwege an je 96 Punkten. Das erfasst weder jede Pflanze noch alle Sonderwege bei Festen und Aufträgen.
 
-`game/tests/obstacle_save.gd` lädt vier Teststände am Tisch, im Netz, am Zaun und in der Hecke. Die Suche nach einer freien Stelle betrifft nur Aussenpositionen, die mit der neuen Geometrie kollidieren. Die Prüfung vergleicht Original und Sicherung vor dem Fortsetzen byteweise sowie Schritt und alle sechs Konten. Die Tests laufen über `tools/check_game.sh`. Für eine lokale Aufnahme nur mit fiktiven Figuren und leerem Profil `NEIGHBORS_OBSTACLES` auf ein neues, leeres Verzeichnis setzen und Godot mit `--path game --fixed-fps 15 -s tests/obstacles.gd -- --tour-play --festival-zone` starten.
+`game/tests/obstacle_save.gd` lädt sieben Teststände am Tisch, im Netz, am Zaun, im Beet und in drei Hecken. Die Suche nach einer freien Stelle betrifft nur Aussenpositionen, die mit der neuen Geometrie kollidieren. Die Prüfung vergleicht Original und Sicherung vor dem Fortsetzen byteweise sowie Schritt und alle sechs Konten. Die Tests laufen über `tools/check_game.sh`. Für eine lokale Aufnahme nur mit fiktiven Figuren und leerem Profil `NEIGHBORS_OBSTACLES` auf ein neues, leeres Verzeichnis setzen und Godot mit `--path game --fixed-fps 15 -s tests/obstacles.gd -- --tour-play --festival-zone` starten.
 
 ## Offene Spielarbeit aus #8
 
