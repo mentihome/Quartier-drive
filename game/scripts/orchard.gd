@@ -235,6 +235,5 @@ func _process(delta:float):
 		return
 	exchange(delta)
 	customers(delta)
-	button.offset_top=-139-g.hud.inset.w
-	button.offset_bottom=-81-g.hud.inset.w
+	g.hud.outdoor_action(button)
 	offer()

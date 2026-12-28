@@ -83,6 +83,7 @@ func sell_own_fruit():
 	await visit(Vector2(-6.7,-31.54),-2.)
 	await wait_for(.8,-2.65)
 	for i in 6:
+		confirm_layout()
 		act()
 		await wait_for(1.12,-2.65)
 		saved(100,"home",i+1)
@@ -112,6 +113,7 @@ func push_to(end_z:float):
 	for step in 240:
 		var remaining:float=sign_z*(end_z-care.axle.y)
 		if remaining<.03 or not care.pushing:break
+		if care.elapsed>.35:confirm_layout()
 		if "--film" in args:
 			var look:=PI+clampf((care.axle.x+7.)*1.4,-1.15,.88)
 			w.heading=lerp_angle(w.heading,look,.045)
@@ -122,7 +124,21 @@ func push_to(end_z:float):
 	print("ROW ",care.axle," ",s.state.care.cuts.count("1")," ",pos())
 	assert(absf(care.axle.y-end_z)<.16 or not care.pushing)
 
+func confirm_layout():
+	var screen:=root.get_visible_rect()
+	for button in [care.action,practice.button]:
+		if not button.is_visible_in_tree():continue
+		var box:Rect2=button.get_global_rect()
+		assert(screen.encloses(box) and box.size.y>=58.)
+		assert(box.end.y<=screen.end.y-g.hud.inset.w)
+		assert(box.position.y>=g.hint.get_global_rect().end.y+8.)
+		assert(not box.intersects(g.journal_button.get_global_rect()))
+		if button==care.action and care.pushing:
+			assert(not w.action_button.visible and not g.sprint_button.visible)
+			assert(g.hint.text!="")
+
 func touch_mower():
+	confirm_layout()
 	assert(root.get_visible_rect().encloses(care.action.get_global_rect()))
 	for pressed in [true,false]:
 		var event:=InputEventScreenTouch.new()

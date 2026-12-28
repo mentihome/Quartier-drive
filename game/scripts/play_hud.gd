@@ -44,6 +44,11 @@ func layout():
 	map.offset_top=86+inset.y
 	map.offset_bottom=256+inset.y
 	w.status.position=Vector2(24+inset.x,14+inset.y)
+	# Keep the caption above the bottom action even with the gesture bar
+	# inset. Overflow wraps up into the field instead of down into the button.
+	game.hint.grow_vertical=Control.GROW_DIRECTION_BEGIN
+	game.hint.offset_top=-135.-inset.w
+	game.hint.offset_bottom=-98.-inset.w
 	game.objective.position=Vector2(24+inset.x,(46 if w.compact_hud else 88)+inset.y)
 	game.score_label.position=Vector2(24+inset.x,142+inset.y)
 	w.menu.leave.offset_left=-288-inset.z
@@ -55,6 +60,10 @@ func setup(owner_game):
 	game=owner_game
 	game.world.get_viewport().size_changed.connect(layout)
 	layout()
+
+func outdoor_action(button:Button):
+	button.offset_top=-80.-inset.w
+	button.offset_bottom=-20.-inset.w
 
 func field(delta:float,c:Dictionary):
 	var w=game.world

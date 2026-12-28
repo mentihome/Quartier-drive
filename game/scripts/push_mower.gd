@@ -32,8 +32,7 @@ func setup(game):
 	action.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	action.offset_left=-190
 	action.offset_right=190
-	action.offset_top=-147
-	action.offset_bottom=-88
+	g.hud.outdoor_action(action)
 	action.focus_mode=Control.FOCUS_NONE
 	action.add_theme_font_size_override("font_size",19)
 	action.add_theme_stylebox_override("normal",w.hud_panel(Color("#25504e")))
@@ -255,6 +254,5 @@ func _process(delta:float):
 	if not pushing and distance>.6:return
 	var percent:=int(100.*last_cut.count("1")/Job.TOTAL)
 	action.text=("Loslassen" if pushing else "Handmäher greifen")+" · %d %%   [R]"%percent
-	action.offset_top=-147-g.hud.inset.w
-	action.offset_bottom=-88-g.hud.inset.w
+	g.hud.outdoor_action(action)
 	action.show()
