@@ -41,3 +41,6 @@ check_game crate --fixed-fps 15 -s tests/crate_contact.gd --quit-after 620
 check_game crate_close --fixed-fps 15 -s tests/crate_contact.gd --quit-after 620 -- --close --role=1
 grep -q 'CRATE PASS' "$logs/crate.log"
 grep -q 'CRATE PASS' "$logs/crate_close.log"
+echo "Testing all six grill poses on one kettle, cancelling, approaching and returning to a portable bowl"
+check_game kettle --fixed-fps 15 -s tests/free_grill.gd --quit-after 1800
+grep -q 'FREE GRILL PASS' "$logs/kettle.log"

@@ -5,6 +5,7 @@ var targets := {}
 var contacts := {}
 var rings := {}
 var motion: AnimationPlayer
+var grate_y := -INF
 var steer := 0.
 var steering := 0.
 var sweep := 0.
@@ -38,6 +39,19 @@ func _process_modification() -> void:
 			if handle<0:return
 			# Wait for the tool to unfold before acquiring it during a cross-fade.
 			var tool:=sk.get_bone_global_pose(handle)
+			if is_finite(grate_y):
+				# The public rig includes a portable barbecue. At the fixed
+				# station keep the tongs and food, fold only the spare bowl.
+				var bowl:=sk.find_bone("Barbecue")
+				if bowl>=0:
+					var rest:=sk.get_bone_global_pose(bowl)
+					rest.basis=Basis.IDENTITY.scaled(Vector3.ONE*.0001)
+					rest.origin=tool.origin
+					sk.set_bone_global_pose(bowl,rest)
+				var tip:=sk.to_global(tool*Vector3(0,-.23,0))
+				var lift:=maxf(0.,grate_y+.032-tip.y)
+				tool.origin+=sk.global_basis.inverse()*Vector3.UP*lift
+				sk.set_bone_global_pose(handle,tool)
 			targets={".R":sk.to_global(tool.origin)}
 			weight=smoothstep(.85,1.,tool.basis.get_scale().y)
 			var wing:=sk.find_bone("Wing")

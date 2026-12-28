@@ -539,8 +539,9 @@ func destination(i:int) -> void:
 		if held>=0:
 			notify("Lege zuerst deinen Gegenstand ab.")
 			return
-		if id=="grill" and summer.current()[0]=="M11":
-			activity.grill.invite()
+		if id=="grill":
+			if summer.current()[0]=="M11":activity.grill.invite()
+			else:_open_dialog(activity.names[id],activity.instructions[id],[["Aufgabe beginnen",activity.practice_at_kettle]])
 			return
 		if id in ["band","dance","party"]:
 			activity.program_dialog(id)
