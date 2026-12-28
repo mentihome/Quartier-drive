@@ -36,6 +36,7 @@ var notice_time := 0.0
 var tournament_round := 0
 var side_done: Array[String] = []
 var sprint := false
+var meter:=preload("res://scripts/frame_sample.gd").new()
 var journal_button:Button
 var drop_button:Button
 var pass_button:Button
@@ -44,6 +45,8 @@ var room_index := -1
 
 func setup(w: Node3D) -> void:
 	world=w
+	add_child(meter)
+	meter.life=self
 	_build_doors()
 	_build_items()
 	_build_destinations()
@@ -344,7 +347,12 @@ func journal() -> void:
 		choices.append(["Bis morgen schlafen" if summer.dark() else "Nachtwache starten",summer.time_jump])
 	if held>=0: choices.append(["Gegenstand drehen",func(): items[held].angle=float(items[held].get("angle",0))+PI/2; close_dialog()])
 	choices.append(["Inventar und Ausrüstung",summer.inventory])
-	var details:=_mission_text()
+	if summer.state.step>=18:choices.append(["Verein und Spuren",club_log])
+	choices.append(["Bildrate im Spiel",meter.display])
+	_open_dialog("Tag %d · "%summer.state.day+summer.clock_text(),_mission_text(),choices)
+
+func club_log():
+	var details:="Quartier-FC · "+str(summer.state.club)+" QF"
 	if summer.state.step>=31:details+="\n"+activity.Setlist.program(summer)
 	if summer.state.has("best"): details+="\nGarage-Cup · %.1f s" % summer.state.best
 	if summer.state.choices.has("derby_result"): details+="\nDerby · "+str(summer.state.choices.derby_result)
@@ -353,7 +361,7 @@ func journal() -> void:
 	if summer.state.step>=22: details+="\nSpur · Blauer Stoffpfeil"
 	if summer.state.step>=24: details+=" · Festwimpel"
 	if summer.state.step>=25: details+=" · Schuppen"
-	_open_dialog("Tag %d · "%summer.state.day+summer.clock_text(),details,choices)
+	_open_dialog("Verein und Spuren",details,[["Zurück",journal]])
 
 func advance(message:String) -> void:
 	mission=mini(mission+1,7)
