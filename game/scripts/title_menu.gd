@@ -142,6 +142,10 @@ func _load_options():
 	for i in 2:
 		var value:Variant=config.get_value("volume",str(i),100)
 		if value is int:set_volume(i,clampi(value,0,100))
+	var captions:Variant=config.get_value("speech","captions",0)
+	var voices:Variant=config.get_value("speech","enabled",true)
+	if captions is int and captions>=0 and captions<=2:world.speech.mode=captions
+	if voices is bool:world.speech.enabled=voices
 	var quality:Variant=config.get_value("display","quality",-1)
 	if quality is int and quality>=0 and quality<=2:
 		profile=quality
@@ -158,6 +162,8 @@ func save_options()->bool:
 	var config:=ConfigFile.new()
 	for i in 2:config.set_value("volume",str(i),volumes[i])
 	config.set_value("display","quality",profile)
+	config.set_value("speech","captions",world.speech.mode)
+	config.set_value("speech","enabled",world.speech.enabled)
 	return config.save(PREFS)==OK
 
 func open(section:String):

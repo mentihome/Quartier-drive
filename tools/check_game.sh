@@ -19,6 +19,8 @@ check_game conversation --fixed-fps 15 -s tests/conversation.gd --quit-after 120
 grep -q "CONVERSATION PASS" "$logs/conversation.log"
 check_game dialogue_reel --fixed-fps 15 -s tests/dialogue_reel.gd --quit-after 1200
 grep -q "DIALOGUE REEL PASS" "$logs/dialogue_reel.log"
+check_game local_speech --max-fps 60 -s tests/local_speech.gd --quit-after 10000
+grep -q "LOCAL SPEECH PASS" "$logs/local_speech.log"
 echo "Testing campaign_walk"
 check_game campaign_walk --fixed-fps 15 -s tests/campaign_walk.gd
 echo "Testing derby_roles"

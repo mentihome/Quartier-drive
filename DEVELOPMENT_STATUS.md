@@ -2,6 +2,8 @@
 
 ## Aktueller Kandidat [#21](https://github.com/mentihome/Quartier-drive/pull/21)
 
+- **Spielstand und Dialoge** – In 3-gegen-3-Partien bleibt mehr Platz für das Tor. Derby, Turnier mit neun Pässen und vier Ladevorgängen sowie die Ergebnisse für sechs Rollen wurden automatisiert geprüft. [22 Einsätze für M01 und C10](docs/LOCAL_DIALOGUE_050.md) mit Dialekttext, Hochdeutsch und optionalen lokalen WAV-Dateien. Der Test mit digitaler Stille belegt die Abfolge, die Pause beim Film, das Überspringen und die gespeicherten Einstellungen. Die Kieferprüfung misst im Modell maximal 10 mm an sechs Erwachsenen. Hörprobe, authentischer Dialekt, Lippenformen und übrige Kapitel sind offen.
+
 - **Abgleich #9 und #10** – Figurenmenü bis `c0726be` und Welt bis `65af257`. Die Ansicht verwendet die Porträtanimation, falls sie im Modell enthalten ist. Der Test `festival_zone` prüft den Start bei M15, grosse Bühne, Materialien, Bewegung und ausbleibende Spielstanddatei. Beide Wege M17–M21, Rollstuhlroute, Figuren, Grafikszenen mit und ohne Bildausgabe sowie 26 Python-Tests bestanden lokal. Die Aufnahmen belegen keine Abnahme des Referenzniveaus.
 
 - **Geprüfter Stand [d1d74e2](https://github.com/mentihome/Quartier-drive/commit/d1d74e2)** – [Android und Windows](https://github.com/mentihome/Quartier-drive/actions/runs/52365434246) sowie [Kameras](https://github.com/mentihome/Quartier-drive/actions/runs/52365434349) bestanden. Beide Kampagnen durchliefen M01–M27. Die beiden Android-Kaltstarts im Emulator erhielten das synthetische Profil mit 137 QF. Geräte mit echter GPU, physisches Android-Upgrade und hochwertige Figuren sind weiter offen.

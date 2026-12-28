@@ -1,0 +1,137 @@
+{
+  "schema": 1,
+  "lines": [
+    {
+      "id": "M01.hello.adult0",
+      "role": "adult0",
+      "gsw": "Hoi! Was hesch de da für ne Brief?",
+      "de": "Hallo! Was ist das für ein Brief?"
+    },
+    {
+      "id": "M01.ask.adult0",
+      "role": "adult0",
+      "gsw": "Hesch dr Turnierbrief scho gseh?",
+      "de": "Hast du den Turnierbrief schon gesehen?"
+    },
+    {
+      "id": "M01.reply.adult0",
+      "role": "adult0",
+      "gsw": "Für d Flügeli bini parat. Aber fürs Goal müesse mir no trainiere.",
+      "de": "Für die Pouletflügel bin ich bereit. Aber fürs Tor müssen wir noch trainieren."
+    },
+    {
+      "id": "M01.hello.adult1",
+      "role": "adult1",
+      "gsw": "Hoi! Was hesch de da für ne Brief?",
+      "de": "Hallo! Was ist das für ein Brief?"
+    },
+    {
+      "id": "M01.ask.adult1",
+      "role": "adult1",
+      "gsw": "Hesch dr Turnierbrief scho gseh?",
+      "de": "Hast du den Turnierbrief schon gesehen?"
+    },
+    {
+      "id": "M01.reply.adult1",
+      "role": "adult1",
+      "gsw": "I ha e Chischte Trikots ide Garage gseh. Hol sie doch!",
+      "de": "Ich habe eine Kiste mit Trikots in der Garage gesehen. Hol sie doch!"
+    },
+    {
+      "id": "M01.hello.adult2",
+      "role": "adult2",
+      "gsw": "Hoi! Was hesch de da für ne Brief?",
+      "de": "Hallo! Was ist das für ein Brief?"
+    },
+    {
+      "id": "M01.ask.adult2",
+      "role": "adult2",
+      "gsw": "Hesch dr Turnierbrief scho gseh?",
+      "de": "Hast du den Turnierbrief schon gesehen?"
+    },
+    {
+      "id": "M01.reply.adult2",
+      "role": "adult2",
+      "gsw": "I ha nume chli wöue mähe. Itz bruuche mir wohl e Sportplatz.",
+      "de": "Ich wollte nur kurz mähen. Jetzt brauchen wir wohl einen Sportplatz."
+    },
+    {
+      "id": "M01.hello.adult3",
+      "role": "adult3",
+      "gsw": "Hoi! Was hesch de da für ne Brief?",
+      "de": "Hallo! Was ist das für ein Brief?"
+    },
+    {
+      "id": "M01.ask.adult3",
+      "role": "adult3",
+      "gsw": "Hesch dr Turnierbrief scho gseh?",
+      "de": "Hast du den Turnierbrief schon gesehen?"
+    },
+    {
+      "id": "M01.reply.adult3",
+      "role": "adult3",
+      "gsw": "Wenn mir schon es Team hei, denn mit Wimpel und ere richtige Feier!",
+      "de": "Wenn wir schon ein Team haben, dann mit Wimpeln und einem richtigen Fest!"
+    },
+    {
+      "id": "M01.hello.adult4",
+      "role": "adult4",
+      "gsw": "Hoi! Was hesch de da für ne Brief?",
+      "de": "Hallo! Was ist das für ein Brief?"
+    },
+    {
+      "id": "M01.ask.adult4",
+      "role": "adult4",
+      "gsw": "Hesch dr Turnierbrief scho gseh?",
+      "de": "Hast du den Turnierbrief schon gesehen?"
+    },
+    {
+      "id": "M01.reply.adult4",
+      "role": "adult4",
+      "gsw": "Gmüetlech. Mir fange doch mit eim Ball a.",
+      "de": "Nur die Ruhe. Fangen wir doch mit einem Ball an."
+    },
+    {
+      "id": "M01.hello.adult5",
+      "role": "adult5",
+      "gsw": "Hoi! Was hesch de da für ne Brief?",
+      "de": "Hallo! Was ist das für ein Brief?"
+    },
+    {
+      "id": "M01.ask.adult5",
+      "role": "adult5",
+      "gsw": "Hesch dr Turnierbrief scho gseh?",
+      "de": "Hast du den Turnierbrief schon gesehen?"
+    },
+    {
+      "id": "M01.reply.adult5",
+      "role": "adult5",
+      "gsw": "Zersch ds Loub wäg, när d Tore uufstelle. Und de git's Torte.",
+      "de": "Erst muss das Laub weg, dann stellen wir die Tore auf. Und dann gibt es Torte."
+    },
+    {
+      "id": "C10.till",
+      "role": "adult1",
+      "gsw": "D Kasse … Si isch doch grad no da gsi!",
+      "de": "Die Kasse … Sie war doch gerade noch da!"
+    },
+    {
+      "id": "C10.witness",
+      "role": "adult1",
+      "gsw": "D Kapitänin isch zletscht bim Tisch gsi. Oder?",
+      "de": "Die Kapitänin war zuletzt am Tisch. Oder?"
+    },
+    {
+      "id": "C10.caution",
+      "role": "adult4",
+      "gsw": "Halt mau. Mir beschuldige niemer ohni Beweis.",
+      "de": "Moment. Wir beschuldigen niemanden ohne Beweise."
+    },
+    {
+      "id": "C10.smoke",
+      "role": "adult4",
+      "gsw": "Gsehsch dä Rouch bim Boum? Mir müesse d Füürwehr rüefe!",
+      "de": "Siehst du den Rauch beim Baum? Wir müssen die Feuerwehr rufen!"
+    }
+  ]
+}

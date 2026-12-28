@@ -380,6 +380,24 @@ func time_jump() -> void:
 	g.close_dialog()
 	g.save_progress()
 
+# The choice stays immediate even if the player skips the exchange or
+# a recording is absent. Only the next line waits for playback.
+func _ask_about_letter(i:int, entry:Dictionary) -> void:
+	var npc:Dictionary = w.npcs[i]
+	var reply:String = entry.reply.replace("{line}",entry.speakers[npc.id])
+	var role := "adult"+str(w.selected)
+	event("meet",i)
+	g._speak(i,reply,[["Weiter",g.close_dialog]])
+	var title:Label = g.dialog_box.get_child(0)
+	var text:Label = g.dialog_box.get_child(1)
+	var respond := func():
+		title.text = npc.name
+		w.speech.show_line("M01.reply."+npc.id,npc.node,text,reply)
+	if w.speech.show_line("M01.ask."+role,w.avatar,text,entry.question,respond):
+		title.text = w.profiles[w.selected].name
+	else:
+		respond.call()
+
 func talk(i:int) -> bool:
 	var a:=current()
 	if dark() or a[1]=="free": return false
@@ -390,6 +408,11 @@ func talk(i:int) -> bool:
 		if i in group:
 			var reminder := "Dr Brief? Dä hesch mir scho zeigt." if a[1]=="meet" else "I bi scho im Team!"
 			g._speak(i,reminder+" Frag no öpper angers.",[["Witeri Frage",func(): g.talk(i,true)]])
+			return true
+		if a[1]=="meet":
+			g._speak(i,entry.get("dialog","Hoi!"),[[entry.question,_ask_about_letter.bind(i,entry)],
+				["Witeri Frage",func(): g.talk(i,true)]])
+			w.speech.show_line("M01.hello."+n.id,n.node,g.dialog_box.get_child(1),entry.get("dialog","Hoi!"))
 			return true
 		var line:String=entry.speakers[n.id]
 		g._speak(i,entry.get("dialog","Hoi!"),[[entry.question,func():

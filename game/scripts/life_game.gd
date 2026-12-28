@@ -59,6 +59,7 @@ func setup(w: Node3D) -> void:
 	activity=Activities.new()
 	add_child(activity)
 	activity.setup(self,world)
+	conversation.speech = world.speech
 	add_child(summer)
 	summer.setup(self)
 	var contact=preload("res://scripts/walk_shade.gd").new()
@@ -289,6 +290,7 @@ func _speak(i:int,body:String,choices:Array) -> void:
 	_open_dialog(world.npcs[i].name,body,choices,world.npcs[i].node)
 
 func _open_dialog(title:String,body:String,choices:Array,actor:Node3D=null) -> void:
+	world.speech.cancel()
 	conversation.begin(self,actor,body)
 	crate_approach.cancel()
 	for c in dialog_box.get_children():
@@ -338,6 +340,7 @@ func _open_dialog(title:String,body:String,choices:Array,actor:Node3D=null) -> v
 	world.look_id=-1
 
 func close_dialog() -> void:
+	world.speech.cancel()
 	conversation.end(self)
 	dialog.hide()
 	dialog_open=false

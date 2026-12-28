@@ -33,6 +33,7 @@ var task_label: Label
 var music_label: Label
 var music: AudioStreamPlayer
 var ambience: AudioStreamPlayer
+var speech := preload("res://scripts/speech.gd").new()
 var playing := false
 var npcs: Array[Dictionary] = []
 var action_label: Label
@@ -674,6 +675,7 @@ func _make_npcs() -> void:
 func _make_audio() -> void:
 	ambience=AudioStreamPlayer.new()
 	add_child(ambience)
+	add_child(speech)
 	if ResourceLoader.exists("res://audio/neighborhood.ogg"):
 		ambience.stream=load("res://audio/neighborhood.ogg")
 		ambience.stream.loop=true
