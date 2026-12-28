@@ -262,7 +262,11 @@ func rock_gardens():
 	k.tree_materials["fieldstone"]=mat
 	r.seed=2715
 	for bed in [Vector2(-5.7,-43),Vector2(-7.4,-24),Vector2(-11.2,2.8),Vector2(-10.5,25),Vector2(-5.2,-63.6)]:
-		crown(bed,r.randf_range(4.3,5.8))
+		var height:=r.randf_range(4.3,5.8)
+		if bed.y< -60:
+			preload("res://world/oak/trees.gd").plant(k,bed,w._ground_point(bed.x,bed.y),7.4,true)
+		else:
+			crown(bed,height)
 		for i in 12:
 			var v:Vector2=bed+Vector2(-.61+.22*sin(i*1.2),.35*(i-6))
 			var radius:=r.randf_range(.33,.75)
