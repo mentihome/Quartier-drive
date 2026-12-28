@@ -112,6 +112,9 @@ func start(is_tournament:bool,r:int,exercise:="",teams:=false) -> void:
 	if teams and drill=="":
 		squad=preload("res://scripts/training_team.gd").new()
 		squad.setup(self)
+	var shade:=preload("res://scripts/pitch_shade.gd").new()
+	shade.setup(self)
+	arena.add_child(shade)
 	life.zone="football"
 	life._refresh_visibility()
 	world.heading=0

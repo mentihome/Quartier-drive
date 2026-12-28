@@ -109,7 +109,9 @@ func set_quality(level:int):
 		item[0].visibility_range_end = reach
 		item[0].visibility_range_end_margin = 2.
 		if item[2] in ["tuft","bough","bloom"]:
-			if item[2]=="bough": item[0].cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if level==2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			# The solid shrub directly behind each moving leaf spray already
+			# casts the hedge silhouette. Keep the individual leaves visible.
+			if item[2]=="bough": item[0].cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var mm:MultiMesh=item[0].multimesh
 			mm.visible_instance_count=ceili(mm.instance_count*[.44,.78,1.][level])
 

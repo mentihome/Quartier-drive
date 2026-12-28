@@ -51,12 +51,16 @@ func set_quality(level:int):
 	preset=clampi(level,0,2)
 	kit.set_quality(preset)
 	sun.shadow_enabled=preset>0
-	sun.directional_shadow_max_distance=[24.,58.,76.][preset]
+	# Two cascades keep the first 9–12 m sharp around the shoulder camera.
+	# Fade out distant shadows gradually before the far end of the street.
+	sun.directional_shadow_max_distance=[24.,36.,47.][preset]
+	sun.directional_shadow_split_1=.25
+	sun.directional_shadow_fade_start=.78
 	var high:=preset==2
 	# Avoid multisampled software rasterization on CPU-only review hosts.
 	var adapter:=RenderingServer.get_video_adapter_name().to_lower()
 	var software:bool="llvmpipe" in adapter or "lavapipe" in adapter or "swiftshader" in adapter
-	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if high else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 	sun.directional_shadow_blend_splits=high
 	sun.shadow_bias=.045 if high else .1
 	sun.shadow_normal_bias=.85 if high else 2.

@@ -148,6 +148,8 @@ var pace := 0.0
 var gesturing := false
 var staged_clip := ""
 var staged_partner: Skeleton3D
+var shadow_parts:Array[MeshInstance3D]=[]
+var casts_nearby:=true
 
 func stage_pose(clip:String) -> void:
 	# StoryFilm supplies the same beats to the prototype and the active rig.
@@ -217,6 +219,14 @@ func _bind() -> void:
 	for part_node in get_children():
 		if part_node is Node3D and not part_node is Label3D and not (part_node is MeshInstance3D and part_node.mesh is TorusMesh):part_node.hide()
 	add_child(model)
+	# Keep all portrait details visible. Tiny buttons and eyes on the
+	# bundled fixtures do not need a separate silhouette in the shadow pass.
+	for part in model.find_children("*","MeshInstance3D",true,false):
+		if part.cast_shadow!=GeometryInstance3D.SHADOW_CASTING_SETTING_ON:continue
+		if model.has_meta("cast_source") and part.name in [&"EyeDetail",&"Fastening"]:
+			part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		elif not controlled and field_role.is_empty():
+			shadow_parts.append(part)
 	kitchen=model.find_child("Kitchen",true,false)
 	if kitchen:kitchen.hide()
 	if not world.has_meta("cast_ground"):
@@ -355,10 +365,25 @@ func _dialogue(life,dt:float) -> bool:
 		return true
 	return false
 
+# Only bystanders change shadow range. Preserve full body shadows on
+# players, the pitch and staged actors. Use the active camera in films.
+func _update_shadows():
+	if shadow_parts.is_empty():return
+	var eye:=get_viewport().get_camera_3d()
+	if not eye:return
+	var reach:=30. if world.detail.weather.preset==2 else 22.
+	if casts_nearby:reach+=3.
+	var enabled:=not staged_clip.is_empty() or global_position.distance_squared_to(eye.global_position)<reach*reach
+	if enabled==casts_nearby:return
+	casts_nearby=enabled
+	for part in shadow_parts:
+		part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if enabled else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
 func _process(delta:float) -> void:
 	if not model or not is_instance_valid(world.life):return
 	motion.active=is_visible_in_tree() and world.playing
 	if not motion.active:return
+	_update_shadows()
 	var life=world.life
 	var match_kit:bool=not visiting and (controlled or not field_role.is_empty() or (life.summer.film.scene_id=="C04" and role=="adult"+str(world.selected))) and (life.football.active or life.summer.film.scene_id=="C04")
 	if uniform_on!=match_kit and model.has_meta("jersey"):
