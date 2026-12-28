@@ -347,12 +347,12 @@ func _transfer(item:Dictionary, picking:bool) -> void:
 		var yaw:=wrapf(global_rotation.y+angle-item.node.global_rotation.y,-PI/2,PI/2)
 		held_mesh.rotation.y=0. if picking else yaw*grip.weight
 		# As the long edge approaches the knees, bias the hips back.
-		# Fade out that extra offset at the more distant drop point.
+		# Keep the hips back until the long edge has passed both knees.
 		# Place the knuckles below the rail with space for a curled grasp.
 		var forward := -global_basis.z.normalized()
 		grip.box_depth = forward.dot(centre - global_position)
 		if across:
-			grip.box_depth -= (item.size.x - item.size.z) * .5 * (1. - smoothstep(.59, .76, grip.box_depth))
+			grip.box_depth -= (item.size.x - item.size.z) * .5 * (1. - smoothstep(.59, .815, grip.box_depth))
 		handle -= Vector3.UP * .038 + forward * (.079 if across else .086)
 		half = item.size.z * .5 + .0395 if across else item.size.x * .5 + .041
 	if item.id=="ball":

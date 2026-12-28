@@ -11,12 +11,36 @@ class Sample extends SkeletonModifier3D:
 	var max_reach:=0.
 	var hand_control:SkeletonModifier3D
 
+	var samples:=PackedVector3Array()
+	var min_gap:=INF
+
+	func measure_food(actor: Node3D):
+		var kitchen: MeshInstance3D = actor.find_child("Kitchen", true, false)
+		var rig := get_skeleton()
+		var skin := kitchen.skin
+		var data := kitchen.mesh.surface_get_arrays(0)
+		var points: PackedVector3Array = data[Mesh.ARRAY_VERTEX]
+		var joints: PackedInt32Array = data[Mesh.ARRAY_BONES]
+		var weights: PackedFloat32Array = data[Mesh.ARRAY_WEIGHTS]
+		for i in skin.get_bind_count():
+			var bone := skin.get_bind_bone(i)
+			if bone < 0: bone = rig.find_bone(skin.get_bind_name(i))
+			if bone != rig.find_bone("Wing"): continue
+			for j in points.size():
+				for k in 4:
+					if joints[4*j+k] == i and weights[4*j+k] > .99:
+						samples.append(skin.get_bind_pose(i) * points[j])
+		assert(samples.size() > 50)
+
 	func _process_modification():
 		if not hand_control or hand_control.weight<.999:return
 		var rig:=get_skeleton()
 		var pose:=rig.get_bone_global_pose(rig.find_bone("Barbecue"))
 		scale_max=maxf(scale_max,pose.basis.get_scale().length())
-		var food:=rig.to_global(rig.get_bone_global_pose(rig.find_bone("Wing")).origin)
+		var wing := rig.global_transform * rig.get_bone_global_pose(rig.find_bone("Wing"))
+		var food := wing.origin
+		for p in samples:
+			min_gap = minf(min_gap, (wing * p).y - grate.y - preload("res://world/summer/grill_table.gd").GRATE_TOP)
 		min_height=minf(min_height,food.y-grate.y)
 		nearest=minf(nearest,Vector2(food.x-grate.x,food.z-grate.z).length())
 		var reach:float=hand_control.contacts[".R"].distance_to(hand_control.targets[".R"])
@@ -52,8 +76,11 @@ func run():
 		sample.grate=centre
 		sample.hand_control=activity.kettle_grip
 		w.avatar.skeleton.add_child(sample)
+		sample.measure_food(w.avatar.model)
 		for tick in 63:await process_frame
+		print("BOTTOM ",role," ",sample.min_gap)
 		print("FREE GRILL ",role," poses ",sample.count," bowl ",sample.scale_max," wing ",sample.min_height," nearest ",sample.nearest," grip ",sample.max_reach)
+		assert(sample.min_gap >= 0. and sample.min_gap < .02)
 		assert(sample.count>40 and sample.scale_max<.001)
 		assert(sample.min_height>.948 and sample.nearest<.5)
 		assert(sample.max_reach<.005 and w.player.position.distance_to(pos)<.02)
