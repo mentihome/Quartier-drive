@@ -123,10 +123,10 @@ func begin(full:bool):
 		if item.visible:
 			hidden.append(item)
 			item.hide()
-	for batch in w.detail.kit.batches:
-		if batch[2]=="grillFood" and batch[0].visible:
-			batch[0].hide()
-			hidden.append(batch[0])
+	var resting:Node3D=w.detail.dressing.resting_food
+	if resting.visible:
+		resting.hide()
+		hidden.append(resting)
 	table=Table.new()
 	w.add_child(table)
 	table.position=g.summer.destination("grill")
