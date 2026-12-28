@@ -5,6 +5,9 @@ import bpy
 import bmesh
 from mathutils import Matrix, Vector
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from surfaces import material
+
 source, output = map(Path, sys.argv[sys.argv.index("--") + 1:])
 rig = bpy.data.objects["Biped"]
 scale = rig.scale.x
@@ -124,29 +127,6 @@ if body.data.has_custom_normals:
 body.data.update()
 
 
-def material(name, size):
-    mat = bpy.data.materials.new("Rocketbox_" + name)
-    mat.use_nodes = True
-    tree = mat.node_tree
-    shader = tree.nodes["Principled BSDF"]
-    for channel, socket in [("color","Base Color"),("normal","Normal"),("rough","Roughness")]:
-        tex = tree.nodes.new("ShaderNodeTexImage")
-        ext = "jpg" if channel == "color" else "png"
-        tex.location = (-820, {"color":450,"normal":100,"rough":-250}[channel])
-        tex.image = bpy.data.images.load(str(output / f"{size}_{name}_{channel}.{ext}"))
-        if channel != "color":
-            tex.image.colorspace_settings.name = "Non-Color"
-        tex.image.pack()
-        node = tex
-        if channel == "normal":
-            node = tree.nodes.new("ShaderNodeNormalMap")
-            node.location = (-480, 100)
-            node.inputs["Strength"].default_value = .7
-            tree.links.new(tex.outputs["Color"], node.inputs["Color"])
-        tree.links.new(node.outputs[0], shader.inputs[socket])
-    return mat
-
-
 # Triangulate only prop n-gons before generating tangent space.
 kitchen = bpy.data.objects["Kitchen"].data
 bm = bmesh.new()
@@ -162,7 +142,7 @@ for suffix, size, budget in [("",2048,1.), ("_mid",1024,.75), ("_lod",512,.36)]:
     original = body.data
     body.data = original.copy()
     for i, part in enumerate(parts):
-        body.data.materials[i] = material(part, size)
+        body.data.materials[i] = material(output, part, size)
     if not suffix:
         bpy.ops.wm.save_as_mainfile(filepath=str(output/"41.blend"))
     else:

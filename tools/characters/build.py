@@ -290,8 +290,15 @@ def face(x, y, z):
     )
 
 
+tailored = outfit == "tee" and profile.get("tailored_sleeve", False)
+
+
 def tank(x, y, z):
     x = abs(x)
+    if tailored:
+        # Cut the cuff across the upper arm in its bind pose.
+        sleeve = (.276 - x) * .66 + (z - 1.35) * .75
+        return min(1.542 - z, max(.196 - x, sleeve))
     if outfit != "tank":
         return min(1.542 - z, (0.49 if outfit in ("long", "dress") else 0.312) - x)
     return min(
@@ -358,7 +365,7 @@ for f in fbody:
     x, y, z = V[f].mean(0)
     if z < 0.103 or (hem + 0.045 < z < 1.008 and abs(x) < 0.24):
         continue
-    if 1.285 < z < 1.58 and (abs(x) < 0.245 if outfit == "tank" else True):
+    if (1.228 if tailored else 1.285) < z < 1.58 and (abs(x) < 0.245 if outfit == "tank" else True):
         vals = [tank(*V[i]) for i in f]
         if min(vals) < 0 < max(vals):
             trim(f)
@@ -369,7 +376,7 @@ for f in fbody:
         < (
             0.221
             if outfit == "tank"
-            else (0.49 if outfit in ("long", "dress") else 0.312)
+            else (0.49 if tailored or outfit in ("long", "dress") else 0.312)
         )
         and tank(x, y, z) > 0
     )
