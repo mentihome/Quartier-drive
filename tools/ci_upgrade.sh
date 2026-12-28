@@ -44,8 +44,14 @@ fi
 [[ -w /dev/kvm ]]
 adb start-server
 if adb devices | grep -q '^emulator-5580'; then exit 2; fi
+# The old swiftshader_indirect mode hits the GLES uniform limit with the
+# Godot scene shader. Keep the same AVD, renderer and strict log checks.
+# https://developer.android.com/studio/run/emulator-acceleration
+if [[ -f "$ANDROID_HOME/emulator/source.properties" ]]; then
+    awk '/^Pkg.Revision/{print "Android emulator", $0}' "$ANDROID_HOME/emulator/source.properties"
+fi
 "$ANDROID_HOME/emulator/emulator" -avd neighbors_ci -port 5580 -no-window -no-snapshot \
-    -no-boot-anim -no-audio -gpu swiftshader_indirect -memory 3072 -cores 2 > "$work/avd.log" 2>&1 &
+    -no-boot-anim -no-audio -gpu lavapipe -memory 3072 -cores 2 > "$work/avd.log" 2>&1 &
 emu=$!
 trap 'kill "$emu" 2>/dev/null || true' EXIT
 device() { adb -s emulator-5580 "$@"; }
@@ -56,6 +62,7 @@ for attempt in {1..120}; do
 done
 [[ $(device shell getprop sys.boot_completed | tr -d '\r') == 1 ]]
 device emu avd name | grep -q '^neighbors_ci'
+device shell dumpsys SurfaceFlinger | awk '/GLES:/{print; found=1} END{if(!found) print "No SurfaceFlinger GLES line"}'
 device shell wm size 720x1280
 device shell input keyevent 82
 device shell settings put secure immersive_mode_confirmations confirmed
@@ -93,7 +100,7 @@ for pass in 1 2; do
         if device shell -T run-as "$pkg" cat "$file.bak" > "$work/backup" 2>/dev/null \
                 && cmp -s "$seed" "$work/backup"; then break; fi
         if (( ! menu_ready )); then
-            if ! device logcat -d -s godot:I | grep -F 'NEIGHBORS menu frame ' ; then continue; fi
+            if ! device logcat -d -s godot:I | grep -F 'NEIGHBORS menu frame '; then continue; fi
             menu_ready=1
         fi
         if (( attempt % 2 )); then
