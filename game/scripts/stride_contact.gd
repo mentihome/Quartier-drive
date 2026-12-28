@@ -7,6 +7,7 @@ class Leg:
 	var knee: int
 	var ankle: int
 	var offset: float
+	var sole_axis: Vector3
 	var planted := false
 	var anchor := Vector3.ZERO
 	var normal := Vector3.ZERO
@@ -35,6 +36,7 @@ func bind(owner_avatar: Node3D, rig: Skeleton3D) -> bool:
 		leg.ankle = rig.find_bone("foot" + side)
 		if mini(leg.hip, mini(leg.knee, leg.ankle)) < 0:
 			return false
+		leg.sole_axis = rig.get_bone_global_rest(leg.ankle).basis.inverse() * Vector3.BACK
 		leg.offset = 0.5 if side == ".L" else 0.
 		legs.append(leg)
 	ray.exclude = [avatar.get_parent().get_rid()]
@@ -53,9 +55,13 @@ func _physics_process(_delta: float) -> void:
 		return
 	var space := get_world_3d().direct_space_state
 	for leg in legs:
-		# Project the last ankle offset from the current controller position.
-		# The render pass intersects this plane at the actual animated foot.
+		# The ankle can cross a ledge while the planted foot is still on
+		# the ramp. Sample the support under the anchor until toe-off.
 		var centre: Vector3 = avatar.model.global_position + leg.probe
+		if leg.planted and leg.influence > .95 and last_clip == avatar.motion.current_animation:
+			var delta := (leg.anchor - centre) * Vector3(1, 0, 1)
+			if delta.length_squared() < .36 * .36:
+				centre += delta
 		ray.from = centre + Vector3.UP * 0.32
 		ray.to = centre - Vector3.UP * 0.4
 		var hit := space.intersect_ray(ray)
@@ -84,7 +90,8 @@ func _process_modification() -> void:
 		clearance = clampf(sk.to_global(reference.origin).y - origin.y, .055, .16)
 	var lowering := 0.
 	for leg in legs:
-		var ankle := sk.to_global(sk.get_bone_global_pose(leg.ankle).origin)
+		var foot := sk.get_bone_global_pose(leg.ankle)
+		var ankle := sk.to_global(foot.origin)
 		leg.probe = (ankle - origin) * Vector3(1, 0, 1)
 		var t := absf(wrapf(phase - leg.offset, -.5, .5))
 		var weight := 1. - smoothstep(half_stance - .025, half_stance + .095, t) if moving else 1.
@@ -105,7 +112,12 @@ func _process_modification() -> void:
 				target = ankle.lerp(leg.anchor, weight)
 			var y := leg.surface.y - leg.normal.dot((target - leg.surface) * Vector3(1, 0, 1)) / leg.normal.y
 			y += avatar.ground.lift(target, y)
-			var correction := clampf(y + clearance - ankle.y, -.115, .115)
+			# During a gait blend the shoe can still point down at heel strike.
+			# Use the lower end of the sole, with a longer lever toward the toes.
+			# _solve adds the slope alignment afterwards.
+			var pitch := (foot.basis * leg.sole_axis).y
+			var lift := minf(.044, maxf(-pitch * .144, pitch * .046))
+			var correction := clampf(y + clearance + lift - ankle.y, -.22, .115)
 			target.y += correction * weight
 			lowering = maxf(lowering, -correction * weight)
 		leg.goal = target
