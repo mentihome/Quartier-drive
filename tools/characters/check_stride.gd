@@ -30,7 +30,7 @@ func run():
 	var before: Dictionary = await traverse(false)
 	var after: Dictionary = await traverse(true)
 	if before.is_empty() or after.is_empty() or before.end.distance_to(after.end) > .002 \
-			or after.height >= .01 or after.height >= before.height * .6 \
+			or after.height >= .003 or after.height >= before.height * .6 \
 			or after.slide >= before.slide or before.samples != after.samples:
 		push_error("Contact regression or route mismatch")
 		quit(1)
