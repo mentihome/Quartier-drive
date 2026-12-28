@@ -277,7 +277,7 @@ Im regulären Spiel den Turnierbrief lesen und der ersten erwachsenen Zielperson
 
 Die Kamera verwendet die beiden Kopfpositionen zu Gesprächsbeginn. Sie bleibt bis zum Schliessen oder einem Wechsel der Fenstergrösse ruhig. Ist die erste Blickrichtung durch einen Körper mit Kollision versperrt, prüft sie die Gegenseite. Sind beide blockiert, gilt die normale Schulterkamera. Blätter ohne Kollisionskörper können ins Bild ragen. Die Körper der beiden Figuren bleiben am Spielort. Beim Tragen dreht sich die Spielfigur nicht samt Gegenstand und der Rollstuhl dreht sich auf der Rampe nicht quer.
 
-`game/tests/conversation.gd` geht vom Start zum Brief und zur ersten Zielperson. Die Prüfung misst beide Kopfpositionen im Bild, prüft die Antworten auch bei Namensgleichheit, versperrt nacheinander beide Kamerapositionen und lädt den gespeicherten Kontakt nach einem Neustart. `game/tests/eye_contact.gd` prüft die optionale Blicksteuerung an Skeletten mit null, einem und zwei Augengelenken. Die Qualität der Mimik und die Lesbarkeit auf echten Mobilgeräten bleiben offen.
+`game/tests/conversation.gd` geht vom Start zum Brief und zur ersten Zielperson. Die Prüfung misst beide Kopfpositionen im Bild, prüft die Antworten auch bei Namensgleichheit, versperrt nacheinander beide Kamerapositionen und lädt den gespeicherten Kontakt nach einem Neustart. `game/tests/eye_contact.gd` prüft die optionale Blicksteuerung an Skeletten mit null, einem und zwei Augengelenken. Zusätzlich prüft der Test Augenflächen, Lider und alle 21 Clips der [Pilotfigur](../../characters/review/dialogue.md). Die Qualität der Mimik und die Lesbarkeit auf echten Mobilgeräten bleiben offen.
 
 ### Aufnahme für den Modellabgleich
 

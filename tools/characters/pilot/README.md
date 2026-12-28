@@ -2,7 +2,20 @@
 
 Dieser Adapter ist auf **Microsoft Rocketbox Male Adult 20** zugeschnitten. Die Daten stammen aus der [Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox/tree/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Adults/Male_Adult_20). Microsoft stellt die Avatare laut [Lizenzänderung](https://github.com/microsoft/Microsoft-Rocketbox/blob/0943055db6ec570bcef9f2c8b41c9e5467c808f9/README.md#november-2020-license-update) unter die [MIT-Lizenz](LICENSE-Rocketbox.md). Der Lizenztext liegt der Ausgabe bei und ist in der Blender-Datei enthalten. Bei einer Weitergabe der GLBs muss er mitgeliefert werden.
 
-## Lokaler Aufbau auf Linux
+## Spielbarer Kopf in der gemeinsamen Version
+
+Die gebündelte Rolle `adult0` kombiniert den Kopf mit dem bisherigen Testprofil 41 und dem Bewegungsrig des Spiels. Das Spiel lädt sie ohne lokale Werkstatt. Für einen Neuaufbau die sieben Dateien aus [SHA256SUMS](SHA256SUMS) im selben Ordner ablegen. Die FBX liegt in der oben verlinkten Bibliothek unter `Export`, die sechs TGA-Dateien unter `Textures`. Der Aufbau prüft vor dem Import alle sieben Hashes und lädt nichts herunter. Die MakeHuman-Revision und die benötigten Werkzeuge stehen im nächsten Abschnitt.
+
+```bash
+work=$(mktemp -d)
+python3 tools/characters/fixture_cast.py /pfad/zu/makehuman "$work/build" --paired-assets /pfad/zu/rocketbox --bundle
+sha256sum --check tools/characters/cast.sha256
+XDG_DATA_HOME=$(mktemp -d) godot --headless --path game --fixed-fps 60 -s tests/eye_contact.gd
+```
+
+Die bearbeitbare Quelle, das eingebettete GLB und die Lizenz liegen unter `$work/build/paired/` als `41.blend`, `41_mid.glb` und `LICENSE-Rocketbox.md`. Das GLB enthält sämtliche Texturen. Das Skript konvertiert genau diese mittlere Stufe in die kompakte Spielressource. Die generische Ausgangsfigur im Ordner `source` sowie die beiden anderen Detailstufen dienen dem Aufbau. Den Ausgabeordner deshalb nicht als privates Spielerprofil installieren. Ohne `--bundle` bleibt das Git-Projekt unberührt. [Aufnahme und Grenzen des Piloten](../../../docs/characters/review/dialogue.md)
+
+## Früherer lokaler Ganzkörperversuch auf Linux
 
 Verwende einen frischen Ausgabeordner ausserhalb des Repositories, Blender 4.3.2, Python 3 mit Pillow, Godot 4.8 und für die Videos FFmpeg mit libx264 und drawtext. Der Spielcode bleibt unter `game/`. Der bestehende Aufruf von `fixture_cast.py` benötigt die [MakeHuman-Basisdaten](https://github.com/makehumancommunity/makehuman/tree/a8bc2d54ff0ac92e78ff71431b1023eda42bf482) aus einem lokalen Checkout. Für eine vorhandene synthetische Werkstatt mit Slot 41 und dem aktuellen Gangtest kann der erste Python-Aufruf entfallen.
 

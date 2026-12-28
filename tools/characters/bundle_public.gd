@@ -36,6 +36,11 @@ func bake(data:PackedByteArray,metadata:Dictionary,role:String):
 	var scene:=PackedScene.new()
 	assert(scene.pack(model)==OK)
 	scene.set_meta("profile",metadata)
+	var skeleton:Skeleton3D=model.find_children("*","Skeleton3D",true,false)[0]
+	if skeleton.find_bone("Gaze.L")>=0 and role=="adult0":
+		var notice:=FileAccess.get_file_as_string(ProjectSettings.globalize_path("res://").path_join("../tools/characters/pilot/LICENSE-Rocketbox.md"))
+		assert(notice.contains("Copyright (c) 2020 Microsoft"))
+		scene.set_meta("license",notice)
 	var path:="res://cast/"+role+".res"
 	assert(ResourceSaver.save(scene,path,ResourceSaver.FLAG_COMPRESS)==OK)
 	model.free()
@@ -48,6 +53,8 @@ func _initialize():
 		return
 	DirAccess.make_dir_recursive_absolute("res://cast")
 	var roster:=preload("res://scripts/characters.gd").IDS + preload("res://scripts/characters.gd").VISITORS
+	if OS.get_environment("SYNTHETIC_PILOT_ONLY")=="1":
+		roster.resize(1)
 	for i in roster.size():
 		var role:String=roster[i]
 		var slot:int=[41,42,44,45,46,47,43,48,49,50,51,52,53,54,55][i]
