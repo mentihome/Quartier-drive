@@ -32,8 +32,10 @@ func kettle(p:Vector3):
 		var width:=sqrt(.49*.49-pow(i*.073,2))
 		var a:=p+Vector3(i*.073,.91,0)
 		kit.bar(a-Vector3.BACK*width,a+Vector3.BACK*width,.02,IRON,"lime",35)
+	# Separate the default food batch so M11 can use this same grate.
+	kit.meshes["grillFood"]=kit.meshes["drum"]
 	for i in 4:
-		kit.piece(p+Vector3(i*.156-.24,.96,.06*sin(i)),Vector3(.093,.1,.37),Color("#a74d27"),"lime",Basis(Vector3.RIGHT,PI*.5),"drum",30)
+		kit.piece(p+Vector3(i*.156-.24,.96,.06*sin(i)),Vector3(.093,.1,.37),Color("#a74d27"),"lime",Basis(Vector3.RIGHT,PI*.5),"grillFood",30)
 	for side in [-1,1]:
 		kit.piece(p+Vector3(side*.56,.75,0),Vector3(.18,.055,.29),OAK,"timber")
 

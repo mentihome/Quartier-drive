@@ -414,6 +414,8 @@ func interact(id:String) -> bool:
 	var buttons:Array=[]
 	for opt in entry.choices: buttons.append([entry.choices[opt],choose.bind(a,opt)])
 	var body:String=entry.get("dialog",prompt())
+	if a[1]=="build" and state.choices.get("M11-invited")==true:
+		body+="\nDie Tal-Kicker sind eingeladen und helfen beim Aufbau."
 	g._open_dialog(a[0]+" · "+("Der Brief unter dem Baum" if a[1]=="read" else "Quartier-FC"),body,buttons)
 	return true
 

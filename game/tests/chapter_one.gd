@@ -80,10 +80,18 @@ func action(choice := 0):
 	if g.football.active and g.football.drill!="": await preload("res://tests/drill_input.gd").play(w,self)
 	while g.activity.active:
 		await physics_frame
+		if g.activity.grill.running:
+			var grill=g.activity.grill
+			for lane in 3:
+				if grill.phase[lane]==grill.WAITING or grill.ready(lane):
+					key(grill.KEYS[lane])
+			continue
 		var r=g.activity.rehearsal
 		if r.running:
 			if r.in_window() and not r.answered:key(KEY_A if r.sequence[r.beat]==0 else KEY_D)
 		elif g.activity.phase >= 0.6: key(KEY_E)
+	if g.dialog_open and s.current()[0]=="M12":
+		key(KEY_ESCAPE)
 	if s.film.scene_id=="C08":
 		assert(g.Saves.restore().summer.step==33)
 		while s.film.scene_id!="":await process_frame

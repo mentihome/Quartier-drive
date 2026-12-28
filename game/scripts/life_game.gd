@@ -290,6 +290,7 @@ func _open_dialog(title:String,body:String,choices:Array) -> void:
 	_button(dialog_box,"Schliessen",close_dialog)
 	dialog.show()
 	dialog_open=true
+	hint.hide()
 	world.move_touch=Vector2.ZERO
 	world.move_id=-1
 	world.look_id=-1
@@ -297,6 +298,7 @@ func _open_dialog(title:String,body:String,choices:Array) -> void:
 func close_dialog() -> void:
 	dialog.hide()
 	dialog_open=false
+	hint.show()
 
 func talk(i:int,extra:=false) -> void:
 	if not extra and summer.talk(i): return
@@ -362,6 +364,10 @@ func club_log():
 	if summer.state.choices.has("derby_result"): details+="\nDerby · "+str(summer.state.choices.derby_result)
 	var report:String=summer.Cup.summary(summer)
 	if not report.is_empty():details+="\n"+report
+	var income=summer.state.choices.get("M11-net")
+	if income is float or income is int:
+		details+="\nGrillabend · beide Teams eingeladen · +%s QF"%str(int(income))
+		if summer.state.choices.get("M11-quiz",false):details+=" · Rätsel gelöst"
 	if summer.state.step>=22: details+="\nSpur · Blauer Stoffpfeil"
 	if summer.state.step>=24: details+=" · Festwimpel"
 	if summer.state.step>=25: details+=" · Schuppen"
@@ -436,6 +442,9 @@ func interact() -> void:
 		"exit": leave_room()
 		"item":
 			if c.index==summer.grill_index:
+				if summer.current()[0]=="M11":
+					_open_dialog("Grillschale","Die Teams treffen sich am grossen Grill unter dem Festbaum.",[["Mitnehmen",func(): close_dialog(); pick(c.index)]])
+					return
 				_open_dialog("Grillschale","Bereit zum Grillieren.",[["Grillieren",func(): close_dialog(); activity.start("grill")],["Mitnehmen",func(): close_dialog(); pick(c.index)]])
 			else: pick(c.index)
 		"destination": destination(c.index)
@@ -512,6 +521,9 @@ func destination(i:int) -> void:
 	if id in activity.names:
 		if held>=0:
 			notify("Lege zuerst deinen Gegenstand ab.")
+			return
+		if id=="grill" and summer.current()[0]=="M11":
+			activity.grill.invite()
 			return
 		if id in ["band","dance","party"]:
 			activity.program_dialog(id)
@@ -644,7 +656,7 @@ func _size_world_labels() -> void:
 		var factor:=clampf(depth/6.0,0.0,1.0)*smoothstep(1.2,2.5,depth)
 		if label!=marker:
 			factor*=1.-smoothstep(10.,16.,depth)
-		if football.active or activity.rehearsal.running:
+		if dialog_open or football.active or activity.rehearsal.running:
 			factor=0.
 		if factor>0.:
 			# Billboard AABBs are cubes. Use the actual line height for Y.
@@ -659,6 +671,9 @@ func _size_world_labels() -> void:
 func tick(delta:float) -> void:
 	if not world.playing:
 		ui.hide()
+		return
+	if activity.grill.running:
+		activity.grill.tick(delta)
 		return
 	ui.show()
 	summer.tick(delta)

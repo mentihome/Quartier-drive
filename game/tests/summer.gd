@@ -49,7 +49,17 @@ func run():
 			print(g.nearest().get("name"))
 			w._do_action()
 			if g.dialog_open: press()
-			if g.activity.rehearsal.running:
+			if g.activity.grill.running:
+				var grill=g.activity.grill
+				for turn in 750:
+					for lane in 3:
+						if grill.phase[lane]==grill.WAITING or grill.ready(lane):
+							grill.pads[lane].pressed.emit()
+					await physics_frame
+					if not grill.running:break
+				assert(s.current()[0]=="M12" and g.dialog_open)
+				g.close_dialog()
+			elif g.activity.rehearsal.running:
 				var r=g.activity.rehearsal
 				while r.running:
 					if r.in_window() and not r.answered:r.pads[r.sequence[r.beat]].pressed.emit()

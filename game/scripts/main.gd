@@ -346,6 +346,12 @@ func _make_hud() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not playing:
 		return
+	if life and life.activity.grill.running:
+		if event is InputEventKey and event.pressed and not event.echo:
+			var lane:int=life.activity.grill.KEYS.find(event.keycode)
+			if lane>=0:life.activity.grill.press(lane)
+			elif event.keycode==KEY_ESCAPE:life.activity.cancel()
+		return
 	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 		if life and life.dialog_open: life.close_dialog()
 		else: _open_menu()
@@ -439,6 +445,7 @@ var _camera_sweep:=PhysicsShapeQueryParameters3D.new()
 var _arm_length:=0.0
 
 func _update_camera(delta: float) -> void:
+	if life and life.activity.grill.running:return
 	if life and life.activity.rehearsal.running:
 		life.activity.rehearsal.frame_stage()
 		return

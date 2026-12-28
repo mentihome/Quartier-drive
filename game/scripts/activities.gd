@@ -2,6 +2,7 @@ extends Node
 # Short original skill challenges. No loot boxes, real-money purchases or streaks.
 const Setlist=preload("res://scripts/setlist.gd")
 var audio:=Setlist.new()
+var grill:=preload("res://scripts/grill_night.gd").new()
 var rehearsal:=preload("res://scripts/rehearsal.gd").new()
 var life:Node
 var world:Node3D
@@ -62,6 +63,7 @@ func setup(g:Node,w:Node3D) -> void:
 	label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	box.add_child(label)
 	panel.hide()
+	grill.setup(self)
 	rehearsal.setup(self)
 	audio.setup(world)
 
@@ -104,6 +106,9 @@ func begin(id:String,slot:int):
 
 func start(id:String,slot:=1) -> void:
 	if active: return
+	if id=="grill" and life.summer.current()[0]=="M11":
+		life.notify("Beide Teams warten am Grill beim Festbaum.")
+		return
 	audio.stop()
 	kind=id
 	active=true
@@ -137,7 +142,7 @@ func tick(delta:float) -> void:
 		finish(false)
 
 func action() -> void:
-	if not active: return
+	if not active or grill.running: return
 	if rehearsal.running:
 		life.notify("A oder D drücken oder die Seite antippen.")
 		return
@@ -183,6 +188,7 @@ func finish(ok:bool) -> void:
 		life.notify("Zeit abgelaufen. Du kannst die Aufgabe jederzeit wiederholen.")
 
 func cancel() -> void:
+	grill.cancel()
 	audio.stop()
 	rehearsal.cancel()
 	active=false
