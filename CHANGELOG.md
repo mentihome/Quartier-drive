@@ -1,5 +1,7 @@
 # Changelog
 
+- **0.5.0 · PR #21** – Die Gesprächskamera berücksichtigt die Hecken am Quartierweg. Die Augenprüfung aus #27 misst den Lidschluss am animierten Kopf.
+
 - **0.5.0 · PR #21** – Die erste spielbare Figur trägt den [lizenzierten Pilotkopf aus #27](docs/characters/review/dialogue.md) mit zwei beweglichen Augen und Lidern. Rollenkennung und Spielstand bleiben erhalten.
 
 - **0.5.0 · PR #21** – Bei der Taktikbesprechung in M02 bleiben beide Köpfe sichtbar. Auf Armlänge entfällt die grosse Begrüssungsgeste. Neuer Godot-Aufnahmetest für M01.
