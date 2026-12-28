@@ -1,0 +1,20 @@
+# NEIGHBORS 0.5.0 · Nach dem ersten Handytest
+
+## Im Spiel prüfen
+
+1. Mit einem leeren Testplatz einsteigen. Nach dem Brief den ersten Nachbarn ansprechen. Das aktuelle Ziel erscheint nach einer Änderung sechs Sekunden lang. Das Auftragsbuch zeigt es jederzeit zusammen mit Guthaben, Clubkasse, Ruf und Pokalen.
+2. Von einem Nachbarn weggehen und zurückkommen. Die Aktion erscheint in Reichweite. Menü bleibt rechts. Der Hinweis zur Bewegungssteuerung wird ausgeblendet. Die Kartenquellen bleiben sichtbar. Unter Einstellungen lässt sich die ausführliche Anzeige dauerhaft einschalten.
+3. Eine Antwort geben. Unter Aufträge → Kasse und Buchungen → Jetzt speichern kann der Fortschritt direkt gespeichert werden. In einer Probe bleibt das Speichern gesperrt.
+4. Android-Zurück schliesst zuerst das Gespräch. Beim nächsten Mal öffnet sich die Pause. Dort führt Zurück zur Bestätigung. Abbrechen muss in die Pause zurückführen. Mit «Speichern & Beenden» das Spiel verlassen und neu starten.
+5. Denselben Platz fortsetzen. Erhalten bleiben der Kontakt, die Figur und das aktuelle Ziel. Den zweiten Kontakt treffen und den nächsten Auftrag starten. Die anderen Plätze dürfen sich nicht ändern.
+
+## Isolierte Prüfungen
+
+- `tools/check_game.sh` startet `exit_flow.gd` zweimal im selben temporären Profil. Der erste Prozess prüft Abbruch und eine absichtlich blockierte temporäre Datei. Der zweite liest den Stand vor dem Weiterspielen und vergleicht die Sicherung. Nur eigens markierte Wegwerfprofile verwenden.
+- `compact_hud.gd` prüft drei simulierte sichere Anzeigebereiche, den Wechsel der Aktion, eine M01-Antwort, das Auftragsbuch und den Neustart mit gespeicherter Anzeige. Mit `lighting.gd` bleibt die Beschriftung im ausführlichen Modus abgedeckt.
+- Der Windows-Test benutzt den Godot-Editor ohne Bildausgabe. Der Test der exportierten EXE ist separat. Der Android-Upgradeablauf nutzt einen isolierten Emulator mit synthetischem 0.4.0-Profil. Die Prüfung am Telefon erfordert dieselbe Paketkennung und Signatur wie die installierte Fassung. Bei einer Signaturabweichung die bestehende Installation erhalten.
+- Weder synthetische Aussparungen noch Emulatorbilder belegen die Darstellung auf einem konkreten Handy. Für die Geräteabnahme Modell, Android-Version, Build, Anzeigeformat, Bildrate bei Bewegung und Ergebnis des Kaltstarts dokumentieren.
+
+## Offene Spielarbeit aus #8
+
+Weitere Kollisionen mit echten Eingaben, längere verzweigte Gespräche, freigegebene Stimmen, räumliche Geräusche und Ballkontrolle im 3 gegen 3. Glaceverkauf, Rasenpflege, Laubblasen, Autowäsche, Wäsche und der steuerbare Scooter-Parcours sind eigene Arbeiten. Der neue Picknickkorb gehört zur bisherigen Picknickaktion. Er enthält keine Wäsche.
