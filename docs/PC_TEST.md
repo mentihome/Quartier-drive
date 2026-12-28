@@ -1,5 +1,7 @@
 # NEIGHBORS 0.5.0 auf Windows x86-64
 
+Der neue [Rundgang bis zur Bühne](review/tour-050/README.md) dauert 90 Spielsekunden und steht auf PC und Android im Titelmenü zur Verfügung. Die nachstehende ältere Messung endet bereits nach dem Derby.
+
 Das GitHub-Artefakt enthält `NEIGHBORS.exe`, dieses Blatt und das Manifest. Der Name des Artefakts enthält den ausgecheckten Commit. Bei einem Pull Request kann das der von GitHub gebildete Merge-Commit sein. `manifest.json` nennt zusätzlich den Stammbaum des Spiels, den Stand des Feature-Branches, den Zielstand und die SHA-256-Prüfsummen. Der Testexport ist unsigniert. Er läuft ohne Installation. Ein normaler Start öffnet das Spiel mit dem regulären Profil. Für die Messung ausschliesslich die nachstehenden Aufrufe verwenden.
 
 ## Gleicher Rechner und gleiche Strecke

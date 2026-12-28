@@ -2,6 +2,21 @@ extends "res://tests/cup_reel.gd"
 
 # Rehearse from an old save that has finished M14. Input goes through the
 # actual two touch buttons. The cutscene runs to completion at game speed.
+# The trampoline is decorative geometry with no physics body. A raycast alone
+# will miss its net. Check the sight line from the lens to the performer's torso.
+func duet_view(camera,actor):
+	assert(actor.visible and camera.is_position_in_frustum(actor.position))
+	var eye:=Vector2(camera.global_position.x,camera.global_position.z)
+	var torso:=Vector2(actor.global_position.x,actor.global_position.z)
+	var nearest:=Geometry2D.get_closest_point_to_segment(w.detail.TRAMPOLINE,eye,torso)
+	var clearance:float=nearest.distance_to(w.detail.TRAMPOLINE)-w.detail.NET_RADIUS
+	assert(clearance>.24,"Trampoline in front of singer, clearance %.2f m"%clearance)
+
+func mic_contact(actor):
+	if not actor.model or actor.skeleton.find_bone("finger3-1.R")<0:return
+	var post:Vector3=w.detail.dressing.mic_base(w._ground_point(-31,1),-1)+Vector3.UP*1.22
+	assert(actor.grip.contacts.has(".R") and actor.grip.contacts[".R"].distance_to(post)<.045)
+
 func run():
 	await start()
 	w.ambience.stop()
@@ -27,9 +42,10 @@ func run():
 	var r=g.activity.rehearsal
 	assert(r.running and r.slot==2 and not w.avatar.visible)
 	for actor in r.actors:
-		assert(actor.visible and w.camera.is_position_in_frustum(actor.position))
+		duet_view(w.camera,actor)
 		assert(absf(actor.position.y-.76*actor.scale.y-w._ground_point(-31,1).y-.63)<.001)
 	while r.running:
+		for actor in r.actors:duet_view(w.camera,actor)
 		if r.in_window() and r.elapsed>.67 and not r.answered:
 			r.pads[r.sequence[r.beat]].pressed.emit()
 		await physics_frame
@@ -40,8 +56,10 @@ func run():
 	while s.film.scene_id!="":
 		await process_frame
 		if s.film.scene_id=="C08" and s.film.elapsed>1. and s.film.elapsed<12.:
-			var actor=s.film.actors.adult0
-			assert(actor.visible and s.film.camera.is_position_in_frustum(actor.position))
+			duet_view(s.film.camera,s.film.actors.adult0)
+			mic_contact(s.film.actors.adult0)
+			if s.film.elapsed<4.8 or s.film.elapsed>=9.:
+				duet_view(s.film.camera,s.film.actors.adult1)
 	assert(w.camera.current and w.is_physics_processing() and g.Saves.restore()==save)
 	var pos:Vector3=w.player.position
 	w.move_touch=Vector2.RIGHT

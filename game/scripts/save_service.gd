@@ -1,7 +1,24 @@
 extends RefCounted
 
 # The exported benchmark must never read, migrate or overwrite a player's save.
-static var benchmark:bool=not OS.has_feature("mobile") and "--benchmark" in OS.get_cmdline_user_args()
+static var tour:String="auto" if "--tour" in OS.get_cmdline_user_args() else ("play" if "--tour-play" in OS.get_cmdline_user_args() else "")
+static var benchmark:bool=tour!="" or (not OS.has_feature("mobile") and "--benchmark" in OS.get_cmdline_user_args())
+static var from_menu:=false
+static var tour_role:=0
+
+# Change the save guard only once the old scene has been detached. All nodes
+# in that scene (including the save callback on exit) see their original mode.
+static func change_tour(tree:SceneTree,mode:String,role:int=0)->bool:
+	if not mode in ["auto","play",""] or tree.current_scene==null:return false
+	if tree.reload_current_scene()!=OK:return false
+	tour_role=role
+	tour=mode
+	benchmark=mode!=""
+	from_menu=benchmark
+	return true
+
+static func scripted()->bool:
+	return benchmark and tour!="play"
 
 const PATH = "user://summer_v2.json"
 const LEGACY = "neighbors_story_v1.json"

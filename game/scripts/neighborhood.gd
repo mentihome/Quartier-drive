@@ -3,6 +3,8 @@ extends Node
 var world: Node3D
 var kit:=preload("res://world/summer/kit.gd").new()
 var weather:=preload("res://world/summer/weather.gd").new()
+const TRAMPOLINE:=Vector2(-35,-4)
+const NET_RADIUS:=2.0
 const WOOD:=Color("#90592e")
 const STEEL:=Color("#3c4748")
 const GOLD:=Color("#ffdd93")
@@ -230,11 +232,11 @@ func festival(cart:Vector3):
 			kit.piece(cart+Vector3(side*.63,.26,z),Vector3(.49,.49,.09),STEEL,"lime",Basis.IDENTITY,"round")
 	for i in 11:
 		kit.piece(cart+Vector3((i-5)*.2,2.28,0),Vector3(.2,.13,1.5),WHITE if i%2 else Color("#db5b57"))
-	var center:Vector3=world._ground_point(-35,-4,.81)
+	var center:Vector3=world._ground_point(TRAMPOLINE.x,TRAMPOLINE.y,.81)
 	kit.piece(center,Vector3(4,.12,4),STEEL,"lime",Basis.IDENTITY,"drum")
 	for i in 32:
-		var a:=center+Vector3.RIGHT.rotated(Vector3.UP,TAU*i/32)*2
-		var b:=center+Vector3.RIGHT.rotated(Vector3.UP,TAU*(i+1)/32)*2
+		var a:=center+Vector3.RIGHT.rotated(Vector3.UP,TAU*i/32)*NET_RADIUS
+		var b:=center+Vector3.RIGHT.rotated(Vector3.UP,TAU*(i+1)/32)*NET_RADIUS
 		kit.bar(a,b,.14,Color("#3988ad"))
 		kit.bar(a+Vector3.UP*1.8,b+Vector3.UP*1.8,.04,STEEL)
 		if i%4==0: kit.bar(world._ground_point(a.x,a.z),a+Vector3.UP*1.8,.06,STEEL)

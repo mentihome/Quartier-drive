@@ -55,7 +55,8 @@ func record_walk():
 	w.heading=PI-.051
 	w._update_camera(1)
 	RenderingServer.render_loop_enabled=true
-	for i in range(348 if stroll else 240):
+	var total:=360 if "full_route" in OS.get_cmdline_user_args() else 348
+	for i in range(total if stroll else 240):
 		var pos:=Vector2(w.player.position.x,w.player.position.z)
 		var dest:=Vector2(-12.9,-10) if pos.y< -10.2 else Vector2(-23.7,-10)
 		var offset:=dest-pos

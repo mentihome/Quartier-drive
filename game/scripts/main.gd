@@ -68,7 +68,11 @@ func _ready() -> void:
 	add_child(life)
 	life.setup(self)
 	menu.sync()
-	if Saves.benchmark:
+	if Saves.tour!="":
+		var festival=preload("res://scripts/festival_route.gd").new()
+		add_child(festival)
+		festival.run.call_deferred(self)
+	elif Saves.benchmark:
 		var route=preload("res://scripts/pc_route.gd").new()
 		add_child(route)
 		route.run.call_deferred(self)
@@ -390,7 +394,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				look_id = -1
 	elif event is InputEventScreenDrag:
 		if event.index == move_id:
-			move_touch = ((event.position-touch_start)/85.0).limit_length(1.0)
+			var stick:Vector2=((event.position-touch_start)/85.0).limit_length(1.0)
+			# Let a resting thumb drift a few pixels without sliding the feet.
+			move_touch=stick.normalized()*clampf((stick.length()-.08)/.92,0.,1.)
 		elif event.index == look_id:
 			heading -= event.relative.x*0.004
 			pitch = clampf(pitch-event.relative.y*0.004,-0.75,0.15)
@@ -398,38 +404,52 @@ func _unhandled_input(event: InputEvent) -> void:
 		heading -= event.relative.x*0.004
 		pitch = clampf(pitch-event.relative.y*0.004,-0.75,0.15)
 
+# Change ground speed over several physics ticks, independently of rendering.
+# A reversal plants the trailing foot before picking up speed in the new direction.
+static func stride(current:Vector2,desired:Vector2,dt:float)->Vector2:
+	if current.dot(desired)<0.:
+		var stop:=current.length()/42.
+		if dt<=stop:return current.move_toward(Vector2.ZERO,dt*42.)
+		return Vector2.ZERO.move_toward(desired,32.*(dt-stop))
+	var rate:=38. if desired.length_squared()<current.length_squared() else 32.
+	return current.move_toward(desired,rate*dt)
+
 func _physics_process(delta: float) -> void:
 	var keyboard := Vector2(
 		float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),
 		float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W)))
-	if Saves.benchmark:keyboard=Vector2.ZERO
+	if Saves.scripted():keyboard=Vector2.ZERO
 	var direction := (keyboard+move_touch).limit_length(1.0) if playing and (not life or life.can_move()) else Vector2.ZERO
 	var local := Vector3(direction.x,0,direction.y).rotated(Vector3.UP,heading)
-	var run_speed:=5.5 if (Input.is_physical_key_pressed(KEY_SHIFT) and not Saves.benchmark) or (life and life.sprint) else 3.5
+	var run_speed:=5.5 if (Input.is_physical_key_pressed(KEY_SHIFT) and not Saves.scripted()) or (life and life.sprint) else 3.5
 	if run_speed>3.5 and life and life.zone=="outside" and life.summer.wears_shoes():run_speed=6.1
 	if life and life.football.squad and life.football.squad.approach_left>0.:
 		local=life.football.squad.approach_velocity(delta)
 		run_speed=1.
-	player.velocity.x = local.x*run_speed
-	player.velocity.z = local.z*run_speed
+	var planar:=Vector2(local.x,local.z)*run_speed
+	# Football has a separate approach and release contract. Dialogues, film
+	# returns and inactive controls must not inherit momentum from the last step.
+	var roaming:bool=playing and life and life.zone=="outside" and life.can_move()
+	if roaming:
+		planar=stride(Vector2(player.velocity.x,player.velocity.z),planar,delta)
+	player.velocity.x=planar.x
+	player.velocity.z=planar.y
 	if not player.is_on_floor():
 		player.velocity.y -= 19*delta
 	else:
 		player.velocity.y = -0.1
 	player.move_and_slide()
 	var speed := Vector2(player.velocity.x,player.velocity.z).length()
-	if speed>.1:
+	if roaming:
+		# Measure the displacement after sliding. A wall must not play a run cycle.
+		var travelled:=player.get_position_delta()
+		speed=Vector2(travelled.x,travelled.z).length()/delta
+		if speed>.10 and not planar.is_zero_approx():
+			avatar.rotation.y=rotate_toward(avatar.rotation.y,atan2(-planar.x,-planar.y),delta*14.)
+	elif speed>.1:
 		avatar.rotation.y=lerp_angle(avatar.rotation.y,atan2(-local.x,-local.z),minf(delta*12,1))
 	avatar.animate(delta,speed)
-	for n in npcs:
-		if life and (life.dialog_open or (life.football.squad and life.football.tournament)): continue
-		if life and n.node in life.activity.rehearsal.actors:continue
-		var t := float(n.phase)+Time.get_ticks_msec()*.00055
-		var radius:=.19 if n.get("id","")=="child2" else (.65 if n.get("id","") in ["child4","child5"] else 1.3)
-		var p:Vector2=n.base+Vector2(sin(t),cos(t))*radius
-		n.node.position=_ground_point(p.x,p.y,.76*n.node.scale.y)
-		n.node.rotation.y=atan2(-cos(t),sin(t))
-		n.node.animate(delta,1.1)
+	_advance_residents(delta)
 	if action_timer>0:
 		avatar.gesture(action_timer)
 		action_timer-=delta
@@ -438,6 +458,20 @@ func _physics_process(delta: float) -> void:
 	if life: life.tick(delta)
 	_update_camera(delta)
 	if playing and life:life._size_world_labels()
+
+func _advance_residents(delta: float) -> void:
+	for n in npcs:
+		if life and (life.dialog_open or (life.football.squad and life.football.tournament)): continue
+		if life and n.node in life.activity.rehearsal.actors:continue
+		# Advance each route only while its owner is free to walk. Rendering
+		# time and minutes spent in a dialogue must not add any distance.
+		var t := fposmod(float(n.phase) + delta * 0.55, TAU)
+		n.phase = t
+		var radius:=.19 if n.get("id","")=="child2" else (.65 if n.get("id","") in ["child4","child5"] else 1.3)
+		var p:Vector2=n.base+Vector2(sin(t),cos(t))*radius
+		n.node.position=_ground_point(p.x,p.y,.76*n.node.scale.y)
+		n.node.rotation.y=atan2(-cos(t),sin(t))
+		n.node.animate(delta,1.1)
 
 # One camera for walking, rooms and football. StoryFilm suspends the physics loop.
 var _boom:=SphereShape3D.new()
@@ -670,6 +704,9 @@ func _start_play() -> void:
 	menu.hide()
 
 func _open_menu() -> void:
+	if Saves.tour!="":
+		Saves.change_tour(get_tree(),"")
+		return
 	if life:
 		life.close_dialog()
 		life.save_progress()

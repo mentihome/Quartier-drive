@@ -35,6 +35,17 @@ func run():
 		if batch[2]=="edge": forest+=instances.instance_count
 	assert(trees==1 and forest==111)
 	assert(kit.material("meadow").get_shader_parameter("sward").get_width()==1024)
+	var shells:=0
+	var dormers:=0
+	var asphalt:=0
+	for batch in kit.batches:
+		var count:int=batch[0].multimesh.instance_count
+		if batch[2]=="EmmeRender": shells+=count
+		if batch[2]=="EmmeDormer": dormers+=count
+		if batch[0].material_override==kit.material("gravel_lane"): asphalt+=count
+	assert(shells==2 and dormers==1 and asphalt>20)
+	var roof:Mesh=kit.meshes.EmmeClay
+	assert(roof.get_aabb().end.z>10. and roof.get_aabb().position.z> -1.)
 	var original=kit.batches.size()
 	# The new lawn must be free of old shell colliders, including in the approach.
 	if not "survey-layout" in OS.get_cmdline_user_args():
@@ -54,6 +65,18 @@ func run():
 	await physics_frame
 	await physics_frame
 	var space=w.get_world_3d().direct_space_state
+	# Collision remains on the source footprint, with a clear final approach.
+	for index in [0,2]:
+		var corner:Vector2=preload("res://world/homes/row.gd").SITES[index]
+		var threshold:Vector3=w._ground_point(corner.x+2.,corner.y-.62,1.15)
+		var normal:=Vector3(.298,0,.955)
+		var start:Vector3=w.life.doors[index].pos+Vector3.UP*1.15
+		var front:=threshold-normal*.42
+		var walk:=PhysicsRayQueryParameters3D.create(start,front)
+		assert(space.intersect_ray(walk).is_empty())
+		var wall:=PhysicsRayQueryParameters3D.create(front,threshold+normal*.44)
+		var hit:Dictionary=space.intersect_ray(wall)
+		assert(not hit.is_empty() and hit.position.distance_to(threshold)<.06)
 	# The two parked vehicles must block movement, while M01 stays accessible.
 	for z in [-82.425,-75.325,-71.775]:
 		var center:Vector3=w._ground_point(-3.87,z,.75)
@@ -86,6 +109,8 @@ func run():
 	weather.set_quality(0)
 	assert(crown.shader==preload("res://world/oak/canopy_mobile.gdshader") and crown.get_shader_parameter("leaves")==texture)
 	assert(not weather.sun.shadow_enabled)
+	for batch in kit.batches:
+		if batch[2] in ["EmmeTiles","EmmeSlats"]: assert(not batch[0].visible)
 	for item in kit.batches:
 		if item[2]=="bough": assert(item[0].visibility_range_end<=17.)
 		if item[2]=="bloom": assert(item[0].visibility_range_end<=12.)

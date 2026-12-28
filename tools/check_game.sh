@@ -11,7 +11,7 @@ check_game() {
 }
 check_game import --editor --import --quit
 check_game start --quit-after 120
-for test in save_integrity recovery equipment cup_60 smoke story_registry story_film chapter_one summer route training derby derby_reel field_story characters public_cast route_stats cast_quality lighting world_graphics world_corridor; do
+for test in save_integrity recovery grill_contact stride equipment cup_60 smoke story_registry story_film chapter_one summer route training derby derby_reel field_story characters public_cast route_stats cast_quality lighting world_graphics world_corridor; do
     echo "Testing $test"
     check_game "$test" --fixed-fps 60 -s "tests/$test.gd"
 done
@@ -30,3 +30,6 @@ check_game stage_reel --fixed-fps 15 -s tests/stage_reel.gd
 echo "Testing M10 choices, grill service, cancellation and receipts"
 check_game grill_choices --fixed-fps 15 -s tests/grill_choices.gd
 check_game grill_reel --fixed-fps 15 -s tests/grill_reel.gd
+echo "Testing the title menu, two isolated tour modes, cancellation and return"
+check_game tour_modes --fixed-fps 15 -s tests/tour_modes.gd
+grep -q 'TOUR MENU PASS' "$logs/tour_modes.log"

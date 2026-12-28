@@ -116,3 +116,9 @@ jobs:
           $process = Start-Process -FilePath .\NEIGHBORS.exe -ArgumentList @('--headless','--log-file','route.log','--','--benchmark') -Wait -PassThru
           Get-Content route.log
           if ($process.ExitCode -ne 0 -or !(Select-String 'ROUTE PASS' route.log -Quiet) -or (Select-String 'ERROR:' route.log -Quiet)) { throw "Windows route failed" }
+      - name: Exercise the exported match and stage through M16 without rendering
+        shell: pwsh
+        run: |
+          $process = Start-Process -FilePath .\NEIGHBORS.exe -ArgumentList @('--headless','--fixed-fps','15','--log-file','tour.log','--','--tour') -Wait -PassThru
+          Get-Content tour.log
+          if ($process.ExitCode -ne 0 -or !(Select-String 'TOUR PASS' tour.log -Quiet) -or (Select-String 'ERROR:' tour.log -Quiet)) { throw "Windows festival route failed" }

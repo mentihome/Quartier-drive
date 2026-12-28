@@ -11,6 +11,8 @@ func build(w, k, lane_centers:Dictionary):
 	var shutters:=preload("res://world/summer/louvre.glb").instantiate()
 	k.meshes["louvre"]=shutters.get_node("Louvre").mesh
 	shutters.free()
+	var row:=preload("res://world/homes/row.gd").new()
+	row.setup(w,k)
 	var roads:Dictionary={}
 	# The map generator owns collisions. Dress its render surfaces before actors spawn.
 	for node in w.get_children():
@@ -20,6 +22,14 @@ func build(w, k, lane_centers:Dictionary):
 		if node.mesh is BoxMesh and node.mesh.size.y==250:
 			node.hide() # keep the map boundary colliders
 		elif node.mesh is ArrayMesh:
+			if row.replaces(node,color.to_html(false)=="3e4d54"):
+				# The source wall triangles face inward on these two lots.
+				# Keep the exact collision mesh and support approaches from both sides.
+				for shape in node.find_children("*","CollisionShape3D",true,false):
+					if shape.shape is ConcavePolygonShape3D:
+						shape.shape.backface_collision=true
+				node.hide()
+				continue
 			match color.to_html(false):
 				"729253": node.material_override=k.material("meadow",Color("#738e46"))
 				"4c5256":
@@ -61,6 +71,7 @@ func build(w, k, lane_centers:Dictionary):
 			center+=v
 			y=maxf(y,w._height(v.x,v.y))
 		center/=outline.size()
+		if outline.size()==6 and row.sites.has(row.SITES.find(outline[1])): continue
 		if center.distance_to(Vector2(3.3,-77.1))<2.8: continue
 		if outline.size()==4 and not w._gable_ridge(outline,y+b.height,b.height).is_empty(): continue
 		var edge:=Vector2.ZERO
@@ -83,21 +94,29 @@ func build(w, k, lane_centers:Dictionary):
 		if near_home and mid.x<8:
 			balcony(p,rot,rect.size)
 	for i in 4:
-		var a:Vector2=[Vector2(-1.33,-50.16),Vector2(-5.2,-26.61),Vector2(-8.99,-3.07),Vector2(-8.52,20.98)][i]
+		var a:Vector2=row.SITES[i]
 		var door:=a+Vector2(2,-.62)
+		var tone:Color=[Color("#355755"),WOOD,Color("#6b343a"),Color("#506045")][i]
+		var mailbox:Vector3=w._ground_point(-8.3-i*.75,-54+i*22+1.25)
+		k.bar(mailbox,mailbox+Vector3.UP,.08,IRON)
+		k.piece(mailbox+Vector3.UP,Vector3(.24,.39,.52),tone)
+		k.piece(mailbox+Vector3(-.13,1.08,0),Vector3(.04,.04,.43),IRON)
+		if row.sites.has(i):
+			var side:=Basis(Vector3.UP,.303)
+			var foot:Vector3=w._ground_point(door.x,door.y)
+			for x in [5.15,10.99]:
+				flower_box(foot+side.x*(x-2.1)-side.z*.28+Vector3.UP*4.03,side.x)
+			for x in [3.8,10.29]:
+				flower_box(foot+side.x*(x-2.1)-side.z*2.29+Vector3.UP*.45,side.z)
+			continue
 		veranda(w,a,i)
 		var p:Vector3=w._ground_point(door.x,door.y,.13)
 		var rot:=Basis(Vector3.UP,.3)
-		var tone:Color=[Color("#355755"),WOOD,Color("#6b343a"),Color("#506045")][i]
 		k.piece(p+Vector3.UP*1.13,Vector3(1.45,2.26,.22),IVORY,"lime",rot)
 		k.piece(p+Vector3.UP*1.08-rot.z*.13,Vector3(1.17,2.16,.14),tone,"timber",rot)
 		k.piece(p+Vector3.UP*1.56-rot.z*.22,Vector3(.76,.62,.05),IVORY,"glass",rot)
 		k.piece(p+Vector3.UP*2.4-rot.z*.45,Vector3(2.1,.13,1.3),IRON,"lime",rot)
 		k.piece(p+Vector3.UP-.42*rot.x-.22*rot.z,Vector3(.055,.34,.07),IVORY)
-		var mailbox:Vector3=w._ground_point(-8.3-i*.75,-54+i*22+1.25)
-		k.bar(mailbox,mailbox+Vector3.UP,.08,IRON)
-		k.piece(mailbox+Vector3.UP,Vector3(.24,.39,.52),tone)
-		k.piece(mailbox+Vector3(-.13,1.08,0),Vector3(.04,.04,.43),IRON)
 
 func frames(node:MeshInstance3D):
 	var vs:PackedVector3Array=node.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]

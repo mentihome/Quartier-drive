@@ -43,7 +43,7 @@ void fragment(){
 		vec4 grain = texture(sward_normal,soil_uv);
 		packed_data.rg = mix(packed_data.rg,grain.rg,.65);
 		packed_data.a = grain.a;
-		base *= mix(vec3(1.),soil.rgb*(OUTPUT_IS_SRGB?1.75:3.5),.64);
+		base *= mix(vec3(1.),soil.rgb*(OUTPUT_IS_SRGB?1.59:3.22),.64);
 		float patch = texture(surface_data,p.xz*.021).b;
 		float pasture = smoothstep(45.,110.,length(p.xz));
 		float meadow = sin(p.x*.034+1.6*sin(p.z*.017))*cos(p.z*.05+p.x*.013);
@@ -81,7 +81,7 @@ void fragment(){
 	if (bark) ALBEDO *= .65+packed_data.b*.48;
 	if (windy) {
 		NORMAL = normalize(mix(NORMAL,VIEW_MATRIX[1].xyz,.47));
-		BACKLIGHT = ALBEDO*.71;
+		BACKLIGHT = ALBEDO*.43;
 	}
 	EMISSION = vec3(0.);
 	float lamp = glow;

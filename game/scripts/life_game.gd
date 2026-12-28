@@ -229,7 +229,10 @@ func _make_ui() -> void:
 	drop_button=_button(actions,"Ablegen",drop_or_shoot)
 	_button(actions,"Sprint",func(): sprint=not sprint)
 	journal_button=_button(actions,"Aufträge",journal)
-	_button(actions,"Speichern",_manual_save)
+	if Saves.tour=="":
+		_button(actions,"Speichern",_manual_save)
+	else:
+		_button(actions,"Probe beenden",world._open_menu)
 	pass_button=_button(actions,"Pass · Q",pass_ball)
 	swap_button=_button(actions,"Wechsel · Tab",swap_control)
 	pass_button.hide()
@@ -649,6 +652,8 @@ func _size_world_labels() -> void:
 	var map_box:Rect2=map_view.get_global_rect().grow(7.)
 	var task_box:Rect2=objective.get_global_rect().grow(6.)
 	var status_box:Rect2=score_label.get_global_rect().grow(6.)
+	# Reserve the mission marker first, then keep readable labels in stable order.
+	var used:Array[Rect2]=[]
 	for label in world_labels:
 		if not label.is_visible_in_tree():continue
 		var at:=label.global_position
@@ -666,6 +671,12 @@ func _size_world_labels() -> void:
 			if not usable.encloses(rect) or rect.intersects(controls) or rect.intersects(task_box) \
 					or (map_view.visible and rect.intersects(map_box)) or (score_label.visible and rect.intersects(status_box)):
 				factor=0.
+			if factor>0.:
+				for prior in used:
+					if rect.intersects(prior):
+						factor=0.
+						break
+				if factor>0.:used.append(rect.grow(4.))
 		label.scale=Vector3.ONE*maxf(.001,factor)
 
 func tick(delta:float) -> void:
@@ -727,6 +738,8 @@ func _update_objective_marker() -> void:
 	if marker==null:
 		marker=_label3("◆ ZIEL",Vector3.ZERO)
 		marker.modulate=Color("#ffd44d")
+		world_labels.erase(marker)
+		world_labels.push_front(marker)
 	marker.position=p+Vector3.UP*3
 	marker.visible=active
 	if active:

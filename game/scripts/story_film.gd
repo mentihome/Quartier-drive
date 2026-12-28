@@ -420,9 +420,10 @@ func _found():
 func stage_duet():
 	var centre:=_p(-31,1)
 	var face:=centre+Vector3(0,0,-6)
-	var singer:=_pose("adult"+str(world.selected),-31.87,1.03,face,1.,"Talk")
+	var singer:=_pose("adult"+str(world.selected),-31.87,.85,face,1.,"Talk")
 	var partner:=_pose("adult"+str((world.selected+1)%6),-30.13,1.03,face,.8,"Dance")
 	for actor in [singer,partner]:actor.position.y=centre.y+.63+.76*actor.scale.y
+	singer.hold_mic(world.detail.dressing.mic_base(centre,-1)+Vector3.UP*1.22)
 
 func _rehearsal():
 	var centre:=_p(-31,1)
@@ -437,5 +438,8 @@ func _rehearsal():
 		_shot(centre+Vector3(-.24,2.12,-2.3+.22*_beat(5.,4.)),centre+Vector3(-.87,2.05,0),42)
 		caption.text="Am Fescht ghört d Bühni üs aune."
 	else:
-		_shot(centre+Vector3(-2.7,1.72,-5.6-_beat(9.,3.)),centre+Vector3(0,1.45,0),54)
+		# Stay on the stage side of the trampoline and in front of the crowd.
+		# This is a two-shot, between the solo close-up and the return to play.
+		var drift:=_beat(9.,3.)
+		_shot(centre+Vector3(-.82+.62*drift,1.92,-3.14-.35*drift),centre+Vector3(0,1.62,0),42)
 		caption.text=preload("res://scripts/setlist.gd").program(story)

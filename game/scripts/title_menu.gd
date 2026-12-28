@@ -22,7 +22,7 @@ func setup(owner_world:Node3D,buttons:Control):
 	vista.fov=52
 	vista.cull_mask=world.camera.cull_mask & ~LABEL_LAYER
 	vista.global_transform=world.detail.corridor.shot("C00",.055)
-	if ResourceLoader.exists("res://world/private_menu.png"):
+	if not preload("res://scripts/save_service.gd").benchmark and ResourceLoader.exists("res://world/private_menu.png"):
 		var photo:=TextureRect.new()
 		photo.texture=load("res://world/private_menu.png")
 		photo.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
@@ -68,9 +68,11 @@ func setup(owner_world:Node3D,buttons:Control):
 	_action(screen,"‹",Vector2(349,299),Vector2(56,58),world._select.bind(-1),34)
 	_action(screen,"›",Vector2(418,299),Vector2(56,58),world._select.bind(1),34)
 	enter=_action(screen,"Quartier betreten    →",Vector2(0,414),Vector2(474,68),world._start_play,25,true)
-	ambience=_action(screen,"",Vector2(0,518),Vector2(225,50),_ambient,17)
-	score=_action(screen,"",Vector2(239,518),Vector2(235,50),_music,17)
-	world.music_label=_text(screen,"",576,15,SOFT)
+	_action(screen,"Proberunde spielen",Vector2(0,492),Vector2(225,49),_tour.bind("play"),17)
+	_action(screen,"90 s ansehen",Vector2(239,492),Vector2(235,49),_tour.bind("auto"),17)
+	ambience=_action(screen,"",Vector2(0,550),Vector2(225,50),_ambient,17)
+	score=_action(screen,"",Vector2(239,550),Vector2(235,50),_music,17)
+	world.music_label=_text(screen,"",604,15,SOFT)
 	_sound_caption()
 	var source:="© OpenStreetMap contributors  ·  © swisstopo" if world.map_data.has("sources") else "Fiktive Testkarte"
 	_text(screen,source,632,14,SOFT)
@@ -112,6 +114,10 @@ func _action(parent:Control,words:String,at:Vector2,extent:Vector2,fn:Callable,p
 		btn.add_theme_color_override(state,SEA if gold else LIGHT)
 	btn.add_theme_color_override("font_disabled_color",Color("a7bdb7"))
 	return btn
+
+func _tour(mode:String):
+	if not world.playing:
+		world.life.Saves.change_tour(get_tree(),mode,world.selected)
 
 func _ambient():
 	world.ambience.stream_paused=not world.ambience.stream_paused
