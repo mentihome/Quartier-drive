@@ -1,5 +1,11 @@
 # Game design – NEIGHBORS · United by the Fence
 
+## Aktueller Spielstand in #21
+
+Der aktive Fussballer trägt den gelben Ring. Die beiden hellblauen Markierungen gehören zu den anspielbaren Mitspielern. Die Erfolgswege durch das Turnier und die Aufteilung zwischen persönlicher Geldbörse und Clubkonto sind im [Spielbericht](docs/review/season-050/README.md) festgehalten. Laufschuhe beeinflussen nur den Sprint ausserhalb von Gebäuden und Matches.
+
+Für das Fest wählt man an der Tanzfläche zwischen einer neuen Probe und der Verbesserung eines Bestwerts. Die freigespielten Plätze des Clubs bleiben beim Figurenwechsel erhalten. Die Verfügbarkeit einer lokalen Aufnahme wird getrennt geprüft.
+
 Die Auswahl zeigt das laufende Quartier. Pfeiltasten oder Schaltflächen wechseln die sechs Rollen. Das Porträt lässt sich per Ziehen drehen und zur Ganzkörperansicht umschalten. Beim Einstieg wird die Vorschau freigegeben. Ein neues Spiel öffnet C00. Ein bestehender Spielstand setzt am gespeicherten Ziel fort.
 
 ## Spielfläche im Kandidaten #21

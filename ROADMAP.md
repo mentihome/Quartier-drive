@@ -1,8 +1,8 @@
 # Roadmap NEIGHBORS
 
-Für #8 als Nächstes die [PC-Strecke](docs/PC_TEST.md) auf geeigneter Hardware messen, die Pilotfigur aus #9 am gemeinsamen Stand prüfen und den Android-Updatepfad auf einem isolierten ARM64-Gerät nachweisen. Die temporären x86-64-Exporte dienen nur dem Emulatortest.
+Die nächste Abnahme für #8 ist der Hardwarevergleich mit der [PC-Strecke](docs/PC_TEST.md) und der im Spiel verfügbaren Messung. Für Android stehen ein Update mit einer gesicherten synthetischen Installation auf ARM64 und ein Lauf bei Betriebstemperatur aus. Der [Integrationsbericht](docs/review/season-050/README.md) beschreibt den Stand von Figuren, Kamera, Turnier, Shop und Setlist.
 
-Der nächste Integrationsschritt nach #21 ist die Prüfung der sechs gegenwärtig steuerbaren Rollen im Derby, der Torwartbalance, der Hand- und Fusskontakte in Bewegung und des Android-Updates mit gesichertem Testprofil. Bildabnahme und Messungen auf echter PC- und Android-Hardware stehen aus.
+Die sechs Erwachsenen und der Pilot wurden im automatisierten Derby geprüft. Offen bleiben Fusskontakte in Kurven und bei abrupten Richtungswechseln, Griff und Mimik mit den endgültigen Modellen, Torwartbalance im manuellen Spiel, weitere Nachtgeschichten und der Vergleich mit den privaten Vorgaben.
 
 Ein gemeinsames Projekt game/, Godot 4.8, offline, Android/PC. Status nur nach Nachweis. Abhängigkeiten haben Vorrang vor Wunschdatum.
 

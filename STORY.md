@@ -1,5 +1,11 @@
 # NEIGHBORS – Der Sommer, der alles verändert
 
+## Bandprobe, Fest und Turnier in #21
+
+Die Probe in M14 eröffnet die Setlist. Das erste erfolgreiche Karaoke-Duell in M15 speichert den Fortschritt vor dem 14-sekündigen Duett C08. Nach dem Film übernimmt man wieder dieselbe Figur für das Buffet in M16. M17 nutzt die Tanzfläche. Wiederholungen an der Bühne können das Programm vor dem Fest in M27 erweitern. Das Überspringen des Films erzeugt keine Belohnung.
+
+In M24 spielt der Quartier-FC gegen drei Teams. Zwei Gruppensiege öffnen das Finale in M25. Sonst geht es um die Platzierung. Eine Niederlage lässt den Rückweg zu M26 und M27 offen. Gruppenstand, Kontakte, Ergebnis, Medaille oder Pokal und die Auszahlung bleiben gespeichert. [Aktueller Spielablauf und Grenzen](docs/review/season-050/README.md)
+
 ## Derby und Pokalspur im Kandidaten #21
 
 Nach M06 speichert das Spiel das Ergebnis vor dem zwölfsekündigen C04. Ein Sieg bringt die einmalige Derbyprämie. Auch Remis und Niederlage eröffnen den Kontakt. C05 zeigt nach dem Fund des blauen Pfeils den leeren Sockel. M08 ersetzt die bisherige Zeitmessung durch eine Auswahl an der Wäscheleine. Die falsche Antwort kann wiederholt werden. Beide Aussagen erscheinen als Hinweise im Auftragsbuch. M09 verwendet weiterhin den Schuppen und den Blumentopf. C06 zeigt den Fund bei der zweiten Baumgruppe nach der Wahl in M10. Die Konsequenzen der drei Antworten und der weitere Dialog sind noch auszubauen. Die Filme selbst vergeben keine Punkte.

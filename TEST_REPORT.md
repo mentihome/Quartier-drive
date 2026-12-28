@@ -1,4 +1,9 @@
 # Prüfbericht – 27.12.2026
+
+## Integrationsstand #21
+
+Der [Prüfbericht zum Turnier und Fest](docs/review/season-050/README.md) trennt die beiden Kampagnenwege, die Tests mit vorbereiteten Spielständen, den synthetischen Kader und die offenen Geräteprüfungen. Den jeweiligen geprüften Commit zeigen die [Prüfläufe im Pull Request](https://github.com/mentihome/Quartier-drive/pull/21/checks).
+
 Die gemeinsame Version aus #17 hat einen [eigenen Prüfbericht](docs/review/integration-050/README.md). Die folgende Tabelle bleibt als Historie erhalten.
 
 Godot 4.8 stable, exakte geprüfte SHAs. Automatisierter Test ist kein physischer Gerätetest.

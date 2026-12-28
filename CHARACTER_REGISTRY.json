@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "purpose": "Dokumentierter gemeinsamer ID-/Rollenvertrag; derzeit keine automatisch geladene Datei. Alle Profile generisch, keine realen Zuordnungen.",
-  "source": "c507e74; PR #14 pending",
+  "source": "integration/0.5.0 at c507e74, PR #21, synthetic cast 4b2841f with #9 rig timing 8af3589",
   "characters": [
     {
       "id": "adult0",
