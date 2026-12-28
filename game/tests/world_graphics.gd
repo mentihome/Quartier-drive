@@ -81,12 +81,16 @@ func run():
 	var count=kit.batches.size()
 	summer.refresh()
 	assert(kit.batches.size()==count)
+	var crown:ShaderMaterial=kit.tree_materials.crown
+	var texture=crown.get_shader_parameter("leaves")
 	weather.set_quality(0)
+	assert(crown.shader==preload("res://world/oak/canopy_mobile.gdshader") and crown.get_shader_parameter("leaves")==texture)
 	assert(not weather.sun.shadow_enabled)
 	for item in kit.batches:
 		if item[2]=="bough": assert(item[0].visibility_range_end<=17.)
 		if item[2]=="bloom": assert(item[0].visibility_range_end<=12.)
 	weather.set_quality(2)
+	assert(crown.shader==preload("res://world/oak/canopy.gdshader") and crown.get_shader_parameter("leaves")==texture)
 	assert(weather.sun.shadow_enabled)
 	weather.mode=2
 	weather.update_sky(900,1)

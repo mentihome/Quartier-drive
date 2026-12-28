@@ -90,6 +90,14 @@ func flush():
 
 func set_quality(level:int):
 	quality = level
+	# Keep the same foliage geometry, alpha cutout and wind at every level.
+	# Use trilinear filtering on the low preset without changing the renderer.
+	if tree_materials.has("crown"):
+		var crown:ShaderMaterial=tree_materials.crown
+		var target:=preload("res://world/oak/canopy_mobile.gdshader") if level==0 else preload("res://world/oak/canopy.gdshader")
+		if crown.shader!=target:
+			crown.shader=target
+			crown.set_shader_parameter("leaves",preload("res://world/oak/leaves.png"))
 	for item in batches:
 		if item[2] in ["parkOak","parkBark","laneOak","laneBark"]:
 			item[0].lod_bias=[.25,.65,1.][level]
