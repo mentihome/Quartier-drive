@@ -85,7 +85,7 @@ jobs:
           if grep -E 'SCRIPT ERROR|^ERROR:' "$RUNNER_TEMP/review/run.log"; then exit 1; fi
   renderer:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 18
     strategy:
       fail-fast: false
       matrix:
@@ -110,7 +110,11 @@ jobs:
           export WALK_DIR="$RUNNER_TEMP/$METHOD"
           mkdir -p "$WALK_DIR"
           "$engine" --headless --path game --editor --import --quit
-          timeout 540 xvfb-run -a "$engine" --path game --verbose --display-driver x11 --rendering-method "$METHOD" --audio-driver Dummy --fixed-fps 15 --disable-vsync --resolution 960x540 -s tests/visual_walk.gd 2>&1 | tee "$WALK_DIR/run.log"
+          # The software Vulkan driver can exceed nine minutes even after
+          # selecting the correct backend. Keep the same 5 + 12 frames.
+          budget=540
+          if [[ "$METHOD" == mobile ]]; then budget=900; fi
+          timeout "$budget" xvfb-run -a "$engine" --path game --verbose --display-driver x11 --rendering-method "$METHOD" --audio-driver Dummy --fixed-fps 15 --disable-vsync --resolution 960x540 -s tests/visual_walk.gd 2>&1 | tee "$WALK_DIR/run.log"
           cd "$WALK_DIR"
           grep -q "Backend $METHOD on" run.log
           ffmpeg -loglevel error -i renderer.jpg -vf scale=480:-2 -q:v 4 thumb.jpg
