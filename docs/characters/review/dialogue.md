@@ -6,6 +6,12 @@ Links steht der bisherige öffentliche Spieler aus 30556f6, rechts der spielbare
 
 ![Godot-Spielvergleich mit vier identischen Zeitpunkten](dialogue.jpg)
 
+## Neue M01-Spielkamera aus #8
+
+[16 Sekunden M01 mit Pilot und unveränderter Spielkamera](pilot-m01.mp4). Nach dem Abgleich mit b09fa53 erhielt das Gespräch zwei getrennte Sprechphasen. Die Figur hebt die Hand zur Begrüssung und hört anschliessend zu. Der Ablauf aus [dialogue_reel.gd](../../../game/tests/dialogue_reel.gd) spielt M01 mit sechs Klicks, Esc und anschliessendem Weggehen. Er prüft die Rückgabe der Kamera und den gespeicherten Kontakt. 240 Bilder bei 15 Schritten pro Sekunde, 960 × 540, niedrige Detailstufe. Eine Hecke verdeckt Teile der unteren Körperhälfte. Beide Gesichter bleiben sichtbar. [Aufnahmebefehl](../../review/tour-050/README.md)
+
+Der obere direkte Vergleich und die Leistungsmessung dokumentieren den Stand vor diesem Kamerawechsel. Zum Nachstellen der ursprünglichen Aufnahme den Vergleichsstand 5b62918 mit demselben damaligen Prüfskript verwenden. Ein erneuter Durchlauf des Blicktests mit den Sprechphasen aus b09fa53 ergab 0,18° im Median und 4,05° maximal. Der Prüfmoment für die Begrüssung liegt jetzt bei Schritt 15.
+
 ## Übergabe an die Integration
 
 Die erste spielbare Rolle lädt aus `game/cast/adult0.res`. [Blender-Quelle und GLB neu erzeugen](../../../tools/characters/pilot/README.md). Die anderen 14 Ressourcen haben unveränderte Prüfsummen. Der Pilot ist fiktiv. Weder Fotos noch private Modelle sind in diesem Vergleich enthalten.

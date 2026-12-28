@@ -81,7 +81,8 @@ func run(folder: String, sample: bool) -> void:
 		if k==78:w.life.close_dialog()
 		if k==92:w.move_touch=Vector2(-.39,-.19)
 		await process_frame
-		if k==24:assert(gaze.partner==guest.skeleton and actor.motion.current_animation=="Talk")
+		if k==15:assert(gaze.partner==guest.skeleton and actor.motion.current_animation=="Talk")
+		if k==24:assert(gaze.partner==guest.skeleton)
 		if k==90:assert(gaze.partner==null and actor.motion.current_animation=="Idle")
 		if k==122:assert(actor.motion.current_animation=="Walk" and w.player.position.distance_to(start)>1.8)
 		var pivot:Vector3=actor.model.global_position+Vector3.UP*1.716
