@@ -1,5 +1,7 @@
 # Changelog
 
+- **0.5.0 · PR #21** – Kugelgrill aus #26 mit gemeinsamer Rosthöhe für die drei Spiesse. Fussaufsatz, Tragen und Rollstuhlfahrt auf der Rampe aus #27. Getrennte Wege bei der Werkstatt. In der Proberunde verwenden auch die Bewohner öffentliche Namen.
+
 - **0.5.0 · PR #21** – Haus 1, Werkstatt und Strassenbelag aus #25. Freie Sicht auf das Duett in C08, Griff am Mikrofonständer und Überprüfung des Kontakts an der Grillzange nach #4.
 
 - **0.5.0 · PR #21** – [Proberunde](docs/review/tour-050/README.md) mit manuellem Einstieg und automatischer Strecke durch das Quartier. Änderungen an Beschleunigung, Abbremsen, Beschriftungen, Kollisionen und Zeitbasis der Nachbarn aus #24.

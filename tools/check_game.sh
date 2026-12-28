@@ -33,3 +33,6 @@ check_game grill_reel --fixed-fps 15 -s tests/grill_reel.gd
 echo "Testing the title menu, two isolated tour modes, cancellation and return"
 check_game tour_modes --fixed-fps 15 -s tests/tour_modes.gd
 grep -q 'TOUR MENU PASS' "$logs/tour_modes.log"
+echo "Testing foot contact, carrying and wheelchair movement on the ramp"
+check_game footing --fixed-fps 30 -s "$PWD/tools/characters/check_stride.gd" --quit-after 1400
+grep -q 'STRIDE PASS' "$logs/footing.log"

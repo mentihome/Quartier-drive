@@ -66,3 +66,13 @@ Aufnahmetempo, Software-Rendering und Tests ohne Bildausgabe gelten jeweils sepa
 - Die drei Funktionen für Giebel, Dachfirst und Fenster aus [#1](https://github.com/mentihome/Quartier-drive/pull/1) bei d8c7bba sind in main.gd bereits identisch vorhanden. Ein erneuter Austausch des Einstiegspunkts entfällt.
 - Aus [#4](https://github.com/mentihome/Quartier-drive/pull/4) bei 9ff3b9f stammen der ursprüngliche Test der Grillzange und die Kontaktlogik. Die Logik ist in grip.gd vorhanden. Der angepasste Test lädt alle sechs gebündelten Erwachsenen über public_actor und prüft je 85 Posen. Das prüft die Bewegung der Zange und des Grillguts im Clip «Grill». Die drei Spiesse am Festplatz verwenden die gesonderten M11-Tests. Die ältere alternative Hofszene und die alten Speicherwege bleiben getrennt.
 - Die bereits enthaltenen Commits aus #17, #18 und #19 bleiben als gemeinsame Vorfahren erhalten. Der Stand bleibt ein Testkandidat für integration/0.5.0.
+
+## Grill und Wege im gemeinsamen Stand
+
+Der Grill aus #26 gehört zur Festwiese. Für die Bedienung der drei Spiesse M11 in der regulären Kampagne oder über den [separaten Test](../grill-050/README.md) prüfen. Die Proberunde setzt später ein. Die Geometrie des Mikrofonständers und der Griffpunkt in C08 sind unabhängig vom Grill.
+
+`bash tools/check_game.sh` führt mit getrennten Testprofilen unter anderem diese Prüfungen aus.
+
+- `grill_choices`, `grill_reel`, `stage_reel` und `tour_modes` prüfen Einnahmen, Grill, Bühne und Rückkehr aus der Proberunde. Die Aufnahmen verwenden ausschliesslich die öffentlichen Figuren.
+- `characters` prüft bei der Werkstatt den Abstand der drei Laufkreise unabhängig von der Phase. Pro Kreis werden 64 Punkte am Weg mit einer Kapsel von 27 cm Radius gegen die statischen Hindernisse geprüft. Das deckt keine dynamische Ausweichbewegung ab.
+- `tools/characters/check_stride.gd` vergleicht bei 30 festen Zeitschritten pro Sekunde die Fussposition auf der Rampe mit und ohne Korrektur. Der Test prüft zudem Hände beim Tragen und die Fahrt im Rollstuhl. Die Rampe dieser Messung ist kein Nachweis für eine selbständig befahrbare Bühne. Der Zustieg und das Verlassen der Bühne bleiben separat zu prüfen.
