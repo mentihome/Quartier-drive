@@ -4,6 +4,7 @@ const Site = preload("res://world/summer/terrace.gd")
 const PICNIC := [Vector2(-22,-13), Vector2(-26,-5), Vector2(-20,-3)]
 const TRUNK := Site.TREE
 const WIDTH := 1.8
+const STAGE_FORK := Vector2(-28,-3)
 var world:Node3D
 var tracks := {}
 var footpaths:Array[MeshInstance3D]=[]
@@ -18,8 +19,8 @@ func setup(w:Node3D,kit):
 	var approach:=Vector2(-23.5,-4)
 	pave(kit,[Vector2(-13,-10),junction,Vector2(-23.8,-10)])
 	pave(kit,[junction,turn,approach,Site.LANDING])
-	pave(kit,[Site.LANDING,Vector2(-28,-3),Vector2(-34,-6),Vector2(-36,-10)])
-	pave(kit,[Vector2(-28,-3),Vector2(-30,-2),Vector2(-32.69,-4.45)])
+	pave(kit,[Site.LANDING,STAGE_FORK,Vector2(-34,-6),Vector2(-36,-10)])
+	pave(kit,[STAGE_FORK,Vector2(-30,-2),Vector2(-32.69,-4.45)])
 	# Leave room for child0's turning circle, including the outside wheel.
 	var court:=Site.LANDING
 	var surface:=SurfaceTool.new()

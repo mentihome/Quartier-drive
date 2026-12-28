@@ -188,7 +188,8 @@ func _build_destinations() -> void:
 		["garden","Garten · Rasenmähen",Vector2(-39,-7)],
 		["gelato","Glacestand",Vector2(-1,10)],
 		["cake","Tortenstation",Vector2(-26,-5)],
-		["party","Festdekoration",Vector2(-28,1)]
+		# The large stage occupies the old meeting point inside its right wing.
+		["party","Festdekoration",Vector2(-28,-1.85)]
 	]:
 		var p:Vector3=world._ground_point(data[2].x,data[2].y)
 		# Keep the fest interaction and map anchor fixed. Set the sign clear

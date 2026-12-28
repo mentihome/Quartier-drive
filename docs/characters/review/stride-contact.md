@@ -216,27 +216,35 @@ godot --path game --headless --fixed-fps 30 --quit-after 3700 -s res://tests/sta
 
 Für den Vorher-Wert lief eine zusätzliche Messung mit den alten Skripten und denselben Eingaben. Die Untergrenze im Test liegt bei −20 mm und pro Rolle müssen mindestens 90 Prozent der Messungen innerhalb ±30 mm liegen. Der Test allein belegt keinen lückenlosen Bodenkontakt. In der ergänzenden Messung an der Stufenmitte der Strecke gab es bei Rolle 5 im Abstieg noch zwei aufeinanderfolgende Messungen mit rund 177 mm Abstand über dem Holz. Ausserhalb der drei Trittflächen wird der Abstand zum Podest und Kies hier nicht erfasst. Seitliches Gleiten, andere Schuhe, Sprint und andere Frameraten brauchen eigene Prüfungen. Aufzeichnung mit Godot 4.8 Compatibility und Mesa llvmpipe, ohne Leistungsabnahme auf einem Mobilgerät.
 
-## Rollstuhl über der letzten Bohle
+## Selbstständiger Bühnenbesuch nach M12
 
-![Fiktive Rollstuhlrolle auf der Bühnenrampe im Quartier, links vor und rechts nach der Korrektur](tyres.jpg)
+![Gleicher Bühnenbesuch im Spiel. Links die fiktive Rolle auf 012a917, rechts mit der Höhenkorrektur](landing.jpg)
 
-Die Oberkante des Podests liegt 28 mm über der Kollisionsbox. Beim Wechsel von der geneigten Fläche zur Box konnte der Rollstuhl kurz in der letzten Bohle versinken. Die Griffprüfung erfasste das nicht. Bei derselben Aufnahmefahrt in der Hauptszene mit 15 festen Schritten pro Sekunde sank die grösste gemessene Überschneidung am oberen Übergang von 81,4 mm auf 4,4 mm. Die beiden Aufnahmen stammen aus dem gleichen Kamerawinkel bei der ersten Auffahrt, jeweils Bild 84 der Teststeuerung. Links läuft `7488248`. Die zwei Wegpunkte gelten nur für die Prüfung.
+#8 hat in `012a917` bereits die Sohlenkorrektur übernommen. Die neue Auffahrt ist flacher, die Wendefläche ist frei und die Rolle besucht die Bühne selbstständig. Deshalb entfällt die zusätzliche Abtastung der Radbögen aus dem Versuch auf der alten Bühne. Die Zahl der Strahlabfragen pro Aktualisierung bleibt bei drei.
 
-Die Höhenkorrektur nutzt in der Nähe der beiden Rampenenden je eine zusätzliche Abfrage an der Kante und unter jedem der beiden kleinen Räder. Der Radius bestimmt, wie lange der Reifen noch auf der Kante aufliegt. Auf dem Podest berücksichtigt die Figur die sichtbare Bretterhöhe. Der Wegplaner, die Interaktionspunkte, der Spieler und die Physikkörper bleiben unverändert.
+Die erste Fahrt mit fest vorgegebenen Wegpunkten übersah einen kurzen Einbruch am oberen Rand. Auf dem tatsächlichen Weg nach M12 sank das Rad bei 30 festen Schritten pro Sekunde bis zu 29,85 mm in die Bretter. Ein Strahl kann an der Naht die Stirnseite der Rampe treffen. Über dem bereits erreichten Podest bildet dessen sichtbare Oberfläche jetzt auch in diesem Fall die untere Grenze der Radauflage.
 
-Der neue Test prüft am oberen Übergang in beiden Richtungen die verformten Meshpunkte beider Hinterräder sowie die untere Zone des Rahmens mit den kleinen Rädern gegen die Oberseiten der sichtbaren Bretter. Die Messung erfolgt senkrecht zur jeweiligen Fläche, mit Aussparung der Fugen. Vorne zählt das tiefere Rad. Das belegt keine durchgehende Auflage beider Vorderräder. Die Prüfgrenzen sind 20 mm nach unten und 45 mm nach oben.
+Beide Bilder zeigen Prozessbild 798 des gleichen Laufs mit der kleinen Bühne und dem Gespräch an der Rampe. Die Steuerung und die Kameraposition sind gleich. Der Modellursprung liegt bei gleichen horizontalen Koordinaten rechts 33,58 mm höher. Die Vergleichskamera verbirgt die Bedienanzeigen bis auf die Quellenangabe.
 
-| Feste Schritte pro Sekunde | Gemessene Posen | Grösste Überschneidung | Grösster Abstand |
+`chair_landing.gd` erweitert den vorhandenen Test `stage_visit.gd`. Beide Bühnenvarianten behalten den selbst geplanten Weg, die Wende, die Rückkehr und die bisherigen Kollisions- und Dialogprüfungen. Auf der kleinen Bühne wird für das Gespräch angehalten. Nur der Spieler wird dazu im Test versetzt. Im oberen Meter erfasst ein nachgeschalteter Skelettmodifikator die starr gebundenen Meshpunkte der Hinterräder und der beiden kleinen Rollen im Rahmen. Er misst senkrecht zu den jeweiligen Brettoberseiten und spart die Fugen aus. Die Tabelle enthält die Summe der geprüften Posen und die Extremwerte über beide Bühnen.
+
+| Feste Schritte je Sekunde | Posen | Tiefste Überschneidung | Grösster Abstand |
 |---|---:|---:|---:|
-| 15 | 57 | 4,03 mm | 35,90 mm |
-| 30 | 115 | 4,41 mm | 35,91 mm |
-| 60 | 231 | 4,41 mm | 35,92 mm |
+| 15 | 72 | 1,48 mm | 10,75 mm |
+| 30 | 142 | 1,69 mm | 11,52 mm |
+| 60 | 284 | 1,92 mm | 11,54 mm |
 
 ```sh
 for hz in 15 30 60
 do
-  godot --headless --path game --fixed-fps "$hz" --quit-after 1500 -s res://tests/chair_landing.gd
+  godot --headless --path game --fixed-fps "$hz" --quit-after 8300 -s tests/chair_landing.gd
 done
 ```
 
-Am Rampenfuss sind einzelne positive Abstände zur ersten Bohle noch grösser, während ein Reifen auch auf dem Weg stehen kann. Querfahrt, seitliches Kippen, Abstand zu Lautsprecher und Geländer und tatsächlich erreichte Bildraten auf dem Zielgerät bleiben offen.
+Die CI nutzt denselben Besuch bei 30 festen Schritten, da der Fehler bei 15 Schritten im Vergleichslauf unsichtbar blieb. Der Test setzt die Grenzen bei 20 mm Einsinken und 45 mm Abstand. Für die kleinen Rollen zählt der tiefste Punkt beider Räder zusammen. Die Auflage jedes einzelnen Vorderrads, Querfahrten, die Berührung der Fingerflächen mit dem Greifring und die Leistung auf realen Geräten bleiben offen.
+
+### Frühere Auffahrt
+
+![Historischer Vergleich mit der früheren höheren Rampe](tyres.jpg)
+
+Dieses Paar dokumentiert den Zwischenstand `7488248` und den Versuch aus `46f309a` auf der früheren Bühne. In dieser separat vorgegebenen Fahrt sank die maximale Überschneidung von 81,4 auf 4,4 mm. Die Geometrie und der Testweg haben sich seither geändert. Für den aktuellen Stand gilt der Vergleich zum selbstständigen Besuch oben.

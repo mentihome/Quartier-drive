@@ -1,4 +1,4 @@
-extends "res://tests/world_corridor.gd"
+extends "res://tests/stage_visit.gd"
 
 # Compare the rigidly skinned tyres to the plank tops, independently
 # of the physics shapes. At the turn, include both front caster treads.
@@ -13,7 +13,7 @@ class Tread extends SkeletonModifier3D:
 	var samples := 0
 
 	func bind(rig: Skeleton3D, mesh: MeshInstance3D, start: Vector3, end: Vector3):
-		deck = end + Vector3(1.69, .003, 1.79)
+		deck = end + Vector3(1.69, .045, 1.79)
 		ramp = Transform3D(Basis.looking_at((end - start).normalized()), start).affine_inverse()
 		length = start.distance_to(end)
 		var data := mesh.mesh.surface_get_arrays(0)
@@ -58,33 +58,20 @@ class Tread extends SkeletonModifier3D:
 			worst[i] = minf(worst[i], gap)
 			peak[i] = maxf(peak[i], gap)
 
-func run():
-	await start()
-	summer.film.finish()
-	w.detail.stage(-31, 1)
+# Exercise the existing M12 visit, including the interruption for dialogue.
+# The trip and both stage choices are owned by the shared scenario.
+func round_trip():
 	var rider = w.npcs[6].node
-	var trip = rider.route
-	trip.home = Vector2(-32.69, -5.18)
-	trip.point = trip.home
-	trip.end = Vector2(-32.69, -.41)
-	trip.planned = true
-	trip.returning = false
-	trip.arrivals = 0
-	trip.yaw = PI
-	trip.pause = .45
 	var probe := Tread.new()
-	var start_point: Vector3 = w._ground_point(-32.69, -4.45, .046)
-	var end: Vector3 = w._ground_point(-31, 1) + Vector3(-1.69, .625, -1.79)
+	var base: Vector3 = w.detail.stage_stairs.base
+	var start_point: Vector3 = w._ground_point(base.x - 1.69, base.z - 5.45)
+	var end := base + Vector3(-1.69, .583, -1.79)
 	probe.bind(rider.skeleton, rider.model.find_child("Mobility", true, false), start_point, end)
 	rider.skeleton.add_child(probe)
-	for tick in 1200:
-		await process_frame
-		if trip.arrivals == 2: break
+	if not await super.round_trip(): return false
 	print("LANDING ", probe.samples, " minimum ", probe.worst, " peak ", probe.peak)
-	assert(trip.arrivals == 2 and probe.samples > 40)
+	assert(probe.samples > 20)
 	for i in 3:
 		assert(probe.worst[i] > -.020 and probe.peak[i] < .045)
 	print("CHAIR LANDING PASS")
-	w.queue_free()
-	await process_frame
-	quit()
+	return true

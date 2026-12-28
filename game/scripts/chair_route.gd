@@ -15,6 +15,37 @@ var rise := 0.
 var grade := 0.
 var angular_speed := 0.
 var floor_query := PhysicsRayQueryParameters3D.new()
+var visit := PackedVector2Array()
+var leg := 0
+var last_visit_day := -1
+
+# Keep both ends of the usual neighbourhood trip intact. At home, after
+# M12, take the paved fork to the installed ramp once per daytime session.
+func _arrive(world) -> void:
+	if not visit.is_empty():
+		leg += 1
+		if leg < visit.size():
+			if leg == 3: pause = 1.35
+			return
+		visit.clear()
+		leg = 0
+		pause = .65
+		return
+	arrivals += 1
+	returning = not returning
+	pause = .65
+	if returning or not world.life: return
+	var summer = world.life.summer
+	if summer.stage_size.is_empty() or summer.dark() or last_visit_day == int(summer.state.day): return
+	var way = world.detail.corridor
+	var stage = world.detail.dressing
+	if not home.is_equal_approx(world.terrace.LANDING) or stage.ramp_entry == Vector2.ZERO: return
+	visit = PackedVector2Array([way.STAGE_FORK, stage.ramp_entry, stage.turning_point,
+			stage.ramp_entry, way.STAGE_FORK, home])
+	last_visit_day = int(summer.state.day)
+
+func on_ramp() -> bool:
+	return not visit.is_empty() and leg in [2, 3]
 
 func _init(origin:Vector2) -> void:
 	home=origin
@@ -48,6 +79,7 @@ func _plan(world) -> void:
 
 func advance(actor:Node3D,world,dt:float) -> void:
 	var target:=home if returning else end
+	if not visit.is_empty(): target = visit[leg]
 	var before:=point
 	var previous := yaw
 	var already_planned := planned
@@ -61,12 +93,11 @@ func advance(actor:Node3D,world,dt:float) -> void:
 		var delta:=target-point
 		var heading:=atan2(-delta.x,-delta.y)
 		yaw=rotate_toward(yaw,heading,dt*2.8)
-		if absf(angle_difference(yaw,heading))<.03:
+		# Finish the stationary half turn on the deck before rolling out.
+		var turning := on_ramp() and absf(angle_difference(previous, heading)) > .001
+		if not turning and absf(angle_difference(yaw,heading))<.03:
 			point=point.move_toward(target,dt*.85)
-			if point==target:
-				arrivals+=1
-				returning=not returning
-				pause=.65
+			if point == target: _arrive(world)
 	speed=before.distance_to(point)/dt
 	actor.position=world._ground_point(point.x,point.y,.76*actor.scale.y)
 	actor.rotation.y=yaw
@@ -79,6 +110,7 @@ func advance(actor:Node3D,world,dt:float) -> void:
 func _follow_surface(world, dt: float, actor_scale: float) -> void:
 	var surface: Vector3 = world._ground_point(point.x, point.y)
 	var forward := Vector3.FORWARD.rotated(Vector3.UP, yaw)
+	var front := surface + forward * .32
 	floor_query.exclude = [world.player.get_rid()]
 	floor_query.collision_mask = 1
 	var axle := _height_at(world, surface, rise)
@@ -87,59 +119,26 @@ func _follow_surface(world, dt: float, actor_scale: float) -> void:
 	var radius := .325 * actor_scale
 	var reach := .36 * radius
 	var lip := _height_at(world, surface + forward * reach, rise)
-	# Extra samples only at the two ends of the small stage ramp.
-	var steps = world.detail.stage_stairs
-	var landing := false
-	if is_instance_valid(steps):
-		var offset: Vector3 = surface - steps.base
-		landing = absf(offset.x + 1.69) < .575 and (absf(offset.z + 1.8) < .75 or absf(offset.z + 5.45) < .6)
-	var wheelbase := .403 * actor_scale if landing else .32
-	var front := surface + forward * wheelbase
-	var tyre := lip - _arc_height(radius, reach)
-	# A discrete arc sample can straddle the narrow end face on both
-	# sides. Test the crest itself while a tyre can still touch it.
-	var crest := Vector3.ZERO
-	if landing:
-		# The ramp ends just past the deck edge. On the way down the
-		# rear tyre can still be resting on the first board at the bottom.
-		crest = surface
-		crest.z = steps.base.z - (1.81 if surface.z > steps.base.z - 3. else 5.43)
-		crest.y = _height_at(world, crest, rise)
-		var hub := surface - forward * (.016 * actor_scale)
-		tyre = maxf(tyre, _support(crest, hub, radius))
-	axle += clampf(tyre - axle, 0., .095 if landing else .045)
-	rise = move_toward(rise, maxf(0., axle - surface.y), dt * (2.6 if landing else 1.85))
+	var tyre := lip - (radius - sqrt(radius * radius - reach * reach))
+	axle += clampf(tyre - axle, 0., .045)
+	rise = move_toward(rise, maxf(0., axle - surface.y), dt * 1.85)
 	var bow := _height_at(world, front, rise)
-	if landing:
-		# During a turn one caster may be on the ramp with the other on the deck.
-		var side := forward.cross(Vector3.UP) * (.234 * actor_scale)
-		for caster: Vector3 in [front + side, front - side]:
-			bow = maxf(bow, _support(crest, caster, .08 * actor_scale))
-			bow = maxf(bow, _height_at(world, caster, rise))
-	var limit := 5.2 if landing else .95
-	var grade_limit := .27 if landing else .22
-	grade = move_toward(grade, clampf(atan2(bow - axle, wheelbase), -grade_limit, grade_limit), dt * limit)
-
-func _support(crest: Vector3, hub: Vector3, radius: float) -> float:
-	# Account for the tilted end face of the 85 mm ramp boards.
-	var distance := maxf(0., absf(crest.z - hub.z) - .007)
-	if distance >= radius: return -INF
-	return crest.y - _arc_height(radius, distance)
-
-func _arc_height(radius: float, distance: float) -> float:
-	return radius - sqrt(radius * radius - distance * distance)
+	grade = move_toward(grade, clampf(atan2(bow - axle, .32), -.22, .22), dt * .95)
 
 func _height_at(world, point_on_ground: Vector3, elevation: float) -> float:
 	# A short look-up admits ramp seams but rejects tabletops and roofs.
 	floor_query.from = point_on_ground + Vector3.UP * (elevation + .155)
 	floor_query.to = point_on_ground - Vector3.UP * .26
 	var hit: Dictionary = world.get_world_3d().direct_space_state.intersect_ray(floor_query)
-	# At the seam the end face of the ramp can mask the deck from
-	# the ray. The boards are at 608 mm plus half their 40 mm thickness.
-	var ground: float = hit.position.y if not hit.is_empty() and hit.normal.y >= .95 else point_on_ground.y
+	# The ramp end face can hide the deck from the ray for a single
+	# tick. Keep the visible boards as the lower bound over the stage
+	# even when the hit is vertical or the ray reaches the terrain.
+	var height := point_on_ground.y
+	if not hit.is_empty() and hit.normal.y >= .95:
+		height = hit.position.y
 	var steps = world.detail.stage_stairs
-	if is_instance_valid(steps):
+	if is_instance_valid(steps) and elevation > .45:
 		var offset: Vector3 = point_on_ground - steps.base
-		if absf(offset.x) <= 2.5 and absf(offset.z) <= 1.8 and offset.y + elevation > .46:
-			ground = maxf(ground, steps.base.y + .628)
-	return ground
+		if absf(offset.x) <= 2.5 and absf(offset.z) <= 1.8:
+			height = maxf(height, steps.base.y + .628)
+	return height

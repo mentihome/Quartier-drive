@@ -6,7 +6,10 @@ var weather:=preload("res://world/summer/weather.gd").new()
 const Steps = preload("res://scripts/stage_steps.gd")
 var stage_stairs: Steps
 const TRAMPOLINE:=Vector2(-35,-4)
-const NET_RADIUS:=2.0
+# Clear the outside handrail without moving the trampoline or the pitch.
+const NET_RADIUS:=1.58
+const SPEAKER_SIZE:=Vector3(.56,.91,.5)
+const LEFT_SPEAKER:=Vector3(-1.97,1.083,1.03)
 const WOOD:=Color("#90592e")
 const STEEL:=Color("#3c4748")
 const GOLD:=Color("#ffdd93")
@@ -140,8 +143,11 @@ func stage(x:float,z:float) -> void:
 		var centre := Vector3(0, (i + .5) * Steps.RISE, Steps.FIRST + i * Steps.RUN)
 		kit.piece(p + centre, Vector3(Steps.WIDTH, Steps.RISE, Steps.RUN + .02), WOOD, "timber")
 	for side in [-1,1]:
-		kit.piece(p+Vector3(side*1.97,1,-1.37),Vector3(.56,.91,.5),STEEL)
-		kit.piece(p+Vector3(side*1.97,1,-1.64),Vector3(.42,.42,.085),Color("#1d2626"),"lime",Basis.IDENTITY,"round")
+		# The front left corner belongs to the ramp. Keep the speaker
+		# behind the turning area, clear of the rear post.
+		var speaker := p + (LEFT_SPEAKER if side < 0 else Vector3(1.97, 1.083, -1.37))
+		kit.piece(speaker, SPEAKER_SIZE, STEEL)
+		kit.piece(speaker + Vector3.FORWARD * .27, Vector3(.42,.42,.085),Color("#1d2626"),"lime",Basis.IDENTITY,"round")
 		garland(p+Vector3(side*2.4,3,-1.81),world._ground_point(-25,-10,4.1))
 	dressing.platform(p,world.life.summer.stage_size=="Grosse Bühne")
 	kit.light(p+Vector3.UP*2.4,7)
@@ -238,7 +244,7 @@ func festival(cart:Vector3):
 	for i in 11:
 		kit.piece(cart+Vector3((i-5)*.2,2.28,0),Vector3(.2,.13,1.5),WHITE if i%2 else Color("#db5b57"))
 	var center:Vector3=world._ground_point(TRAMPOLINE.x,TRAMPOLINE.y,.81)
-	kit.piece(center,Vector3(4,.12,4),STEEL,"lime",Basis.IDENTITY,"drum")
+	kit.piece(center,Vector3(2*NET_RADIUS,.12,2*NET_RADIUS),STEEL,"lime",Basis.IDENTITY,"drum")
 	for i in 32:
 		var a:=center+Vector3.RIGHT.rotated(Vector3.UP,TAU*i/32)*NET_RADIUS
 		var b:=center+Vector3.RIGHT.rotated(Vector3.UP,TAU*(i+1)/32)*NET_RADIUS

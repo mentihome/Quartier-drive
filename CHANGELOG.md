@@ -1,5 +1,11 @@
 # Changelog
 
+- **0.5.0 · PR #21** – Der Treppenschritt berücksichtigt auch die Seiten der gedrehten Sohle. Die Prüfung aus #27 misst an beiden Schuhen aller sechs Erwachsenen.
+
+- **0.5.0 · PR #21** – Die Ziele von Festdekoration, Bandprobe und Lichtshow liegen nach dem Aufbau vor der Bühne. Beide Kampagnenwege prüfen die direkte Verbindung zwischen den Aufgaben.
+
+- **0.5.0 · PR #21** – Die Figur im Rollstuhl besucht beide Bühnenvarianten selbständig. Die linke Box steht hinter der Wendefläche. Das Trampolinnetz hält Abstand zum äusseren Handlauf.
+
 - **0.5.0 · PR #21** – Die Zange hält beim Wenden auch den unteren Rand des Grillguts über dem Rost. Die Hüfte bleibt beim Absetzen einer quer getragenen Kiste etwas länger zurück. Übernahme aus #27.
 
 - **0.5.0 · PR #21** – Die Hand schliesst sich in der Grillübung um die Zange. Der neue Test aus #27 misst die verformte Handoberfläche an beiden Griffschienen.
