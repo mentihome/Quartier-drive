@@ -88,7 +88,7 @@ func update_sky(minutes:int,number:int):
 	minute=minutes
 	day_number=number
 	var phase:float=(minute-360.)/840.*PI
-	var direction:=Vector3(cos(phase),sin(phase)*.94,.35).normalized()
+	var direction:=Vector3(cos(phase)*.34,sin(phase)*.6,.28-cos(phase)*.86).normalized()
 	var day:=smoothstep(-.14,.19,direction.y)
 	var evening:=1.-smoothstep(.07,.39,absf(direction.y))
 	wet=mode==2 or (mode==0 and (number*7+int(minute/90.))%13==0)
@@ -99,12 +99,12 @@ func update_sky(minutes:int,number:int):
 	sky.set_shader_parameter("storm",cloud)
 	sun.look_at(sun.global_position-direction if direction.y>0 else sun.global_position+direction)
 	sun.light_color=Color("#9eb7ff").lerp(Color("#fff0d6").lerp(Color("#ffab60"),evening),day)
-	energy=lerpf(.15,.68,day)*(1.-cloud)
+	energy=lerpf(.15,.73+evening*.13,day)*(1.-cloud)
 	sun.light_energy=energy
 	env.ambient_light_color=Color("#93abef").lerp(Color("#cad8eb").lerp(Color("#dad8ea"),evening),day)
-	env.ambient_light_energy=lerpf(.34,.46,day)-cloud*.11
+	env.ambient_light_energy=lerpf(.34,.59,day)-cloud*.11
 	env.fog_light_color=Color("#15254a").lerp(Color("#bccddc").lerp(Color("#c48d7d"),evening),day)
-	env.fog_density=.00174+cloud*.003
+	env.fog_density=.00225+cloud*.003
 	for lamp in kit.lights:
 		lamp.light_energy=(1.-day)*3.4+evening*2.4
 		lamp.visible=lamp.light_energy>.1

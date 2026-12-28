@@ -53,6 +53,8 @@ func build(world,kit):
 		k.piece(p,Vector3(.35,h,.35),Color("#98ab52").darkened(r.randf()*.48),"grass",Basis(Vector3.UP,i),"tuft",29)
 		if i%13==0: k.piece(p+Vector3.UP*h,Vector3.ONE*.07,Color("#ffd561"),"leaf",Basis.IDENTITY,"bloom",20)
 
+	entrance_garden()
+
 func fence(a:Vector2,b:Vector2):
 	var n:=ceili(a.distance_to(b)/1.8)
 	var prev:=Vector3.ZERO
@@ -66,8 +68,8 @@ func fence(a:Vector2,b:Vector2):
 		prev=p
 
 func plant(p:Vector3,h:float,index:int):
-	var shade:=Color("#93ac52").darkened(.15+.28*r.randf())
-	k.piece(p+Vector3.UP*h*.46,Vector3(.52,h,.55),shade.darkened(.35),"leaf",Basis.IDENTITY,"round",72)
+	var shade:=Color("#a8bd59").darkened(.15+.28*r.randf())
+	k.piece(p+Vector3.UP*h*.46,Vector3(.64,h,.69),shade.darkened(.35),"leaf",Basis.IDENTITY,"round",72)
 	for j in 5:
 		var offset:=Vector3.RIGHT.rotated(Vector3.UP,j*2.4)*.23
 		var q:=p+offset+Vector3.UP*h*r.randf_range(.42,.99)
@@ -109,8 +111,8 @@ func spray(count:int) -> ArrayMesh:
 	for i in count:
 		var axis:=Vector3(cos(i*2.4),r.randf_range(-1.,1.),sin(i*2.4)).normalized()
 		var center:=axis*r.randf_range(.17,.48)
-		var x:=axis.cross(Vector3.UP)*.082
-		var y:=(axis-Vector3.UP*.32)*.128
+		var x:=axis.cross(Vector3.UP)*.062
+		var y:=(axis-Vector3.UP*.32)*.109
 		var normal:=(axis+Vector3.UP*1.35).normalized()
 		for v in [-y,-x,x,-x,y,x]:
 			st.set_normal(normal)
@@ -142,3 +144,24 @@ func bark() -> ArrayMesh:
 				st.set_normal(n)
 				st.add_vertex(Vector3.UP*t+n*(.53-.23*t+.047*sin(a*7.+t*2.)))
 	return st.commit()
+
+func entrance_garden():
+	r.seed=8711
+	for pair in [[-12.4,-66,-13.1,-54],[-13.1,-54,-14,-39],[-14.8,-29,-15.36,-22],[1.2,-88,8.6,-90],[8.6,-90,15,-97]]:
+		fence(Vector2(pair[0],pair[1]),Vector2(pair[2],pair[3]))
+	for row in [[-12.1,-66,-13,-52],[-13,-50,-13.8,-40],[-6.3,-68.3,1.6,-69],[-6.8,-86.7,7,-85.7],[-8,-53,-3.3,-54.4],[-8,-46,-6,-37],[-10,-28,-8,-19],[-14,-28,-14.5,-23]]:
+		var a:=Vector2(row[0],row[1])
+		var b:=Vector2(row[2],row[3])
+		var count:=ceili(a.distance_to(b)/.37)
+		for j in count:
+			var v:=a.lerp(b,float(j)/count)+Vector2.from_angle(j*2.4)*.19
+			plant(w._ground_point(v.x,v.y),.69+.22*sin(j*.47)+r.randf()*.34,j+3)
+	var height:float=w._height(3,-77)+2.855
+	for i in 1300:
+		var q:=Vector3(r.randf_range(-.54,6.54),height,r.randf_range(-84.51,-69.49))
+		var h:=r.randf_range(.075,.26)
+		k.piece(q,Vector3(.44,h,.44),Color("#b9c857").darkened(r.randf()*.41),"grass",Basis(Vector3.UP,i),"tuft",55)
+		if i%7==0:
+			k.piece(q+Vector3.UP*h,Vector3.ONE*.11,Color("#ffe381"),"leaf",Basis.IDENTITY,"bloom",53)
+	for v in [Vector2(7.7,-67.3),Vector2(-17.7,-62)]:
+		crown(v,r.randf_range(5.5,8.6))

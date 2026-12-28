@@ -56,7 +56,8 @@ void fragment(){
 	ALBEDO = base*(1.-.42*wet);
 	ROUGHNESS = glass ? .12 : mix(packed_data.a,.08,wet);
 	METALLIC = glass ? .58 : 0.;
-	vec3 normal = FRONT_FACING ? NORMAL : -NORMAL;
+	SPECULAR = glass ? .46 : mix(.14,.46,wet);
+	vec3 normal = NORMAL;
 	vec2 relief = packed_data.rg-.5;
 	vec3 bump_world = axis.y>max(axis.x,axis.z) ? vec3(relief.x,0.,relief.y) : (axis.x>axis.z ? vec3(0.,relief.y,relief.x) : vec3(relief,0.));
 	vec3 bump = (VIEW_MATRIX*vec4(bump_world,0.)).xyz;

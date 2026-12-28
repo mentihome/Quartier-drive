@@ -23,6 +23,9 @@ func run():
 		await opening_shots()
 	elif "walk" in OS.get_cmdline_user_args():
 		await collect_kit()
+		summer.state.minutes=1140 if "evening" in OS.get_cmdline_user_args() else 570
+		w.detail.weather.last_clock=-1
+		w.detail.weather.transition=0
 		await record_walk()
 	else:
 		camera=Camera3D.new()

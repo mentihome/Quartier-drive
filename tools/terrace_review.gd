@@ -49,6 +49,15 @@ func compare():
 		"field":w.detail.corridor.shot("C03",.15),
 		"homes":Transform3D(Basis.IDENTITY,Vector3(-14,1.9,-10)).looking_at(Vector3(-4,3.2,1))
 	}
+	if "panorama" in OS.get_cmdline_user_args():
+		cam.fov=49.
+		spots={
+			"gate":Transform3D(Basis.IDENTITY,Vector3(-12,14,-104)).looking_at(Vector3(-11,-1,-50)),
+			"slope":Transform3D(Basis.IDENTITY,Vector3(-15,18,-106)).looking_at(Vector3(-11,-1,-46)),
+			"ridge":Transform3D(Basis.IDENTITY,Vector3(-14,14,-75)).looking_at(Vector3(-14,1,-17)),
+			"garden":Transform3D(Basis.IDENTITY,Vector3(-13,2.1,-66)).looking_at(Vector3(-6,2.55,-48)),
+			"picnic":Transform3D(Basis.IDENTITY,Vector3(-15,3,-12)).looking_at(Vector3(-24,1,6)),
+		}
 	for layer in w.find_children("*","CanvasLayer",true,false): layer.hide()
 	for label in w.find_children("*","Label3D",true,false):
 		if not w.detail.kit.is_ancestor_of(label): label.hide()

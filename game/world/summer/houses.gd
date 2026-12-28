@@ -36,7 +36,7 @@ func build(w, k, lane_centers:Dictionary):
 					node.material_override=k.material("glass",Color("#6593ac"))
 					node.visibility_range_end=155
 					if node.get_aabb().get_center().length()<73: frames(node)
-				_: node.material_override=k.material("lime",color)
+				_: node.material_override=k.material("lime",color.darkened(.145) if node.get_aabb().get_center().length()>78 else color)
 		elif node.mesh is BoxMesh:
 			node.material_override=k.material("timber",color)
 	# Preserve the generator's triangles. Only its non-colliding road strips are batched.
@@ -80,6 +80,7 @@ func build(w, k, lane_centers:Dictionary):
 	for i in 4:
 		var a:Vector2=[Vector2(-1.33,-50.16),Vector2(-5.2,-26.61),Vector2(-8.99,-3.07),Vector2(-8.52,20.98)][i]
 		var door:=a+Vector2(2,-.62)
+		veranda(w,a,i)
 		var p:Vector3=w._ground_point(door.x,door.y,.13)
 		var rot:=Basis(Vector3.UP,.3)
 		var tone:Color=[Color("#355755"),WOOD,Color("#6b343a"),Color("#506045")][i]
@@ -189,3 +190,35 @@ func flower_box(p:Vector3,dir:Vector3):
 		kit.piece(center,Vector3(.27,.24,.58),Color("#506634"),"leaf",rot,"round",43)
 		var bloom:Color=[Color("#e54963"),Color("#f8c8a5"),Color("#b72843")][j%3]
 		kit.piece(center+Vector3.UP*(.12+.06*sin(j)),Vector3(.145,.17,.54),bloom,"leaf",rot,"round",37)
+
+# Slim timber and zinc canopy along the existing uphill facade, clear of the door.
+func veranda(w,a:Vector2,index:int):
+	var r:=Basis(Vector3.UP,.303)
+	var origin:Vector3=w._ground_point(a.x,a.y)
+	var p:=origin+r.x*6.86
+	var frame:Color=[IRON,WOOD,IVORY,WOOD][index]
+	var span:=5.3 if index%2==0 else 4.65
+	var edge:=p-r.z*2.15+Vector3.UP*2.69
+	kit.piece(edge,Vector3(span+.23,.185,.16),frame,"timber",r)
+	for i in 9:
+		var q:Vector3=edge+r.x*(i-4)*span/8.
+		kit.bar(q,q+r.z*2.18+Vector3.UP*.39,.083,frame)
+		if i<8:
+			kit.piece(q+r.x*span/16.+r.z*1.08+Vector3.UP*.22,Vector3(span/8.-.05,.047,2.2),Color("#8c9a9a"),"glass",r*Basis(Vector3.RIGHT,-.177))
+		kit.piece(q-Vector3.UP*.15,Vector3(.095,.12,.095),Color("#ffce78"),"bulb",r,"round",47)
+		if i in [0,8]:
+			var foot:Vector3=w._ground_point(q.x,q.z)
+			kit.bar(foot,q,.145,frame)
+			flower_box(foot+Vector3.UP*.41+r.z*.48,r.z)
+	for i in 14:
+		kit.piece(p-r.z*(i+.5)*.167+Vector3.UP*.066,Vector3(span+.34,.117,.161),Color("#b18964"),"timber",r)
+	if index!=0: return
+	# Street-facing dormer on the first roof.
+	var face:=p+Vector3.UP*8.46+r.z*.78
+	kit.piece(face+r.z*1.67,Vector3(6.7,1.98,3.37),IRON,"timber",r,"box",110)
+	kit.piece(face+r.z*1.58+Vector3.UP,Vector3(7,.16,3.56),Color("#677275"),"lime",r,"box",110)
+	for side in [-1,1]:
+		var center:Vector3=face+r.x*1.62*side
+		kit.piece(center-r.z*.05,Vector3(2.62,1.34,.145),Color("#282724"),"lime",r,"box",99)
+		for j in [-1,0,1]:
+			kit.piece(center+r.x*j*.822-r.z*.13,Vector3(.757,1.14,.038),Color("#647f8d"),"glass",r,"box",99)
