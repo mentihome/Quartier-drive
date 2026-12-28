@@ -170,7 +170,7 @@ func title_text() -> String:
 	return ("Trubschachen · "+["Vorrunde","Halbfinal","Final"][clampi(round_index,0,2)] if tournament else "Quartier-Fussball")+"  |  DU "+str(goals)+" : "+str(cpu_goals)+" "+team+"  |  "+str(ceili(timer))+" s"
 
 func kick() -> void:
-	if not active or cooldown>0: return
+	if not active or cooldown>0 or (squad and squad.approach_left>0.): return
 	var p:=Vector2(world.player.position.x-CENTER.x,world.player.position.z-CENTER.z)
 	var distance:=p.distance_to(ball_pos)
 	if distance>1.65:
@@ -218,7 +218,7 @@ func tick(delta:float) -> void:
 		var speed:=Vector2(world.player.velocity.x,world.player.velocity.z)
 		ball_velocity=speed+(p+speed.normalized()*.58-ball_pos)*5.0
 	# Soft dribbling: moving into the ball nudges it ahead.
-	if drill=="" and p.distance_to(ball_pos)<.78 and cooldown<=0 and touch_cooldown<=0 and Vector2(world.player.velocity.x,world.player.velocity.z).length()>.5:
+	if drill=="" and (not squad or squad.approach_left<=0.) and p.distance_to(ball_pos)<.78 and cooldown<=0 and touch_cooldown<=0 and Vector2(world.player.velocity.x,world.player.velocity.z).length()>.5:
 		ball_velocity=Vector2(world.player.velocity.x,world.player.velocity.z)*.75
 		# A soft touch must not swallow a deliberate shot or pass.
 		touch_cooldown=.12
@@ -240,7 +240,7 @@ func tick(delta:float) -> void:
 		opponent.rotation.y=atan2(-to_ball.x,-to_ball.y)
 	opponent.animate(delta,cpu_speed if to_ball.length()>.6 else 0.0)
 	if cpu_pos.distance_to(ball_pos)<.95 and ai_cooldown<=0:
-		if squad:squad.receiver=-1
+		if squad:squad.cancel_pass()
 		var aim:=Vector2(sin(Time.get_ticks_msec()*.002)*1.6,HALF_LENGTH+.5)
 		ball_velocity=(aim-ball_pos).normalized()*(7.5+round_index*.8)
 		ai_cooldown=1.15

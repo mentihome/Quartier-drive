@@ -11,6 +11,8 @@ var receiver:=-1
 var game
 var pass_time:=0.0
 var trapping:=false
+const PASS_REACH:=.4
+var approach_left:=0.
 var supporters:Array=[]
 var cursor:MeshInstance3D
 
@@ -73,17 +75,22 @@ func watch():
 		actor.rotation.y=atan2(-to_ball.x,-to_ball.z)
 		if fmod(game.timer+i*.42,3.6)<1.5:actor.gesture(game.timer)
 
-func reset():
-	slots=[Vector2(-3,0),Vector2(3,1),Vector2(-3,-5),Vector2(0,-9.8)]
+func cancel_pass():
 	receiver=-1
+	approach_left=0.
+	pass_time=0.
 	trapping=false
+
+func reset():
+	cancel_pass()
+	slots=[Vector2(-3,0),Vector2(3,1),Vector2(-3,-5),Vector2(0,-9.8)]
 	for i in 4: place(i)
 
 func place(i:int):
 	players[i].position=game.CENTER+Vector3(slots[i].x,.76,slots[i].y)
 
 func control(i:int):
-	trapping=false
+	cancel_pass()
 	var w=game.world
 	var current:int=w.selected
 	var offset:Vector3=w.player.position-game.CENTER
@@ -102,13 +109,21 @@ func control(i:int):
 	label.reparent(players[i],false)
 	previous.queue_free()
 	place(i)
-	receiver=-1
 	w.camera.position=w.player.position+Vector3(0,2,5)
 
 func nearest() -> int:
 	return 0 if slots[0].distance_to(game.ball_pos)<slots[1].distance_to(game.ball_pos) else 1
 
+# Resolve an early press by taking the last step with the shared
+# CharacterBody. Never drag the ball into position or teleport the kicker.
+func approach_velocity(dt:float)->Vector3:
+	var offset:Vector3=game.world.player.position-game.CENTER
+	var to_ball:Vector2=game.ball_pos-Vector2(offset.x,offset.z)
+	var speed:=clampf((to_ball.length()-PASS_REACH)/dt,0.,5.5)
+	return Vector3(to_ball.x,0,to_ball.y).normalized()*speed
+
 func pass_ball():
+	if approach_left>0.:return
 	var p:Vector3=game.world.player.position-game.CENTER
 	if game.cooldown>0 or Vector2(p.x,p.z).distance_to(game.ball_pos)>1.65:
 		game.life.notify("Lauf zuerst zum Ball.")
@@ -121,7 +136,17 @@ func pass_ball():
 		var left:float=direction.dot((slots[0]-game.ball_pos).normalized())
 		var right:float=direction.dot((slots[1]-game.ball_pos).normalized())
 		if absf(left-right)>.2: receiver=0 if left>right else 1
+	if Vector2(p.x,p.z).distance_to(game.ball_pos)>PASS_REACH+.01:
+		approach_left=.26
+		return
+	release_pass()
+
+func release_pass():
+	approach_left=0.
 	pass_time=1.4
+	# A defender can win a loose ball during the run-up. Once played,
+	# allow the ball to travel out of the kicker's own contact radius.
+	game.ai_cooldown=maxf(game.ai_cooldown,.10)
 	game.ball_velocity=(slots[receiver]-game.ball_pos).normalized()*12.
 	game.cooldown=.35
 	game.world.action_timer=.45
@@ -140,10 +165,16 @@ func tick(dt:float):
 		foot.y=clampf(foot.y,-game.HALF_LENGTH+.23,game.HALF_LENGTH-.23)
 		game.ball_pos=game.ball_pos.move_toward(foot,10.*dt)
 		trapping=game.cooldown>0 and not game.ball_pos.is_equal_approx(foot)
+	if approach_left>0.:
+		approach_left=maxf(0.,approach_left-dt)
+		if receiver<0 or approach_left<=0.:
+			cancel_pass()
+		elif Vector2(offset.x,offset.z).distance_to(game.ball_pos)<=PASS_REACH+.01:
+			release_pass()
 	var ball:Vector2=game.ball_pos
 	var rival:=int(game.fixture.get("rival",-1))
 	pass_time-=dt
-	if pass_time<0: receiver=-1
+	if pass_time<0 and approach_left<=0.: receiver=-1
 	for i in 4:
 		var side:=1. if i%2 else -1.
 		var target:=Vector2(side*3.5,clampf(ball.y-2.0,-9,8))
@@ -153,7 +184,7 @@ func tick(dt:float):
 			target=Vector2(side*(4.1 if attack else 3.1),clampf(ball.y+(-2.6 if attack else 1.8),-9.,8.))
 		if i==receiver:
 			target=slots[i]
-			if ball.distance_to(slots[i])<.9:
+			if approach_left<=0. and ball.distance_to(slots[i])<.9:
 				control(i)
 				trapping=true
 				game.ball_velocity=Vector2.ZERO
@@ -176,7 +207,7 @@ func tick(dt:float):
 			if slots[i].distance_to(ball)<.9 and game.ai_cooldown<=0:
 				game.ball_velocity=(Vector2(0,11)-ball).normalized()*8.
 				game.ai_cooldown=1.
-				receiver=-1
+				cancel_pass()
 		var distance:=target-slots[i]
 		var speed:=2.8 if i<2 else (1.25 if i==3 else 2.2)
 		slots[i]=slots[i].move_toward(target,speed*dt)
@@ -194,11 +225,12 @@ func defend(previous:Vector2) -> void:
 		game.ball_pos=near+Vector2.DOWN*.21
 		game.ball_velocity=Vector2(side*3.4,6.8)
 		game.ai_cooldown=.48
-		receiver=-1
+		cancel_pass()
 		game.life.notify("Parade! Ziele in die Ecke.")
 	elif game.ball_velocity.length()<2. and game.ai_cooldown<=0.:
 		game.ball_velocity=(game.cpu_pos-game.ball_pos).normalized()*9.
 		game.ai_cooldown=.6
+		cancel_pass()
 
 func restore():
 	for spectator in supporters:

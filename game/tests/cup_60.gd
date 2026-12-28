@@ -46,11 +46,18 @@ func attack(f,delay:int):
 	for i in 48:await physics_frame
 	assert(f.kickoff_left==0 and f.timer<clock)
 	w.move_touch=Vector2.ZERO
+	var origin:Vector2=f.ball_pos
 	key(KEY_Q)
+	assert(f.squad.approach_left>0. and f.ball_velocity.is_zero_approx())
+	var launched:=false
 	for i in 62:
 		await physics_frame
+		if not launched and f.ball_velocity.length()>8.:
+			var offset:Vector3=w.player.position-f.CENTER
+			assert(Vector2(offset.x,offset.z).distance_to(origin)<=.41)
+			launched=true
 		if w.selected!=who:break
-	assert(w.selected!=who)
+	assert(launched and w.selected!=who)
 	for i in 8:await physics_frame
 	assert(not f.squad.trapping)
 	var p:Vector3=w.player.position-f.CENTER

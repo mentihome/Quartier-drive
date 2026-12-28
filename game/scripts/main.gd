@@ -401,6 +401,9 @@ func _physics_process(delta: float) -> void:
 	var local := Vector3(direction.x,0,direction.y).rotated(Vector3.UP,heading)
 	var run_speed:=5.5 if (Input.is_physical_key_pressed(KEY_SHIFT) and not Saves.benchmark) or (life and life.sprint) else 3.5
 	if run_speed>3.5 and life and life.zone=="outside" and life.summer.wears_shoes():run_speed=6.1
+	if life and life.football.squad and life.football.squad.approach_left>0.:
+		local=life.football.squad.approach_velocity(delta)
+		run_speed=1.
 	player.velocity.x = local.x*run_speed
 	player.velocity.z = local.z*run_speed
 	if not player.is_on_floor():

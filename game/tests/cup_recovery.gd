@@ -21,6 +21,19 @@ func run():
 	assert(f.squad.roles==[3,5] and f.squad.supporters.size()==9)
 	assert(w.npcs[6].node.position.distance_to(f.CENTER)<11 and not w.npcs[6].label.visible)
 	assert("Trubschachen" in w.status.text)
+	# Changing control during the approach must never kick remotely.
+	w.move_touch=Vector2.UP
+	for i in 12:await physics_frame
+	w.move_touch=Vector2.ZERO
+	key(KEY_Q)
+	assert(f.squad.approach_left>0.)
+	key(KEY_TAB)
+	assert(w.selected in [3,5] and f.squad.approach_left==0. and f.squad.receiver==-1)
+	for i in 3:await physics_frame
+	assert(f.ball_velocity.is_zero_approx())
+	f.abandon()
+	w._do_action()
+	g.dialog_box.get_child(2).pressed.emit()
 	w.move_touch=Vector2.UP
 	for i in 12:await physics_frame
 	w.move_touch=Vector2.ZERO

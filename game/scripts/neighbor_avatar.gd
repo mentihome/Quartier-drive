@@ -328,6 +328,7 @@ func _player_clip(dt:float, life) -> String:
 	elif held_mesh:_release()
 	if life.activity.active:return ACTIVITIES.get(life.activity.kind,"Gesture")
 	if life.football.active:
+		if life.football.squad and life.football.squad.approach_left>0.:return "Football"
 		if life.football.cooldown>.12 and life.football.ball_velocity.length()>0:return "Football"
 	elif remaining>0 and (transition!="PutDown" or pace<.1):return transition
 	if gesturing:return "Gesture"
