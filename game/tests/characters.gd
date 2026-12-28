@@ -12,7 +12,7 @@ func run() -> void:
 	root.add_child(world)
 	await process_frame
 	await process_frame
-	var actors="--cast" in OS.get_cmdline_user_args()
+	var actors="--cast" in OS.get_cmdline_user_args() or (ResourceLoader.exists("res://cast/adult0.res") and "--fallback" not in OS.get_cmdline_user_args())
 	assert(world.npcs.size()==12 and world.profiles.size()==6)
 	for i in 12:
 		var avatar=world.npcs[i].node

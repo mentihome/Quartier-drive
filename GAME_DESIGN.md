@@ -1,4 +1,9 @@
 # Game design – NEIGHBORS · United by the Fence
+
+## Spielfläche im Kandidaten #21
+
+Die Querachse von Haus 3 führt zum Festbaum und weiter zur Wiese. Die lokalen Meterkoordinaten sind Spielgeometrie. Grundstücke und Kartendaten werden nicht gespiegelt. Die Wiese misst 14 × 22 m zuzüglich Auslauf. Der Heimangriff geht in Richtung kleinerer Z-Werte. Die Pfosten stehen 4,5 m auseinander. Für einen Treffer muss der Ball zwischen die Pfosten passen. Die Laufrichtung beeinflusst Anspiel und Schuss. Der Keeper deckt die Mitte. Q spielt ab, Tab wechselt und E schiesst. Auf Touch stehen entsprechende Schaltflächen bereit. Das Grümpelturnier behält die Auswärtsarena.
+
 Originales humorvolles Schweizer Open-World-/Life-Sim-Spiel mit Third-Person-Steuerung. Kein Nachbau fremder Spiele. Sechs spielbare erwachsene Hauptfiguren (adult0–5), sechs eigenständig handelnde Kinder-NPCs (child0–5); gleichwertige zugängliche Teilnahme für Rollstuhl-NPCs. Realpersonen-Zuordnung, Modelle und Musik ausschliesslich in lokalen privaten Dateien. Alle Konflikte sind fiktiv.
 
 Spielkreislauf: erkunden → unterhalten → Aufgaben annehmen → handeln/üben → Ruf, Beziehungen, Spielgeld → neue Gegenstände und gemeinsame Projekte → sichtbare Weltveränderung und Geschichten. Die acht Kapitel handeln vom Aufbau eines Quartier-FC, einer verschwundenen Trophäe, dem Fest, einem fiktiven Notfall und dem Grümpelturnier. Nach Abschluss bleiben die Aktivitäten frei spielbar. Mehr Details: [kreative Story](docs/story/STORY_EXPANSION.md), bestehendes MISSION_REGISTRY in #7. Jede Mechanik erhält einen klaren Status.

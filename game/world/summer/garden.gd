@@ -13,9 +13,9 @@ func build(world,kit):
 	k.meshes["bark"]=bark()
 	k.meshes["shrub"]=preload("res://world/summer/foliage.gd").cluster(718,25)
 	k.meshes["canopy"]=preload("res://world/summer/foliage.gd").cluster(537,21)
-	for center in [Vector2(-25,4),Vector2(-27,17),Vector2(-47,19),Vector2(-21,-10),Vector2(-48,3),Vector2(-16,-17),Vector2(-17,-56),Vector2(-16,-43),Vector2(-17,18)]:
-		crown(center,10.6 if center==Vector2(-25,4) else r.randf_range(5.8,8.5))
-	for line in [[-43.6,19.8,-43.6,32.7],[-43.6,32.7,-26,32.7],[-35,3,-36,11],[-9,-19,-10,-6],[-15.85,-27,-16.7,.7],[-18,8,-18,14],[-7,-67,-6,-58],[-3,-55,-5,-35]]:
+	for center in [Vector2(-25,-10),Vector2(-27,5),Vector2(-56,4),Vector2(-21,-18),Vector2(-48,6),Vector2(-16,-17),Vector2(-17,-56),Vector2(-16,-43),Vector2(-17,18)]:
+		crown(center,10.6 if center==Vector2(-25,-10) else r.randf_range(5.8,8.5))
+	for line in [[-55,-24,-55,4],[-55,4,-36,4],[-35,5,-36,11],[-9,-19,-10,-6],[-15.85,-27,-16.7,-12],[-16.7,-8,-16.7,.7],[-18,8,-18,14],[-7,-67,-6,-58],[-3,-55,-5,-35]]:
 		var a:=Vector2(line[0],line[1])
 		var b:=Vector2(line[2],line[3])
 		var n:=ceili(a.distance_to(b)/.35)
@@ -23,7 +23,7 @@ func build(world,kit):
 			var v:=a.lerp(b,float(i)/n)
 			plant(w._ground_point(v.x,v.y),.5+.15*sin(i*.36)+r.randf()*.25,i)
 	# Plant the verge outside the paved turning and access envelopes.
-	for pair in [[-26.6,5.9,-29.3,6.4],[-34,10,-34.1,15],[-21.8,2.45,-18.45,2.4],[-19.8,8.3,-18.3,8.9],[-8.9,-2.1,-9.6,4.6]]:
+	for pair in [[-26.6,-8.1,-29.3,-7.6],[-34,10,-34.1,15],[-21.8,-11.55,-18.45,-11.6],[-19.8,-5.7,-18.3,-5.1],[-8.9,-2.1,-9.6,4.6]]:
 		var a:=Vector2(pair[0],pair[1])
 		var b:=Vector2(pair[2],pair[3])
 		var count:=ceili(a.distance_to(b)/.35)
@@ -43,13 +43,12 @@ func build(world,kit):
 				offset.y=.48+.046*m
 				var shade:=Color("#415d2f").lightened(.026*((m+i)%6))
 				k.piece(p+offset*height,Vector3(.28,.31,.3)*height,shade,"leaf",Basis(Vector3.UP,i+m),"round",175)
-	fence(Vector2(-44,19),Vector2(-44,33))
-	fence(Vector2(-44,33),Vector2(-26,33))
+	fence(Vector2(-55,-24),Vector2(-55,4))
+	fence(Vector2(-55,4),Vector2(-36,4))
 	for i in 3300:
-		var pos:=Vector2(r.randf_range(-46,-24),r.randf_range(18,35))
-		var edge:=(pos-Vector2(-35,26)).abs()
-		if edge.x<6.25 and edge.y<4.2: continue
-		if pos.y<22 and pos.x>-35: continue
+		var pos:=Vector2(r.randf_range(-56,-36),r.randf_range(-25,5))
+		var edge:Vector2=(pos-w.terrace.CENTER).abs()
+		if edge.x<8.5 and edge.y<13: continue
 		var h:=r.randf_range(.045,.21)
 		var p:Vector3=w._ground_point(pos.x,pos.y)
 		k.piece(p,Vector3(.35,h,.35),Color("#98ab52").darkened(r.randf()*.48),"grass",Basis(Vector3.UP,i),"tuft",29)

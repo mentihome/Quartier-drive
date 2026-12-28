@@ -51,9 +51,24 @@ func set_quality(level:int):
 	kit.set_quality(preset)
 	sun.shadow_enabled=preset>0
 	sun.directional_shadow_max_distance=[24.,58.,76.][preset]
-	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if preset==2 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
-	sun.shadow_normal_bias=.85
-	sun.shadow_bias=.045
+	var high:=preset==2
+	# Avoid multisampled software rasterization on CPU-only review hosts.
+	var adapter:=RenderingServer.get_video_adapter_name().to_lower()
+	var software:bool="llvmpipe" in adapter or "lavapipe" in adapter or "swiftshader" in adapter
+	sun.directional_shadow_mode=DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if high else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_blend_splits=high
+	sun.shadow_bias=.045 if high else .1
+	sun.shadow_normal_bias=.85 if high else 2.
+	var forward:=RenderingServer.get_current_rendering_method()=="forward_plus"
+	if forward:
+		env.ssao_enabled=high
+		env.ssao_radius=1.2
+		env.ssao_intensity=1.45
+		env.ssao_detail=.5
+	env.tonemap_mode=Environment.TONE_MAPPER_ACES if high else Environment.TONE_MAPPER_LINEAR
+	env.tonemap_exposure=1.12 if high else 1.
+	env.tonemap_white=5.
+	world.get_viewport().msaa_3d=Viewport.MSAA_4X if high and not software else Viewport.MSAA_DISABLED
 	rain.amount=[300,850,1400][preset]
 	minute=-1
 

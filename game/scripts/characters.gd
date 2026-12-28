@@ -27,26 +27,43 @@ static func valid_profile(id: String, data: Dictionary) -> bool:
 	var mode: String = {"child0":"wheel", "child2":"crawl"}.get(id,"walk")
 	return data.get("mobility","") == mode
 
+# Only deterministic generic Blender outputs are bundled. Atelier bindings
+# and explicitly supplied local packs retain priority on every platform.
+const VISITORS:=["guest0","guest1","guest2"]
+
+static func public_actor(id:String) -> Node3D:
+	if (id not in IDS and id not in VISITORS) or "--fallback" in OS.get_cmdline_user_args(): return null
+	var path:="res://cast/"+id+".res"
+	if not ResourceLoader.exists(path): return null
+	var asset:=load(path)
+	var data:Dictionary=asset.get_meta("profile")
+	if not valid_profile("adult0" if id in VISITORS else id,data): return null
+	return load_model(path,asset.get_meta("model"),data)
+
 static func load_id(id: String, reduced: bool) -> Node3D:
 	if id not in IDS:return null
 	var suffix := "_lod" if reduced else ""
 	var slot := str(bindings().get(id,""))
 	if slot.is_valid_int() and not slot.begins_with("-") and not slot.begins_with("+") and slot.length()>=2 and slot.length()<=6:
 		var base := "user://atelier/runtime/"+slot
+		# Keep the complete interaction library for the controlled player.
+		# PC residents also appear in close-ups during C00/C03.
 		var path := base+suffix+".glb"
+		if (reduced and quality>=2) or (not reduced and quality==1):
+			if FileAccess.file_exists(base+"_mid.glb"):path=base+"_mid.glb"
 		if not FileAccess.file_exists(path):path=base+".glb"
 		if FileAccess.file_exists(path) and valid_profile(id,profile(path)):
 			return load_model(path)
 	# Only present in a local private export. Never import raw model files under res://.
 	var pack := "res://world/private_actor_"+id+suffix+".json"
-	if not FileAccess.file_exists(pack):return null
+	if not FileAccess.file_exists(pack):return public_actor(id)
 	var payload=JSON.parse_string(FileAccess.get_file_as_string(pack))
 	if not payload is Dictionary or not payload.get("profile") is Dictionary:return null
 	if not valid_profile(id,payload.profile) or not payload.get("glb") is String:return null
 	return load_model(pack, Marshalls.base64_to_raw(payload.glb), payload.profile)
 
 static func profile(path: String) -> Dictionary:
-	var key := path.get_basename().trim_suffix("_lod")
+	var key := path.get_basename().trim_suffix("_lod").trim_suffix("_mid")
 	if FileAccess.file_exists(key+".json"):
 		var data = JSON.parse_string(FileAccess.get_file_as_string(key+".json"))
 		if data is Dictionary:
@@ -89,7 +106,12 @@ static func load_model(path: String, buffer:=PackedByteArray(), data:={}) -> Nod
 					fabric.set_shader_parameter("twill",source.normal_texture)
 					fabric.set_shader_parameter("detail",quality>0)
 					materials[source]=fabric
-				mesh.set_surface_override_material(surface,materials[source])
+				if String(mesh.mesh.resource_name).begins_with("Henley") or String(mesh.name).begins_with("Henley"):
+					var jersey:ShaderMaterial=materials[source].duplicate()
+					model.set_meta("jersey",jersey)
+					mesh.set_surface_override_material(surface,jersey)
+				else:
+					mesh.set_surface_override_material(surface,materials[source])
 	var player: AnimationPlayer = players[0]
 	for clip in ["Idle", "Walk", "Run"]:
 		if not player.has_animation(clip):
@@ -102,7 +124,7 @@ static func load_model(path: String, buffer:=PackedByteArray(), data:={}) -> Nod
 		push.motion = player
 		rigs[0].add_child(push)
 	model.set_meta(&"motion_player", player)
-	model.set_meta(&"slot", path.get_file().get_basename().trim_suffix("_lod"))
+	model.set_meta(&"slot", path.get_file().get_basename().trim_suffix("_lod").trim_suffix("_mid"))
 	model.set_meta(&"profile",metadata)
 	var gaze := preload("res://scripts/gaze.gd").new()
 	rigs[0].add_child(gaze)

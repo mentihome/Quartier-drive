@@ -1,0 +1,47 @@
+name: Godot character review
+on:
+  push:
+    branches: [feature/character-fidelity-09]
+    paths:
+      - 'tools/characters/character_review.gd'
+      - 'tools/characters/build.py'
+      - 'game/scripts/textile.gdshader'
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        version: [after]
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install renderer and encoder
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y xvfb xauth ffmpeg libgl1-mesa-dri
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 3 --retry-all-errors https://github.com/godotengine/godot/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip -o godot.zip
+          unzip -q godot.zip
+          mv Godot_v4.8-stable_linux.x86_64 godot
+          curl -fsSL --retry 3 --retry-all-errors https://download.blender.org/release/Blender4.3/blender-4.3.2-linux-x64.tar.xz -o blender.tar.xz
+          tar xf blender.tar.xz
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+          echo "$RUNNER_TEMP/blender-4.3.2-linux-x64" >> "$GITHUB_PATH"
+      - name: Render synthetic fixtures only
+        run: xvfb-run -a bash tools/characters/review.sh ${{ matrix.version }}
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: godot-character-${{ matrix.version }}
+          path: |
+            review/before/*.png
+            review/after/*.png
+            review/*-walk.mp4
+          if-no-files-found: error
+          retention-days: 14

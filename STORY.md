@@ -1,5 +1,10 @@
 # NEIGHBORS – Der Sommer, der alles verändert
 
+## Derby und Pokalspur im Kandidaten #21
+
+Nach M06 speichert das Spiel das Ergebnis vor dem zwölfsekündigen C04. Ein Sieg bringt die einmalige Derbyprämie. Auch Remis und Niederlage eröffnen den Kontakt. C05 zeigt nach dem Fund des blauen Pfeils den leeren Sockel. M08 ersetzt die bisherige Zeitmessung durch eine Auswahl an der Wäscheleine. Die falsche Antwort kann wiederholt werden. Beide Aussagen erscheinen als Hinweise im Auftragsbuch. M09 verwendet weiterhin den Schuppen und den Blumentopf. C06 zeigt den Fund bei der zweiten Baumgruppe nach der Wahl in M10. Die Konsequenzen der drei Antworten und der weitere Dialog sind noch auszubauen. Die Filme selbst vergeben keine Punkte.
+
+
 Stand auf Basis von c507e74 für #5. Die Geschichte läuft in der Hauptszene von game/. Das [Missionsregister](game/world/MISSION_REGISTRY.json) enthält alle 47 bestehenden Schritte der 27 Hauptmissionen in der Reihenfolge von 0.4.0. M04–M27 sind vereinfachte Abläufe. Unter den sechs Nacht-IDs ist N03 als Meldevariante spielbar. N01, N02 und N04–N06 sind reserviert. Das Register übernimmt den vorhandenen Spielinhalt. Die acht Kapitel folgen dem [Drehbuch in #16](https://github.com/mentihome/Quartier-drive/blob/095fa56/docs/story/CAMPAIGN.md). Nur die ersten drei Missionen sind Gegenstand der Filmabnahme.
 
 ## Film und Steuerung

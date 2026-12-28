@@ -276,20 +276,45 @@ func _make_player() -> void:
 	camera = Camera3D.new()
 	camera.current = true
 	camera.fov = 70
+	camera.near=.08
+	_boom.radius=.19
+	_camera_sweep.shape=_boom
+	_camera_sweep.exclude=[player.get_rid()]
 	add_child(camera)
 	_update_camera(1.0)
+
+func hud_panel(tint:Color,accent:=false) -> StyleBoxFlat:
+	var panel:=StyleBoxFlat.new()
+	panel.bg_color=tint
+	panel.set_corner_radius_all(10)
+	panel.content_margin_left=15
+	panel.content_margin_right=15
+	panel.content_margin_top=8
+	panel.content_margin_bottom=8
+	if accent:
+		panel.border_width_left=4
+		panel.border_color=Color("#efc76f")
+	return panel
+
+func style_action(button:Button):
+	button.add_theme_stylebox_override("normal",hud_panel(Color("#102a2dee")))
+	button.add_theme_stylebox_override("hover",hud_panel(Color("#265554")))
+	button.add_theme_stylebox_override("pressed",hud_panel(Color("#14786e")))
+	button.add_theme_color_override("font_pressed_color",Color("#fff0b0"))
 
 func _make_hud() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	status = Label.new()
-	status.position = Vector2(24,20)
+	status.position = Vector2(24,14)
+	status.add_theme_stylebox_override("normal",hud_panel(Color("#102a2dec")))
 	status.text = "NEIGHBORS  •  " + str(map_data.get("name","Testwelt"))
-	status.add_theme_font_size_override("font_size",24)
+	status.add_theme_font_size_override("font_size",19)
 	layer.add_child(status)
 	var credit := Label.new()
 	credit.text = "© OpenStreetMap contributors • © swisstopo" if map_data.has("sources") else "Fiktive Testkarte"
-	credit.position = Vector2(24,54)
+	credit.position = Vector2(28,57)
+	credit.add_theme_constant_override("outline_size",5)
 	credit.add_theme_font_size_override("font_size",14)
 	layer.add_child(credit)
 	var left := Label.new()
@@ -298,6 +323,7 @@ func _make_hud() -> void:
 	left.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	left.offset_left = 28
 	left.offset_top = -90
+	left.add_theme_constant_override("outline_size",5)
 	layer.add_child(left)
 	var right := Label.new()
 	right.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -307,6 +333,7 @@ func _make_hud() -> void:
 	right.offset_left = -210
 	right.offset_right = -28
 	right.offset_top = -90
+	right.add_theme_constant_override("outline_size",5)
 	layer.add_child(right)
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -388,19 +415,46 @@ func _physics_process(delta: float) -> void:
 	if life: life.tick(delta)
 	_update_camera(delta)
 
+# One camera for walking, rooms and football. StoryFilm suspends the physics loop.
+var _boom:=SphereShape3D.new()
+var _camera_sweep:=PhysicsShapeQueryParameters3D.new()
+var _arm_length:=0.0
+
 func _update_camera(delta: float) -> void:
-	var target := player.global_position+Vector3.UP*0.8
-	var offset := Vector3(0,0,6).rotated(Vector3.RIGHT,pitch).rotated(Vector3.UP,heading)
-	offset.y += 1.5
-	var desired := target+offset
-	var query := PhysicsRayQueryParameters3D.create(target,desired)
-	query.exclude = [player.get_rid()]
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	if not hit.is_empty():
-		desired = hit.position+(target-hit.position).normalized()*0.25
-	camera.global_position = camera.global_position.lerp(desired,minf(delta*12,1))
-	if camera.global_position.distance_to(target)>0.01:
-		camera.look_at(target)
+	var outside:bool=life!=null and life.zone=="outside"
+	var arena:bool=life!=null and life.zone=="football"
+	if arena and not life.football.tournament:
+		# Keep both ball and controlled player in shot during passes.
+		var focus:Vector3=player.position.lerp(life.football.ball.global_position,.42)
+		focus.y=life.football.CENTER.y+.48
+		var elevated:=Vector3(0,7.8,8.7).rotated(Vector3.RIGHT,pitch+.38).rotated(Vector3.UP,heading)
+		elevated.y=maxf(elevated.y,4.)
+		camera.position=focus+elevated
+		camera.fov=65.
+		camera.look_at(focus)
+		return
+	var target:=player.global_position+Vector3.UP*(.55 if outside else .8)
+	var distance:=3.65 if outside else (6. if arena else 3.15)
+	var speed:=Vector2(player.velocity.x,player.velocity.z).length()
+	var fov:=58.0+smoothstep(3.5,5.5,speed)*4.0 if outside else 70.0
+	camera.fov=lerpf(camera.fov,fov,1.-exp(-delta*7.))
+	var orbit:=Vector3.BACK.rotated(Vector3.RIGHT,pitch)*distance
+	orbit.y+=1.5 if arena else .15
+	orbit.x=.52 if outside else 0.
+	orbit=orbit.rotated(Vector3.UP,heading)
+	# Sweep a sphere around the near plane. Retract immediately, ease out after a wall.
+	_camera_sweep.transform=Transform3D(Basis.IDENTITY,target)
+	_camera_sweep.motion=orbit
+	var fractions:=get_world_3d().direct_space_state.cast_motion(_camera_sweep)
+	var safe:=orbit.length()
+	if fractions.size()==2 and fractions[0]<1.:
+		safe=maxf(.04,safe*fractions[0]-.04)
+	if _arm_length==0. or safe<_arm_length: _arm_length=safe
+	else: _arm_length=lerpf(_arm_length,safe,1.-exp(-delta*8.))
+	camera.global_position=target+orbit.normalized()*_arm_length
+	var shoulder:=Vector3.RIGHT.rotated(Vector3.UP,heading)
+	var aim:=target+shoulder*orbit.dot(shoulder)*(_arm_length/orbit.length())
+	camera.look_at(aim)
 
 var terrace:=preload("res://world/summer/terrace.gd").new()
 
@@ -483,7 +537,7 @@ func _load_profiles() -> void:
 				profiles[i].name=str(names[i])
 
 func _make_npcs() -> void:
-	var coords := [Vector2(-21,9),Vector2(-11,-25),Vector2(-10,-40),Vector2(-26,5),Vector2(-11,-8),Vector2(-11,14)]
+	var coords := [Vector2(-21,-5),Vector2(-11,-25),Vector2(-10,-40),Vector2(-26,-9),Vector2(-11,-8),Vector2(-11,14)]
 	for i in profiles.size():
 		var a := Avatar.new()
 		a.setup(profiles[i])
@@ -501,7 +555,7 @@ func _make_npcs() -> void:
 		var a := Avatar.new()
 		a.setup(kids[i])
 		add_child(a)
-		npcs.append({"node":a,"base":Vector2(-23.5-i%3*3.3,13+i*2.2),"phase":i*1.9})
+		npcs.append({"node":a,"base":Vector2(-23.5-i%3*3.3,-1+i*2.2),"phase":i*1.9})
 	
 func _make_audio() -> void:
 	ambience=AudioStreamPlayer.new()
@@ -551,7 +605,8 @@ func _make_menu() -> void:
 	controls.offset_top=18
 	ui.add_child(controls)
 	action_button=_button(controls,"Aktion / E",_do_action)
-	_button(controls,"Menü",_open_menu)
+	style_action(action_button)
+	style_action(_button(controls,"Menü",_open_menu))
 	menu=Control.new()
 	ui.add_child(menu)
 	menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)

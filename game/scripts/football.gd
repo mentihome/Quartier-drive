@@ -27,13 +27,19 @@ var goals:=0
 var cpu_goals:=0
 var timer:=90.0
 var cooldown:=0.0
+var touch_cooldown:=0.0
 var ai_cooldown:=0.0
 var return_pos:=Vector3.ZERO
 var return_heading:=0.0
-const CENTER=Vector3(70,155,0)
-const HALF_WIDTH=7.0
-const HALF_LENGTH=11.0
-const GOAL_WIDTH=2.25
+const Site=preload("res://world/summer/terrace.gd")
+const AWAY=Vector3(70,155,0)
+const HOME=Vector3(Site.CENTER.x,Site.LEVEL,Site.CENTER.y)
+const HALF_WIDTH=Site.HALF.x
+const HALF_LENGTH=Site.HALF.y
+const GOAL_WIDTH=Site.GOAL
+var CENTER:=HOME
+var return_pitch:=0.
+var return_yaw:=0.
 
 func setup(g:Node,w:Node3D) -> void:
 	life=g
@@ -70,6 +76,56 @@ func start(is_tournament:bool,r:int,exercise:="",teams:=false) -> void:
 	return_heading=world.heading
 	arena=Node3D.new()
 	world.add_child(arena)
+	return_pitch=world.pitch
+	return_yaw=world.avatar.rotation.y
+	CENTER=AWAY if tournament else HOME
+	if tournament:
+		_build_away()
+	else:
+		world.detail.pitch()
+		if life.marker: life.marker.hide()
+		life.summer.signboard.hide()
+		for n in world.npcs: n.label.hide()
+	ball=MeshInstance3D.new()
+	ball.mesh=preload("res://world/summer/football.tres")
+	arena.add_child(ball)
+	opponent=Avatar.new()
+	opponent.setup({"shirt":"#ff9100","pants":"#343c47","hair":"#594330"})
+	opponent.field_role="adult"+str((world.selected+1)%6) if drill=="pass" else "guest0"
+	opponent.visiting=drill!="pass"
+	arena.add_child(opponent)
+	indicator(opponent,opponent.visiting)
+	if drill!="":
+		opponent.visible=drill=="pass"
+		opponent.position=CENTER+Vector3(0,.76,-5)
+		opponent.rotation.y=PI
+		if drill=="dribble":
+			for point in GATES:
+				for side in [-1,1]:
+					_box(Vector3(point.x+1.25*side,.36,point.y),Vector3(.16,.72,.16),Color.GOLD)
+	if teams and not tournament and drill=="":
+		squad=preload("res://scripts/training_team.gd").new()
+		squad.setup(self)
+	life.zone="football"
+	life._refresh_visibility()
+	world.heading=0
+	world.pitch=-.38
+	reset_positions()
+	world.camera.position=world.player.position+Vector3(0,2,5)
+
+func indicator(actor:Node3D,visiting:bool):
+	var ring:=MeshInstance3D.new()
+	var shape:=TorusMesh.new()
+	shape.inner_radius=.37
+	shape.outer_radius=.43
+	shape.rings=24
+	shape.ring_segments=6
+	ring.mesh=shape
+	ring.position.y=-.705
+	ring.material_override=world._material(Color("#f04c28") if visiting else Color("#32e9e9"))
+	actor.add_child(ring)
+
+func _build_away():
 	_box(Vector3(0,-.2,0),Vector3(17,.4,26),Color("#608e45"),true)
 	for i in range(6):
 		_box(Vector3(0,.01,-10+i*4),Vector3(14,.025,2.0),Color("#739d53"))
@@ -91,46 +147,10 @@ func start(is_tournament:bool,r:int,exercise:="",teams:=false) -> void:
 		_box(Vector3(cos(a)*2.0,.045,sin(a)*2.0),Vector3(.12,.035,.12),Color.WHITE)
 	var signboard:=Label3D.new()
 	signboard.position=CENTER+Vector3(0,3.5,-12.5)
-	signboard.text="TRUBSCHACHEN · GRÜMPELTURNIER" if tournament else "NEIGHBORS · QUARTIERFUSSBALL"
+	signboard.text="TRUBSCHACHEN · GRÜMPELTURNIER"
 	signboard.font_size=60
 	signboard.outline_size=12
 	arena.add_child(signboard)
-	ball=MeshInstance3D.new()
-	var sphere:=SphereMesh.new()
-	sphere.radius=.22
-	sphere.height=.44
-	ball.mesh=sphere
-	ball.material_override=world._material(Color("#f4f4df"))
-	arena.add_child(ball)
-	# dark ball patches to show rotation
-	for v in [Vector3.UP,Vector3.DOWN,Vector3.LEFT,Vector3.RIGHT,Vector3.FORWARD,Vector3.BACK]:
-		var patch:=MeshInstance3D.new()
-		var pm:=SphereMesh.new()
-		pm.radius=.09
-		pm.height=.12
-		patch.mesh=pm
-		patch.position=v*.172
-		patch.material_override=world._material(Color("#333b3b"))
-		ball.add_child(patch)
-	opponent=Avatar.new()
-	opponent.setup({"shirt":"#ff9100","pants":"#343c47","hair":"#594330"})
-	arena.add_child(opponent)
-	if drill!="":
-		opponent.visible=drill=="pass"
-		opponent.position=CENTER+Vector3(0,.76,-5)
-		opponent.rotation.y=PI
-		if drill=="dribble":
-			for point in GATES:
-				for side in [-1,1]:
-					_box(Vector3(point.x+1.25*side,.36,point.y),Vector3(.16,.72,.16),Color.GOLD)
-	if teams and not tournament and drill=="":
-		squad=preload("res://scripts/training_team.gd").new()
-		squad.setup(self)
-	life.zone="football"
-	life._refresh_visibility()
-	world.heading=0
-	reset_positions()
-	world.camera.position=world.player.position+Vector3(0,2,5)
 
 func reset_positions() -> void:
 	if squad: squad.reset()
@@ -139,9 +159,11 @@ func reset_positions() -> void:
 	ball_pos=Vector2.ZERO
 	ball_velocity=Vector2.ZERO
 	cpu_pos=Vector2(0,-4)
-	world.player.position=CENTER+Vector3(0,1,4)
+	world.player.position=CENTER+Vector3(0,.9,4)
+	world.avatar.rotation.y=0.
 	world.player.velocity=Vector3.ZERO
 	cooldown=.5
+	touch_cooldown=0.
 	ai_cooldown=1.0
 	_move_ball(0.0)
 
@@ -150,6 +172,7 @@ func title_text() -> String:
 		var progress:="" if drill!="dribble" else "  %d/3" % gate
 		return INSTRUCTIONS[drill]+progress+"  ·  %d s" % ceili(timer)
 	var team:String=["Tal-Kicker","Dorf-Elf","Emmental-Freunde"][clampi(round_index,0,2)] if tournament else ("Tal-Kicker 3v3" if squad else "Nachbar")
+	if squad: return "Quartier-FC   %d  :  %d   Tal-Kicker     ·     %d s"%[goals,cpu_goals,ceili(timer)]
 	return ("Trubschachen · "+["Vorrunde","Halbfinal","Final"][clampi(round_index,0,2)] if tournament else "Quartier-Fussball")+"  |  DU "+str(goals)+" : "+str(cpu_goals)+" "+team+"  |  "+str(ceili(timer))+" s"
 
 func kick() -> void:
@@ -178,17 +201,23 @@ func kick() -> void:
 
 func tick(delta:float) -> void:
 	if not active: return
+	# Use the same playing rectangle as the chalk lines, with a short run-off.
+	var offset:Vector3=world.player.position-CENTER
+	world.player.position.x=CENTER.x+clampf(offset.x,-HALF_WIDTH-.55,HALF_WIDTH+.55)
+	world.player.position.z=CENTER.z+clampf(offset.z,-HALF_LENGTH-.55,HALF_LENGTH+.55)
 	timer=maxf(0,timer-delta)
 	cooldown=maxf(0,cooldown-delta)
+	touch_cooldown=maxf(0,touch_cooldown-delta)
 	ai_cooldown=maxf(0,ai_cooldown-delta)
 	var p:=Vector2(world.player.position.x-CENTER.x,world.player.position.z-CENTER.z)
 	if drill=="dribble" and p.distance_to(ball_pos)<.95:
 		var speed:=Vector2(world.player.velocity.x,world.player.velocity.z)
 		ball_velocity=speed+(p+speed.normalized()*.58-ball_pos)*5.0
 	# Soft dribbling: moving into the ball nudges it ahead.
-	if drill=="" and p.distance_to(ball_pos)<.78 and cooldown<=0 and Vector2(world.player.velocity.x,world.player.velocity.z).length()>.5:
+	if drill=="" and p.distance_to(ball_pos)<.78 and cooldown<=0 and touch_cooldown<=0 and Vector2(world.player.velocity.x,world.player.velocity.z).length()>.5:
 		ball_velocity=Vector2(world.player.velocity.x,world.player.velocity.z)*.75
-		cooldown=.12
+		# A soft touch must not swallow a deliberate shot or pass.
+		touch_cooldown=.12
 	if drill!="":
 		_train(p,delta)
 		return
@@ -208,13 +237,15 @@ func tick(delta:float) -> void:
 		var aim:=Vector2(sin(Time.get_ticks_msec()*.002)*1.6,HALF_LENGTH+.5)
 		ball_velocity=(aim-ball_pos).normalized()*(7.5+round_index*.8)
 		ai_cooldown=1.15
+	var previous:=ball_pos
 	ball_pos+=ball_velocity*delta
+	if squad: squad.defend(previous)
 	ball_velocity=ball_velocity.move_toward(Vector2.ZERO,2.6*delta)
 	if absf(ball_pos.x)>HALF_WIDTH:
 		ball_pos.x=clampf(ball_pos.x,-HALF_WIDTH,HALF_WIDTH)
 		ball_velocity.x*=-.65
 	if ball_pos.y<-HALF_LENGTH:
-		if absf(ball_pos.x)<GOAL_WIDTH:
+		if _inside_goal(previous):
 			goals+=1
 			if goals>=3: finish(true); return
 			reset_positions()
@@ -222,7 +253,7 @@ func tick(delta:float) -> void:
 			ball_pos.y=-HALF_LENGTH
 			ball_velocity.y=absf(ball_velocity.y)*.65
 	elif ball_pos.y>HALF_LENGTH:
-		if absf(ball_pos.x)<GOAL_WIDTH:
+		if _inside_goal(previous):
 			cpu_goals+=1
 			if cpu_goals>=3: finish(false); return
 			reset_positions()
@@ -231,8 +262,17 @@ func tick(delta:float) -> void:
 			ball_velocity.y=-absf(ball_velocity.y)*.65
 	_move_ball(delta)
 	if timer<=0:
-		if goals==cpu_goals: timer=30.0
+		if goals==cpu_goals and squad and life.summer.current()[0]=="M06":
+			abandon()
+			life.match_finished(false,false,true)
+		elif goals==cpu_goals: timer=30.0
 		else: finish(goals>cpu_goals)
+
+# Evaluate at the goal line, not at the end of the simulation step.
+func _inside_goal(previous:Vector2) -> bool:
+	var dz:=ball_pos.y-previous.y
+	var fraction:=clampf((signf(ball_pos.y)*HALF_LENGTH-previous.y)/dz,0.,1.) if absf(dz)>.00001 else 1.
+	return absf(lerpf(previous.x,ball_pos.x,fraction))<GOAL_WIDTH-.22
 
 func _train(player_pos:Vector2,delta:float) -> void:
 	var previous:=ball_pos
@@ -244,7 +284,7 @@ func _train(player_pos:Vector2,delta:float) -> void:
 		"pass":
 			complete=struck and ball_pos.distance_to(Vector2(0,-5))<.85
 		"shoot":
-			complete=struck and ball_pos.y < -HALF_LENGTH and absf(ball_pos.x)<GOAL_WIDTH
+			complete=struck and ball_pos.y < -HALF_LENGTH and _inside_goal(previous)
 		"dribble":
 			var point:Vector2=GATES[gate]
 			if previous.y>=point.y and ball_pos.y<point.y:
@@ -271,18 +311,7 @@ func _move_ball(delta:float) -> void:
 
 func finish(won:bool) -> void:
 	if not active: return
-	if squad:
-		squad.restore()
-		squad=null
-	active=false
-	drill=""
-	arena.queue_free()
-	world.player.position=return_pos+Vector3.UP*.2
-	world.player.velocity=Vector3.ZERO
-	world.heading=return_heading
-	world.camera.position=world.player.position+Vector3(0,2,3)
-	life.zone="outside"
-	life._refresh_visibility()
+	abandon()
 	life.match_finished(won,tournament)
 
 func abandon() -> void:
@@ -293,9 +322,16 @@ func abandon() -> void:
 	active=false
 	drill=""
 	arena.queue_free()
-	world.player.position=return_pos+Vector3.UP*.2
+	world.player.position=return_pos
 	world.player.velocity=Vector3.ZERO
 	world.heading=return_heading
+	world.pitch=return_pitch
+	world.avatar.rotation.y=return_yaw
 	world.camera.position=world.player.position+Vector3(0,2,3)
 	life.zone="outside"
-	life._refresh_visibility()
+	if not tournament:
+		for n in world.npcs: n.label.show()
+		life.summer.signboard.show()
+		world.detail.field_score.text="FC   %d : %d   GÄSTE"%[goals,cpu_goals]
+	life.summer.refresh()
+	world._update_camera(1.)

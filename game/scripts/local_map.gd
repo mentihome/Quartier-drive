@@ -27,8 +27,8 @@ func _draw() -> void:
 		draw_line(a+Vector2(-7,0),a+Vector2(14,-5),Color("#c9c9b8"),2.5,true)
 		draw_rect(Rect2(a+Vector2(12,-10),Vector2(15,14)),Color("#d4bca0"))
 	draw_rect(Rect2(point(0,-77)-Vector2(4,4),Vector2(12,21)),Color("#c4c6bd"))
-	draw_circle(point(-25,4),8,Color("#6fbc78"))
-	draw_rect(Rect2(point(-41,22),Vector2(17,10)),Color("#7fa773"),false,1.5)
+	draw_circle(point(-25,-10),8,Color("#6fbc78"))
+	draw_rect(Rect2(point(-52,-21),Vector2(18.9,27.5)),Color("#7fa773"),false,1.5)
 	for n in world.npcs:
 		if n.node.visible:
 			var p:Vector3=n.node.position

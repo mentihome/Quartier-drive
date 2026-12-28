@@ -31,7 +31,7 @@ func build(world,kit,corridor):
 	for j in 17:
 		bush(Vector2(-.1+j*.49,-85.4),j%3)
 	for j in 34:
-		bush(Vector2(-16.3,-1-j*.57),j%4)
+		if absf(9-j*.57)>1.65: bush(Vector2(-16.3,-1-j*.57),j%4)
 	for i in 11500:
 		var x:=rng.randf_range(-56,26)
 		var z:=rng.randf_range(-87,40)
@@ -39,9 +39,9 @@ func build(world,kit,corridor):
 		if absf(x-lane)<1.78 or (z < -62 and x>-13): continue
 		if x>lane and fposmod(z+54.9+(x-lane)*.294+1.8,22)<4: continue
 		if x>-19 and x<20 and z>8 and z<21: continue
-		if x<-12 and z>2 and z<24 and corridor.on_path(Vector2(x,z)): continue
+		if x<-12 and z>-12 and z<24 and corridor.on_path(Vector2(x,z)): continue
 		var h:=rng.randf_range(.08,.28)
-		if absf(x+35)<6.3 and absf(z-26)<4.2: continue
+		if absf(x+45)<9 and absf(z+10)<13: continue
 		if x>-44 and x<-17 and z>-10 and z<34: h*=.35
 		k.piece(w._ground_point(x,z),Vector3(.43,h,.43),Color("#9eb846").darkened(rng.randf()*.3),"grass",Basis(Vector3.UP,rng.randf()*TAU),"tuft",32)
 		if i%22==0 and h>.14:

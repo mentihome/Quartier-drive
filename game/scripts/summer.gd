@@ -28,6 +28,7 @@ var leaves:Array=[]
 var officer:Node3D
 var stage_size:=""
 var cup:Node3D
+var stand:Node3D
 var police_timer:=0.0
 
 func setup(life:Node) -> void:
@@ -44,14 +45,14 @@ func setup(life:Node) -> void:
 		if i<names.size(): n.name=names[i]
 		n.label.text="• "+n.name
 		n.home=n.base
-	w.npcs[8].home=Vector2(-21,9.7)
+	w.npcs[8].home=Vector2(-21,-4.3)
 	w.npcs[10].home=Vector2(-12,-7)
 	w.npcs[11].home=Vector2(-11,-7)
 	garage=g.doors.size()
 	for entry in [["Garage · Trikots",-2,-72],["Schuppen",-9,-48]]:
 		var p:Vector3=w._ground_point(entry[1],entry[2])
 		g.doors.append({"pos":p,"name":entry[0],"label":g._label3(entry[0],p+Vector3.UP*2.3)})
-	for a in [["shop","Quartierladen",-14,-34],["leaves","Laub sammeln",-43,23],["pass","Pass",-33,30],["dribble","Dribbling",-38,30],["shoot","Schuss",-40,26],["gate1","Start",-20,-20],["gate2","Slalom",-31,-14],["gate3","Ziel",-38,-5],["tree2","Schatzsuche",-46,3],["band","Bandprobe",-34,14],["dance","Tanzfläche",-34,9],["watch","Nachtwache",-8,-78]]:
+	for a in [["shop","Quartierladen",-14,-34],["leaves","Laub sammeln",-40,-14],["pass","Pass",-41,0],["dribble","Dribbling",-45,0],["shoot","Schuss",-49,0],["gate1","Start",-20,-20],["gate2","Slalom",-31,-14],["gate3","Ziel",-38,-5],["tree2","Schatzsuche",-28.5,5.5],["band","Bandprobe",-34,0],["dance","Tanzfläche",-34,-6],["watch","Nachtwache",-8,-78]]:
 		var p:Vector3=w._ground_point(a[2],a[3])
 		g.destinations.append({"pos":p,"name":a[1],"id":a[0],"label":g._label3(a[1],p+Vector3.UP*1.7)})
 		if a[0] in ["leaves","pass","dribble","shoot","band","dance"]:
@@ -60,11 +61,7 @@ func setup(life:Node) -> void:
 		if a[0].begins_with("gate"):
 			w._box(p+Vector3.UP,Vector3(.08,2,.08),Color.WHITE)
 			w._box(p+Vector3(.38,1.8,0),Vector3(.75,.4,.05),Color.CORAL)
-	g._make_item("ball","Trainingsball",w._ground_point(-12,-28,.24),Vector3.ONE*.45,Color.WHITE,"outside")
-	var ball:=SphereMesh.new()
-	ball.radius=.23
-	ball.height=.46
-	g.items.back().node.get_child(0).mesh=ball
+	g._make_item("ball","Trainingsball",w._ground_point(-12,-28,.135),Vector3.ONE*.25,Color.WHITE,"outside")
 	g._make_item("kit","Trikotkiste",Vector3(-90,180.3,-3),Vector3(.7,.55,.48),Color.TEAL,"room4")
 	g._make_item("pot","Blumentopf",Vector3(-90,180.3,-3),Vector3(.5,.54,.5),Color.PERU,"room5")
 	grill_index=g.items.size()
@@ -74,31 +71,20 @@ func setup(life:Node) -> void:
 	bowl.bottom_radius=.24
 	bowl.height=.5
 	g.items.back().node.get_child(0).mesh=bowl
-	letter=Node3D.new()
+	letter=preload("res://world/summer/invitation.gd").new()
 	w.add_child(letter)
-	letter.position=w._ground_point(-25,4,1.4)
-	for side in [-1,1]:
-		w.detail.shape(letter,Vector3(0,0,side*.3),Vector3(.44,.57,.02),Color.CORNSILK,false)
-		var print_text := Label3D.new()
-		print_text.text="FC   /   TRUBSCHACHEN\n____________________\n\nGRÜMPELTURNIER\n\n  ★  WANDERPOKAL  ★\n\nAnmälde bis Sunntig"
-		print_text.font_size=28
-		print_text.pixel_size=.00115
-		print_text.modulate=Color("164239")
-		print_text.outline_size=0
-		print_text.position=Vector3(0,0,side*.32)
-		print_text.rotation.y=PI if side<0 else 0
-		letter.add_child(print_text)
+	letter.position=w._ground_point(-25,-10,1.4)
 	for i in 4:
 		var row:=Node3D.new()
 		w.add_child(row)
 		lawn.append(row)
-		for j in 12:
-			w.detail.shape(row,w._ground_point(-40.5+j,23+i*2,.04),Vector3(1.02,.05,1.94),Color("#8da956") if i%2 else Color("#638b42"),false)
+		for j in 14:
+			w.detail.shape(row,w._ground_point(-51.5+j,-18.25+i*5.5,.04),Vector3(1.02,.05,5.5),Color("#8da956") if i%2 else Color("#638b42"),false)
 		var pile:=Node3D.new()
 		w.add_child(pile)
 		leaves.append(pile)
 		for j in 12:
-			w.detail.shape(pile,w._ground_point(-42+cos(j)*.7,22+i*1.3+sin(j)*.48,.11),Vector3(.36,.13,.23),Color("#b36e30") if j%2 else Color.GOLDENROD,true)
+			w.detail.shape(pile,w._ground_point(-40+cos(j)*.7,-17+i*1.3+sin(j)*.48,.11),Vector3(.36,.13,.23),Color("#b36e30") if j%2 else Color.GOLDENROD,true)
 	officer=g.Avatar.new()
 	officer.setup({"shirt":"#1f3676","pants":"#132548"})
 	w.add_child(officer)
@@ -107,14 +93,21 @@ func setup(life:Node) -> void:
 	badge.position.y=1.2
 	badge.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 	officer.add_child(badge)
-	cup=Node3D.new()
+	cup=preload("res://world/summer/trophy.gd").new()
 	w.add_child(cup)
-	cup.position=w._ground_point(-22,1,1)
-	w.detail.shape(cup,Vector3.ZERO,Vector3(.42,.13,.42),Color.DARK_SLATE_GRAY,false)
-	w.detail.shape(cup,Vector3.UP*.2,Vector3(.12,.38,.12),Color.GOLD,false)
-	w.detail.shape(cup,Vector3.UP*.5,Vector3(.48,.48,.48),Color.GOLD,true)
-	signboard=g._label3("",w._ground_point(-36,26,2.6))
-	for v in [Vector2(-10,-70),Vector2(-12,-32),Vector2(-13,-5),Vector2(-24,4),Vector2(-35,26)]:
+	cup.position=w._ground_point(-22,-13,1)
+	stand=Node3D.new()
+	w.add_child(stand)
+	stand.position=w._ground_point(-24,-10.65)
+	w.detail.shape(stand,Vector3.UP*.43,Vector3(.51,.86,.51),Color("#855e40"),false)
+	w.detail.shape(stand,Vector3.UP*.89,Vector3(.64,.07,.64),Color("#462e1c"),false)
+	var blue:=Color("#1876e6")
+	w.detail.shape(stand,Vector3(.26,.64,0),Vector3(.025,.075,.34),blue,false)
+	for side in [-1,1]:
+		w.detail.shape(stand,Vector3(.265,.64+side*.055,-.155),Vector3(.025,.065,.19),blue,false)
+		stand.get_child(-1).rotation.x=-side*.73
+	signboard=g._label3("",w._ground_point(-54,-10,3.8))
+	for v in [Vector2(-10,-70),Vector2(-12,-32),Vector2(-13,-5),Vector2(-24,-10),w.terrace.CENTER]:
 		var lamp:=OmniLight3D.new()
 		w.add_child(lamp)
 		lamp.position=w._ground_point(v.x,v.y,3)
@@ -128,7 +121,7 @@ func setup(life:Node) -> void:
 	night_actor.position=w._ground_point(-6,-80,.76)
 	smoke=Node3D.new()
 	w.add_child(smoke)
-	smoke.position=w._ground_point(-31,15)
+	smoke.position=w._ground_point(-31,1)
 	for i in 5:
 		var puff:=MeshInstance3D.new()
 		puff.mesh=SphereMesh.new()
@@ -245,6 +238,7 @@ func event(action:String,value:Variant=null) -> void:
 		state.help=value=="Zusammen"
 		if state.help: state.unity+=2
 		else: practice("Handwerk")
+	if action=="clue": practice("Spurensuche")
 	if action=="find": state.rival=0 if value=="Versöhnen" else 1
 	state.choices[a[0]+"-"+action]=value
 	state.step+=1
@@ -254,6 +248,8 @@ func event(action:String,value:Variant=null) -> void:
 	refresh()
 	g.save_progress()
 	if action=="goals": film.play("C03")
+	if action=="missing": film.play("C05")
+	if action=="find": film.play("C06")
 
 func practice(key:String) -> void:
 	var id:String=str(w.selected)
@@ -275,20 +271,22 @@ func skill(key:String) -> void:
 
 func refresh() -> void:
 	letter.visible=state.step==0
-	cup.visible=(state.step>=10 and state.step<21) or (state.step>=28 and state.get("champion",true))
+	stand.visible=state.step>=21 and state.step<28
+	cup.visible=(state.step>=10 and state.step<21) or (state.step>=27 and state.get("champion",true))
+	cup.position=w._ground_point(-28.5,5.5,.015) if current()[0]=="M10" else w._ground_point(-22,-13,1)
 	officer.visible=dark() and state.night in ["called","done"]
 	officer.position=w._ground_point(-7,-77,.76)
 	if stage_size=="" and state.choices.has("M12-build"):
 		stage_size=state.choices["M12-build"]
-		w.detail.stage(-31,15)
+		w.detail.stage(-31,1)
 		if stage_size=="Grosse Bühne":
-			for x in [-35,-27]: w._box(w._ground_point(x,15,.4),Vector3(3,.8,3.6),Color.SADDLE_BROWN)
+			for x in [-35,-27]: w._box(w._ground_point(x,1,.4),Vector3(3,.8,3.6),Color.SADDLE_BROWN)
 	for i in 4:
 		lawn[i].visible=state.step>=12
 		leaves[i].visible=state.step<13
 	var ready_pitch:bool=state.step>=14
 	if ready_pitch and not built:
-		w.detail.pitch(-35,26)
+		w.detail.pitch()
 		built=true
 	var display:String="NEIGBOURS FC  ·  "+str(state.badge)+"  "+str(state.strip)
 	if state.has("champion"): display+="  ·  "+("Pokal" if state.champion else "Medaille")
@@ -309,7 +307,7 @@ func refresh() -> void:
 		var n:Dictionary=w.npcs[i]
 		n.node.visible=not night and i!=w.selected and (i<6 or not smoke.visible)
 		n.base=n.home
-		if state.help and current()[0]=="M03" and i in [2,4,5]: n.base=Vector2(-42+i,20)
+		if state.help and current()[0]=="M03" and i in [2,4,5]: n.base=Vector2(-45+i,-6)
 		if i in state.team: n.label.text="FC · "+n.name
 	g._refresh_visibility()
 
@@ -383,6 +381,11 @@ func interact(id:String) -> bool:
 		else: g.notify(prompt())
 		return true
 	var a:=current()
+	if id=="wash" and a[1]=="game" and a[2]==id:
+		g._open_dialog("Die Wäscheleine","Ein dreieckiges Stück Stoff flattert zwischen zwei Tüchern. Was passt zum Pfeil am Sockel?",[
+			["Blauen Festwimpel abnehmen",func(): g.close_dialog(); skill("wash")],
+			["Rotes Handtuch prüfen",func(): g.close_dialog(); g.notify("Der Pfeil war blau. Schau noch einmal hin.")]])
+		return true
 	if a[2]!=id: return false
 	if a[1]=="free": return false
 	var entry:Dictionary=registry.entries[int(state.step)]

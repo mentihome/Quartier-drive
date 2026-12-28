@@ -29,12 +29,15 @@ var football: Node
 var activity: Node
 var skills: Dictionary = {}
 var marker: Label3D
+var world_labels:Array[Label3D]=[]
 var notice := ""
 var map_view:Control
 var notice_time := 0.0
 var tournament_round := 0
 var side_done: Array[String] = []
 var sprint := false
+var journal_button:Button
+var drop_button:Button
 var pass_button:Button
 var swap_button:Button
 var room_index := -1
@@ -63,6 +66,7 @@ func _label3(text_value:String,p:Vector3) -> Label3D:
 	l.text=text_value
 	l.position=p
 	l.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+	world_labels.append(l)
 	l.font_size=40
 	l.outline_size=10
 	l.modulate=Color("#fff4cf")
@@ -85,6 +89,7 @@ func _build_doors() -> void:
 		l.font_size=32
 		l.outline_size=8
 		l.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+		world_labels.append(l)
 		world.npcs[i].node.add_child(l)
 		world.npcs[i].label=l
 
@@ -93,57 +98,95 @@ func _build_items() -> void:
 	_make_item("basket","Wäschekorb",Vector3(-90,180.35,-3),Vector3(.55,.45,.45),Color("#d9dfce"),"room0")
 	_make_item("decor","Festdekoration",world._ground_point(-9,-25,.24),Vector3(.54,.4,.54),Color("#9f72b0"),"outside")
 	_make_item("tool","Werkzeugkiste",Vector3(-90,180.35,-3),Vector3(.52,.43,.32),Color("#506d8d"),"room2")
-	_make_item("snack","Picknickkorb",world._ground_point(-24,8,.26),Vector3(.48,.4,.38),Color("#cfa067"),"outside")
+	_make_item("snack","Picknickkorb",world._ground_point(-24,-6,.26),Vector3(.48,.4,.38),Color("#cfa067"),"outside")
 
 func _make_item(id:String,n:String,p:Vector3,size:Vector3,c:Color,z:String) -> void:
 	var root:=Node3D.new()
 	root.position=p
 	world.add_child(root)
 	var m:=MeshInstance3D.new()
-	var b:=BoxMesh.new()
-	b.size=size
-	m.mesh=b
-	m.material_override=world._material(c)
+	if id=="ball":
+		m.mesh=preload("res://world/summer/football.tres")
+		# The match camera uses an enlarged ball for visibility on a phone.
+		m.scale=Vector3.ONE*(size.y/m.mesh.height)
+	else:
+		var b:=BoxMesh.new()
+		b.size=size
+		m.mesh=b
+		m.material_override=world._material(c)
 	root.add_child(m)
+	if id=="kit": _dress_kit(m)
 	var l:=Label3D.new()
 	l.text=n
 	l.position=Vector3.UP*.85
 	l.font_size=30
 	l.outline_size=7
 	l.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+	world_labels.append(l)
 	root.add_child(l)
 	items.append({"id":id,"name":n,"node":root,"home":p,"zone":z,"initial_zone":z,"size":size,"done":false})
 
+func _kit_detail(parent:Node3D,at:Vector3,extent:Vector3,tint:Color) -> void:
+	var part:=MeshInstance3D.new()
+	var box:=BoxMesh.new()
+	box.size=extent
+	part.mesh=box
+	part.material_override=world._material(tint)
+	part.position=at
+	parent.add_child(part)
+
+func _dress_kit(mesh:MeshInstance3D) -> void:
+	# Parent detail under the existing mesh so rig grip offsets move every part.
+	var trim:=Color("#153c40")
+	var tape:=Color("#efb24d")
+	mesh.material_override=world._material(Color("#286567"))
+	_kit_detail(mesh,Vector3(0,.25,0),Vector3(.724,.06,.504),trim)
+	_kit_detail(mesh,Vector3(0,-.252,0),Vector3(.71,.05,.49),trim)
+	for side in [-1.,1.]:
+		_kit_detail(mesh,Vector3(.239*side,0,0),Vector3(.042,.57,.51),tape)
+		_kit_detail(mesh,Vector3(.36*side,.04,0),Vector3(.03,.09,.2),trim)
+		_kit_detail(mesh,Vector3(0,.02,.243*side),Vector3(.265,.123,.009),Color("#f4e8c7"))
+		var label:=Label3D.new()
+		label.text="FC  •  01"
+		label.font_size=40
+		label.pixel_size=.0012
+		label.modulate=trim
+		label.outline_size=0
+		label.position=Vector3(0,.02,.25*side)
+		label.rotation.y=PI if side<0 else 0.
+		mesh.add_child(label)
+
 func _build_destinations() -> void:
 	for data in [
-		["fest","Grosser Baum · Festplatz",Vector2(-24,4)],
+		["fest","Grosser Baum · Festplatz",Vector2(-24,-10)],
 		["laundry","Wäscheplatz",Vector2(-4,-12)],
-		["stage","Bühne · Dekoration abstellen",Vector2(-30,13)],
-		["pitch","Fussballplatz · Spielen",Vector2(-34,22)],
+		["stage","Bühne · Dekoration abstellen",Vector2(-30,-2)],
+		["pitch","Fussballplatz · Spielen",Vector2(-37,-10)],
 		["bus","Treffpunkt · Trubschachen",Vector2(-10,-62)],
 		["work","Werkbank · Werkzeug",Vector2(-7,12)],
-		["picnic","Picknick · Korb abstellen",Vector2(-22,11)],
-		["grill","Grill · Flügeli",Vector2(-28,1)],
+		["picnic","Picknick · Korb abstellen",Vector2(-22,-3)],
+		["grill","Grill · Flügeli",Vector2(-28,-13)],
 		["wash","Wäsche sortieren",Vector2(-4,-15)],
-		["garden","Garten · Rasenmähen",Vector2(-42,10)],
+		["garden","Garten · Rasenmähen",Vector2(-39,-7)],
 		["gelato","Glacestand",Vector2(-1,10)],
-		["cake","Tortenstation",Vector2(-26,9)],
-		["party","Festdekoration",Vector2(-28,15)]
+		["cake","Tortenstation",Vector2(-26,-5)],
+		["party","Festdekoration",Vector2(-28,1)]
 	]:
 		var p:Vector3=world._ground_point(data[2].x,data[2].y)
 		destinations.append({"id":data[0],"name":data[1],"pos":p,"label":_label3(data[1],p+Vector3.UP*2)})
-	
+
 func _make_ui() -> void:
 	ui=CanvasLayer.new()
 	ui.layer=4
 	add_child(ui)
 	objective=Label.new()
-	objective.position=Vector2(25,118)
-	objective.size=Vector2(1000,55)
+	objective.position=Vector2(24,88)
+	objective.add_theme_stylebox_override("normal",world.hud_panel(Color("#102a2dea"),true))
+	objective.size=Vector2(770,48)
 	objective.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	objective.add_theme_font_size_override("font_size",22)
 	objective.add_theme_color_override("font_color",Color("#fff1b4"))
-	objective.add_theme_constant_override("outline_size",7)
+	objective.add_theme_constant_override("outline_size",0)
 	ui.add_child(objective)
 	hint=Label.new()
 	hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
@@ -155,9 +198,10 @@ func _make_ui() -> void:
 	hint.add_theme_constant_override("outline_size",8)
 	ui.add_child(hint)
 	score_label=Label.new()
-	score_label.position=Vector2(25,176)
+	score_label.position=Vector2(24,142)
+	score_label.add_theme_stylebox_override("normal",world.hud_panel(Color("#102a2ddc")))
 	score_label.add_theme_font_size_override("font_size",18)
-	score_label.add_theme_constant_override("outline_size",6)
+	score_label.add_theme_constant_override("outline_size",0)
 	ui.add_child(score_label)
 	map_view=LocalMap.new()
 	map_view.setup(world,self)
@@ -175,9 +219,9 @@ func _make_ui() -> void:
 	actions.offset_bottom=-95
 	actions.grow_vertical=Control.GROW_DIRECTION_BEGIN
 	ui.add_child(actions)
-	_button(actions,"Ablegen / Schuss",drop_or_shoot)
+	drop_button=_button(actions,"Ablegen",drop_or_shoot)
 	_button(actions,"Sprint",func(): sprint=not sprint)
-	_button(actions,"Aufträge",journal)
+	journal_button=_button(actions,"Aufträge",journal)
 	_button(actions,"Speichern",_manual_save)
 	pass_button=_button(actions,"Pass · Q",pass_ball)
 	swap_button=_button(actions,"Wechsel · Tab",swap_control)
@@ -209,6 +253,7 @@ func _make_ui() -> void:
 func _button(parent:Control,text_value:String,fn:Callable) -> Button:
 	var b:=Button.new()
 	b.text=text_value
+	world.style_action(b)
 	b.add_theme_font_size_override("font_size",19)
 	b.custom_minimum_size=Vector2(0,44)
 	b.pressed.connect(fn)
@@ -300,7 +345,10 @@ func journal() -> void:
 	if held>=0: choices.append(["Gegenstand drehen",func(): items[held].angle=float(items[held].get("angle",0))+PI/2; close_dialog()])
 	var details:=_mission_text()
 	if summer.state.has("best"): details+="\nGarage-Cup · %.1f s" % summer.state.best
-	if summer.state.choices.get("contact-tal-kicker")==true: details+="\nFussballkontakt · Tal-Kicker"
+	if summer.state.choices.get("contact-tal-kicker")==true: details+="\nTal-Kicker · "+str(summer.state.choices.get("derby_result","Kontakt"))
+	if summer.state.step>=22: details+="\nSpur · Blauer Stoffpfeil"
+	if summer.state.step>=24: details+=" · Festwimpel"
+	if summer.state.step>=25: details+=" · Schuppen"
 	_open_dialog("Tag %d · "%summer.state.day+summer.clock_text(),details,choices)
 
 func advance(message:String) -> void:
@@ -558,31 +606,53 @@ func _refresh_visibility() -> void:
 	for d in doors: d.label.visible=zone=="outside"
 	for d in destinations: d.label.visible=zone=="outside"
 
+# Cap projected text size when walking past a sign or turning beside an NPC.
+# Use view depth so labels at the screen edges cannot grow across the player.
+func _size_world_labels() -> void:
+	var view:Transform3D=world.camera.global_transform.affine_inverse()
+	for label in world_labels:
+		var depth:float=-(view*label.global_position).z
+		var factor:float=clampf(depth/6.0,0.0,1.0)*smoothstep(1.2,2.5,depth)
+		if label!=marker:
+			factor*=1.-smoothstep(10.,16.,depth)
+		label.scale=Vector3.ONE*maxf(.001,factor)
+
 func tick(delta:float) -> void:
 	if not world.playing:
 		ui.hide()
 		return
 	ui.show()
+	_size_world_labels()
 	summer.tick(delta)
+	drop_button.visible=held>=0 and not football.active
+	journal_button.visible=not football.active
 	map_view.visible=not football.active
 	score_label.visible=not football.active
 	pass_button.visible=football.squad!=null
 	swap_button.visible=football.squad!=null
 	if held>=0:
 		var p:Vector3=world.player.global_position
-		items[held].node.position=p+Vector3(0,.12,-.72).rotated(Vector3.UP,world.avatar.rotation.y)
+		var offset:=Vector3(0,.12,-.72)
+		if items[held].id=="kit" and not world.avatar.model:
+			offset=Vector3(0,.07+world.avatar.body.position.y,-.425)
+		items[held].node.position=p+offset.rotated(Vector3.UP,world.avatar.rotation.y)
 		items[held].node.rotation.y=world.avatar.rotation.y+float(items[held].get("angle",0))
-		world.avatar.gesture(Time.get_ticks_msec()*.0003)
+		if items[held].id=="kit" and not world.avatar.model:
+			for arm in world.avatar.arms: arm.rotation.x=1.06
+		else:
+			world.avatar.gesture(Time.get_ticks_msec()*.0003)
 	if football.active:
 		world.action_button.text={"pass":"Pass","dribble":"Führen"}.get(football.drill,"Schuss")
 		football.tick(delta)
 		if not football.active: return
+		objective.size.x=536 if football.squad else 770
 		objective.text=football.title_text()
-		hint.text="Aktion / E: Schuss  •  Links: bewegen  •  Rechts: Kamera"
+		hint.text="E   Schuss     Q   Pass     Tab   Wechsel" if football.squad else "Aktion / E   Schuss"
 		if football.drill!="": hint.text="Links bewegen  •  Rechts Kamera  •  Menü zum Abbrechen"
 		if notice_time>0: hint.text=notice+"  |  "+hint.text
 		notice_time=maxf(0,notice_time-delta)
 	else:
+		objective.size.x=770
 		objective.text=_mission_text()
 		var c:=nearest()
 		hint.text=("Aktion / E: "+str(c.name)) if not c.is_empty() else "Entdecke das Quartier"
@@ -605,7 +675,7 @@ func _update_objective_marker() -> void:
 	if active:
 		score_label.text+="  •  Ziel "+str(roundi(_distance(p)))+" m"
 
-func match_finished(won:bool,tournament:bool) -> void:
+func match_finished(won:bool,tournament:bool,draw:=false) -> void:
 	matches+=1
 	if won: reputation+=5
 	if tournament and summer.current()[1] in ["cup","final"]:
@@ -617,8 +687,12 @@ func match_finished(won:bool,tournament:bool) -> void:
 		if won and mission==4:
 			mission=5
 			reputation+=10
+		var derby:bool=summer.current()[0]=="M06"
+		if derby:
+			summer.state.choices["derby_result"]="Remis" if draw else ("Sieg" if won else "Niederlage")
 		summer.event("match",won)
-		_open_dialog("Derby · "+("Sieg · +25 QF" if won else "Niederlage"),"Neuer Kontakt · Tal-Kicker. Beim Turnier sehen wir uns wieder!",[])
+		if derby: summer.film.play("C04")
+		else: _open_dialog("Derby","Sieg!" if won else "Niederlage",[])
 		return
 	if tournament and won:
 		tournament_round+=1
@@ -643,6 +717,7 @@ func _manual_save() -> void:
 func save_progress() -> bool:
 	var data:Dictionary={"mission":mission,"reputation":reputation,"trophies":trophies,"matches":matches,"side_done":side_done,"skills":skills}
 	data.version=2
+	data.ground_revision=1
 	data.summer=summer.state
 	data.selected=football.squad.original if football.squad else world.selected
 	data.held=held
@@ -656,6 +731,15 @@ func save_progress() -> bool:
 	notify("Speichern fehlgeschlagen!")
 	return false
 
+# V2 saves made before the terrace moved may be underground. Keep x/z and
+# mission ownership intact. Indoor coordinates are independent of terrain.
+func _restore_point(save:Dictionary,record:Array,lift:float) -> Vector3:
+	var p:=Vector3(record[1],record[2],record[3])
+	if record[0]=="outside" and not save.has("ground_revision"):
+		if p.x>=-70 and p.x<=-10 and p.z>=-40 and p.z<=50:
+			p.y=world._height(p.x,p.z)+lift
+	return p
+
 func _load_progress() -> void:
 	var v:Variant=Saves.restore()
 	if not v.is_empty():
@@ -667,7 +751,7 @@ func _load_progress() -> void:
 			if not v.objects.has(it.id): continue
 			var d:Array=v.objects[it.id]
 			it.zone=d[0]
-			it.node.position=Vector3(d[1],d[2],d[3])
+			it.node.position=_restore_point(v,d,it.size.y*.5)
 			it.node.rotation.y=d[4]
 			it.angle=d[5]
 		held=int(v.held)
@@ -677,7 +761,7 @@ func _load_progress() -> void:
 			var index:=int(loc[0].right(1))
 			world.player.position=doors[index].pos+Vector3.UP
 			enter_room(index)
-		world.player.position=Vector3(loc[1],loc[2],loc[3])
+		world.player.position=_restore_point(v,loc,.9)
 	else:
 		v=Saves.legacy()
 	if v is Dictionary:

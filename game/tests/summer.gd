@@ -33,6 +33,7 @@ func run():
 		assert(w.selected==(i+1)%6)
 	w._select(2)
 	for j in 85:
+		if s.film.scene_id!="": s.film.finish()
 		var a=s.current()
 		print(j," ",s.prompt()," ",g.zone)
 		if a[1]=="free": break

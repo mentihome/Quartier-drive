@@ -1,4 +1,7 @@
 # Roadmap NEIGHBORS
+
+Der nächste Integrationsschritt nach #21 ist die Prüfung der sechs gegenwärtig steuerbaren Rollen im Derby, der Torwartbalance, der Hand- und Fusskontakte in Bewegung und des Android-Updates mit gesichertem Testprofil. Bildabnahme und Messungen auf echter PC- und Android-Hardware stehen aus.
+
 Ein gemeinsames Projekt game/, Godot 4.8, offline, Android/PC. Status nur nach Nachweis. Abhängigkeiten haben Vorrang vor Wunschdatum.
 
 - **0.5.0 – Zusammenführen (P0)**: #8 Save-/CI-Vertrag, #7 Story-Kapitel 1 und #14 Figuren; getrennt integrieren, pro Merge Regression. #10 Wege/World-IDs, #12 funktionierenden Fussball erhalten, #13 grundlegende Bedienung. Ein Build mit unveränderter App-ID, Upgrade- und Geräteprüfung; Release-Draft #6. Kein 0.5-Tag, bis Integration und Abnahme stimmen.

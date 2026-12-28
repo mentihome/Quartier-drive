@@ -74,6 +74,7 @@ static func _position(d:Variant, length:int, carried:bool=false) -> bool:
 	return abs(d[1]+90)<=5 and abs(d[3])<=6 and abs(d[2]-180)<=5
 
 static func valid(v:Dictionary) -> bool:
+	if v.has("ground_revision") and not _integer(v.ground_revision,1,1): return false
 	if not _integer(v.get("version"),2,2) or not _errands(v): return false
 	for key in ["matches","reputation","trophies","skills","side_done"]:
 		if not v.has(key): return false

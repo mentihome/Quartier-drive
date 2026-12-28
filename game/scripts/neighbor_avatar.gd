@@ -91,6 +91,11 @@ func animate(delta: float,speed: float) -> void:
 	if route and delta > 0:
 		route.advance(self,world,delta)
 		speed=route.speed
+		if model:
+			if route_started:
+				model.get_meta("gaze").pivot+=angle_difference(previous_route_yaw,route.yaw)
+			previous_route_yaw=route.yaw
+			route_started=true
 	if model:
 		if controlled:
 			pace=speed
@@ -131,6 +136,9 @@ const ACTIVITIES := {
 	"gelato":"Reach", "pass":"Football", "dribble":"Football", "shoot":"Football"
 }
 var role := ""
+var field_role := ""
+var uniform_on:=false
+var visiting := false
 var model: Node3D
 var motion: AnimationPlayer
 var skeleton: Skeleton3D
@@ -138,6 +146,19 @@ var world
 var controlled := false
 var pace := 0.0
 var gesturing := false
+var staged_clip := ""
+
+func stage_pose(clip:String) -> void:
+	# StoryFilm supplies the same beats to the prototype and the active rig.
+	staged_clip=clip
+	if not controlled and grip:
+		grip.weight=0.
+		grip.squat=0.
+	if not clip.is_empty():pace=0.
+	if motion and clip.is_empty():
+		motion.speed_scale=1.
+		last_point=global_position
+
 var last_point := Vector3.ZERO
 var held_mesh: MeshInstance3D
 var grip: SkeletonModifier3D
@@ -155,6 +176,8 @@ var transfer_start := Vector3.ZERO
 var last_centre := Vector3.ZERO
 var last_yaw := 0.0
 var route:RefCounted
+var previous_route_yaw := 0.
+var route_started := false
 
 
 func _ready() -> void:
@@ -165,6 +188,9 @@ func _bind() -> void:
 	if not is_inside_tree() or is_queued_for_deletion():return
 	controlled=get_parent() is CharacterBody3D
 	world=get_parent().get_parent() if controlled else get_parent()
+	if not field_role.is_empty():
+		world=get_parent().get_parent()
+		role=field_role
 	if not world or not "npcs" in world:return
 	if controlled:
 		if world.avatar!=self:return
@@ -184,10 +210,10 @@ func _bind() -> void:
 				break
 	if role.is_empty():return
 	last_yaw=rotation.y
-	model=Library.load_id(role,not controlled)
+	model=Library.public_actor(role) if visiting else Library.load_id(role,not controlled)
 	if not model:return
 	for part_node in get_children():
-		if part_node is Node3D and not part_node is Label3D:part_node.hide()
+		if part_node is Node3D and not part_node is Label3D and not (part_node is MeshInstance3D and part_node.mesh is TorusMesh):part_node.hide()
 	add_child(model)
 	kitchen=model.find_child("Kitchen",true,false)
 	if kitchen:kitchen.hide()
@@ -207,6 +233,26 @@ func _bind() -> void:
 		skeleton.add_child(grip)
 		previous_zone=world.life.zone
 		last_held=world.life.held
+
+func shake_hand(target:Vector3,amount:float) -> void:
+	if not model:
+		arms[1].rotation.x=amount*1.1
+		return
+	if not grip:
+		grip=Grip.new()
+		skeleton.add_child(grip)
+	grip.targets={".R":target}
+	grip.weight=amount
+
+func stage_ball(centre:Vector3,amount:float,radius:=.125) -> void:
+	if not model or controlled:return
+	if not grip:
+		grip=Grip.new()
+		skeleton.add_child(grip)
+	var lateral:=global_basis.x.normalized()*radius
+	grip.targets={".L":centre-lateral,".R":centre+lateral}
+	grip.weight=smoothstep(.0,.22,amount)
+	grip.squat=.91*(1.-smoothstep(.12,.98,amount))*smoothstep(0.,.09,amount)
 
 func _release() -> void:
 	if is_instance_valid(held_mesh):held_mesh.position=Vector3.ZERO
@@ -238,6 +284,9 @@ func _transfer(item:Dictionary, picking:bool) -> void:
 	var half:float=(absf(lateral.dot(basis_item.x))*item.size.x+absf(lateral.dot(basis_item.z))*item.size.z)*.5
 	grip.squat=smoothstep(.04,.44,phase)*(1.-smoothstep(.52,.94,phase)) if remaining>0 and transition in ["Pickup","PutDown"] and pace<.1 else 0.
 	var handle:Vector3=centre+Vector3.UP*(item.size.y*.39)
+	if item.id=="ball":
+		handle=centre
+		half=item.size.x*.5
 	grip.targets={".L":handle-lateral*half,".R":handle+lateral*half}
 
 func _gait() -> String:
@@ -250,8 +299,9 @@ func _gait() -> String:
 func _player_clip(dt:float, life) -> String:
 	remaining=maxf(0,remaining-dt)
 	if life.zone!=previous_zone:
+		var doorway:bool=life.zone!="football" and previous_zone!="football"
 		previous_zone=life.zone
-		if life.zone!="football":
+		if doorway:
 			transition="OpenDoor"
 			remaining=.6
 	if last_held!=life.held:
@@ -281,7 +331,7 @@ func _player_clip(dt:float, life) -> String:
 	if gesturing:return "Gesture"
 	return ""
 
-func _dialogue(life) -> bool:
+func _dialogue(life,dt:float) -> bool:
 	var gaze=model.get_meta("gaze")
 	gaze.partner=null
 	if not life.dialog_open or life.dialog_box.get_child_count()==0:return false
@@ -290,6 +340,14 @@ func _dialogue(life) -> bool:
 		if npc.name!=title or not npc.node.visible:continue
 		if not controlled and npc.node!=self:continue
 		var other= npc.node if controlled else world.avatar
+		if route:
+			var offset:Vector3=other.global_position-global_position
+			var facing:=atan2(-offset.x,-offset.z)
+			var next:=rotate_toward(rotation.y,facing,dt*2.4)
+			gaze.pivot+=angle_difference(rotation.y,next)
+			rotation.y=next
+			route.yaw=next
+			previous_route_yaw=next
 		gaze.partner=other.skeleton
 		return true
 	return false
@@ -299,6 +357,22 @@ func _process(delta:float) -> void:
 	motion.active=is_visible_in_tree() and world.playing
 	if not motion.active:return
 	var life=world.life
+	var match_kit:bool=not visiting and (controlled or not field_role.is_empty() or (life.summer.film.scene_id=="C04" and role=="adult"+str(world.selected))) and (life.football.active or life.summer.film.scene_id=="C04")
+	if uniform_on!=match_kit and model.has_meta("jersey"):
+		uniform_on=match_kit
+		var tint:=Color("#e4b342") if life.summer.state.strip=="Gold" else Color("#267bd3")
+		model.get_meta("jersey").set_shader_parameter("team_tint",tint if uniform_on else Color.TRANSPARENT)
+	if not staged_clip.is_empty() and life.summer.film.scene_id!="":
+		var take:=staged_clip if motion.has_animation(staged_clip) else "Idle"
+		Library.animate(model,take,.16)
+		motion.speed_scale=0. if life.summer.film.paused else 1.
+		model.get_meta("gaze").partner=null
+		model.get_meta("gaze").turn=0.
+		if kitchen:kitchen.hide()
+		var foot:=.76*scale.y
+		lift=ground.lift(global_position,global_position.y-foot)
+		model.position.y=(lift-foot)/scale.y
+		return
 	var pivot:=.85 if controlled else .76*scale.y
 	var height:float=ground.lift(global_position,global_position.y-pivot) if life.zone=="outside" else 0.
 	lift=move_toward(lift,height,delta*2.8)
@@ -306,7 +380,7 @@ func _process(delta:float) -> void:
 	if not controlled and life.dialog_open:pace=0.
 	var clip:=_player_clip(delta,life) if controlled else ""
 	gesturing=false
-	if _dialogue(life) and clip=="":clip="Talk"
+	if _dialogue(life,delta) and clip=="":clip="Talk"
 	if clip=="":
 		clip="Idle" if pace<.05 else _gait()
 	if not motion.has_animation(clip):clip="Idle"

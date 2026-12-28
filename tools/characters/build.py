@@ -90,7 +90,7 @@ def rgb(c):
 def mesh(name, vs, fs, cs, ws):
     m = B.data.meshes.new(name)
     coords = np.array(vs)
-    if name not in ("Mobility", "Kitchen"):
+    if name not in ("Mobility", "Kitchen", "Fastening"):
         z = coords[:, 2]
         x = coords[:, 0]
         socket = np.exp(
@@ -160,14 +160,33 @@ def mesh(name, vs, fs, cs, ws):
                 weight = 0.0035 * exp(-(((z - 0.79) / 0.24) ** 2))
                 fold = sin(92 * x + 11 * z) + 0.48 * sin(175 * z + 39 * abs(x))
             elif 1.025 < z < 1.345 and abs(x) < 0.21:
-                weight = 0.006 * exp(-(((z - 1.119) / 0.107) ** 2))
+                weight = 0.006 * exp(-(((z - 1.119) / 0.107) ** 2)) * (0.62 + 0.38 * sin(19*x + 3*z))
                 fold = sin(106 * z + 4 * sin(17 * x) + 28 * abs(x)) + 0.46 * sin(
                     191 * z + 35 * x
                 )
+            elif outfit != "tank" and 1.35 < z < 1.51 and 0.175 < abs(x) < 0.29:
+                # A fan of tension folds running out from the armhole.
+                weight = 0.0033 * exp(-((abs(x)-0.228)/0.043)**2 - ((z-1.425)/0.065)**2)
+                fold = sin(145*z - 55*abs(x) + 9*y) + 0.36*sin(204*z + 102*abs(x))
             else:
                 continue
             vertex.co += normals[vertex.index] * (weight * (fold + 0.6))
         m.update()
+        # Dye the rib on the continuous subdivided mesh, avoiding seams
+        # between independently raised strips on the neckline triangles.
+        if name == "Henley" and outfit != "tank":
+            tint = m.color_attributes["Tint"]
+            for vertex in m.vertices:
+                x, y, z = vertex.co
+                band = 1.542 - z
+                if not (0.0 < band < 0.024 and abs(x) < 0.175):
+                    continue
+                edge = exp(-((band - 0.018) / 0.0016) ** 2)
+                ridge = exp(-((band - 0.009) / 0.008) ** 4)
+                color = tint.data[vertex.index]
+                color.color = (*np.array(color.color[:3]) * (1 - 0.31 * ridge - 0.2 * edge), 1)
+                vertex.co += vertex.normal * (0.0028 * ridge)
+            m.update()
     o.parent = rig
     o.modifiers.new("Skin", "ARMATURE").object = rig
     return o
@@ -218,6 +237,7 @@ def tube(points, r, c, w="head", n=6):
 
 
 def oval(p, r, c, w="head", n=12, k=8):
+    p = np.asarray(p, dtype=float)
     for i, t in enumerate(np.linspace(-1.57, 1.57, k + 1)):
         row = [
             add(p + np.array(r) * [cos(t) * cos(a), cos(t) * sin(a), sin(t)], c, w)
@@ -347,10 +367,10 @@ for f in fbody:
             p = V[i].copy()
             x, y, z = p
             h, b = face(*p)
-            c = rgb(skin) * (0.96 + random.random() * 0.07)
+            c = rgb(skin) * (0.978 + random.random() * 0.039)
             if shirt:
                 p += N[i] * (0.009 if outfit == "tank" else 0.003)
-                c = rgb(topcol) * (0.93 + 0.09 * sin(x * 125 + z * 14))
+                c = rgb(topcol) * (0.91 + 0.035 * sin(x * 125 + z * 14))
                 # patterns follow the mesh
                 if pattern == "check":
                     c *= 0.34 if int(z * 35) % 2 or int(abs(x) * 32) % 2 else 1.3
@@ -368,6 +388,12 @@ for f in fbody:
                     -(((abs(x) - 0.043) / 0.026) ** 2) - ((z - 1.66) / 0.019) ** 2
                 )
                 c *= np.array([1 + 0.08 * warmth, 1 - 0.22 * warmth, 1 - 0.15 * warmth])
+                # Broad occlusion stays in rest space through facial expressions.
+                if y < -0.095:
+                    orbit = exp(-((abs(x) - 0.031) / 0.021) ** 2 - ((z - 1.691) / 0.011) ** 2)
+                    crease = exp(-((abs(x) - 0.011) / 0.006) ** 2 - ((z - 1.646) / 0.004) ** 2)
+                    c *= 1 - 0.39 * orbit - 0.47 * crease
+                c *= 1 - 0.38 * exp(-((z - 1.565) / 0.027) ** 2)
                 if h or b:
                     p += N[i] * (
                         (
@@ -398,6 +424,69 @@ for f in fbody:
         row.append(cache[key])
     fs.append(row)
 flush("Henley")
+
+
+def button_band(garment):
+    """Fit a folded front placket to the finished rest mesh and its weights."""
+    from mathutils.bvhtree import BVHTree
+    from mathutils.geometry import barycentric_transform
+
+    surface = garment.data
+    surface.calc_loop_triangles()
+    triangles = [tuple(t.vertices) for t in surface.loop_triangles]
+    points = [v.co.copy() for v in surface.vertices]
+    tree = BVHTree.FromPolygons(points, triangles, all_triangles=True)
+
+    def fit(x, z):
+        hit, _, index, _ = tree.ray_cast(Vec((x, -0.55, z)), Vec((0, 1, 0)))
+        if hit is None:
+            return None
+        ids = triangles[index]
+        weights = barycentric_transform(
+            hit, *(points[i] for i in ids), Vec((1, 0, 0)), Vec((0, 1, 0)), Vec((0, 0, 1))
+        )
+        recipe = collections.defaultdict(float)
+        for i, amount in zip(ids, weights):
+            for entry in surface.vertices[i].groups:
+                recipe[garment.vertex_groups[entry.group].name] += max(0, amount) * entry.weight
+        return hit, dict(recipe) or "spine02"
+
+    # Hit each vertex separately so the seam tracks the collar and sternum.
+    cross_section = [(-.018, .001, .48), (-.016, .003, 1.48), (-.014, .003, .65),
+                     (-.002, .004, .88), (0., .005, .46), (.013, .004, .82),
+                     (.015, .004, 1.48), (.017, .001, .52)]
+    last = []
+    for z in np.linspace(1.538, 1.393, 35):
+        row = []
+        for x, depth, dye in cross_section:
+            sample = fit(x, z)
+            if sample is None:
+                return
+            p, groups = sample
+            row.append(add(p + Vec((0, -depth, 0)), rgb(topcol) * dye, groups))
+        for j in range(len(last) - 1):
+            fs.append([last[j], row[j], row[j+1], last[j+1]])
+        last = row
+    for z in (1.505, 1.461, 1.417):
+        sample = fit(0, z)
+        if sample is None:
+            return
+        p, groups = sample
+        oval(p + Vec((0, -.006, 0)), [.0078, .0024, .0078], "49352b", groups, 16, 5)
+        oval(p + Vec((0, -.007, 0)), [.0062, .002, .0062], "aa8661", groups, 12, 5)
+        for sign in (-1, 1):
+            oval(p + Vec((sign*.0017, -.009, 0)), [.001, .0005, .001], "332421", groups, 6, 4)
+
+
+default_band = "buttons" if outfit == "tee" and pattern == "plain" and years >= 18 else "none"
+if outfit != "tank" and profile.get("fastening", default_band) == "buttons":
+    button_band(sc.objects["Henley"])
+    if fs:
+        flush("Fastening")
+    else:
+        vs.clear()
+        cs.clear()
+        ws.clear()
 # Keep the shorts hem and piping skinned to the same vertices.
 boundary = collections.Counter()
 
@@ -471,7 +560,7 @@ for s, t in [(1, ".L"), (-1, ".R")]:
         (-0.149, 0.0032, "1c1312"),
     ]:
         oval([s * 0.030, y, 1.689], [r, 0.0013, r], c)
-    oval([s * 0.030 + 0.001, -0.1506, 1.691], [0.001] * 3, "ffffff", n=6, k=4)
+    oval([s * 0.030 + 0.001, -0.1506, 1.691], [0.0007] * 3, "ffffff", n=6, k=4)
     tube(
         [
             (s * x, y, z)
@@ -483,7 +572,7 @@ for s, t in [(1, ".L"), (-1, ".R")]:
                 (0.057, -0.139, 1.707),
             ]
         ],
-        [0.001, 0.003, 0.003, 0.002, 0.0004],
+        [0.0008, 0.0024, 0.0023, 0.0016, 0.00025],
         rgb(haircol) * 0.68,
         "Brow",
     )
@@ -505,6 +594,19 @@ for s, t in [(1, ".L"), (-1, ".R")]:
             for h in range(3):
                 fs.append(last[h : h + 2] + row[h : h + 2][::-1])
         last = row
+    # Curved lash line and lower lid taper into both canthi.
+    for upper in (False, True):
+        points, widths = [], []
+        for q in np.linspace(-1, 1, 17):
+            arch = sqrt(max(0, 1 - q * q))
+            points.append((s * (0.03 + 0.013 * q), -0.1524 + 0.007 * q * q,
+                           1.689 + (0.0043 if upper else -0.0046) * arch))
+            widths.append(0.00014 + arch * (0.00052 if upper else 0.00061))
+        tube(points, widths, rgb(haircol if upper else skin) * 0.68,
+             "Blink" if upper else "head", n=5)
+# Protect eyelids, lashes and pupils from the garment and hair decimator.
+flush("EyeDetail")
+for s, t in [(1, ".L"), (-1, ".R")]:
     # sneakers
     w = "foot" + t
     for i, (z, rx, ry, y, c) in enumerate(
@@ -1095,7 +1197,7 @@ image = B.data.images.new("Cotton", width=128, height=128, alpha=False)
 y, x = np.mgrid[:128, :128]
 noise = np.random.default_rng(7).uniform(-0.035, 0.035, x.shape)
 weave = (
-    0.908 + 0.034 * np.cos(tau * (x + y) / 4) + 0.019 * np.cos(tau * y / 8) + noise
+    0.91 + 0.015 * np.cos(tau * (x + y) / 4) + 0.009 * np.cos(tau * y / 8) + noise
 ).clip(0, 1)
 weave[:5, :5] = 1
 image.pixels.foreach_set(
@@ -1113,8 +1215,8 @@ nt.links.new(mix.outputs[0], shader.inputs[0])
 # Tangent-space twill map. Reserve a flat patch for untextured surfaces.
 normal_image = B.data.images.new("Twill normals", width=128, height=128, alpha=False)
 normal_image.colorspace_settings.name = "Non-Color"
-dx = 0.13 * np.cos(tau * (x + y) / 4) + noise
-dy = 0.12 * np.sin(tau * y / 8) + dx
+dx = 0.058 * np.cos(tau * (x + y) / 4) + noise
+dy = 0.064 * np.sin(tau * y / 8) + dx
 normals = np.stack([dx, dy, np.ones_like(x)], axis=2)
 normals /= np.linalg.norm(normals, axis=2, keepdims=True)
 normals[:6, :6] = [0, 0, 1]
@@ -1132,7 +1234,7 @@ for obj in sc.objects:
     m = obj.data
     uv = m.uv_layers.new(name="Weave")
     pos = np.array([tuple(v.co) for v in m.vertices])
-    uvcoord = np.column_stack([(pos[:, 0] + 0.31 * pos[:, 1]) * 3.3, pos[:, 2] * 3.3])
+    uvcoord = np.column_stack([(pos[:, 0] + 0.31 * pos[:, 1]) * 6.0, pos[:, 2] * 6.0])
     if obj.name == "Henley":
         cloth = np.array([1.008 < z < 1.56 and tank(x, y, z) > 0 for x, y, z in pos])
         uvcoord[~cloth] = 0.02
@@ -1140,7 +1242,36 @@ for obj in sc.objects:
         uvcoord[:] = 0.02
     indices = np.empty(len(m.loops), dtype=np.int32)
     m.loops.foreach_get("vertex_index", indices)
-    uv.data.foreach_set("uv", uvcoord[indices].astype(np.float32).ravel())
+    # Put non-cloth polygons on integer-offset UV islands. The shader reads
+    # the island per face, avoiding interpolation between cloth and skin.
+    # Multiples of one preserve repeat sampling in other glTF viewers.
+    uvloops = uvcoord[indices].copy()
+    uvloops[:, 0] += 4.0  # Keep repeating material coordinates clear of ID islands.
+    if obj.name != "Denim":
+        centres = np.array([tuple(poly.center) for poly in m.polygons])
+        px, py, pz = centres.T
+        island = np.full(len(px), -12.)  # shoes, props, painted metal
+        if obj.name == "Henley":
+            island[:] = -4.  # skin
+            island[np.array([1.008 < z < 1.56 and tank(x, y, z) > 0
+                             for x, y, z in centres])] = 0.
+        elif obj.name in ("Groom and trainers", "Mobility", "EyeDetail"):
+            rest_z = 1.53 + (pz - 1.53) / head
+            rest_y = (py + 0.05) / head - 0.05
+            island[rest_z > 1.55] = -8.  # hair
+            island[(abs(rest_z - 1.689) < 0.013) & (rest_y < -0.126)
+                   & (abs(px) < 0.055 * head)] = -10.  # eyes
+        counts = np.empty(len(m.polygons), dtype=np.int32)
+        m.polygons.foreach_get("loop_total", counts)
+        tags = np.repeat(island, counts)
+        fixed = tags != 0
+        uvloops[fixed] = 0.02
+        uvloops[fixed, 0] += tags[fixed]
+        skin_loops = tags == -4
+        points = pos[indices[skin_loops]]
+        uvloops[skin_loops, 0] += points[:, 0] * 0.36 + points[:, 1] * 0.12
+        uvloops[skin_loops, 1] += points[:, 2] * 0.36
+    uv.data.foreach_set("uv", uvloops.astype(np.float32).ravel())
 
 rig.animation_data_create()
 for name, n in actions(chair, infant, grilling, years):
@@ -1204,8 +1335,28 @@ def export(suffix):
 
 
 export("")
+# Apply the modifier on temporary mesh copies. Both budgets start with the
+# same bind mesh and weights, and the middle level retains all action tracks.
+originals = {}
+for o in list(sc.objects):
+    if o.type != "MESH" or o.name in ("EyeDetail", "Kitchen", "Fastening"):
+        continue
+    originals[o] = o.data
+    o.data = o.data.copy()
+    B.context.view_layer.objects.active = o
+    md = o.modifiers.new("Mid", "DECIMATE")
+    md.ratio = 0.44 if o.name in ("Henley", "Mobility") else 0.25
+    B.ops.object.modifier_move_to_index(modifier=md.name, index=0)
+    B.ops.object.modifier_apply(modifier=md.name)
+export("_mid")
+for o, source in originals.items():
+    temporary = o.data
+    o.data = source
+    B.data.meshes.remove(temporary)
 for o in list(sc.objects):
     if o.type != "MESH":
+        continue
+    if o.name == "EyeDetail":
         continue
     if o.name == "Kitchen":
         B.data.objects.remove(o, do_unlink=True)
@@ -1244,6 +1395,7 @@ export("_lod")
 for folder, suffix in [
     ("source", ".blend"),
     ("runtime", ".glb"),
+    ("runtime", "_mid.glb"),
     ("runtime", "_lod.glb"),
     ("runtime", ".json"),
 ]:

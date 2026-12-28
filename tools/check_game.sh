@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
+sha256sum --check tools/characters/cast.sha256
 logs=$(mktemp -d)
 echo "Godot logs $logs"
 check_game() {
@@ -10,7 +11,9 @@ check_game() {
 }
 check_game import --editor --import --quit
 check_game start --quit-after 120
-for test in save_integrity recovery smoke story_registry story_film chapter_one summer route training derby characters cast_quality world_graphics world_corridor; do
+for test in save_integrity recovery smoke story_registry story_film chapter_one summer route training derby derby_reel field_story characters cast_quality world_graphics world_corridor; do
     echo "Testing $test"
     check_game "$test" --fixed-fps 60 -s "tests/$test.gd"
 done
+echo "Testing campaign_walk"
+check_game campaign_walk --fixed-fps 15 -s tests/campaign_walk.gd
