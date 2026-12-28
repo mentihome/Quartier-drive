@@ -16,6 +16,7 @@ var hud:=preload("res://scripts/play_hud.gd").new()
 var dialog: PanelContainer
 var dialog_box: VBoxContainer
 var dialog_open := false
+var tips:=preload("res://scripts/neighbor_tips.gd").new()
 var greetings:=preload("res://scripts/greetings.gd").new()
 var conversation := preload("res://scripts/conversation.gd").new()
 var mission := 0
@@ -363,12 +364,14 @@ func talk(i:int,extra:=false) -> void:
 		return
 	var small_talk:=["Hesch scho Gluscht uf Pouletflügeli?","Heute gibt es noch viel zu erledigen.","Wir bringen das Quartier zusammen.","Wir planen ein Fest mit Musik und Glace.","Komm, wir spielen eine Runde Fussball.","Ich habe Ideen für die Dekoration."]
 	var response:String=small_talk[i%6] if i<6 else "Hoi! Heute spielen wir draussen."
-	if greetings.score(summer,world.selected,i)>0:
+	if tips.bond(self,i).get("hurt",false):
+		response="I bruuche no chli Zyt." if tips.bond(self,i).get("apology",false) else "Vorhär bisch du ganz schön grob gsi."
+	elif greetings.score(summer,world.selected,i)>0:
 		response="Schön, gsehni di wieder! Wöue mer zäme öppis aapacke?"
 	_speak(i,response,[
 		["Was läuft heute im Quartier?",func(): _answer(_mission_text(),i)],
 		["Kann ich dir helfen?",func(): _offer_help(i)],
-		["Wie geht es dir?",func(): _answer("Gut, danke! Schön, dass du da bist. Treffen wir uns später beim grossen Baum?",i)],
+		["Wie geht es dir?",tips.open.bind(self,i)],
 		["Spielen wir Fussball?",func(): _answer("Komm zum Fussballplatz. Dort kannst du ein Trainingsspiel gegen einen Nachbarn starten.",i)]
 	])
 
@@ -401,6 +404,7 @@ func _mission_text() -> String:
 func ledger() -> void:
 	var buttons:=[["Zurück",journal]]
 	if manual:buttons.append(["Jetzt speichern",func(): close_dialog();_manual_save()])
+	buttons.append(["Sympathie und Kontakte",tips.journal.bind(self)])
 	_open_dialog("Buchungen", "\n".join(summer.state.ledger.slice(-7)) if summer.state.ledger else "Noch keine Buchungen.",buttons)
 
 func journal() -> void:
@@ -772,6 +776,7 @@ func _size_world_labels() -> void:
 
 func tick(delta:float) -> void:
 	greetings.tick(self,delta)
+	tips.tick(self,delta)
 	if not world.playing:
 		ui.hide()
 		return

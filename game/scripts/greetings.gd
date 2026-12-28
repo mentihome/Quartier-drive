@@ -58,6 +58,20 @@ func tick(g,dt:float):
 	candidate=find_neighbor(g) if not partner else -1
 	button.visible=candidate>=0
 
+# Commit the exact pair before giving feedback. Keep the old value intact
+# if a save fails so retries cannot lose the daily opportunity.
+func store_bond(g,id:String,bond:Dictionary)->bool:
+	var state:Dictionary=g.summer.state
+	var had_bonds:=state.has("bonds")
+	var previous:Dictionary=state.get("bonds",{})
+	var updated:=previous.duplicate()
+	updated[id]=bond
+	state.bonds=updated
+	if g.save_progress():return true
+	if had_bonds:state.bonds=previous
+	else:state.erase("bonds")
+	return false
+
 func greet(g):
 	if partner or candidate<0 or candidate!=find_neighbor(g):return
 	var w=g.world
@@ -65,30 +79,23 @@ func greet(g):
 	var who:=candidate
 	var id:=pair(w.selected,who)
 	var state:Dictionary=s.state
-	var had_bonds:=state.has("bonds")
-	var previous:Dictionary=state.get("bonds",{})
-	var bond:Dictionary=previous.get(id,{"trust":0,"greeted":0})
+	var bond:Dictionary=state.get("bonds",{}).get(id,{"trust":0,"greeted":0})
 	var gained:=0
-	if int(bond.greeted)<int(state.day):
+	if int(bond.greeted)<int(state.day) and int(bond.get("hurt_day",0))<int(state.day):
 		var old:=int(bond.trust)
 		var level:=mini(100,old+1)
 		gained=level-old
-		var updated:=previous.duplicate()
-		updated[id]={"trust":level,"greeted":int(state.day)}
-		state.bonds=updated
-		# Commit once before announcing the point. A failed write leaves
-		# the day available for a retry and must not touch any wallet.
-		if not g.save_progress():
-			if not had_bonds:state.erase("bonds")
-			else:state.bonds=previous
-			return
+		if not store_bond(g,id,{"trust":level,"greeted":int(state.day)}):return
 	partner=w.npcs[who].node
 	visitor=w.selected
 	left=RESPONSE
 	candidate=-1
 	button.hide()
 	var key:String="hello."+Cast.IDS[who]
-	w.speech.show_line(key,partner,g.hint,"")
+	if bond.get("hurt_day",0)==state.day:
+		g.hint.text="Bis morn." if bond.get("apology",false) else "I bruuche chli Rueh."
+	else:
+		w.speech.show_line(key,partner,g.hint,"")
 	var points:=score(s,visitor,who)
 	var reason:="  +1 Sympathie" if gained else "  Sympathie"
 	g.notify(w.npcs[who].name+" · "+g.hint.text+reason+"  ·  "+str(points))

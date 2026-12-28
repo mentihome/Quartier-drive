@@ -10,6 +10,18 @@ Pro aktivem Erwachsenen und Gegenüber steigt die persönliche Sympathie am erst
 
 Die zwei Godot-Prozesse in `tools/check_game.sh` prüfen die Taste und simulierte Touch-Ereignisse, freie Sicht, Tageswechsel, die Rückkehr aus dem Menü und den Neustart mit einer zweiten Rolle. Für einen manuellen Vergleich in M01 am Werkstattweg vor dem ersten Briefkontakt G, danach E und 2 drücken. Nur die Beziehung darf sich ändern. Der Gesprächspartner soll sich nach der Geste wieder bewegen.
 
+## Konkrete Hilfe beim ersten Kontakt
+
+In M01 nach dem Gruss E drücken, «Witeri Frage» wählen und «Wie geht es dir?» fragen. Der Ablauf ist auch während der Suche nach einem Teammitglied verfügbar. Wenn noch eine andere geeignete erwachsene Figur unterwegs ist, bietet der Nachbar einen Tipp an.
+
+- **Annehmen** – Ein grüner Ring auf der kleinen Karte folgt der nächsten geeigneten Person höchstens 45 Sekunden lang. Die gelbe Zielmarkierung bleibt erhalten. Erst nach dem tatsächlichen Weg und der Frage zum Brief zählt der Kontakt. Personen, die den Brief bereits kennen oder schon im Team sind, werden bei der jeweiligen Suche ausgelassen.
+- **Freundlich ablehnen** – Das Gespräch endet ohne Änderung.
+- **Schroff antworten** – Die angesprochene Person zieht ihr Angebot zurück und verliert einen Sympathiepunkt. Eine Entschuldigung ändert die nächste Antwort. Der Punkt bleibt abgezogen. Ein späterer freundlicher Gruss zählt frühestens am Folgetag wieder. Der Hauptauftrag bleibt spielbar.
+
+Im Auftragsbuch unter «Kasse und Buchungen» → «Sympathie und Kontakte» stehen nur die Kontakte der aktuellen Rolle. Der grüne Ring erlischt beim Figurenwechsel, beim Wechsel des Missionsschritts und sobald die Person als Kontakt zählt. Die Markierung ist eine vorübergehende Orientierungshilfe. Im Speicherstand bleiben die Werte des Paares, bei einer Kränkung zusätzlich `hurt`, `hurt_day` und nach einer Entschuldigung `apology`.
+
+`tools/check_game.sh` startet ein frisches Profil für den Weg zur markierten Person. Drei weitere Prozesse prüfen die beiden Absagen, das Zurücknehmen einer Änderung bei einem Schreibfehler, den Neustart mit der zweiten Rolle, die Entschuldigung und den nächsten Tag. Der Weg zum Briefkontakt ist mit Touch-Ereignissen getestet. Der Hinweis hilft beim Finden einer Person. Die Navigation um Hindernisse bleibt beim Spieler.
+
 ## Sprachdateien
 
 Das Spiel liefert keine Aufnahmen mit. Für jeden Einsatz kann eine autorisierte Datei im Godot-Benutzerordner unter `user://speech/` liegen. Den Ordner im eigenen Profil anlegen. Keine Aufnahmen im Repository, in öffentlichen Beispielen oder in CI ablegen. Der Offline-Spielbetrieb erfordert weder Netzwerk noch Mikrofon. Der Musikordner für Frescoflow ist davon unabhängig.

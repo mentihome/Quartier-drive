@@ -45,19 +45,125 @@ func check_saved():
 
 func approach_neighbor(index:int):
 	for i in 6:
-		if g.greetings.candidate==index:return
+		if g.greetings.partner==w.npcs[index].node or g.greetings.candidate==index:return
 		var target:Vector3=w.npcs[index].node.global_position
 		await walk(Vector2(target.x,target.z))
 		await wait_frames(2)
 	assert(g.greetings.candidate==index)
 
+func ask_for_tip():
+	await approach_neighbor(1)
+	send(KEY_E)
+	assert(g.conversation.speaker==w.npcs[1].node)
+	send(KEY_2)
+	send(KEY_3)
+	await wait_frames(2)
+
+func decline():
+	await ask_for_tip()
+	send(KEY_2)
+	assert(not g.dialog_open and g.greetings.score(s,2,1)==2)
+	await ask_for_tip()
+	var path:=Saves.slot_path(0)
+	assert(DirAccess.make_dir_absolute(path+".tmp")==OK)
+	send(KEY_3)
+	assert(g.greetings.score(s,2,1)==2 and not g.tips.bond(g,1).has("hurt"))
+	assert(DirAccess.remove_absolute(path+".tmp")==OK)
+	send(KEY_1)
+	send(KEY_3)
+	assert(g.tips.bond(g,1).hurt and g.greetings.score(s,2,1)==1)
+	assert(Saves.restore().summer.bonds["adult2/adult1"].hurt_day==2)
+	assert(g.greetings.score(s,0,1)==1)
+	unchanged()
+	print("DECLINE PASS · neutral and harsh replies, failed write and retry")
+
+func repair():
+	assert(w.selected==2 and g.tips.bond(g,1).hurt)
+	assert(g.greetings.score(s,2,1)==1)
+	await ask_for_tip()
+	assert(g.dialog_box.get_child(1).text.contains("verletzt"))
+	send(KEY_1)
+	var saved:=Saves.restore()
+	assert(saved.summer.bonds["adult2/adult1"].apology)
+	for bad in [{"hurt":false},{"hurt_day":3},{"hurt_day":1},{"apology":"yes"},{"apology":1},{"extra":2}]:
+		var wrong:=saved.duplicate(true)
+		wrong.summer.bonds["adult2/adult1"].merge(bad,true)
+		assert(not Saves.valid(wrong))
+	key(KEY_ESCAPE)
+	await wait_frames(2)
+	await approach_neighbor(1)
+	send(KEY_G)
+	assert(g.greetings.score(s,2,1)==1 and not g.notice.contains("+1"))
+	await ask_for_tip()
+	assert(g.dialog_box.get_child(1).text.contains("Zyt"))
+	key(KEY_ESCAPE)
+	send(KEY_J)
+	await wait_frames(3)
+	click(g.dialog_box.get_child(2))
+	await wait_frames(3)
+	click(g.dialog_box.get_child(4))
+	await wait_frames(3)
+	assert(g.dialog_box.get_child(0).text.contains("Sympathie"))
+	assert(g.dialog_box.get_child(1).text.contains("braucht Zeit"))
+	key(KEY_ESCAPE)
+	s.time_jump()
+	s.time_jump()
+	await wait_frames(3)
+	await approach_neighbor(1)
+	send(KEY_G)
+	assert(g.greetings.score(s,2,1)==2 and not g.tips.bond(g,1).has("hurt"))
+	assert(not Saves.restore().summer.bonds["adult2/adult1"].has("hurt"))
+	assert(g.greetings.score(s,0,1)==1)
+	unchanged()
+	print("REPAIR PASS · cold reload, apology, journal, no instant points, greeting the next day")
+
+func follow_tip(index:int):
+	var start_pos:Vector3=w.player.global_position
+	# Follow the moving resident with the usual touch controller, without
+	# replacing the default mission target or entering the story from code.
+	var press:=InputEventScreenTouch.new()
+	press.position=Vector2(160,470)
+	press.pressed=true
+	w._unhandled_input(press)
+	var drag:=InputEventScreenDrag.new()
+	for tick in 260:
+		var delta:Vector3=w.npcs[index].node.global_position-w.player.global_position
+		var towards:=Vector2(delta.x,delta.z)
+		if towards.length()<1.8:break
+		drag.position=press.position+towards.normalized().rotated(w.heading)*90.
+		w._unhandled_input(drag)
+		await physics_frame
+	press.pressed=false
+	w._unhandled_input(press)
+	await wait_frames(5)
+	var distance:float=start_pos.distance_to(w.player.global_position)
+	print("FOLLOW ",distance," ",w.player.position," target ",w.npcs[index].node.position)
+	assert(g.tips.target==index and distance>10. and g.nearest().get("index")==index)
+	assert(s.state.seen.is_empty())
+	send(KEY_E)
+	assert(g.conversation.speaker==w.npcs[index].node)
+	await wait_frames(22)
+	send(KEY_1)
+	await wait_frames(25)
+	assert(g.tips.target<0 and s.state.seen==[index])
+	var saved:=Saves.restore()
+	assert(saved.summer.seen.size()==1 and saved.summer.seen[0]==index and saved.summer.step==1)
+	assert(saved.summer.bonds["adult0/adult1"].trust==1)
+	assert(saved.summer.ledger.is_empty() and saved.summer.club==250)
+	for amount in saved.summer.wallet:assert(amount==100)
+	print("FOLLOW PASS · moving tip, approach, conversation, single saved M01 contact")
+
 func run():
-	if "--reopen" in OS.get_cmdline_user_args():
+	if "--reopen" in OS.get_cmdline_user_args() or "--repair" in OS.get_cmdline_user_args():
 		assert(change_scene_to_file("res://world/main.tscn")==OK)
 		await attach_world()
 		assert(w.selected==2 and not w.started)
 		click(w.menu.enter)
 		await wait_frames(3)
+		if "--repair" in OS.get_cmdline_user_args():
+			await repair()
+			quit()
+			return
 		check_saved()
 		await approach_neighbor(1)
 		await wait_frames(2)
@@ -87,6 +193,7 @@ func run():
 		assert(next_day.trust==2 and next_day.greeted==2)
 		unchanged()
 		print("GREETING DAY PASS · night disabled, one more point for this pair on day two")
+		await decline()
 		print("GREETING COLD PASS · two personal bonds, unchanged story contacts and balances, no repeated reward")
 		quit()
 		return
@@ -135,7 +242,22 @@ func run():
 	send(KEY_2)
 	assert(g.dialog_open and not r.partner and g.dialog_box.get_child(1).text.contains("wieder"))
 	await wait_frames(24)
-	key(KEY_ESCAPE)
+	send(KEY_3)
+	await wait_frames(30)
+	send(KEY_1)
+	assert(not g.dialog_open and g.tips.target in [2,3,4,5] and g.tips.guide==1)
+	var pointed:int=g.tips.target
+	var from:Vector3=w.npcs[pointed].node.global_position
+	await wait_frames(32)
+	assert(g.map_view.visible and g.tips.target==pointed and w.npcs[pointed].node.global_position.distance_to(from)>.2)
+	unchanged()
+	print("TIP PASS · green ring on moving role ",pointed)
+	if "--follow" in OS.get_cmdline_user_args():
+		await follow_tip(pointed)
+		if not folder.is_empty():RenderingServer.frame_post_draw.disconnect(capture)
+		print("FOLLOW END ",frames)
+		quit()
+		return
 	if not folder.is_empty():
 		RenderingServer.frame_post_draw.disconnect(capture)
 		RenderingServer.render_loop_enabled=false
@@ -146,6 +268,7 @@ func run():
 	await wait_frames(4)
 	await approach_neighbor(1)
 	await wait_frames(2)
+	assert(g.tips.target<0)
 	assert(w.selected==2 and r.candidate==1 and r.score(s,2,1)==0)
 	key(KEY_G)
 	assert(r.partner==actor)

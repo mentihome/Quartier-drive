@@ -56,10 +56,17 @@ static func _bonds(bonds:Variant,day:int)->bool:
 		if a==b or not a.begins_with("adult"):return false
 		if a not in Cast.IDS or b not in Cast.IDS:return false
 		var item=bonds[id]
-		if not item is Dictionary or item.size()!=2:return false
+		if not item is Dictionary:return false
+		if item.has("hurt"):
+			if not b.begins_with("adult") or not item.hurt is bool or not item.hurt:return false
+			if not _integer(item.get("hurt_day"),1,day):return false
+			if item.has("apology") and (not item.apology is bool or not item.apology):return false
+			if item.size()!=(5 if item.has("apology") else 4):return false
+		elif item.size()!=2:return false
 		for field in ["trust","greeted"]:
 			var value=item.get(field)
 			if not _integer(value):return false
+		if item.has("hurt") and item.hurt_day<item.greeted:return false
 		if item.trust<0 or item.trust>100 or item.greeted<0 or item.greeted>day:return false
 	return true
 
