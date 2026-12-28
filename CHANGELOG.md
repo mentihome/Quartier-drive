@@ -1,5 +1,7 @@
 # Changelog
 
+- **0.5.0 · PR #21** – Die [Sohlenprüfung an den Stufen](docs/review/tour-050/README.md#fussbewegung-über-die-stufenkante) umfasst jetzt auch den schwingenden Fuss und die sechs spielbaren Erwachsenen.
+
 - **0.5.0 · PR #21** – Der dreistufige Bühnenaufgang aus #27 trägt die Spielfigur. Die Füsse verwenden die sichtbaren Tritthöhen. Zusätzliche Prüfung aus zwei schrägen Richtungen und beim Rückweg.
 - **0.5.0 · PR #21** – [Endstand und Handschlag](docs/review/tour-050/README.md#nach-dem-freien-3-gegen-3) beim freien 3 gegen 3. Getrennte Tasten und freie Sicht auf das Duo bei M15. Griff unter die Kistenleiste und mehr Platz für Knie und Unterarm. Der CI-Test für das Android-Upgrade prüft die Bereitschaft des Paketdiensts.
 

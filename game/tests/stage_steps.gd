@@ -2,6 +2,27 @@ extends "res://tests/world_corridor.gd"
 
 const Stride = preload("res://scripts/stride_contact.gd")
 
+# Sample after the solver while the modified bone transforms still exist.
+# Use the actual hard edges of the boards, independently of the blend.
+class ShoeProbe extends SkeletonModifier3D:
+	var stance: Stride
+	var base: Vector3
+	var minimum := INF
+	var samples := 0
+
+	func _process_modification():
+		var rig := get_skeleton()
+		for leg in stance.legs:
+			var foot := rig.get_bone_global_pose(leg.ankle)
+			var ankle := rig.to_global(foot.origin) - base
+			var axis := (rig.global_basis * foot.basis * leg.sole_axis).normalized()
+			for length in [-.046, 0., .144]:
+				var point: Vector3 = ankle + axis * length
+				if absf(point.x) > 1. or point.z < -2.78 or point.z > -1.75: continue
+				var level := clampi(floori((point.z + 2.78) / .34) + 1, 1, 3)
+				minimum = minf(minimum, point.y - stance.clearance - level * .2)
+				samples += 1
+
 # Walk straight up the centre of the steps, then reverse off the deck.
 # 30 Hz, using the same controller and capsule as a normal walk.
 func run():
@@ -43,7 +64,26 @@ func run():
 		assert(w.player.is_on_floor() and w.player.position.z < -3.0)
 		assert(absf(w.player.position.y - .85 - stage.y) < .02)
 	assert(levels.has_all([1,2,3]) and peak < .65)
-	for side in [1, -1]: await diagonal(stage, side)
+	var roles := 6 if "--all-roles" in OS.get_cmdline_user_args() else 1
+	for role in roles:
+		if role != w.selected:
+			w._open_menu()
+			w._select(role - w.selected)
+			w.menu.enter.pressed.emit()
+			for i in 4: await physics_frame
+			summer.film.finish()
+			w.heading = 0.
+			stance = null
+			for node in w.avatar.skeleton.get_children():
+				if node is Stride: stance = node
+		assert(stance and w.selected == role)
+		var probe := ShoeProbe.new()
+		probe.stance = stance
+		probe.base = stage
+		w.avatar.skeleton.add_child(probe)
+		for side in [1, -1]: await diagonal(stage, side)
+		print("SOLE ", role, " samples ", probe.samples, " minimum ", probe.minimum)
+		assert(probe.samples > 450 and probe.minimum >= -.025)
 	print("STEPS PASS ", levels, " planted ", planted, " peak ", peak)
 	w.queue_free()
 	await process_frame

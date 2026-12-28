@@ -4,6 +4,8 @@ extends SkeletonModifier3D
 
 const Steps = preload("res://scripts/stage_steps.gd")
 
+const MAX_DROP := .063
+
 class Leg:
 	var hip: int
 	var knee: int
@@ -146,6 +148,7 @@ func _process_modification() -> void:
 		knee_out = avatar.grip.squat * clampf(.97 - avatar.grip.box_depth, 0., .20)
 	var shift := _turn_steps(clip == "Idle")
 	var lowering := absf(shift)
+	var stairs: Steps = avatar.world.detail.stage_stairs
 	for leg in legs:
 		var foot := sk.get_bone_global_pose(leg.ankle)
 		var ankle := sk.to_global(foot.origin)
@@ -181,10 +184,18 @@ func _process_modification() -> void:
 			var correction := clampf(y + clearance + lift - ankle.y, -.22, .115)
 			target.y += correction * weight
 			lowering = maxf(lowering, -correction * weight)
+		# The pelvis can drop after this pass. Solve the swing foot too
+		# if that drop would put it below the front of a wooden tread.
+		if is_instance_valid(stairs) and absf(target.z - stairs.base.z - Steps.FIRST) < 1.4:
+			var sole: Vector3 = (sk.global_basis * foot.basis * leg.sole_axis).normalized()
+			var offset := stairs.sole_lift(target, sole, clearance)
+			if offset > -MAX_DROP - .002:
+				target.y += maxf(0., offset)
+				weight = 1.
 		leg.goal = target
 		leg.influence = weight
 	last_clip = clip
-	pelvis = move_toward(pelvis, minf(.063, lowering), get_process_delta_time() * .65)
+	pelvis = move_toward(pelvis, minf(MAX_DROP, lowering), get_process_delta_time() * .65)
 	if pelvis > 0. or shift != 0.:
 		var root := sk.get_bone_global_pose(root_bone)
 		root.origin += Vector3.RIGHT * shift - sk.global_basis.inverse() * Vector3.UP * pelvis

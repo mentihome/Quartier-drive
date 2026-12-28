@@ -209,9 +209,15 @@ Der [Aufgang aus #27](https://github.com/mentihome/Quartier-drive/commit/9c7830d
 
 ```sh
 XDG_DATA_HOME=$(mktemp -d) godot --headless --path game --fixed-fps 30 \
-  -s tests/stage_steps.gd --quit-after 1100
+  -s tests/stage_steps.gd --quit-after 3700 -- --all-roles
 XDG_DATA_HOME=$(mktemp -d) godot --headless --path game --fixed-fps 30 \
   -s "$PWD/tools/characters/check_stride.gd" --quit-after 1400
 ```
 
 Die erste Prüfung beginnt mit zwei geraden Wegen aus unterschiedlichen Abständen. Danach startet die Figur 70 cm rechts und links der Mitte. Auf der Rampenseite drückt sie zunächst gegen den Handlauf. Bei beiden schrägen Wegen geht sie mit demselben Stickausschlag auf die Bühne, hält an und kehrt zurück. Bergab bremst sie früher. Der Test prüft jeden Bewegungsabschnitt bei 30 Bildern pro Spielsekunde auf Bodenkontakt und eine Rückkehr bis auf 5 cm zum Ausgangspunkt. Er kontrolliert die Auflagepunkte der Füsse auf den drei Stufen beim geraden Gang. Die separate Rollstuhlfahrt verwendet vorgegebene Wegpunkte. Eine eigenständige Anfahrt vom Quartierweg und ein Sprint über die Aussenkante bleiben offen.
+
+### Fussbewegung über die Stufenkante
+
+In der Seitenaufnahme von 2a19181 verschwand im Vorschwingen ein Schuh im Holz. Das Anheben berücksichtigt jetzt den Abstand von Ferse, Mitte und Spitze zur jeweils nächsten Kante. Die Bewegung beginnt bis zu 12 cm vor der Kante. Sie bleibt auch aktiv, wenn sich die Hüfte senkt. Die Bewegung der Spielerkapsel und die Stufenmasse bleiben gleich.
+
+Mit `--all-roles` wechselt die Prüfung über das Figurenmenü durch alle sechs Erwachsenen. Sie misst drei geschätzte Sohlenpunkte nach der Beinkorrektur an den harten Stufengrenzen. Pro Figur müssen mehr als 450 Messpunkte erfasst sein. Eine Unterschreitung um mehr als 25 mm schlägt fehl. Ohne die Option laufen beide schrägen Wege mit der ersten Figur. Die Messung deckt weder die vollständige Schuhoberfläche noch einen Sprint, Körperdrehungen am Rand oder private Modelle ab.
