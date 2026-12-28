@@ -1,0 +1,44 @@
+Testing campaign_walk
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+0 read destination outside
+1 meet npc outside
+1 meet npc outside
+2 pick item outside
+4 pick door outside
+4 pick item room4
+5.0 bring exit room4
+6.0 plan npc outside
+7.0 invite npc outside
+7.0 invite npc outside
+7.0 invite npc outside
+8.0 strip destination outside
+9.0 badge destination outside
+10.0 help destination outside
+11.0 game destination outside
+12.0 game destination outside
+13.0 goals destination outside
+14.0 game destination outside
+15.0 game destination outside
+16.0 game destination outside
+17.0 check destination outside
+18.0 check destination outside
+19.0 check destination outside
+20.0 match destination outside
+GOAL 1 0
+GOAL 2 0
+GOAL 3 0
+21.0 missing destination outside
+22.0 game destination outside
+22.0 game destination outside
+23.0 colour npc outside
+24.0 clue npc outside
+Locating shed (-9.0, -0.236, -48.0)
+25.0 knock door outside
+26.0 pot item room5
+27.0 find exit room5
+27.0 find destination outside
+M01-M10 PLAYTHROUGH PASS
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+ROUTE PASS · garage, tree, derby, C04, M07
