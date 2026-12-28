@@ -16,5 +16,6 @@ window/handheld/orientation=0
 [rendering]
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
+limits/opengl/max_lights_per_object.android=4
 environment/defaults/default_clear_color=Color(0.55,0.72,0.85,1)
 textures/vram_compression/import_etc2_astc=true

@@ -1,5 +1,7 @@
 # Changelog
 
+- **0.5.0 · PR #21** – Android verwendet höchstens vier lokale Lichtquellen je Typ und Objekt. Der isolierte Upgrade-Test prüft bei beiden Kaltstarts das erste Menübild, Shaderfehler und Spielstände.
+
 - **0.5.0 · PR #21** – Die Gesprächskamera berücksichtigt die Hecken am Quartierweg. Die Augenprüfung aus #27 misst den Lidschluss am animierten Kopf.
 
 - **0.5.0 · PR #21** – Die erste spielbare Figur trägt den [lizenzierten Pilotkopf aus #27](docs/characters/review/dialogue.md) mit zwei beweglichen Augen und Lidern. Rollenkennung und Spielstand bleiben erhalten.

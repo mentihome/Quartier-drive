@@ -14,3 +14,17 @@ install_test_apk() {
     echo 'Android package manager did not become ready' >&2
     return 1
 }
+
+# Never print a complete boot log or a save file on the successful path.
+check_android_rendering() {
+    local log=$1
+    if [[ ! -s $log ]] || ! grep -Fq 'NEIGHBORS menu frame gl_compatibility lights 4' "$log"; then
+        echo 'Missing Android menu frame with the expected graphics profile' >&2
+        return 1
+    fi
+    if grep -Ei 'Program linking failed|GL_MAX_FRAGMENT_UNIFORM_VECTORS|shader compilation failed|SCRIPT ERROR:|FATAL EXCEPTION:' "$log"; then
+        echo 'Android launch reported rendering or runtime errors' >&2
+        return 1
+    fi
+    echo 'Android startup log checked for shader and script failures'
+}

@@ -75,11 +75,15 @@ device shell -T run-as "$pkg" cat "$file" | cmp - "$seed"
 echo 'APK update retained the original synthetic save byte for byte'
 component=$(device shell cmd package resolve-activity --brief "$pkg" | tr -d '\r' | tail -1)
 [[ $component == "$pkg/"* ]]
+shader_failure=0
 for pass in 1 2; do
+    # Only this disposable AVD. A successful save can hide a broken 3D shader.
+    device logcat -c
     device shell am start -W -n "$component"
     # Android can report "Status: ok" before Godot has drawn its first menu.
     # The emulator can still be in portrait orientation at the first input.
     # Use the real keyboard and touch paths and test the backup before retrying.
+    menu_ready=0
     for attempt in {1..40}; do
         sleep 4
         if ! device shell pidof "$pkg" >/dev/null; then
@@ -88,6 +92,10 @@ for pass in 1 2; do
         fi
         if device shell -T run-as "$pkg" cat "$file.bak" > "$work/backup" 2>/dev/null \
                 && cmp -s "$seed" "$work/backup"; then break; fi
+        if (( ! menu_ready )); then
+            if ! device logcat -d -s godot:I | grep -F 'NEIGHBORS menu frame ' ; then continue; fi
+            menu_ready=1
+        fi
         if (( attempt % 2 )); then
             device shell input keyevent 66
         else
@@ -95,12 +103,14 @@ for pass in 1 2; do
         fi
     done
     sleep 2
+    device logcat -d -s godot:I AndroidRuntime:E libc:F > "$work/launch-$pass.log"
+    if ! check_android_rendering "$work/launch-$pass.log"; then shader_failure=1; fi
     if ! device shell -T run-as "$pkg" cat "$file.bak" > "$work/backup" \
             || ! cmp -s "$seed" "$work/backup"; then
         echo "No matching backup after cold start $pass"
         # Do not print fixture data. Keep the useful engine and crash lines,
         # which may have scrolled out of the tail due to injected input events.
-        device logcat -d -s godot:I AndroidRuntime:E libc:F | tail -60
+        tail -60 "$work/launch-$pass.log"
         exit 1
     fi
     echo "Verified backup after cold start $pass at attempt $attempt"
@@ -118,3 +128,4 @@ assert data["summer"]["seen"] == [0, 1]
 print("UPGRADE PASS, restored step 6, selected 2, wallet 137, seen [0,1]")
 PY
 done
+exit "$shader_failure"
