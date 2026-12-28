@@ -24,10 +24,22 @@ func check_actor(actor:Node3D):
 	var worst:=0.
 	var highest:=0.
 	var lowest:=INF
+	var min_outward:=INF
+	var max_outward:=-INF
+	var shoulder_id:int=sk.find_bone("upperarm01.R")
+	var elbow_id:int=sk.find_bone("lowerarm01.R")
+	assert(shoulder_id>=0 and elbow_id>=0)
 	for frame in range(85):
 		player.seek(frame/24.,true)
 		for node in sk.get_children():
 			if node is SkeletonModifier3D:node._process_modification()
+		# Check the near-vertical reach and the lifted position across body
+		# sizes. This measures lateral travel, not mesh intersections.
+		var shoulder:Vector3=sk.get_bone_global_pose(shoulder_id).origin
+		var elbow:Vector3=sk.get_bone_global_pose(elbow_id).origin
+		var outward:=shoulder.direction_to(elbow).dot(Vector3.LEFT)
+		min_outward=minf(min_outward,outward)
+		max_outward=maxf(max_outward,outward)
 		var finger:Vector3=sk.get_bone_global_pose(sk.find_bone("finger3-1.R")).origin
 		var wrist:Vector3=sk.get_bone_global_pose(sk.find_bone("wrist.R")).origin
 		var palm:Vector3=sk.to_global(finger.lerp(wrist,.23))
@@ -43,6 +55,8 @@ func check_actor(actor:Node3D):
 	print("Maximum palm-to-handle-axis distance in metres ",worst)
 	print("Maximum wing-to-tip distance in metres ",highest)
 	print("Minimum wing centre height in metres ",lowest)
+	print("Outward elbow displacement in upper-arm lengths ",min_outward," to ",max_outward)
+	assert(min_outward>.075 and max_outward<.65)
 	assert(worst<.005)
 	assert(highest<.005)
 	actor.free()

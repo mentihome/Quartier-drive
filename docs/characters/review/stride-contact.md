@@ -46,3 +46,15 @@ Die PNG-Dateien liegen im Godot-Benutzerordner unter `stride-off-*.png` und `str
 * An der kleinen Bühne sind die drei sichtbaren Treppenstufen in `neighborhood.gd` Dekoration. Die Kapsel läuft auf dem Gelände bis zur senkrechten Bühnenkollision. Die Rampenprüfung nutzt den vorhandenen schrägen Collider. Für #8 und #10 bleibt eine abgestimmte begehbare Treppengeometrie mit getrennten Trittflächen nötig.
 * Die Bühnenzufahrt ist eng. Vor dem Lautsprecher muss die Wendefläche in der Welt geprüft werden. Die Teststrecke enthält keine selbstständige Suche nach einer freien Bühnenzufahrt.
 * Die Abtastung ist auf den gesteuerten Zweibeiner und eine Rollstuhlroute begrenzt. Im aktiven Fall kommen bis zu zwei beziehungsweise drei kurze Bodenabfragen je Physikschritt hinzu. Übergänge, abrupte Richtungswechsel, Fussball und längere Sitzungen auf Zielgeräten bleiben für die visuelle und technische Abnahme offen.
+
+## Nachtest mit dem gemeinsamen Stand 0e2aac3
+
+Für den neuen Test wurde #21 einschliesslich #24 eingebunden. Der Abschnitt oben dokumentiert den früheren Stand. Auf dem aktualisierten Bewegungscontroller ergaben sich 215 Höhenmessungen und 195 horizontale Paare. Die mittlere Höhenabweichung sank mit der Fusskorrektur von 26,06 auf 3,75 mm. Die horizontale Abweichung sank von 1,86 auf 0,94 mm. Kiste, Wendung und Handpunkt am Greifring bestanden die bisherige Kontaktprüfung. Der Testaufbau setzt die Endpunkte der Rollstuhlroute weiterhin selbst. Kollisionsflächen der sichtbaren Treppenstufen und der selbständige Weg zur Rampe bleiben offen.
+
+![Drei Momente aus der Hauptszene. Links bisherige Führung, rechts Führung nach dem animierten Ellbogen.](elbow-turn.jpg)
+
+Der rechte Ellbogen lag beim Wenden der Zange zeitweise eng am Oberkörper. Die Armsteuerung verwendet beim Grillieren jetzt die animierte Ellbogenposition mit einem seitlichen Versatz proportional zur Oberarmlänge. Die Projektion auf die Ebene senkrecht zur Griffachse behält das Handziel bei. Für den Fall einer verschwindenden Projektion bleibt die bisherige Richtung verfügbar.
+
+Für beide Bildspalten wurde die gebündelte fiktive Rolle adult0 in einer frischen Sitzung in der Hauptszene bei X −28,82 und Z −12,35 aufgestellt. Godot 4.8, Compatibility, 960 × 540, Stufe 1, Spielminute 973 beim Aufstellen, 15 feste Zeitschritte pro Sekunde. Start über die normale Grillaktivität, Kamera für den Vergleich gesetzt, Bedienoberfläche weitgehend ausgeblendet. Die Aufnahme zeigt eine Testbewegung. Der sichtbare Grill ist die bisherige Requisite des Clips. Sie belegt keine M11-Abnahme oder Gerätebildrate.
+
+Der Test in `game/tests/grill_contact.gd` prüft je 85 Posen der sechs gebündelten Erwachsenen. Er misst die seitliche Auslenkung des Ellbogens gegenüber der Schulter in Oberarmlängen. Die kleinste Auslenkung stieg von 0,043 auf 0,084, die grösste von 0,407 auf 0,562. Die Abstände von Handpunkt zu Griffachse und Flügeli-Mitte zu Zangenspitze blieben unter der bisherigen Grenze von 5 mm. Das prüft die Knochenziele. Fingerauflage, Stoffkontakt und natürliche Übergänge sind gesondert zu beurteilen.
