@@ -1,5 +1,7 @@
 # Changelog
 
+- **0.5.0 · PR #21** – Die erste spielbare Figur trägt den [lizenzierten Pilotkopf aus #27](docs/characters/review/dialogue.md) mit zwei beweglichen Augen und Lidern. Rollenkennung und Spielstand bleiben erhalten.
+
 - **0.5.0 · PR #21** – Bei der Taktikbesprechung in M02 bleiben beide Köpfe sichtbar. Auf Armlänge entfällt die grosse Begrüssungsgeste. Neuer Godot-Aufnahmetest für M01.
 
 - **0.5.0 · PR #21** – Gespräche zeigen beide Figuren neben den Antworten. Blickkontakt verwendet die gewählte Figur. In M01 und M02 steht der persönliche Hinweis erst in der Antwort. Die Blicksteuerung aus #27 unterstützt künftige Modelle mit zwei Augengelenken.

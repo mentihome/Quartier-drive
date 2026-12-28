@@ -1,14 +1,14 @@
 # Blickkontakt in der gemeinsamen Spielwelt
 
-[Spielaufnahme mit 124 Bildpaaren und 6,20 Sekunden Laufzeit](dialogue.mp4) · [Vergleich in voller Auflösung](dialogue.jpg)
+[Spielaufnahme mit 124 Bildpaaren und 6,20 Sekunden Laufzeit](https://github.com/mentihome/Quartier-drive/raw/37c388fb60aae91c2544bf45c294899fc6b4703c/docs/characters/review/dialogue.mp4) · [Vergleich in voller Auflösung](https://github.com/mentihome/Quartier-drive/raw/37c388fb60aae91c2544bf45c294899fc6b4703c/docs/characters/review/dialogue.jpg)
 
 Links steht der bisherige öffentliche Spieler aus 30556f6, rechts der spielbare Pilot in demselben Dialog. Die Reihen zeigen die Gesprächsgeste aus der Schulterperspektive, offene Augen, den Lidschluss und das Weggehen. Die Kamera wechselt beim Übergang zur Nahaufnahme und beim Zurücktreten. Die Person am rechten Bildrand ist die zweite fiktive Testrolle.
 
-![Godot-Spielvergleich mit vier identischen Zeitpunkten](dialogue.jpg)
+![Godot-Spielvergleich mit vier identischen Zeitpunkten](https://github.com/mentihome/Quartier-drive/raw/37c388fb60aae91c2544bf45c294899fc6b4703c/docs/characters/review/dialogue.jpg)
 
 ## Neue M01-Spielkamera aus #8
 
-[16 Sekunden M01 mit Pilot und unveränderter Spielkamera](pilot-m01.mp4). Nach dem Abgleich mit b09fa53 erhielt das Gespräch zwei getrennte Sprechphasen. Die Figur hebt die Hand zur Begrüssung und hört anschliessend zu. Der Ablauf aus [dialogue_reel.gd](../../../game/tests/dialogue_reel.gd) spielt M01 mit sechs Klicks, Esc und anschliessendem Weggehen. Er prüft die Rückgabe der Kamera und den gespeicherten Kontakt. 240 Bilder bei 15 Schritten pro Sekunde, 960 × 540, niedrige Detailstufe. Eine Hecke verdeckt Teile der unteren Körperhälfte. Beide Gesichter bleiben sichtbar. [Aufnahmebefehl](../../review/tour-050/README.md)
+[16 Sekunden M01 mit Pilot und unveränderter Spielkamera](https://github.com/mentihome/Quartier-drive/raw/37c388fb60aae91c2544bf45c294899fc6b4703c/docs/characters/review/pilot-m01.mp4). Nach dem Abgleich mit b09fa53 erhielt das Gespräch zwei getrennte Sprechphasen. Die Figur hebt die Hand zur Begrüssung und hört anschliessend zu. Der Ablauf aus [dialogue_reel.gd](../../../game/tests/dialogue_reel.gd) spielt M01 mit sechs Klicks, Esc und anschliessendem Weggehen. Er prüft die Rückgabe der Kamera und den gespeicherten Kontakt. 240 Bilder bei 15 Schritten pro Sekunde, 960 × 540, niedrige Detailstufe. Eine Hecke verdeckt Teile der unteren Körperhälfte. Beide Gesichter bleiben sichtbar. [Aufnahmebefehl](../../review/tour-050/README.md)
 
 Der obere direkte Vergleich und die Leistungsmessung dokumentieren den Stand vor diesem Kamerawechsel. Zum Nachstellen der ursprünglichen Aufnahme den Vergleichsstand 5b62918 mit demselben damaligen Prüfskript verwenden. Ein erneuter Durchlauf des Blicktests mit den Sprechphasen aus b09fa53 ergab 0,18° im Median und 4,05° maximal. Der Prüfmoment für die Begrüssung liegt jetzt bei Schritt 15.
 
