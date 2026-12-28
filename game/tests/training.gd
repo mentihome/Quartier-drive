@@ -70,8 +70,15 @@ func run():
 			await physics_frame
 			if f.goals==goal+1: break
 		assert(f.goals==goal+1)
-	assert(not f.active and g.dialog_open and g.matches==1)
-	for i in 28: await physics_frame
+	assert(not f.active and not g.dialog_open and g.matches==1)
+	assert(s.film.scene_id==s.film.RESULT and s.film.camera.current)
+	assert(f.goals==3 and f.cpu_goals==0 and "3   :   0" in s.film.result_label.text)
+	var receipt:Dictionary=g.Saves.restore()
+	assert(receipt.matches==1 and receipt.summer.step==17 and receipt.summer.club==255)
+	for i in 28:await physics_frame
+	s.film.skip_button.pressed.emit()
+	assert(w.camera.current and w.is_physics_processing() and s.film.scene_id=="")
+	assert(g.Saves.restore()==receipt and g.matches==1)
 	w.queue_free()
 	await process_frame
 	print("TRAINING PASS")
