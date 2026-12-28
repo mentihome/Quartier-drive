@@ -7,6 +7,8 @@ on:
       - 'tools/characters/build.py'
       - 'tools/characters/portrait.py'
       - 'tools/characters/motions.py'
+      - 'tools/characters/check_portraits.gd'
+      - 'tools/characters/review.sh'
       - 'game/scripts/textile.gdshader'
 permissions:
   contents: read

@@ -59,6 +59,9 @@ PY
         ln -s "$atelier" "$testhome/atelier"
         XDG_DATA_HOME="$work/test" godot --headless --path game --fixed-fps 60 -s res://tests/cast_quality.gd --quit-after 600 -- --fixtures | tee "$work/qa"
         grep -q "CAST QUALITY PASS" "$work/qa"
+        XDG_DATA_HOME="$work/test" godot --headless --path game --quit-after 200 \
+            -s "$PWD/tools/characters/check_portraits.gd" | tee "$work/facial"
+        grep -q "PORTRAITS PASS" "$work/facial"
     fi
     # The film casts adult4 opposite child0. Assign B there for this disposable
     # capture only, after the ordinary adult0/adult1 registry tests.

@@ -789,7 +789,7 @@ def pose(name, t):
         A["spine01"] = Z(2.1*u) @ X(-1.3*sin(ph-.52))
         A["head"] = Z(3*u + 1.5*sin(2*ph)) @ X(1.7 + 1.1*v)
     sway = 0.019 * bulk + 0.006
-    lift = (0.07 * v * v - 0.090) if run else (-0.016 - 0.054 * u * u)
+    lift = (0.07 * v * v - 0.116) if run else (-0.016 - 0.054 * u * u)
     rig.pose.bones["root"].location = arm.bones[
         "root"
     ].matrix_local.to_quaternion().inverted() @ Vec(
@@ -811,7 +811,8 @@ def pose(name, t):
         A["lowerleg01" + h] = X(-thigh - knee) @ Y(s * 3)
         A["foot" + h] = X(max(0, -thigh) * 0.7)
         if walk or run:
-            stance = 0.26 if run else 0.54
+            # Pin contact boundaries to whole keys at 24 fps (3 of 20, 7 of 28).
+            stance = 0.30 if run else 0.50
             phase = (t + stance / 2 + (0.5 if s > 0 else 0)) % 1
             stride = (0.375 if run else 0.303) * (
                 1 - 0.12 * (years < 12) - 0.045 * bulk
