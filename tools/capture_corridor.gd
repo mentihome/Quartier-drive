@@ -24,6 +24,8 @@ func run():
 	for layer in w.find_children("*","CanvasLayer",true,false): layer.hide()
 	if "film" in OS.get_cmdline_user_args():
 		await opening_shots()
+	elif "tour" in OS.get_cmdline_user_args():
+		await visit_festival()
 	elif "walk" in OS.get_cmdline_user_args():
 		await collect_kit()
 		summer.state.minutes=1140 if "evening" in OS.get_cmdline_user_args() else 570
@@ -48,6 +50,43 @@ func run():
 	await process_frame
 	await process_frame
 	quit()
+
+# Rehearse the full route with normal player input before recording it.
+func visit_festival():
+	summer.state.step=28
+	summer.state.choices["M12-build"]="Kleine Bühne"
+	summer.refresh()
+	await walk(Vector2(-12.9,-10))
+	await walk(Vector2(-13,12))
+	await walk(Vector2(-4.2,12.3))
+	summer.state.minutes=1140
+	w.detail.weather.last_clock=-1
+	w.detail.weather.transition=0
+	game.sprint=false
+	w.pitch=-.13
+	w.heading=-1.22
+	w._update_camera(1)
+	var record:="dry" not in OS.get_cmdline_user_args()
+	RenderingServer.render_loop_enabled=record
+	var points:=[Vector2(-3,12.2),Vector2(-13,12),Vector2(-13,-10),Vector2(-18,-10),Vector2(-21,-7),Vector2(-23.5,-1),Vector2(-28,-3),Vector2(-34,-6),Vector2(-34,-10),Vector2(-34,-6),Vector2(-28,-3),Vector2(-23.5,-1),Vector2(-21,-7)]
+	var leg:=0
+	for i in 360:
+		var here:=Vector2(w.player.position.x,w.player.position.z)
+		if leg<points.size() and here.distance_to(points[leg])<.37:
+			print("gate ",leg," frame ",i)
+			leg+=1
+		var dir:Vector2=(points[leg]-here).normalized() if leg<points.size() else Vector2.ZERO
+		var aim:=dir
+		if i<45: aim=(Vector2(-1,10)-here).normalized()
+		elif leg>=6 and leg<=7: aim=(Vector2(-31,1)-here).normalized()
+		elif leg>=10: aim=(Vector2(-25,-10)-here).normalized()
+		elif leg>=8: aim=(Vector2(-29.65,-10.75)-here).normalized()
+		w.heading=lerp_angle(w.heading,atan2(-aim.x,-aim.y),.12)
+		w.move_touch=dir.rotated(w.heading) if i>=29 and not (203<=i and i<225) else Vector2.ZERO
+		if record: await capture("walk-%03d"%i)
+		else: await process_frame
+	print("Tour legs ",leg," final ",w.player.position)
+	assert(leg==points.size())
 
 func record_walk():
 	var stroll:="stroll" in OS.get_cmdline_user_args()

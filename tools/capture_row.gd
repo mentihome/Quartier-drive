@@ -9,7 +9,7 @@ func run():
 	await start()
 	w.ambience.stop()
 	w.detail.weather.mode=1
-	w.detail.weather.set_quality(0 if "walk" in OS.get_cmdline_user_args() else 2)
+	w.detail.weather.set_quality(0 if "walk" in OS.get_cmdline_user_args() or "portable" in OS.get_cmdline_user_args() else 2)
 	var preview:="preview" in OS.get_cmdline_user_args()
 	if not preview: await collect_kit()
 	if "festival" in OS.get_cmdline_user_args():
@@ -45,8 +45,12 @@ func run():
 		if "sideline" in OS.get_cmdline_user_args(): keys=["touchline","court"]
 		if "ridge" in OS.get_cmdline_user_args():
 			keys=["entry","apron","roof","street","pair","plan"]
+		if "zone" in OS.get_cmdline_user_args(): keys=["cart","patio","stage","hearth","grove","courtyard"]
 		for key in keys:
 			var view:Array={
+				"stage":[w._ground_point(-27,-6,1.74),w._ground_point(-31,1,1.73)],
+				"patio":[w._ground_point(-6.4,7.4,1.78),w._ground_point(-1,16,2.55)],
+				"courtyard":[w._ground_point(-22,-15,1.77),w._ground_point(-30,-3,1.84)],
 				"entry":[Vector3(-23,15,-102),Vector3(-12,1,-50)],
 				"apron":[w._ground_point(-10.8,-87.7,2.1),w._ground_point(-.9,-77,1.2)],
 				"roof":[Vector3(-5,12,-65),Vector3(7,6,-50)],
@@ -70,9 +74,19 @@ func run():
 				"lawn":[Vector3(-10,1.4,-26),Vector3(-7.6,.8,-24)]}[key]
 			camera.position=view[0]
 			camera.look_at(view[1])
-			if preview and "ridge" not in OS.get_cmdline_user_args() and key not in ["panorama","second","garden","cart","net","touchline","court"]: continue
+			if preview and "zone" not in OS.get_cmdline_user_args() and "ridge" not in OS.get_cmdline_user_args() and key not in ["panorama","second","garden","cart","net","touchline","court"]: continue
 			if not preview:
 				await process_frame
+			if key=="stage" and "measure" in OS.get_cmdline_user_args():
+				# Wait for shaders, then sample wall time without PNG encoding.
+				for j in 3: await RenderingServer.frame_post_draw
+				var samples:Array[float]=[]
+				for j in 12:
+					var start_us:=Time.get_ticks_usec()
+					await RenderingServer.frame_post_draw
+					samples.append((Time.get_ticks_usec()-start_us)*.001)
+				samples.sort()
+				print("stage ms median=",(samples[5]+samples[6])*.5," max=",samples[-1]," static_bytes=",OS.get_static_memory_usage()," samples=",samples)
 			await shot(output,key)
 			print(key," ",RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)," ",RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
 	w.queue_free()
