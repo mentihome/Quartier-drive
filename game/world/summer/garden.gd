@@ -56,6 +56,7 @@ func build(world,kit):
 	verges()
 	entry_bend()
 	if not "survey-layout" in OS.get_cmdline_user_args(): pasture()
+	rock_gardens()
 
 func fence(a:Vector2,b:Vector2):
 	var n:=ceili(a.distance_to(b)/1.8)
@@ -241,3 +242,24 @@ func pasture():
 		k.piece(pos,Vector3(.68,h,.68),Color("#bec948").darkened(r.randf()*.34),"grass",Basis(Vector3.UP,i),"tuft",41)
 		if i%4==0:
 			k.piece(pos+Vector3.UP*h*.73,Vector3.ONE*.138,Color("#ffda63"),"leaf",Basis.IDENTITY,"bloom",53)
+
+# Low dry planting at the lot edges, away from the four approaches.
+func rock_gardens():
+	var rocks:=preload("res://world/stone/Fieldstones.glb").instantiate()
+	for part in rocks.get_children():
+		k.meshes[String(part.name)]=part.mesh
+	rocks.free()
+	var mat:=ShaderMaterial.new()
+	mat.shader=preload("res://world/stone/stone.gdshader")
+	mat.set_shader_parameter("quartz",preload("res://world/stone/rock023_alb_ht.png"))
+	mat.set_shader_parameter("relief",preload("res://world/stone/rock023_nrm_rgh.png"))
+	k.tree_materials["fieldstone"]=mat
+	r.seed=2715
+	for bed in [Vector2(-5.7,-43),Vector2(-7.4,-24),Vector2(-11.2,2.8),Vector2(-10.5,25),Vector2(-5.2,-63.6)]:
+		crown(bed,r.randf_range(4.3,5.8))
+		for i in 12:
+			var v:Vector2=bed+Vector2(-.61+.22*sin(i*1.2),.35*(i-6))
+			var radius:=r.randf_range(.33,.75)
+			var shade:=Color("#fff5e6").lerp(Color("#d8d9ce"),r.randf())
+			k.piece(w._ground_point(v.x,v.y),Vector3(radius,.74*radius,radius),shade,"fieldstone",Basis(Vector3.UP,i*2.37),["RockA","RockB","RockC"][i%3],64)
+			if i%2==0: plant(w._ground_point(v.x+.54,v.y),r.randf_range(.4,.75),i+14)

@@ -17,3 +17,32 @@ npm install --ignore-scripts @dgreenheck/ez-tree@1.1.0 three@0.188.0
 node prepare.mjs
 blender -b --factory-startup -P "$root/tools/trees/bake.py"
 ```
+
+## Gartenränder
+
+[Terrain3D-Demo](https://github.com/TokisanGames/Terrain3D/tree/2d1bf6272afee3fc11f05051eb8289544d6cf922/project/demo/assets), Modelle RockA, RockB und RockC, auf Meter normiert und neu gebündelt. [Rock023](https://ambientcg.com/view?id=Rock023) von ambientCG, CC0 1.0, Texturen aus der Demo laut textures/asset_licenses.txt. Lizenz der Terrain3D-Modelle im Wortlaut unten.
+MIT License
+
+Copyright (c) 2023-2026 Cory Petkovsek, Roope Palmroos, and Contributors.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+## Nadelwald
+
+Die Nadelbaumvarianten verwenden das Profil pine_large und die Texturen pine_color.png und pine_color_1k.jpg aus derselben MIT-Bibliothek EZ Tree 1.1.0. Der Aufruf von prepare.mjs oben schreibt auch pine.json und spire.json. Im gleichen Arbeitsverzeichnis mit `blender -b --factory-startup -P "$root/tools/trees/bake.py" -- --pines` beide transparenten Cycles-Ansichten erzeugen. Im Spiel stehen sie als gekreuzte Flächen pro entferntem Baum auf dem Gelände. Keine Nadelbaum-Nahmodelle.

@@ -1,0 +1,60 @@
+extends "res://tests/world_corridor.gd"
+# Same lens, time, approach and player input on both revisions.
+func run():
+	var output:=OS.get_environment("ROW_CAPTURE")
+	if not DirAccess.dir_exists_absolute(output) or FileAccess.file_exists("res://world/private_profiles.json") or DirAccess.dir_exists_absolute("res://private"):
+		quit(2)
+		return
+	RenderingServer.render_loop_enabled=false
+	await start()
+	w.ambience.stop()
+	w.detail.weather.mode=1
+	w.detail.weather.set_quality(0 if "walk" in OS.get_cmdline_user_args() else 2)
+	var preview:="preview" in OS.get_cmdline_user_args()
+	if not preview: await collect_kit()
+	summer.state.minutes=1140
+	w.detail.weather.last_clock=-1
+	w.detail.weather.transition=0
+	for layer in w.find_children("*","CanvasLayer",true,false): layer.hide()
+	for label in w.find_children("*","Label3D",true,false):
+		if not w.detail.kit.is_ancestor_of(label):label.hide()
+	RenderingServer.render_loop_enabled=true
+	if "walk" in OS.get_cmdline_user_args():
+		game.sprint=true
+		w.pitch=-.13
+		w.heading=PI-.051
+		w._update_camera(1)
+		for i in 115:
+			var pos:=Vector2(w.player.position.x,w.player.position.z)
+			w.heading=PI-.051+.71*(smoothstep(31.,59.,i)-smoothstep(82.,111.,i))
+			w.move_touch=(Vector2(-12.9,-10)-pos).normalized().rotated(w.heading)
+			await shot(output,"walk-%03d"%i)
+			if i%30==0: print(i," ",pos)
+	else:
+		var camera:=Camera3D.new()
+		w.add_child(camera)
+		camera.current=true
+		camera.fov=51.
+		for key in ["panorama","second","fourth","lane","lawn"]:
+			var view:Array={
+				"panorama":[Vector3(-25,18,-85),Vector3(-9,2,-27)],
+				"second":[Vector3(-11,2.2,-40),Vector3(0,3.1,-27)],
+				"fourth":[Vector3(-15,2.2,10),Vector3(-3,3.2,21)],
+				"lane":[Vector3(-12,1.72,-46),Vector3(-7,2,-25)],
+				"lawn":[Vector3(-10,1.4,-26),Vector3(-7.6,.8,-24)]}[key]
+			camera.position=view[0]
+			camera.look_at(view[1])
+			if preview and key not in ["panorama","second"]: continue
+			if not preview:
+				for i in 3: await process_frame
+			await shot(output,key)
+			print(key," ",RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)," ",RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+	w.queue_free()
+	await process_frame
+	quit()
+
+func shot(output:String,key:String):
+	await process_frame
+	game.ui.hide()
+	await RenderingServer.frame_post_draw
+	assert(root.get_texture().get_image().save_png(output.path_join(key+".png"))==OK)

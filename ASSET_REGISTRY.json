@@ -3,6 +3,50 @@
   "purpose": "Asset- und Datenschutzvertrag; keine privaten Dateinamen/Links.",
   "assets": [
     {
+      "id": "emme_row",
+      "path": "game/world/homes/Emme.glb",
+      "author": "NEIGHBORS",
+      "status": "integrated",
+      "source": "tools/model_home.py",
+      "license": "Project original, no external geometry",
+      "lod": "Godot mesh LOD, slats and tile rows hidden on low profile",
+      "sha256": "b07bc10a335584ae4130c2050b7e51f713247c0ad2ffce8641593593cc8ae980"
+    },
+    {
+      "id": "hill_pines",
+      "author": "Daniel Greenheck (EZ Tree), NEIGHBORS (variants)",
+      "source": "https://www.npmjs.com/package/@dgreenheck/ez-tree/v/1.1.0",
+      "license": "MIT (game/world/oak/EZ-Tree-LICENSE.txt)",
+      "status": "integrated",
+      "path": "game/world/oak/pine_view.png",
+      "variant": "game/world/oak/spire_view.png",
+      "lod": "Distant trees only, 6 triangles, Cycles 512px S3TC/ETC2, MultiMesh cells 128m",
+      "inputs_sha256": {
+        "presets/pine_large.json": "5819358e4f2155eaa488b0b2a277ca98eb8c3040e1cb8cbc88f7cfeab50aea58",
+        "assets/leaves/pine_color.png": "88be36a2387554ac4b7c7d1549eae454a37ad896e8e33a7d6ae5956bd169ab08",
+        "assets/bark/pine_color_1k.jpg": "01389d2297e901a583d3d3f824c829689fce8afcffcb0eaabcb666688a781e70"
+      },
+      "sha256": "1f700d360ef61640956a1d5dee622674b912ce58aa8eddded5cf1a99372d83ba",
+      "variant_sha256": "4041165a2d061e2605c3973eb92356d61017cd1c15fbcc8a2de0bf08fd7de0c0"
+    },
+    {
+      "id": "lane_stone",
+      "path": "game/world/stone/Fieldstones.glb",
+      "status": "integrated",
+      "author": "Terrain3D contributors (models), ambientCG (Rock023)",
+      "source": "https://github.com/TokisanGames/Terrain3D/tree/2d1bf6272afee3fc11f05051eb8289544d6cf922/project/demo/assets",
+      "license": "MIT (models, see game/world/oak/SOURCES.md), CC0-1.0 (https://ambientcg.com/view?id=Rock023)",
+      "lod": "Godot import LOD, MultiMesh 32 m cells, 1K S3TC/ETC2",
+      "inputs_sha256": {
+        "models/RockA.glb": "215fa6380049a8b4959c959ac9c2760ffa1353493dbdd022ad761054c06a6dbe",
+        "models/RockB.glb": "53a673e3c49fb0b214c93a35e4c838c24133d089b837aa57922f18ffca2e7514",
+        "models/RockC.glb": "12c975b16ec6a355f3224ea4e182536bf446fdb956c4c49d84967d6782a3c5ec",
+        "textures/rock023_alb_ht.png": "ad598379cd27e113e78c869b743a77f8d8b442824dbf3fc43dcc03925bb91832",
+        "textures/rock023_nrm_rgh.png": "e9a0e4175d6cf569f85143b740c91b860c409b3c7203c0aad410314b3d3ab5ff"
+      },
+      "sha256": "049f91fb863b5a8b6bd194d901bc73a7b2ccfc395082d6a0af9878860a5dd1d3"
+    },
+    {
       "id": "map",
       "path": "game/world/quartier.json",
       "status": "baseline",
