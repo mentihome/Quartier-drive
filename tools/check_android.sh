@@ -22,13 +22,15 @@ with ZipFile(argv[1]) as apk:
               [("adult", 6), ("child", 6), ("guest", 3)] for i in range(count)}
     if {str(path) for path in paths if path.parent == PurePosixPath("assets/cast")} != roster:
         raise SystemExit("Missing or unexpected cast resource")
-    public = {"assets/world/mission_registry.json", "assets/world/quartier.json"}
+    public = {"assets/world/mission_registry.json", "assets/world/quartier.json", "assets/world/dialogue.json"}
     if {str(path) for path in paths if path.suffix==".json"} != public:
         raise SystemExit("Unexpected or missing game data in APK")
     for path in paths:
         if any(part.startswith(("private", "neighbors.", "summer_v2.")) or
-               part in {"atelier", "tests", "references"} for part in path.parts):
+               part in {"atelier", "tests", "references", "speech"} for part in path.parts):
             raise SystemExit("Local or test data in APK")
+        if path.name.startswith(("m01.", "c10.")) and ".wav" in path.name:
+            raise SystemExit("Unexpected dialogue recording in APK")
         if path.suffix in {".keystore", ".jks", ".pem", ".key", ".blend", ".glb"}:
             raise SystemExit("Unexpected key or model in APK")
 PY
