@@ -4,7 +4,17 @@
 
 ![Links die bisherige Figur, rechts der Pilot, beide in der Spielwelt](face.jpg)
 
-## Was hier zu sehen ist
+## Aktueller Integrationsstand
+
+![Links die gebündelte Rolle, rechts das lokale Modell im Auswahlmenü](selection.jpg)
+
+[Vergleich nach dem Betreten des Quartiers](game.jpg)
+
+Diese beiden Bildpaare stammen aus `f2ee025` nach dem Abgleich mit #21 auf `4ae6047`. Godot 4.8 lief zweimal mit 1280 × 720, jeweils in einem leeren Testprofil. Rechts war nur der Pilot für adult0 lokal eingebunden. Beide Tests wechselten von der ersten zur zweiten Figur und wieder zurück. Sie prüften die Slot-ID im Menü und am Spieler, starteten das Spiel und prüften den aktiven Gehclip. Die Vorschau und das Modell im Spiel folgten dem Wechsel. Die gebündelten Modelle blieben unverändert.
+
+Der aktualisierte Stand bestand 14 Python-Tests sowie Import, Start und 20 Godot-Testgruppen im unmodifizierten Spielprofil. Dazu gehören die 27 Missionen, die Kontrolle einmaliger Auszahlungen, die Nachtwache mit Neuladen und die sechs Startrollen beim Derby. Der separate Humanoid-Test bestand mit allen drei Detailstufen. Ein zweiter Kampagnendurchlauf mit lokaler Pilotbindung bestand ebenfalls M01–M27 und N03 einschliesslich erneutem Laden. Alle Kampagnentests liefen automatisiert und ohne Bildausgabe.
+
+## Grundlage der Filme und übrigen Bildpaare
 
 Godot 4.8 Stable, Hauptszene `res://world/main.tscn`, gemeinsamer Stand #21 (`87dd6de`) mit den Bewegungskorrekturen aus #19 (`e18acb2`). Code für den Piloten in `74c7cbc`. Die Kamera, die Tageszeit und die gesteuerten Eingaben sind pro Vergleichspaar gleich. Beide Seiten zeigen vollständige 960 × 540 Spielbilder. Das Video enthält eine Beschriftungsleiste und Schnitte zwischen vier Testläufen. Es ist stumm. Die 20 Bilder pro Sekunde sind eine Aufnahmevorgabe.
 
