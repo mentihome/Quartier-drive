@@ -4,7 +4,7 @@
 
 - **Garagen bis Bühne** – [Spielwege und Prüfverfahren](docs/review/tour-050/README.md) einschliesslich #24, automatischem und manuellem Start, Abbruch und Profilvergleich. Leistungsziele für echte Geräte und Freigabe durch die Spielleitung bleiben offen.
 
-Der gemeinsame Stand enthält #17, #18, #19, den Weltstand aus #10 bis f1ea40b und den Figurenstand aus #9 bis ea7def6. Der [aktuelle Bericht](docs/review/season-050/README.md) dokumentiert die neuen Spielwege und Grenzen. Kein erneuter Einzelmerge. Release #6 und echte Zielgeräte bleiben offen. Die Versionskennung bleibt innerhalb des Meilensteins 0.5.0 gleich.
+Der gemeinsame Stand enthält #17, #18, #19, die Welt aus #25 mit dem Aufnahmeweg aus 7aa5ce8, den [Kugelgrill aus #26](docs/festgrill/README.md) aus 865c363 und die [Bewegung aus #27](https://github.com/mentihome/Quartier-drive/blob/8f25230/docs/characters/review/stride-contact.md) bis deae446. Die verlinkten Bilder stammen aus den jeweiligen Quellständen. Der [aktuelle Bericht](docs/review/season-050/README.md) dokumentiert die neuen Spielwege und Grenzen. Kein erneuter Einzelmerge. Release #6 und echte Zielgeräte bleiben offen. Die Versionskennung bleibt innerhalb des Meilensteins 0.5.0 gleich.
 
 - **Pokal und Grillabend** – [M10 und M11](docs/review/grill-050/README.md) mit Reaktion der Kapitänin, drei Grillplätzen, Abbruch und gemeinsamer Abrechnung. Fingerkontakt und echte Touch-Hardware brauchen weitere Prüfung.
 - **Darstellung** – [Schatten und Eingabe](docs/review/light-050/README.md) mit einem gemeinsamen Zeichenaufruf für die Bodenkontakte im Spiel, zwei Schattenkaskaden und Grafikwechsel per Touch. Die Messungen in Godot auf dem CPU-Renderer belegen keine Leistung auf Zielgeräten.

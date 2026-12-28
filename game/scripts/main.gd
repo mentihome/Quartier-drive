@@ -467,7 +467,7 @@ func _advance_residents(delta: float) -> void:
 		# time and minutes spent in a dialogue must not add any distance.
 		var t := fposmod(float(n.phase) + delta * 0.55, TAU)
 		n.phase = t
-		var radius:=.19 if n.get("id","")=="child2" else (.65 if n.get("id","") in ["child4","child5"] else 1.3)
+		var radius:float=n.get("radius",1.3) if n.base==n.home else 1.3
 		var p:Vector2=n.base+Vector2(sin(t),cos(t))*radius
 		n.node.position=_ground_point(p.x,p.y,.76*n.node.scale.y)
 		n.node.rotation.y=atan2(-cos(t),sin(t))
@@ -604,7 +604,7 @@ func _load_profiles() -> void:
 				profiles[i].name=str(names[i])
 
 func _make_npcs() -> void:
-	var coords := [Vector2(-21,-5),Vector2(-11,-25),Vector2(-10,-40),Vector2(-26,-9),Vector2(-11,-8),Vector2(-11,14)]
+	var coords := [Vector2(-21,-5),Vector2(-11,-25),Vector2(-10,-40),Vector2(-26,-9),Vector2(-12.45,-8.15),Vector2(-11,14)]
 	for i in profiles.size():
 		var a := Avatar.new()
 		a.setup(profiles[i])

@@ -49,6 +49,7 @@ func run() -> void:
 		assert(world.avatar.model.get_meta("gaze").partner==world.npcs[1].node.skeleton)
 		life.close_dialog()
 	check_resident_motion(world)
+	check_workshop_paths(world)
 	life.enter_room(0)
 	life.pick(1)
 	for i in 45:await process_frame
@@ -114,3 +115,28 @@ func check_resident_motion(world) -> void:
 	var arc := start - Vector2(walker.base)
 	assert(middle.distance_to(walker.base + arc.rotated(-0.055)) < 0.0001)
 	assert(finish.distance_to(walker.base + arc.rotated(-0.11)) < 0.0001)
+
+# Check the entire paths, even if one actor pauses for the stage or dialogue.
+func check_workshop_paths(world) -> void:
+	var loop_ids:=[4,10,11]
+	var shape:=CapsuleShape3D.new()
+	shape.radius=.27
+	shape.height=.86
+	var query:=PhysicsShapeQueryParameters3D.new()
+	query.shape=shape
+	query.exclude=[world.player.get_rid()]
+	var space=world.get_world_3d().direct_space_state
+	for i in loop_ids:
+		var resident=world.npcs[i]
+		for j in loop_ids:
+			if j<=i:continue
+			var other=world.npcs[j]
+			assert(resident.home.distance_to(other.home)-resident.radius-other.radius>.85)
+		for sample in 64:
+			var pos:Vector2=resident.home+Vector2.from_angle(TAU*sample/64.)*resident.radius
+			var centre:=Geometry2D.get_closest_point_to_segment(pos,Vector2(-12.38,-9.29),Vector2(-12.88,.49))
+			# Keep the collision probe clear of the kerb as well as the wall.
+			assert(pos.distance_to(centre)+shape.radius<1.35)
+			query.transform=Transform3D(Basis.IDENTITY,world._ground_point(pos.x,pos.y,.62))
+			assert(space.intersect_shape(query,1).is_empty())
+	print("WORKSHOP PASS · three separate loops, kerbs and fixed obstacles")

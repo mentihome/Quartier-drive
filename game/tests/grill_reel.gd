@@ -30,6 +30,8 @@ func run():
 	g.dialog_box.get_child(2).pressed.emit()
 	var grill=g.activity.grill
 	assert(grill.running and grill.bonus and grill.premium)
+	assert(not w.detail.dressing.resting_food.visible)
+	assert(w.detail.kit.get_node("Grate").find_children("*","MultiMeshInstance3D",false,false)[0].multimesh.instance_count==13)
 	for i in 23:await physics_frame
 	for lane in 3:
 		grill.pads[lane].pressed.emit()
@@ -42,6 +44,7 @@ func run():
 			if grill.ready(lane) and grill.cooked[lane]>grill.SECONDS[lane]+.48:
 				grill.pads[lane].pressed.emit()
 	assert(g.dialog_open and not grill.running and w.avatar.visible)
+	assert(w.detail.dressing.resting_food.visible)
 	assert(s.current()[0]=="M12" and s.state.club==opening+38)
 	assert(g.Saves.restore().summer.choices["M11-net"]==33)
 	for i in 35:await physics_frame
