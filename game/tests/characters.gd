@@ -48,6 +48,7 @@ func run() -> void:
 		assert(world.avatar.motion.current_animation=="Talk")
 		assert(world.avatar.model.get_meta("gaze").partner==world.npcs[1].node.skeleton)
 		life.close_dialog()
+	check_resident_motion(world)
 	life.enter_room(0)
 	life.pick(1)
 	for i in 45:await process_frame
@@ -94,3 +95,22 @@ func run() -> void:
 	world.queue_free()
 	await process_frame
 	quit()
+
+# Same simulated time at two tick rates, including a paused conversation.
+func check_resident_motion(world) -> void:
+	var walker = world.npcs[1]
+	var start: Vector2 = Vector2(walker.node.position.x, walker.node.position.z)
+	for step in 6:
+		world._advance_residents(1.0 / 60.0)
+	var middle: Vector2 = Vector2(walker.node.position.x, walker.node.position.z)
+	world.life.talk(1)
+	assert(world.life.dialog_open)
+	world._advance_residents(4.0)
+	assert(walker.node.position.x == middle.x and walker.node.position.z == middle.y)
+	world.life.close_dialog()
+	for step in 3:
+		world._advance_residents(1.0 / 30.0)
+	var finish: Vector2 = Vector2(walker.node.position.x, walker.node.position.z)
+	var arc := start - Vector2(walker.base)
+	assert(middle.distance_to(walker.base + arc.rotated(-0.055)) < 0.0001)
+	assert(finish.distance_to(walker.base + arc.rotated(-0.11)) < 0.0001)
