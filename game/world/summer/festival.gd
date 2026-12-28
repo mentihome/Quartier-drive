@@ -7,6 +7,7 @@ const RED:=Color("#bd4740")
 const LIGHT:=Color("#ffcb76")
 var kit
 var world
+var resting_food:Node3D
 
 func setup(w,k):
 	world=w
@@ -15,29 +16,38 @@ func setup(w,k):
 	drum.height=1
 	drum.radial_segments=24
 	kit.meshes["drum"]=drum
-	var bowl:=CylinderMesh.new()
-	bowl.height=1
-	bowl.bottom_radius=.27
-	bowl.radial_segments=24
-	kit.meshes["bowl"]=bowl
 
 func kettle(p:Vector3):
-	kit.piece(p+Vector3.UP*.64,Vector3(1.06,.42,1.06),IRON,"lime",Basis.IDENTITY,"bowl")
-	kit.piece(p+Vector3.UP*.85,Vector3(.91,.04,.91),Color("#da6838"),"bulb",Basis.IDENTITY,"drum",35)
+	var shell:=preload("res://world/summer/kettle.glb").instantiate()
+	kit.add_child(shell)
+	shell.position=p
+	for part in shell.get_children():
+		part.visibility_range_end=65. if part.name=="Enamel" else 39.
+		if part.name=="Grip":
+			part.material_override=kit.material("timber",OAK)
+			continue
+		var mat:=StandardMaterial3D.new()
+		mat.albedo_color={"Steel":Color("#acafad"),"Enamel":Color("#334146"),"Vent":Color("#171310")}[String(part.name)]
+		mat.roughness=.31 if part.name=="Steel" else .24
+		mat.metallic=.75 if part.name=="Steel" else .22
+		mat.clearcoat_enabled=part.name=="Enamel"
+		mat.clearcoat=.51
+		part.material_override=mat
+	var grate:=preload("res://world/summer/grill_table.gd").new()
+	kit.add_child(grate)
+	grate.name="Grate"
+	grate.position=p
+	grate.setup_grate()
+	var skewers:=preload("res://world/summer/grill_table.gd").new()
+	kit.add_child(skewers)
+	skewers.position=p
+	skewers.set_resting()
+	resting_food=skewers
+	# Each foot ends on the surveyed slope and enters its GLB socket.
 	for i in 3:
 		var d:=Vector3.RIGHT.rotated(Vector3.UP,i*TAU/3)
 		var foot:=p+d*.39
-		kit.bar(world._ground_point(foot.x,foot.z),p+d*.21+Vector3.UP*.51,.05,IRON)
-	for i in range(-6,7):
-		var width:=sqrt(.49*.49-pow(i*.073,2))
-		var a:=p+Vector3(i*.073,.91,0)
-		kit.bar(a-Vector3.BACK*width,a+Vector3.BACK*width,.02,IRON,"lime",35)
-	# Separate the default food batch so M11 can use this same grate.
-	kit.meshes["grillFood"]=kit.meshes["drum"]
-	for i in 4:
-		kit.piece(p+Vector3(i*.156-.24,.96,.06*sin(i)),Vector3(.093,.1,.37),Color("#a74d27"),"lime",Basis(Vector3.RIGHT,PI*.5),"grillFood",30)
-	for side in [-1,1]:
-		kit.piece(p+Vector3(side*.56,.75,0),Vector3(.18,.055,.29),OAK,"timber")
+		kit.bar(world._ground_point(foot.x,foot.z),p+d*.225+Vector3.UP*.48,.047,IRON)
 
 func projector_screen(p:Vector3):
 	for side in [-1,1]:

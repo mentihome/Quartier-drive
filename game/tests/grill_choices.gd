@@ -10,6 +10,7 @@ func open_meal(reply:String,correct:bool,paid:bool):
 	if s.state.club<grill.MENU:assert(g.dialog_box.get_child_count()==4)
 	g.dialog_box.get_child(2+int(not paid and s.state.club>=grill.MENU)).pressed.emit()
 	assert(grill.running and not g.ui.visible and grill.premium==paid)
+	assert(not w.detail.dressing.resting_food.visible)
 
 func run():
 	await start()
@@ -42,6 +43,7 @@ func run():
 		assert(grill.phase[0]==grill.FIRST)
 		key(KEY_ESCAPE)
 		assert(not grill.running and g.ui.visible and w.avatar.visible and w.camera.global_transform==view)
+		assert(w.detail.dressing.resting_food.visible)
 		assert(prior==g.Saves.restore() and s.state.club==balance)
 		open_meal(reply,correct,paid)
 		for i in 3:grill.pads[i].pressed.emit()

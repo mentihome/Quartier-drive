@@ -19,7 +19,7 @@ func piece(mesh:Mesh,material:Material,point:Vector3)->MeshInstance3D:
 	add_child(item)
 	return item
 
-func setup():
+func setup_grate():
 	var steel:=StandardMaterial3D.new()
 	steel.albedo_color=Color("#837874")
 	steel.metallic=.52
@@ -35,13 +35,32 @@ func setup():
 	rim.inner_radius=.49
 	rim.outer_radius=.525
 	piece(rim,steel,Vector3.UP*.904)
+	# One shared grate for the walk-up view and M11.
+	var rod:=CylinderMesh.new()
+	rod.radial_segments=8
+	rod.top_radius=.012
+	rod.bottom_radius=.012
+	rod.height=1.
+	var rods:=MultiMesh.new()
+	rods.transform_format=MultiMesh.TRANSFORM_3D
+	rods.mesh=rod
+	rods.instance_count=13
 	for j in range(-6,7):
-		var rod:=CylinderMesh.new()
-		rod.radial_segments=8
-		rod.top_radius=.012
-		rod.bottom_radius=.012
-		rod.height=2.*sqrt(.505*.505-pow(.073*j,2))
-		piece(rod,steel,Vector3(.073*j,.916,0)).rotation.x=PI*.5
+		var length:=2.*sqrt(.505*.505-pow(.073*j,2))
+		var basis:=Basis(Vector3.RIGHT,PI*.5).scaled_local(Vector3(1,length,1))
+		rods.set_instance_transform(j+6,Transform3D(basis,Vector3(.073*j,.916,0)))
+	var grate:=MultiMeshInstance3D.new()
+	grate.multimesh=rods
+	grate.material_override=steel
+	add_child(grate)
+	for part in get_children():
+		part.visibility_range_end=36.
+
+func setup():
+	var steel:=StandardMaterial3D.new()
+	steel.albedo_color=Color("#837874")
+	steel.metallic=.52
+	steel.roughness=.39
 	# Separate prep and serving boards, supported by the stove handles.
 	var plank:=BoxMesh.new()
 	plank.size=Vector3(.55,.08,.16)
@@ -54,6 +73,9 @@ func setup():
 		rail.size=Vector3(.043,.109,1.14)
 		for x in [-.257,.257]:
 			piece(rail,steel,Vector3(.833*side+x,.842,0))
+	setup_food()
+
+func setup_food():
 	for i in 3:
 		var food:=MeshInstance3D.new()
 		var surface:=SurfaceTool.new()
@@ -79,6 +101,12 @@ func setup():
 		add_child(food)
 		sticks.append(food)
 		update_food(i,0,0.,0.)
+
+func set_resting():
+	setup_food()
+	for i in 3:
+		update_food(i,1,.76,1.)
+		sticks[i].visibility_range_end=27.
 
 # Same profile for each ingredient, with slight irregularities along the edge.
 func _piece(mesh:SurfaceTool,at:Vector3,size:Vector3,tint:Color):
