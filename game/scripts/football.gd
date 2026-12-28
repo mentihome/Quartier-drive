@@ -231,13 +231,15 @@ func tick(delta:float) -> void:
 		var aim:=Vector2(sin(Time.get_ticks_msec()*.002)*1.6,HALF_LENGTH+.5)
 		ball_velocity=(aim-ball_pos).normalized()*(7.5+round_index*.8)
 		ai_cooldown=1.15
+	var previous:=ball_pos
 	ball_pos+=ball_velocity*delta
+	if squad: squad.defend(previous)
 	ball_velocity=ball_velocity.move_toward(Vector2.ZERO,2.6*delta)
 	if absf(ball_pos.x)>HALF_WIDTH:
 		ball_pos.x=clampf(ball_pos.x,-HALF_WIDTH,HALF_WIDTH)
 		ball_velocity.x*=-.65
 	if ball_pos.y<-HALF_LENGTH:
-		if absf(ball_pos.x)<GOAL_WIDTH:
+		if _inside_goal(previous):
 			goals+=1
 			if goals>=3: finish(true); return
 			reset_positions()
@@ -245,7 +247,7 @@ func tick(delta:float) -> void:
 			ball_pos.y=-HALF_LENGTH
 			ball_velocity.y=absf(ball_velocity.y)*.65
 	elif ball_pos.y>HALF_LENGTH:
-		if absf(ball_pos.x)<GOAL_WIDTH:
+		if _inside_goal(previous):
 			cpu_goals+=1
 			if cpu_goals>=3: finish(false); return
 			reset_positions()
@@ -257,6 +259,12 @@ func tick(delta:float) -> void:
 		if goals==cpu_goals: timer=30.0
 		else: finish(goals>cpu_goals)
 
+# Evaluate at the goal line, not at the end of the simulation step.
+func _inside_goal(previous:Vector2) -> bool:
+	var dz:=ball_pos.y-previous.y
+	var fraction:=clampf((signf(ball_pos.y)*HALF_LENGTH-previous.y)/dz,0.,1.) if absf(dz)>.00001 else 1.
+	return absf(lerpf(previous.x,ball_pos.x,fraction))<GOAL_WIDTH-.22
+
 func _train(player_pos:Vector2,delta:float) -> void:
 	var previous:=ball_pos
 	ball_pos+=ball_velocity*delta
@@ -267,7 +275,7 @@ func _train(player_pos:Vector2,delta:float) -> void:
 		"pass":
 			complete=struck and ball_pos.distance_to(Vector2(0,-5))<.85
 		"shoot":
-			complete=struck and ball_pos.y < -HALF_LENGTH and absf(ball_pos.x)<GOAL_WIDTH
+			complete=struck and ball_pos.y < -HALF_LENGTH and _inside_goal(previous)
 		"dribble":
 			var point:Vector2=GATES[gate]
 			if previous.y>=point.y and ball_pos.y<point.y:

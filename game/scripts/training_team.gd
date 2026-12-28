@@ -32,7 +32,7 @@ func setup(match_game):
 	reset()
 
 func reset():
-	slots=[Vector2(-3,0),Vector2(3,1),Vector2(-4,-6),Vector2(4,-6)]
+	slots=[Vector2(-3,0),Vector2(3,1),Vector2(-3,-5),Vector2(0,-9.8)]
 	receiver=-1
 	for i in 4: place(i)
 
@@ -67,7 +67,14 @@ func pass_ball():
 	if game.cooldown>0 or Vector2(p.x,p.z).distance_to(game.ball_pos)>1.65:
 		game.life.notify("Lauf zuerst zum Ball.")
 		return
+	# Prefer a teammate in the requested direction when both are available.
 	receiver=nearest()
+	var move:=Vector2(game.world.player.velocity.x,game.world.player.velocity.z)
+	if move.length_squared()>.25:
+		var direction:=move.normalized()
+		var left:float=direction.dot((slots[0]-game.ball_pos).normalized())
+		var right:float=direction.dot((slots[1]-game.ball_pos).normalized())
+		if absf(left-right)>.2: receiver=0 if left>right else 1
 	pass_time=1.4
 	game.ball_velocity=(slots[receiver]-game.ball_pos).normalized()*12.
 	game.cooldown=.35
@@ -88,19 +95,40 @@ func tick(dt:float):
 				game.cooldown=.12
 				game.life.notify("Pass angekommen")
 				return
-		elif i>=2:
-			target=Vector2(side*3.2,clampf(ball.y-3.,-9,3))
-			if side*ball.x>1.5: target=ball
+		elif i==3:
+			# The last defender narrows the shooting angle. Stay on the feet
+			# until the attacker commits, leaving either corner reachable.
+			target=Vector2(clampf(ball.x*.48,-1.7,1.7),-9.8)
+			if ball.y < -9.5 and absf(ball.x)<2.4: target=ball
+		elif i==2:
+			target=Vector2(clampf(ball.x*.72-1.6,-5,5),clampf(ball.y-3.,-8,3))
+			if absf(ball.x)>2.: target=ball
 			if slots[i].distance_to(ball)<.9 and game.ai_cooldown<=0:
 				game.ball_velocity=(Vector2(0,11)-ball).normalized()*8.
 				game.ai_cooldown=1.
 				receiver=-1
 		var distance:=target-slots[i]
-		var speed:=2.8 if i<2 else 2.2
+		var speed:=2.8 if i<2 else (1.25 if i==3 else 2.2)
 		slots[i]=slots[i].move_toward(target,speed*dt)
 		if distance.length()>.05: players[i].rotation.y=atan2(-distance.x,-distance.y)
 		players[i].animate(dt,speed if distance.length()>.05 else 0.)
 		place(i)
+
+# Test the whole swept segment, including low physics rates on mobile.
+func defend(previous:Vector2) -> void:
+	var keeper:=slots[3]
+	var near:=Geometry2D.get_closest_point_to_segment(keeper,previous,game.ball_pos)
+	if keeper.distance_to(near)>.74: return
+	if game.ball_velocity.y<0.:
+		var side:=1. if near.x>=keeper.x else -1.
+		game.ball_pos=near+Vector2.DOWN*.21
+		game.ball_velocity=Vector2(side*3.4,6.8)
+		game.ai_cooldown=.48
+		receiver=-1
+		game.life.notify("Parade! Ziele in die Ecke.")
+	elif game.ball_velocity.length()<2. and game.ai_cooldown<=0.:
+		game.ball_velocity=(game.cpu_pos-game.ball_pos).normalized()*9.
+		game.ai_cooldown=.6
 
 func restore():
 	if game.world.selected!=original: game.world._select(original-game.world.selected)

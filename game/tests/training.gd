@@ -48,11 +48,24 @@ func run():
 	assert(w.selected!=0)
 	f.abandon()
 	f.start(false,0,"",true)
+	# A straight kickoff must now be saved. No edits to ball or goalkeeper.
+	w.move_touch=Vector2.UP
+	for i in 12: await physics_frame
+	w.move_touch=Vector2.ZERO
+	w._do_action()
+	for i in 18: await physics_frame
+	assert(f.goals==0 and f.ball_velocity.y>0)
+	print("Central shot saved")
+	f.abandon()
+	f.start(false,0,"",true)
 	for goal in 3:
 		w.move_touch=Vector2.UP
 		for i in 12: await physics_frame
+		w.move_touch=Vector2(.50 if goal%2 else -.50,-.866)
+		await physics_frame
 		w.move_touch=Vector2.ZERO
 		w._do_action()
+		print("Shot ",f.ball_velocity)
 		for i in 45:
 			await physics_frame
 			if f.goals==goal+1: break
