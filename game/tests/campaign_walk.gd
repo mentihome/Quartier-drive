@@ -69,10 +69,18 @@ func follow_clues():
 	assert(s.state.step==22)
 	await action()
 	assert(s.state.step==23)
+	# Both children move while the player comes from the laundry. Cross the
+	# hedge through the paved opening regardless of their current phase.
+	await walk(Vector2(-12,-10))
+	await walk(Vector2(-18,-10))
+	await walk(Vector2(-21,-7))
+	await walk(Vector2(-23.5,-1))
 	for step in [24,25]:
 		await action()
 		assert(s.state.step==step)
 	print("Locating shed ",s.target())
+	await walk(Vector2(-21,-7))
+	await walk(Vector2(-18,-10))
 	await walk(Vector2(-12,-10))
 	await walk(Vector2(-12,-48))
 	await action()
