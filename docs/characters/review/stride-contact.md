@@ -133,3 +133,18 @@ XDG_DATA_HOME=$(mktemp -d) godot --headless --path game --fixed-fps 30 \
 Der Test misst die Gelenke nach der Korrektur. Pro Lauf ergaben sich 116 Handproben bei vollem Griff ausserhalb der Hocke. Der äussere Gelenkpunkt des Mittelfingers muss unter der Unterkante der Leiste und innerhalb der Seitenwand liegen. Der letzte Daumenansatz muss über der Leiste liegen. Die Messung prüft einen Teil der Hand und den Abstand vom Kniegelenk zur Hülle. Hautkontakt, Überschneidungen der einzelnen Finger und alle Zwischenstellungen der Ablage bleiben gesondert zu beurteilen. Das Journal dreht die Kiste weiterhin unmittelbar. Der Test des Journals prüft vier Annäherungen und den Griff nach dem Drehen. Die Spielaufnahmen und der Testlauf sind keine Leistungsmessung auf Zielhardware.
 
 Mit der langen Kistenseite quer zur Laufrichtung betrug der kleinste Abstand vom Kniegelenk zur Kistenhülle 82,8 mm. Nach einer Vierteldrehung waren es 66,6 mm. Alle zwölf Läufe bestanden den Grenzwert von 60 mm. Zusätzlich liefen die ungedrehte Standardprobe und die schräge Annäherung. Beim Drehen über das Journal bleibt der Handpunkt innerhalb der bisherigen Toleranz von 40 mm zur Seitenebene. Der CI-Lauf enthält zusätzlich die nahe Vierteldrehung mit adult3.
+
+### Nachprüfung auf dem gemeinsamen Stand 488e7cc
+
+Bei 60 Hz fiel der Abstand zwischen Knie und Unterarm vor dem Zupacken kurz unter 135 mm. Beim Abstellen verfehlte die kürzeste getestete Reichweite den Griff um bis zu 26,7 mm. Die Schulter folgt jetzt in den letzten Graden der Armstreckung um bis zu 35 mm im Skelett. Ober- und Unterarm behalten ihre Längen. Das Knie öffnet sich weniger stark und das Handgelenk bleibt bis kurz vor dem Griff weiter aussen. Das Vergleichsbild oben zeigt die erste Änderung am Griff vor dieser Nachkorrektur.
+
+Sechs fiktive Erwachsene, zwei Ausrichtungen, identischer Ablauf wie oben. Für die dichtere Abtastung im Schleifenaufruf `--fixed-fps 60`, `--quit-after 920` und hinter dem Trenner zusätzlich `--dense` verwenden.
+
+| Hz | Richtung | Kleinster Abstand Knie zur Kistenhülle | Kleinster Abstand Knie zur Unterarmachse | Handproben aufrecht pro Rolle |
+|---|---|---:|---:|---:|
+| 15 | Ausgangslage | 80,9 mm | 172,4 mm | 116 |
+| 15 | Vierteldrehung | 64,8 mm | 152,4 mm | 116 |
+| 60 | Ausgangslage | 78,0 mm | 151,5 mm | 470 |
+| 60 | Vierteldrehung | 61,5 mm | 141,9 mm | 470 |
+
+Alle 24 Durchläufe bestanden. Bei voller Griffstärke blieb die Distanz des rechnerischen Handpunkts zum Ziel unter 0,01 mm. Für den CI-Lauf sind die dichten Proben für adult3, die Ablage mit adult1 und die Vierteldrehung mit adult5 ausgewählt. Die kleinste Reserve von 1,5 mm zur 60-mm-Grenze ist knapp. Die Prüfungen erfassen weder jedes Gefälle noch jede mögliche Drehung während der Übergabe.

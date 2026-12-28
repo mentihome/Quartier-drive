@@ -90,10 +90,24 @@ func _process_modification() -> void:
 			wrist_basis = _grasp_basis(sk, side, hand, palm, wrist_basis)
 			var local_palm := sk.get_bone_global_pose(wrist).basis.inverse() * (palm - hand)
 			goal -= wrist_basis * local_palm
+			# Keep the wrist outside the knee until it reaches the handle.
+			var near := 1. - smoothstep(.50, .73, box_depth)
+			var arc := lerpf(weight, pow(weight, 5.0), near * squat)
 			var withdraw := sin(PI * smoothstep(.64, 1., weight))
-			goal += outward * a * (.66 * sin(PI * weight) + .135 * withdraw)
+			goal += outward * a * (.66 * sin(PI * arc) + .135 * withdraw)
 		var axis := (goal - shoulder).normalized()
 		var b := mid.distance_to(hand if crate_transfer else palm)
+		# The shared rig parents the humerus directly to the spine. Let
+		# the shoulder follow a long reach without lengthening either arm bone.
+		if crate_transfer:
+			var over := shoulder.distance_to(goal) - (a + b - .001)
+			var follow := axis * clampf(over, 0., .035) * smoothstep(.90, .99, weight)
+			if not follow.is_zero_approx():
+				var joint := sk.get_bone_global_pose(upper)
+				joint.origin += follow
+				sk.set_bone_global_pose(upper, joint)
+				shoulder += follow
+				mid += follow
 		var distance := clampf(shoulder.distance_to(goal), absf(a-b)+0.001, a+b-0.001)
 		# Keep the elbow soft during the approach. Release the reach limit
 		# before the hand needs to take the full load.
@@ -107,6 +121,10 @@ func _process_modification() -> void:
 		# position retains the swing and the offset scales with upper-arm length.
 		if crate_transfer or (motion and motion.current_animation == "Grill"):
 			var bias := .74 * sqrt(weight) if crate_transfer else .65
+			if crate_transfer:
+				# Guide the forearm around the knee during the last few
+				# degrees of flexion, even after the hand is on the rail.
+				bias += .16 * smoothstep(.77, 1., squat) * (1. - smoothstep(.55, .74, box_depth)) * weight
 			var offset := mid - shoulder + outward * a * bias
 			if crate_transfer:
 				# When standing, bring the elbow below the load. Keep the

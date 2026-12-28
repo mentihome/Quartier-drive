@@ -5,6 +5,7 @@ extends "res://tests/world_corridor.gd"
 class Clearance extends SkeletonModifier3D:
 	var prop:MeshInstance3D
 	var distance:=INF
+	var arm_gap:=INF
 	var nearest:=Vector3.ZERO
 	var grip
 	var across:=false
@@ -18,6 +19,10 @@ class Clearance extends SkeletonModifier3D:
 		var sk:=get_skeleton()
 		for side in [".L",".R"]:
 			var pivot:=sk.get_bone_global_pose(sk.find_bone("lowerleg01"+side)).origin
+			var elbow:=sk.get_bone_global_pose(sk.find_bone("lowerarm01"+side)).origin
+			var wrist:=sk.get_bone_global_pose(sk.find_bone("wrist"+side)).origin
+			var closest:=Geometry3D.get_closest_point_to_segment(pivot,elbow,wrist)
+			arm_gap=minf(arm_gap,sk.to_global(pivot).distance_to(sk.to_global(closest)))
 			var p:=prop.to_local(sk.to_global(pivot))
 			var q:=p.abs()-Vector3(.31,.235,.215)
 			var gap:=q.max(Vector3.ZERO).length()+minf(maxf(q.x,maxf(q.y,q.z)),0.)
@@ -28,12 +33,12 @@ class Clearance extends SkeletonModifier3D:
 			# restores the original authored pose at the end of the frame.
 			if grip.weight < .999 or grip.squat > .01 or not grip.crate_transfer: continue
 			var shoulder:=rig_point(sk, "upperarm01"+side)
-			var elbow:=rig_point(sk, "lowerarm01"+side)
+			var local_elbow:=prop.to_local(sk.to_global(elbow))
 			var knuckle:=rig_point(sk, "finger3-3"+side)
 			var thumb:=rig_point(sk, "finger1-3"+side)
 			var lateral:=2 if across else 0
 			var half_width:=.215 if across else .31
-			max_spread=maxf(max_spread, absf(elbow[lateral]-shoulder[lateral]))
+			max_spread=maxf(max_spread, absf(local_elbow[lateral]-shoulder[lateral]))
 			highest_finger=maxf(highest_finger,knuckle.y)
 			lowest_thumb=minf(lowest_thumb,thumb.y)
 			min_hook=minf(min_hook,half_width-absf(knuckle[lateral]))
@@ -41,6 +46,16 @@ class Clearance extends SkeletonModifier3D:
 
 	func rig_point(sk:Skeleton3D, bone:String) -> Vector3:
 		return prop.to_local(sk.to_global(sk.get_bone_global_pose(sk.find_bone(bone)).origin))
+
+# Sample after stride and grip, while Skeleton3D still has the rendered pose.
+class Shoes extends SkeletonModifier3D:
+	var ankles:Array[Vector3]=[]
+
+	func _process_modification():
+		var sk:=get_skeleton()
+		ankles.clear()
+		for side in ["foot.L","foot.R"]:
+			ankles.append(sk.to_global(sk.get_bone_global_pose(sk.find_bone(side)).origin))
 
 func run():
 	var close:="--close" in OS.get_cmdline_user_args()
@@ -88,20 +103,32 @@ func run():
 	w.heading=0.
 	var angled:="--angled" in OS.get_cmdline_user_args()
 	w.avatar.rotation.y=deg_to_rad(60.) if angled else 0.
+	var turn:="--turn" in OS.get_cmdline_user_args()
+	if turn:w.avatar.rotation.y=deg_to_rad(-140. if "--left" in OS.get_cmdline_user_args() else 140.)
 	for i in 10:await process_frame
 	var contact=w.get_node("WalkShade")
 	assert(contact.used>=2 and contact.used<=4)
+	if turn:
+		await turn_capture(cam,contact,out)
+		w.queue_free()
+		await process_frame
+		quit()
+		return
 	var grasped:=0
 	var reach:=0.
 	var poses:={}
 	var begin:Vector3=w.player.position
-	for i in 120:
-		if i==19:
+	# --dense samples the same input sequence at 60 Hz, including the
+	# short interval between passing the knee and closing on the handle.
+	var ticks:=4 if "--dense" in OS.get_cmdline_user_args() else 1
+	for frame in 120*ticks:
+		var i:=float(frame)/ticks
+		if frame==19*ticks:
 			w._do_action()
-		if i==(24 if angled else 20):assert(game.held==0)
-		if i==45:w.move_touch=Vector2(0,-.38)
-		if i==74:w.move_touch=Vector2.ZERO
-		if i==87:game.drop_or_shoot()
+		if frame==(24 if angled else 20)*ticks:assert(game.held==0)
+		if frame==45*ticks:w.move_touch=Vector2(0,-.38)
+		if frame==74*ticks:w.move_touch=Vector2.ZERO
+		if frame==87*ticks:game.drop_or_shoot()
 		for label in w.find_children("*","Label3D",true,false):label.hide()
 		var centre:Vector3=w.player.global_position
 		var wide:=smoothstep(8.,24.,i)*(1.-smoothstep(98.,119.,i))
@@ -123,16 +150,16 @@ func run():
 		if not out.is_empty():
 			assert(out.is_absolute_path() and DisplayServer.get_name()!="headless")
 			await RenderingServer.frame_post_draw
-			var path:=out.path_join("%04d.jpg"%i)
-			if FileAccess.file_exists(path) or root.get_texture().get_image().save_jpg(path,.97)!=OK:
+			if not save_frame(out,frame):
 				quit(2)
 				return
 	print("CRATE poses ",poses," samples ",grasped," peak ",reach," travel ",begin.distance_to(w.player.position)," item ",item.node.position)
 	assert(poses.has_all(["Pickup","Carry","Walk","PutDown"]) and grasped>60)
 	assert(begin.distance_to(w.player.position)>1.5 and game.held==-1 and prop.position.is_zero_approx())
 	assert(reach<.005)
-	print("KNEE GAP ",probe.distance," m at ",probe.nearest," role ",w.selected)
+	print("KNEE GAP ",probe.distance," m at ",probe.nearest," role ",w.selected," arm ",probe.arm_gap)
 	assert(is_finite(probe.distance) and probe.distance>.06)
+	assert(is_finite(probe.arm_gap) and probe.arm_gap>.135)
 	w.detail.weather.set_quality(2)
 	for i in 3:await process_frame
 	assert(contact.used==0 and contact.multimesh.visible_instance_count==0)
@@ -143,3 +170,34 @@ func run():
 	w.queue_free()
 	await process_frame
 	quit()
+
+func save_frame(out:String,i:int)->bool:
+	var path:=out.path_join("%04d.jpg"%i)
+	return not FileAccess.file_exists(path) and root.get_texture().get_image().save_jpg(path,.97)==OK
+
+# Use --fixed-fps 60 with a real renderer for MultiMesh buffer readback.
+func turn_capture(cam:Camera3D,contact:MultiMeshInstance3D,out:String):
+	assert(DisplayServer.get_name()!="headless" and (out.is_empty() or out.is_absolute_path()))
+	var shoes:=Shoes.new()
+	w.avatar.skeleton.add_child(shoes)
+	var start:Vector3=w.player.global_position
+	var peak:=0.
+	for label in w.find_children("*","Label3D",true,false):label.hide()
+	for i in 90:
+		if i==12:w._do_action()
+		var focus:=start+Vector3(0,-.58,-.14)
+		cam.position=focus+Vector3(-1.2,.38,1.13)
+		cam.look_at(focus)
+		await process_frame
+		assert(start.distance_to(w.player.global_position)<.005)
+		await RenderingServer.frame_post_draw
+		assert(contact.multimesh.visible_instance_count==4 and shoes.ankles.size()==2)
+		for side in 2:
+			var p:=contact.multimesh.get_instance_transform(1+side).origin
+			var gap:=shoes.ankles[side]-p
+			peak=maxf(peak,Vector2(gap.x,gap.z).length())
+		if not out.is_empty() and not save_frame(out,i):
+			quit(2)
+			return
+	assert(game.held==0 and w.avatar.motion.current_animation=="Carry" and peak<.001)
+	print("TURN MOVIE PASS · 180 shoe samples, max horizontal shadow offset ",peak)

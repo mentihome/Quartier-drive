@@ -138,7 +138,7 @@ func _process_modification() -> void:
 	knee_out = 0.
 	if lifting:
 		# Excessive splay puts the outer thigh in the path of the forearm.
-		knee_out = avatar.grip.squat * clampf(.97 - avatar.grip.box_depth, 0., .20)
+		knee_out = avatar.grip.squat * clampf(.97 - avatar.grip.box_depth, 0., .142)
 	var shift := _turn_steps(clip == "Idle")
 	var lowering := absf(shift)
 	for leg in legs:

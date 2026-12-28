@@ -38,10 +38,19 @@ check_game footing --fixed-fps 30 -s "$PWD/tools/characters/check_stride.gd" --q
 grep -q 'STRIDE PASS' "$logs/footing.log"
 echo "Testing crate pickup, walking, grip, release and low-preset contact shadows"
 check_game crate --fixed-fps 15 -s tests/crate_contact.gd --quit-after 620
-check_game crate_close --fixed-fps 15 -s tests/crate_contact.gd --quit-after 620 -- --close --role=1
-check_game crate_quarter_turn --fixed-fps 15 -s tests/crate_contact.gd --quit-after 620 -- --close --across --role=3
 grep -q 'CRATE PASS' "$logs/crate.log"
-grep -q 'CRATE PASS' "$logs/crate_close.log"
+for role in 0 1 2 3 4 5; do
+    check_game "crate_close_$role" --fixed-fps 15 -s tests/crate_contact.gd --quit-after 620 -- --close "--role=$role"
+    grep -q 'CRATE PASS' "$logs/crate_close_$role.log"
+done
+check_game crate_dense --fixed-fps 60 -s tests/crate_contact.gd --quit-after 920 -- --close --role=3 --dense
+grep -q 'CRATE PASS' "$logs/crate_dense.log"
+# Dense sampling also catches the shortest reach on release and the
+# narrowest forearm clearance on the rotated crate.
+check_game crate_release --fixed-fps 60 -s tests/crate_contact.gd --quit-after 920 -- --close --role=1 --dense
+grep -q 'CRATE PASS' "$logs/crate_release.log"
+check_game crate_quarter_turn --fixed-fps 60 -s tests/crate_contact.gd --quit-after 920 -- --close --across --role=5 --dense
+grep -q 'CRATE PASS' "$logs/crate_quarter_turn.log"
 echo "Testing all six grill poses on one kettle, cancelling, approaching and returning to a portable bowl"
 check_game kettle --fixed-fps 15 -s tests/free_grill.gd --quit-after 1800
 grep -q 'FREE GRILL PASS' "$logs/kettle.log"
