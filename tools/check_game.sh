@@ -59,6 +59,10 @@ for phase in start reopen; do
 done
 grep -q 'EXIT FAILURE RECOVERY PASS' "$logs/exit-start.log"
 grep -q 'EXIT COLD PASS' "$logs/exit-reopen.log"
+check_game match_input --fixed-fps 15 -s tests/match_input.gd --quit-after 1900
+grep -q 'SHOT INPUT PASS' "$logs/match_input.log"
+grep -q 'TOUCH STEER PASS' "$logs/match_input.log"
+grep -q 'ENERGY PASS' "$logs/match_input.log"
 check_game obstacles --fixed-fps 30 -s tests/obstacles.gd --quit-after 3200 -- --tour-play --festival-zone
 grep -q 'SOLIDS PASS' "$logs/obstacles.log"
 check_game obstacle_save --fixed-fps 15 -s tests/obstacle_save.gd --quit-after 1250
