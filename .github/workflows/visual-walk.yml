@@ -85,7 +85,9 @@ jobs:
           if grep -E 'SCRIPT ERROR|^ERROR:' "$RUNNER_TEMP/review/run.log"; then exit 1; fi
   renderer:
     runs-on: ubuntu-latest
-    timeout-minutes: 18
+    # The runner may spend several minutes on Mesa packages and import.
+    # Leave setup time separate from the 15-minute Vulkan comparison.
+    timeout-minutes: 26
     strategy:
       fail-fast: false
       matrix:
@@ -102,7 +104,7 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update -qq
-          sudo apt-get install -y xvfb xauth ffmpeg mesa-vulkan-drivers
+          sudo apt-get install -y --no-install-recommends xvfb xauth imagemagick mesa-vulkan-drivers
           curl -fsSL --retry 3 https://github.com/godotengine/godot-builds/releases/download/4.8-stable/Godot_v4.8-stable_linux.x86_64.zip -o /tmp/g.zip
           unzip -q /tmp/g.zip -d /tmp/engine
           engine=/tmp/engine/Godot_v4.8-stable_linux.x86_64
@@ -117,7 +119,7 @@ jobs:
           timeout "$budget" xvfb-run -a "$engine" --path game --verbose --display-driver x11 --rendering-method "$METHOD" --audio-driver Dummy --fixed-fps 15 --disable-vsync --resolution 960x540 -s tests/visual_walk.gd 2>&1 | tee "$WALK_DIR/run.log"
           cd "$WALK_DIR"
           grep -q "Backend $METHOD on" run.log
-          ffmpeg -loglevel error -i renderer.jpg -vf scale=480:-2 -q:v 4 thumb.jpg
+          convert renderer.jpg -resize 480x -quality 88 thumb.jpg
           echo "VIEW0000 $(base64 -w0 thumb.jpg)"
       - uses: actions/upload-artifact@v4
         with:
