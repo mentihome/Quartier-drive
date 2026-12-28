@@ -664,6 +664,8 @@ func tick(delta:float) -> void:
 		objective.size.x=536 if football.squad else 770
 		objective.text=football.title_text()
 		hint.text="E   Schuss     Q   Pass     Tab   Wechsel" if football.squad else "Aktion / E   Schuss"
+		if football.kickoff_left>0:
+			hint.text="Anstoss · Lauf zum Ball oder warte %d s"%ceili(football.kickoff_left)
 		if football.drill!="": hint.text="Links bewegen  •  Rechts Kamera  •  Menü zum Abbrechen"
 		if notice_time>0: hint.text=notice+"  |  "+hint.text
 		notice_time=maxf(0,notice_time-delta)

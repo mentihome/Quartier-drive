@@ -27,6 +27,8 @@ var cpu_pos:=Vector2.ZERO
 var goals:=0
 var cpu_goals:=0
 var timer:=90.0
+const KICKOFF_WAIT:=2.5
+var kickoff_left:=0.
 var cooldown:=0.0
 var touch_cooldown:=0.0
 var ai_cooldown:=0.0
@@ -148,6 +150,11 @@ func reset_positions() -> void:
 	world.avatar.rotation.y=0.
 	world.player.velocity=Vector3.ZERO
 	cooldown=.5
+	kickoff_left=KICKOFF_WAIT if not fixture.is_empty() else 0.
+	if kickoff_left>0:
+		opponent.position=CENTER+Vector3(cpu_pos.x,.76,cpu_pos.y)
+		opponent.rotation.y=PI
+		squad.cursor.position=CENTER+Vector3(0,.074,4)
 	touch_cooldown=0.
 	ai_cooldown=1.0
 	_move_ball(0.0)
@@ -192,6 +199,16 @@ func tick(delta:float) -> void:
 	var offset:Vector3=world.player.position-CENTER
 	world.player.position.x=CENTER.x+clampf(offset.x,-HALF_WIDTH-.55,HALF_WIDTH+.55)
 	world.player.position.z=CENTER.z+clampf(offset.z,-HALF_LENGTH-.55,HALF_LENGTH+.55)
+	# On the bus trip, reading the new field must not give the pressing
+	# team a head start. The very first stride starts the match immediately.
+	# Waiting is bounded so a passive player can still lose the match.
+	if kickoff_left>0.:
+		var moving:=Vector2(world.player.velocity.x,world.player.velocity.z).length_squared()>.001
+		kickoff_left=0. if moving or not ball_velocity.is_zero_approx() else maxf(0.,kickoff_left-delta)
+		if kickoff_left>0.:
+			var at:Vector3=world.player.position-CENTER
+			squad.cursor.position=CENTER+Vector3(at.x,.074,at.z)
+			return
 	timer=maxf(0,timer-delta)
 	cooldown=maxf(0,cooldown-delta)
 	touch_cooldown=maxf(0,touch_cooldown-delta)
@@ -223,6 +240,7 @@ func tick(delta:float) -> void:
 		opponent.rotation.y=atan2(-to_ball.x,-to_ball.y)
 	opponent.animate(delta,cpu_speed if to_ball.length()>.6 else 0.0)
 	if cpu_pos.distance_to(ball_pos)<.95 and ai_cooldown<=0:
+		if squad:squad.receiver=-1
 		var aim:=Vector2(sin(Time.get_ticks_msec()*.002)*1.6,HALF_LENGTH+.5)
 		ball_velocity=(aim-ball_pos).normalized()*(7.5+round_index*.8)
 		ai_cooldown=1.15
@@ -310,6 +328,7 @@ func abandon() -> void:
 		squad.restore()
 		squad=null
 	active=false
+	kickoff_left=0.
 	fixture={}
 	drill=""
 	arena.queue_free()
