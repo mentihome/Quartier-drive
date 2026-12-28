@@ -58,3 +58,11 @@ ffmpeg -framerate 15 -i "$TOUR_FOLDER/%04d.jpg" -frames:v 1350 -c:v libx264 -pix
 ```
 
 Aufnahmetempo, Software-Rendering und Tests ohne Bildausgabe gelten jeweils separat. Die Abnahme der Bildrate auf PC und ARM64 steht aus. Ebenfalls offen sind die visuelle Beurteilung der Richtungswechsel und Fusskontakte, Detailarbeit an Hausfassaden und Bühne, die endgültigen Modelle sowie die Kamera beim Übergang vom Platz zum Ergebnisdialog.
+
+## Abgleich der gemeinsamen Spielstände
+
+- [#24](https://github.com/mentihome/Quartier-drive/pull/24) ist mit dem Originalcommit ea7def6 enthalten. Die NPCs holen nach einer Unterbrechung des Gesprächs keine Echtzeit nach. Die Rollstuhlfahrt folgt weiterhin dem eigenen Weg.
+- [#25](https://github.com/mentihome/Quartier-drive/pull/25) steuert das Blender-Modell Emme für Haus 1 und die Werkstatt, die Wege, die Materialvarianten und die Prüfpunkte der Eingänge bei. Integriert sind die beiden Spielcommits bis f1ea40b mit dem [erfolgreichen Testlauf](https://github.com/mentihome/Quartier-drive/actions/runs/52289595391). Der Teilbaum game/ hat in f1ea40b und im späteren [Bildnachweis 7aa5ce8](https://github.com/mentihome/Quartier-drive/blob/7aa5ce8/docs/hausreihe/README.md) dieselbe ID b24bc534e69b89fa38ab0439826382efe825dd2f. Häuser 2 und 4 bleiben in der bisherigen Ausführung. Die spätere Dokumentation und die 30-Sekunden-Aufnahme liegen weiter beim Weltbau.
+- Die drei Funktionen für Giebel, Dachfirst und Fenster aus [#1](https://github.com/mentihome/Quartier-drive/pull/1) bei d8c7bba sind in main.gd bereits identisch vorhanden. Ein erneuter Austausch des Einstiegspunkts entfällt.
+- Aus [#4](https://github.com/mentihome/Quartier-drive/pull/4) bei 9ff3b9f stammen der ursprüngliche Test der Grillzange und die Kontaktlogik. Die Logik ist in grip.gd vorhanden. Der angepasste Test lädt alle sechs gebündelten Erwachsenen über public_actor und prüft je 85 Posen. Das prüft die Bewegung der Zange und des Grillguts im Clip «Grill». Die drei Spiesse am Festplatz verwenden die gesonderten M11-Tests. Die ältere alternative Hofszene und die alten Speicherwege bleiben getrennt.
+- Die bereits enthaltenen Commits aus #17, #18 und #19 bleiben als gemeinsame Vorfahren erhalten. Der Stand bleibt ein Testkandidat für integration/0.5.0.

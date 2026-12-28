@@ -1,5 +1,7 @@
 # Changelog
 
+- **0.5.0 · PR #21** – Haus 1, Werkstatt und Strassenbelag aus #25. Freie Sicht auf das Duett in C08, Griff am Mikrofonständer und Überprüfung des Kontakts an der Grillzange nach #4.
+
 - **0.5.0 · PR #21** – [Proberunde](docs/review/tour-050/README.md) mit manuellem Einstieg und automatischer Strecke durch das Quartier. Änderungen an Beschleunigung, Abbremsen, Beschriftungen, Kollisionen und Zeitbasis der Nachbarn aus #24.
 
 - **0.5.0 · PR #21** – [Pokal und Grillabend](docs/review/grill-050/README.md) mit späterem Anheben des Pokals, unterschiedlichen Reaktionen auf die drei Antworten, eigener Steuerung am Rost und gesicherten Clubbuchungen. Das Festival-Paket enthält zusätzlich den Weg vom Grill bis M12.
