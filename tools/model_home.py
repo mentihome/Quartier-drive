@@ -146,6 +146,18 @@ for side in (-1,1):
             for a,b in zip(profile[:4],profile[1:5]):
                 face('Tiles',a,b,b+step,a+step)
             face('Tiles',profile[0]+step,profile[4]+step,profile[5]+step,profile[6]+step)
+    # Flush roof lights. The flashing laps over the rolled tile crests.
+    down = run.normalized()
+    normal = (Z + Y*(side*slope)).normalized()
+    for x in (2.18, 10.68):
+        centre = peak + run*2.68 + X*x + normal*.158
+        board('Flash', centre, X*1.24, down*1.68, normal*.043)
+        board('Recess', centre+normal*.039, X*1.10, down*1.52, normal*.056)
+        board('Skylight', centre+normal*.071, X*.985, down*1.38, normal*.024)
+        for edge in (-1,1):
+            board('Flash', centre+X*(edge*.531)+normal*.089, X*.06, down*1.53, normal*.061)
+            board('Flash', centre+down*(edge*.726)+normal*.089, X*1.05, down*.062, normal*.061)
+        board('Zinc', centre+down*.823+normal*.04, X*1.25, down*.092, normal*.048)
     gutter = lip+Y*side*.125-Z*.035
     arc = [gutter+Y*(.106*cos(i*tau/20))-Z*(.106*sin(i*tau/20)) for i in range(11)]
     for a,b in zip(arc,arc[1:]):

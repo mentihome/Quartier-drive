@@ -2,13 +2,16 @@ extends RefCounted
 
 # The coordinates are the front corners of existing six-point map shells.
 const SITES := [Vector2(-1.33,-50.16),Vector2(-5.2,-26.61),Vector2(-8.99,-3.07),Vector2(-8.52,20.98)]
+const ROOFS := ["#886e60","#806962","#996750","#75665c"]
 const PALETTES := [
-	{"Cedar":"#996849","Render":"#e7dbd0","Door":"#364143","Slats":"#596261","Tiles":"#784435"},
-	{"Cedar":"#ad7852","Render":"#fff3cf","Door":"#385947","Slats":"#4e745c","Tiles":"#ae5b39"},
+	{"Cedar":"#996849","Render":"#e7dbd0","Door":"#364143","Slats":"#596261"},
+	{"Cedar":"#ad7852","Render":"#fff3cf","Door":"#385947","Slats":"#4e745c"},
 	{},
-	{"Cedar":"#694636","Render":"#f3dfce","Door":"#692e2b","Slats":"#903a32","Tiles":"#694739"}
+	{"Cedar":"#694636","Render":"#f3dfce","Door":"#692e2b","Slats":"#903a32"}
 ]
 const PARTS := {
+	"Flash":["lime","#b0aaa0",115],
+	"Skylight":["reflective","#374d60",115],
 	"Chimney":["lime","#dfd0b5",250],
 	"Cap":["lime","#414648",110],
 	"Gallery":["timber","#86513a",145],
@@ -31,6 +34,7 @@ const PARTS := {
 	"Tiles":["clay","#94513a",55]
 }
 var sites:Dictionary={}
+var joins:Dictionary={}
 
 func clear_deck(kit,a:Vector2,angle:float):
 	# Exclude the deck plus the overhang of the individual tuft blades.
@@ -63,6 +67,8 @@ func setup(world,kit):
 		var bounds:=Rect2(a,Vector2.ZERO)
 		for v in outline: bounds=bounds.expand(v)
 		sites[index]=bounds
+		# The companion shell traverses the party wall in reverse order.
+		joins[outline[0]]={"end":outline[5],"angle":along.angle(),"index":index}
 		clear_deck(kit,a,along.angle())
 		for part in PARTS:
 			if index!=0 and part.begins_with("Dormer"): continue
@@ -72,6 +78,7 @@ func setup(world,kit):
 			if part in ["Chimney","Cap"] and index not in [1,3]: continue
 			var spec:Array=PARTS[part]
 			var color:=Color(PALETTES[index].get(part,spec[1]))
+			if part in ["Clay","Tiles"]: color=Color(ROOFS[index])
 			kit.piece(anchor,size,color,spec[0],basis,"Emme"+part,spec[2])
 		# Follow the existing interaction marker to the threshold without
 		# adding a rigid stair or changing the collision height.

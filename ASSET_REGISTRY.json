@@ -20,7 +20,7 @@
       "source": "tools/model_home.py",
       "license": "Project original, no external geometry",
       "lod": "Godot mesh LOD, slats and tile rows hidden on low profile",
-      "sha256": "b07bc10a335584ae4130c2050b7e51f713247c0ad2ffce8641593593cc8ae980"
+      "sha256": "2a7ac183a2b13073552700717ccfaffa8903a949805cbe943ead5c409ebc1a40"
     },
     {
       "id": "hill_pines",

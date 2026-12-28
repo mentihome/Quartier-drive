@@ -39,6 +39,10 @@ func material(kind:String, color:Color = Color.WHITE) -> ShaderMaterial:
 		m.set_shader_parameter("aggregate",DATA.gravel)
 		materials[key]=m
 		return m
+	if kind=="reflective":
+		m.shader=preload("res://world/homes/reflection.gdshader")
+		materials[key]=m
+		return m
 	if kind=="glass_house":
 		m.shader=preload("res://world/homes/pane.gdshader")
 		materials[key]=m
@@ -112,6 +116,9 @@ func set_quality(level:int):
 			crown.shader=target
 			crown.set_shader_parameter("leaves",preload("res://world/oak/leaves.png"))
 	for item in batches:
+		# Shadow the row with its solid shell, never with thousands of individual tiles.
+		if item[2] in ["EmmeClay","EmmeRender","EmmeCedar"]:
+			item[0].cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if level>0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if item[2] in ["parkOak","parkBark","laneOak","laneBark"]:
 			item[0].lod_bias=[.25,.65,1.][level]
 		if item[2] in ["pantiles","EmmeTiles","EmmeSlats","SeatWeave","JumpMark"]: item[0].visible=level>0
