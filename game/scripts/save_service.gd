@@ -132,7 +132,9 @@ const SLOTS:=6
 
 static func active_slot()->int:
 	if benchmark or not FileAccess.file_exists(ACTIVE):return 0
-	var value:=FileAccess.get_file_as_string(ACTIVE)
+	var selected:=FileAccess.open(ACTIVE,FileAccess.READ)
+	if not selected or selected.get_length()!=1:return -1
+	var value:=selected.get_as_text()
 	for i in SLOTS:
 		if value==str(i):return i
 	return -1
