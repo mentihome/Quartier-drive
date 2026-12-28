@@ -12,11 +12,15 @@ func run():
 	var origin:Vector3=w.player.position
 	var balance:int=s.state.club
 	var played:int=g.matches
+	var before:Transform3D=w.npcs[6].node.transform
+	var status:String=w.status.text
 	var first:Dictionary=s.Cup.fixture(s)
 	w._do_action()
 	g.dialog_box.get_child(2).pressed.emit()
 	var f=g.football
-	assert(f.squad.roles==[3,5])
+	assert(f.squad.roles==[3,5] and f.squad.supporters.size()==9)
+	assert(w.npcs[6].node.position.distance_to(f.CENTER)<11 and not w.npcs[6].label.visible)
+	assert("Trubschachen" in w.status.text)
 	w.move_touch=Vector2.UP
 	for i in 12:await physics_frame
 	w.move_touch=Vector2.ZERO
@@ -25,6 +29,7 @@ func run():
 	assert(w.selected in [3,5] and f.active)
 	assert(g.save_progress())
 	f.abandon()
+	assert(w.npcs[6].node.transform.is_equal_approx(before) and w.status.text==status)
 	assert(w.selected==0 and w.camera.current and origin.distance_to(w.player.position)<.3)
 	await restart()
 	assert(w.selected==0 and origin.distance_to(w.player.position)<.3 and not g.football.active)

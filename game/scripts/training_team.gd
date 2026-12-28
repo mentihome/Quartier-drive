@@ -11,6 +11,8 @@ var receiver:=-1
 var game
 var pass_time:=0.0
 var trapping:=false
+var supporters:Array=[]
+var cursor:MeshInstance3D
 
 func setup(match_game):
 	game=match_game
@@ -42,7 +44,34 @@ func setup(match_game):
 			label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 			actor.add_child(label)
 			labels.append(label)
+	cursor=game.indicator(game.arena,false)
+	cursor.material_override=game.world._material(Color("#ffed61"))
+	if game.tournament:seat_supporters()
 	reset()
+
+# Reuse the nine neighbours who are not on the pitch. Keep the wheelchair
+# space next to the aisle at ground level. Never change their home positions.
+func seat_supporters():
+	var w=game.world
+	var places:=[-6.,-5.,-3.9,-2.7,-1.6,-.45,.7,2.,3.4]
+	for i in w.npcs.size():
+		if i==original or i in roles:continue
+		var n:Dictionary=w.npcs[i]
+		var actor:Node3D=n.node
+		var seat:=supporters.size()
+		var side:=1. if seat%2 else -1.
+		supporters.append([actor,actor.transform,n.label,n.label.visible])
+		n.label.hide()
+		actor.position=game.CENTER+Vector3(side*9.04,.76*actor.scale.y-.02,places[seat])
+		actor.rotation.y=side*PI*.5
+		actor.pace=0.
+
+func watch():
+	for i in supporters.size():
+		var actor=supporters[i][0]
+		var to_ball:Vector3=game.ball.position-actor.position
+		actor.rotation.y=atan2(-to_ball.x,-to_ball.z)
+		if fmod(game.timer+i*.42,3.6)<1.5:actor.gesture(game.timer)
 
 func reset():
 	slots=[Vector2(-3,0),Vector2(3,1),Vector2(-3,-5),Vector2(0,-9.8)]
@@ -98,6 +127,9 @@ func pass_ball():
 	game.world.action_timer=.45
 
 func tick(dt:float):
+	if not supporters.is_empty():watch()
+	var offset:Vector3=game.world.player.position-game.CENTER
+	cursor.position=game.CENTER+Vector3(offset.x,.074,offset.z)
 	# Guide the incoming ball onto the forward foot during the receiving
 	# animation. Only the receiver can trap it, never a manual Tab switch.
 	if trapping:
@@ -169,5 +201,9 @@ func defend(previous:Vector2) -> void:
 		game.ai_cooldown=.6
 
 func restore():
+	for spectator in supporters:
+		spectator[0].transform=spectator[1]
+		spectator[2].visible=spectator[3]
+	supporters.clear()
 	if game.world.selected!=original: game.world._select(original-game.world.selected)
 	game=null

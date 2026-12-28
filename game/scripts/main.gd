@@ -408,7 +408,7 @@ func _physics_process(delta: float) -> void:
 		avatar.rotation.y=lerp_angle(avatar.rotation.y,atan2(-local.x,-local.z),minf(delta*12,1))
 	avatar.animate(delta,speed)
 	for n in npcs:
-		if life and life.dialog_open: continue
+		if life and (life.dialog_open or (life.football.squad and life.football.tournament)): continue
 		var t := float(n.phase)+Time.get_ticks_msec()*.00055
 		var radius:=.19 if n.get("id","")=="child2" else (.65 if n.get("id","") in ["child4","child5"] else 1.3)
 		var p:Vector2=n.base+Vector2(sin(t),cos(t))*radius
@@ -438,6 +438,10 @@ func _update_camera(delta: float) -> void:
 		var elevated:=Vector3(0,7.8,8.7).rotated(Vector3.RIGHT,pitch+.38).rotated(Vector3.UP,heading)
 		elevated.y=maxf(elevated.y,4.)
 		camera.position=focus+elevated
+		# Keep the line of sight on the pitch even beside the stand roof.
+		if life.football.tournament:
+			var x:float=life.football.CENTER.x
+			camera.position.x=clampf(camera.position.x,x-9.1,x+9.1)
 		camera.fov=65.
 		camera.look_at(focus)
 		return

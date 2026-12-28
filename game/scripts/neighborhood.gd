@@ -249,6 +249,31 @@ func festival(cart:Vector3):
 
 var field_score:Label3D
 
+func goal_frame(k,origin:Vector3,z:float,side:int,goal:float):
+	var bar:=origin+Vector3(0,2.3,z)
+	var depth:Vector3=Vector3.BACK*side*1.1
+	k.bar(bar-Vector3.RIGHT*goal,bar+Vector3.RIGHT*goal,.1,WHITE)
+	for edge in [-1,1]:
+		var post:Vector3=bar+Vector3.RIGHT*edge*goal
+		k.bar(post,post-Vector3.UP*2.3,.105,WHITE)
+		k.bar(post,post+depth,.055,WHITE)
+		k.bar(post+depth,post+depth-Vector3.UP*2.3,.05,WHITE)
+		for i in 7:
+			var top:=post+depth*i/7.
+			k.bar(top,top-Vector3.UP*2.3,.014,WHITE)
+			k.bar(top,top-Vector3.RIGHT*edge*2*goal,.014,WHITE)
+	for i in 16:
+		var row:=bar-Vector3.UP*i*2.3/15.
+		var a:=row-Vector3.RIGHT*goal
+		var b:=row+Vector3.RIGHT*goal
+		k.bar(a+depth,b+depth,.014,WHITE)
+		k.bar(a,a+depth,.014,WHITE)
+		k.bar(b,b+depth,.014,WHITE)
+	for i in 29:
+		var strand:=bar+Vector3.RIGHT*goal*(i/14.-1.)
+		k.bar(strand,strand+depth,.014,WHITE)
+		k.bar(strand+depth,strand+depth-Vector3.UP*2.3,.014,WHITE)
+
 func pitch():
 	if is_instance_valid(field_score): return
 	var center:Vector2=world.terrace.CENTER
@@ -259,35 +284,14 @@ func pitch():
 		var z:float=side*half.y
 		line(center+Vector2(-half.x,z),center+Vector2(half.x,z),.085,WHITE,.026)
 		line(center+Vector2(side*half.x,-half.y),center+Vector2(side*half.x,half.y),.085,WHITE,.026)
-		var bar:=origin+Vector3(0,2.3,z)
-		var depth:Vector3=Vector3.BACK*side*1.1
-		kit.bar(bar-Vector3.RIGHT*goal,bar+Vector3.RIGHT*goal,.1,WHITE)
+		goal_frame(kit,origin,z,side,goal)
 		for edge in [-1,1]:
-			var post:Vector3=bar+Vector3.RIGHT*edge*goal
-			kit.bar(post,post-Vector3.UP*2.3,.105,WHITE)
-			kit.bar(post,post+depth,.055,WHITE)
-			kit.bar(post+depth,post+depth-Vector3.UP*2.3,.05,WHITE)
 			var mast:=origin+Vector3(edge*8.6,0,z)
 			kit.bar(mast,mast+Vector3.UP*5,.13,STEEL)
 			kit.piece(mast+Vector3.UP*5,Vector3(1.2,.54,.24),WHITE,"bulb")
 			kit.light(mast+Vector3.UP*4.9,14,Color("#eff6ff"))
 			line(center+Vector2(edge*4,z),center+Vector2(edge*4,z-side*3),.065,WHITE,.024)
-			for i in 7:
-				var top:=post+depth*i/7.
-				kit.bar(top,top-Vector3.UP*2.3,.014,WHITE)
-				kit.bar(top,top-Vector3.RIGHT*edge*2*goal,.014,WHITE)
 		line(center+Vector2(-4,z-side*3),center+Vector2(4,z-side*3),.065,WHITE,.024)
-		for i in 16:
-			var row:=bar-Vector3.UP*i*2.3/15.
-			var a:=row-Vector3.RIGHT*goal
-			var b:=row+Vector3.RIGHT*goal
-			kit.bar(a+depth,b+depth,.014,WHITE)
-			kit.bar(a,a+depth,.014,WHITE)
-			kit.bar(b,b+depth,.014,WHITE)
-		for i in 29:
-			var strand:=bar+Vector3.RIGHT*goal*(i/14.-1.)
-			kit.bar(strand,strand+depth,.014,WHITE)
-			kit.bar(strand+depth,strand+depth-Vector3.UP*2.3,.014,WHITE)
 		var seat:=center+near_bench_offset(side)
 		bench(kit,world._ground_point(seat.x,seat.y))
 	field_score=scoreboard(kit,origin+Vector3(0,3,-12.8),"FC   0 : 0   GÄSTE")
@@ -336,21 +340,13 @@ func _process(_delta:float):
 		for node in match_game.arena.get_children():
 			if node is MeshInstance3D and node.mesh is BoxMesh:
 				var c:Color=node.material_override.albedo_color
-				node.material_override=kit.material("meadow" if c.g>c.r else "lime",c)
+				node.material_override=kit.material("meadow" if node.mesh.size.y<.5 else "lime",c)
+		arena_visuals.quality=kit.quality
+		preload("res://world/summer/tournament.gd").build(arena_visuals,match_game)
 		for side in [-1,1]:
-			for j in 5:
-				bench(arena_visuals,Vector3(10*side,0,j*4-8))
-			for end in [-1,1]:
-				var mast:=Vector3(side*8.9,0,end*11.6)
-				arena_visuals.bar(mast,mast+Vector3.UP*6,.17,STEEL)
-				arena_visuals.piece(mast+Vector3.UP*6,Vector3(2,.78,.3),WHITE,"bulb")
-				arena_visuals.light(mast+Vector3.UP*5.8,15,Color("#fff8ed"))
-				for i in 14:
-					var a:=Vector3(side*match_game.GOAL_WIDTH,i*.17,end*11)
-					arena_visuals.bar(a,a+Vector3.BACK*1.1*end,.02,WHITE)
-			for i in 29:
-				var tone:Color=GOLD if i%2 else Color("#c54132")
-				arena_visuals.piece(Vector3(side*8.14,.8,(i-14)*.84),Vector3(.06,.47,.77),tone)
-		score=scoreboard(arena_visuals,Vector3(0,4,13.45),"")
+			goal_frame(arena_visuals,Vector3.ZERO,side*match_game.HALF_LENGTH,side,match_game.GOAL_WIDTH)
+		score=scoreboard(arena_visuals,Vector3(0,3.45,-13.7),"")
+		score.rotation.y=0
+		score.position.z+=.24
 		arena_visuals.flush()
 	score.text="FC   %d : %d   GÄSTE"%[match_game.goals,match_game.cpu_goals]

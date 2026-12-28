@@ -32,6 +32,7 @@ var touch_cooldown:=0.0
 var ai_cooldown:=0.0
 var return_pos:=Vector3.ZERO
 var return_heading:=0.0
+var return_status:=""
 const Site=preload("res://world/summer/terrace.gd")
 const AWAY=Vector3(70,155,0)
 const HOME=Vector3(Site.CENTER.x,Site.LEVEL,Site.CENTER.y)
@@ -75,6 +76,7 @@ func start(is_tournament:bool,r:int,exercise:="",teams:=false) -> void:
 	timer=90 if drill=="" else 45
 	return_pos=world.player.position
 	return_heading=world.heading
+	return_status=world.status.text
 	arena=Node3D.new()
 	world.add_child(arena)
 	return_pitch=world.pitch
@@ -115,7 +117,7 @@ func start(is_tournament:bool,r:int,exercise:="",teams:=false) -> void:
 	reset_positions()
 	world.camera.position=world.player.position+Vector3(0,2,5)
 
-func indicator(actor:Node3D,visiting:bool):
+func indicator(actor:Node3D,visiting:bool)->MeshInstance3D:
 	var ring:=MeshInstance3D.new()
 	var shape:=TorusMesh.new()
 	shape.inner_radius=.37
@@ -126,33 +128,14 @@ func indicator(actor:Node3D,visiting:bool):
 	ring.position.y=-.705
 	ring.material_override=world._material(Color("#f04c28") if visiting else Color("#32e9e9"))
 	actor.add_child(ring)
+	return ring
 
 func _build_away():
-	_box(Vector3(0,-.2,0),Vector3(17,.4,26),Color("#608e45"),true)
-	for i in range(6):
-		_box(Vector3(0,.01,-10+i*4),Vector3(14,.025,2.0),Color("#739d53"))
+	world.status.text="NEIGHBORS  •  Trubschachen"
+	_box(Vector3(0,-.2,0),Vector3(17,.4,26),Color("#51924d"),true)
 	for side in [-1,1]:
-		_box(Vector3(side*HALF_WIDTH,.045,0),Vector3(.065,.035,22),Color.WHITE)
-		_box(Vector3(0,.045,side*HALF_LENGTH),Vector3(14,.035,.065),Color.WHITE)
-		_box(Vector3(side*8.3,.55,0),Vector3(.25,1.1,25),Color("#647466"),true)
-		_box(Vector3(0,.55,side*12.9),Vector3(17,1.1,.25),Color("#647466"),true)
-		for x in [-GOAL_WIDTH,GOAL_WIDTH]:
-			_box(Vector3(x,1.15,side*HALF_LENGTH),Vector3(.12,2.3,.12),Color.WHITE)
-		_box(Vector3(0,2.3,side*HALF_LENGTH),Vector3(GOAL_WIDTH*2,.12,.12),Color.WHITE)
-		for j in range(9):
-			_box(Vector3(-GOAL_WIDTH+j*GOAL_WIDTH/4,1.15,side*12.1),Vector3(.025,2.3,.025),Color("#d0ddd0"))
-		for j in range(5):
-			_box(Vector3(0,j*.5+.15,side*12.1),Vector3(4.5,.025,.025),Color("#d0ddd0"))
-	_box(Vector3(0,.05,0),Vector3(14,.035,.06),Color.WHITE)
-	for i in range(32):
-		var a:=i*TAU/32
-		_box(Vector3(cos(a)*2.0,.045,sin(a)*2.0),Vector3(.12,.035,.12),Color.WHITE)
-	var signboard:=Label3D.new()
-	signboard.position=CENTER+Vector3(0,3.5,-12.5)
-	signboard.text="TRUBSCHACHEN · GRÜMPELTURNIER"
-	signboard.font_size=60
-	signboard.outline_size=12
-	arena.add_child(signboard)
+		_box(Vector3(side*8.3,.55,0),Vector3(.25,1.1,25),Color("#374e4f"),true)
+		_box(Vector3(0,.55,side*12.9),Vector3(17,1.1,.25),Color("#374e4f"),true)
 
 func reset_positions() -> void:
 	if squad: squad.reset()
@@ -333,6 +316,7 @@ func abandon() -> void:
 	world.player.position=return_pos
 	world.player.velocity=Vector3.ZERO
 	world.heading=return_heading
+	world.status.text=return_status
 	world.pitch=return_pitch
 	world.avatar.rotation.y=return_yaw
 	world.camera.position=world.player.position+Vector3(0,2,3)
