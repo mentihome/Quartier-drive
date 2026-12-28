@@ -110,16 +110,26 @@ func run():
 		await trial("cart",Vector2(-1,10),south,.4,touch)
 		await trial("wood",Vector2(-55,-15),east,.055,touch,not touch)
 		await trial("hedge",Vector2(-16.7,-6),east,.3,touch)
+		await trial("garage_hedge",Vector2(-6.5,-62.5),Vector2.RIGHT,.26,touch)
+		await trial("garden_hedge",Vector2(-18,11),Vector2.LEFT,.26,touch)
+		var axis:=Vector2(.298,.955).normalized()
+		var along:=Vector2(axis.y,-axis.x)
+		await trial("return_hedge",Houses.SITES[2]-along*.86+axis*1.45,along,.36,touch)
+		for i in [0,1,3]:
+			await trial("canopy"+str(i+1),Houses.SITES[i]+along*4.08-axis*2.22,axis,.096,touch)
 		await trial("garage",Vector2(-.5,-71.775),Vector2.RIGHT,0.,touch)
 		for i in Houses.SITES.size():
 			var door:Vector2=Houses.SITES[i]+Vector2(2,-.62)
+			if i==2:
+				var entry:Vector3=detail.workshop_threshold
+				door=Vector2(entry.x,entry.z)+Vector2(.298,.955)*.23
 			await trial("house"+str(i+1),door,Vector2(.298,.955),0.,touch)
 		await trial("stage",Vector2(-31,1),east,2.5,touch)
 	if not folder.is_empty():RenderingServer.frame_post_draw.disconnect(capture)
 	assert(not FileAccess.file_exists(Saves.PATH))
 	print("DRIVES ",results," missed ",failures," frames ",frames)
-	if failures or results!=34:
+	if failures or results!=46:
 		quit(1)
 		return
-	print("SOLIDS PASS · 17 approaches with keyboard sprint and touch")
+	print("SOLIDS PASS · 23 approaches with keyboard sprint and touch")
 	quit()

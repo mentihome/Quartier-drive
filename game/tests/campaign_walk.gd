@@ -69,11 +69,16 @@ func follow_clues():
 	assert(s.state.step==22)
 	await action()
 	assert(s.state.step==23)
+	# Back from the washing line through the driveway opening, then along
+	# the accessible path. The old diagonal crossed the continuous hedge.
+	for point in [Vector2(-8,-10),Vector2(-13,-10),Vector2(-18,-10),Vector2(-21,-7),Vector2(-23.5,-1)]:
+		await walk(point)
 	for step in [24,25]:
 		await action()
 		assert(s.state.step==step)
 	print("Locating shed ",s.target())
-	await walk(Vector2(-12,-10))
+	for point in [Vector2(-23.5,-1),Vector2(-21,-7),Vector2(-18,-10),Vector2(-12,-10)]:
+		await walk(point)
 	await walk(Vector2(-12,-48))
 	await action()
 	assert(g.zone=="room5" and s.state.step==26)

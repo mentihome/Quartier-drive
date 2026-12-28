@@ -11,7 +11,9 @@ func run():
 	assert(s.state.step==1)
 	# Old slots could put the player at a table centre or inside the net.
 	var wallet:Variant=s.state.wallet.duplicate()
-	for point in [Vector2(-26,-5),Vector2(-35,-4),Vector2(-55,-15),Vector2(-16.7,-6)]:
+	var axis:=Vector2(.298,.955).normalized()
+	var bed:Vector2=preload("res://world/homes/row.gd").SITES[2]+Vector2(axis.y,-axis.x)*3.38-axis*.66
+	for point in [Vector2(-26,-5),Vector2(-35,-4),Vector2(-55,-15),Vector2(-16.7,-6),bed,Vector2(-9.38,-14.),Vector2(-6.5,-62.5)]:
 		w.player.position=w._ground_point(point.x,point.y,.9)
 		var embedded:Vector3=w.player.position
 		assert(g.save_progress())
@@ -27,6 +29,10 @@ func run():
 		assert(w.player.position.distance_to(embedded)>.3)
 		assert(w.player.position.distance_to(embedded)<2.4)
 		assert(not w.detail.solids._overlaps(w.player.position,.39))
+		if point==bed:
+			var recovered:=Vector2(w.player.position.x,w.player.position.z)
+			# A point inside the house can still pass a hollow trimesh query.
+			assert((recovered-bed).dot(axis)< -1.05)
 		assert(old==FileAccess.get_file_as_bytes(Saves.PATH))
 		assert(backup==FileAccess.get_file_as_bytes(Saves.PATH+".bak"))
 		print("RECOVER ",s.state.step," ",s.state.wallet," expected ",wallet)
