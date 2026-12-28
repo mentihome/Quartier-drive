@@ -148,3 +148,18 @@ Sechs fiktive Erwachsene, zwei Ausrichtungen, identischer Ablauf wie oben. Für 
 | 60 | Vierteldrehung | 61,5 mm | 141,9 mm | 470 |
 
 Alle 24 Durchläufe bestanden. Bei voller Griffstärke blieb die Distanz des rechnerischen Handpunkts zum Ziel unter 0,01 mm. Für den CI-Lauf sind die dichten Proben für adult3, die Ablage mit adult1 und die Vierteldrehung mit adult5 ausgewählt. Die kleinste Reserve von 1,5 mm zur 60-mm-Grenze ist knapp. Die Prüfungen erfassen weder jedes Gefälle noch jede mögliche Drehung während der Übergabe.
+
+### Dreistufiger Bühnenaufgang
+
+![Seitliche Godot-Aufnahmen desselben Weges vor und nach dem Einbau der Trittflächen](stage-steps.jpg)
+
+Links die Stufen aus 3d430d4 ohne Kollision, rechts der neue Aufgang. Steuerung, Testkamera und Licht sind identisch. Aufnahmen der fiktiven adult0 in der Hauptszene, feste 30 Hz, Schritte 57, 74, 91 und 115 ab dem Losgehen bei z = −3,48. Die linke Figur steckt vor der Bühnenwand fest. Rechts erreicht sie die Plattform und kehrt um. Die Positionen unterscheiden sich wegen der Kollision.
+
+Die drei sichtbaren Stufen teilen nun ihre Masse mit einem konvexen Körper. Dadurch kann die Spielerkapsel über eine durchgehende Fläche bis zum Bühnenboden gleiten. Auf dieser Fläche verwendet die Beinkorrektur die horizontalen Tritte in 20, 40 und 60 cm Höhe. Die seitliche Rampe, die Weltposition der Bühne, die Steuerung und das Speicherformat bleiben gleich.
+
+```sh
+XDG_DATA_HOME=$(mktemp -d) godot --headless --path game --fixed-fps 30 \
+    -s tests/stage_steps.gd --quit-after 950
+```
+
+Zwei Startabstände, Aufstieg und Rückweg. Der Test prüft die Höhe der Kapsel, die Rückkehr auf den Platz und die Auflagepunkte für die Füsse. Alle drei Stufen wurden erfasst, mit 121 Proben über beide Wege. Der höchste Punkt der Kapselunterkante lag 60,1 cm über dem Ausgangsniveau. Diese Messung belegt keine lückenlose Sohlenauflage im Schwung. Lange Schritte können eine Stufe überspringen. Schräge Annäherung und Sprint über die seitlichen Kanten sind offen.

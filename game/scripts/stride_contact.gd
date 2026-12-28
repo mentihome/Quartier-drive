@@ -2,6 +2,8 @@ extends SkeletonModifier3D
 ## Visual two-link leg solve for the controlled biped. The player capsule,
 ## inventory and navigation stay with the game. Only sample space in physics.
 
+const Steps = preload("res://scripts/stage_steps.gd")
+
 class Leg:
 	var hip: int
 	var knee: int
@@ -74,6 +76,9 @@ func _physics_process(_delta: float) -> void:
 		if not hit.is_empty() and hit.normal.y > 0.78:
 			leg.surface = hit.position
 			leg.normal = hit.normal
+			if hit.collider is Steps:
+				leg.surface.y = hit.collider.tread(centre)
+				leg.normal = Vector3.UP
 
 # Follow the actual physics turn, including partial first / last frames.
 # Each foot keeps its last heading until its next swing. The final pair

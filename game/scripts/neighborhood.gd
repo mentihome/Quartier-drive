@@ -3,6 +3,7 @@ extends Node
 var world: Node3D
 var kit:=preload("res://world/summer/kit.gd").new()
 var weather:=preload("res://world/summer/weather.gd").new()
+const Steps = preload("res://scripts/stage_steps.gd")
 const TRAMPOLINE:=Vector2(-35,-4)
 const NET_RADIUS:=2.0
 const WOOD:=Color("#90592e")
@@ -132,8 +133,10 @@ func stage(x:float,z:float) -> void:
 	kit.piece(p+Vector3.UP*3.18,Vector3(5.6,.16,4.1),WOOD,"timber")
 	for i in 19:
 		kit.piece(p+Vector3(0,.608,i*.19-1.71),Vector3(5,.04,.18),WOOD,"timber")
-	for i in 3:
-		kit.piece(p+Vector3(0,.1+i*.2,-2.6+i*.34),Vector3(2,.2,.36),WOOD,"timber")
+	Steps.new().install(world, p)
+	for i in Steps.COUNT:
+		var centre := Vector3(0, (i + .5) * Steps.RISE, Steps.FIRST + i * Steps.RUN)
+		kit.piece(p + centre, Vector3(Steps.WIDTH, Steps.RISE, Steps.RUN + .02), WOOD, "timber")
 	for side in [-1,1]:
 		kit.piece(p+Vector3(side*1.97,1,-1.37),Vector3(.56,.91,.5),STEEL)
 		kit.piece(p+Vector3(side*1.97,1,-1.64),Vector3(.42,.42,.085),Color("#1d2626"),"lime",Basis.IDENTITY,"round")
