@@ -6,7 +6,7 @@ const ROOFS := ["#886e60","#806962","#996750","#75665c"]
 const PALETTES := [
 	{"Cedar":"#996849","Render":"#e7dbd0","Door":"#364143","Slats":"#596261"},
 	{"Cedar":"#ad7852","Render":"#fff3cf","Door":"#385947","Slats":"#4e745c"},
-	{},
+	{"Render":"#eddac6","Door":"#523d36","Slats":"#465958"},
 	{"Cedar":"#85644e","Render":"#af9dc9","Door":"#692e2b","Slats":"#903a32"}
 ]
 const PARTS := {
@@ -16,9 +16,7 @@ const PARTS := {
 	"Skylight":["reflective","#374d60",115],
 	"Chimney":["lime","#dfd0b5",250],
 	"Cap":["lime","#414648",110],
-	"Gallery":["timber","#86513a",145],
-	"Awning":["lime","#59715b",95],
-	"Stripe":["lime","#ffefca",95],
+	"Masonry":["masonry","#d2c5b2",450],
 	"Canopy":["lime","#596266",105],
 	"Stone":["gravel","#afa696",260],
 	"Render":["lime","#f6ead9",450],
@@ -29,13 +27,12 @@ const PARTS := {
 	"Recess":["lime","#2d2a27",450],
 	"Door":["timber","#345154",152],
 	"Slats":["timber","#658485",38],
-	"Dormer":["lime","#424645",250],
-	"DormerGlass":["glass_house","#415969",215],
 	"Glass":["glass_house","#415969",215],
 	"Clay":["clay","#974831",450],
 	"Tiles":["clay","#94513a",55]
 }
 var sites:Dictionary={}
+var rear_sites:Dictionary={}
 var joins:Dictionary={}
 
 func clear_deck(kit,a:Vector2,angle:float):
@@ -51,9 +48,25 @@ func clear_deck(kit,a:Vector2,angle:float):
 
 func setup(world,kit):
 	var model:=preload("res://world/homes/Emme.glb").instantiate()
-	for key in PARTS:
-		kit.meshes["Emme"+key]=model.get_node(key).mesh
+	for piece in model.get_children():
+		kit.meshes["Emme"+piece.name]=piece.mesh
 	model.free()
+	var stone:=ShaderMaterial.new()
+	stone.shader=preload("res://world/homes/masonry.gdshader")
+	stone.set_shader_parameter("quartz",preload("res://world/stone/rock023_alb_ht.png"))
+	stone.set_shader_parameter("relief",preload("res://world/stone/rock023_nrm_rgh.png"))
+	kit.tree_materials["masonry"]=stone
+	var fir:=ShaderMaterial.new()
+	fir.shader=preload("res://world/homes/boards.gdshader")
+	fir.set_shader_parameter("wood",preload("res://world/homes/fir_colour.png"))
+	fir.set_shader_parameter("relief",preload("res://world/homes/fir_relief.png"))
+	kit.tree_materials["fir"]=fir
+	var glass:=StandardMaterial3D.new()
+	glass.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.albedo_color=Color(.49,.63,.69,.42)
+	glass.roughness=.19
+	glass.cull_mode=BaseMaterial3D.CULL_DISABLED
+	kit.tree_materials["porch_glass"]=glass
 	for b in world.map_data.buildings:
 		if b.points.size()!=6: continue
 		var outline:=PackedVector2Array()
@@ -70,36 +83,9 @@ func setup(world,kit):
 		for v in outline: bounds=bounds.expand(v)
 		sites[index]=bounds
 		# The companion shell traverses the party wall in reverse order.
-		joins[outline[0]]={"end":outline[5],"angle":along.angle(),"index":index}
+		joins[outline[0]]={"end":outline[5],"basis":basis,"size":size,"index":index,"floor_y":floor_y}
 		clear_deck(kit,a,along.angle())
-		for part in PARTS:
-			if index!=0 and part.begins_with("Dormer"): continue
-			if part=="Canopy" and index==1: continue
-			if part=="Gallery" and index!=1: continue
-			if part in ["Awning","Stripe"]: continue
-			if part in ["Reveal","PorchMetal"] and index!=3: continue
-			if part in ["Chimney","Cap"] and index not in [1,3]: continue
-			var spec:Array=PARTS[part]
-			var color:=Color(PALETTES[index].get(part,spec[1]))
-			if part in ["Clay","Tiles"]: color=Color(ROOFS[index])
-			var finish:String=spec[0]
-			if index==3 and part=="Glass": finish="glass_porch"
-			if index==3 and part=="Cedar":
-				finish="fir"
-				var fir:=ShaderMaterial.new()
-				fir.shader=preload("res://world/homes/boards.gdshader")
-				fir.set_shader_parameter("wood",preload("res://world/homes/fir_colour.png"))
-				fir.set_shader_parameter("relief",preload("res://world/homes/fir_relief.png"))
-				kit.tree_materials[finish]=fir
-			if index==3 and part=="Canopy":
-				finish="porch_glass"
-				var glass:=StandardMaterial3D.new()
-				glass.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
-				glass.albedo_color=Color(.49,.63,.69,.42)
-				glass.roughness=.19
-				glass.cull_mode=BaseMaterial3D.CULL_DISABLED
-				kit.tree_materials[finish]=glass
-			kit.piece(anchor,size,color,finish,basis,"Emme"+part,spec[2])
+		place(kit,index,anchor,basis,size,false)
 		# Follow the existing interaction marker to the threshold without
 		# adding a rigid stair or changing the collision height.
 		var start:Vector3=world._ground_point([-5,-6,-8,-8][index],[-54,-32,-10,12][index])
@@ -114,12 +100,55 @@ func setup(world,kit):
 			kit.piece(point,Vector3(.095,.15,.095),Color("#ffe2ab"),"bulb",basis,"round",55)
 		kit.light(anchor+basis*Vector3(6.7,2.27,-1.5),4.2)
 
+	# The map does not guarantee that the two halves occur in street order.
+	for b in world.map_data.buildings:
+		if b.points.size()!=9: continue
+		var a:=Vector2(b.points[-1][0],b.points[-1][1])
+		if not joins.has(a): continue
+		var info:Dictionary=joins[a]
+		if info.end!=Vector2(b.points[0][0],b.points[0][1]): continue
+		var bounds:=Rect2(a,Vector2.ZERO)
+		for v in b.points: bounds=bounds.expand(Vector2(v[0],v[1]))
+		rear_sites[info.index]=bounds
+		place(kit,info.index,Vector3(a.x,info.floor_y,a.y),info.basis,info.size,true)
+
+# From the garage entrance, only the third street half and fourth uphill half rise.
+static func section_prefix(index:int,rear:bool)->String:
+	if rear: return "Upper" if index==3 else "Rear"
+	return "Tall" if index==2 else ""
+
+func place(kit,index:int,anchor:Vector3,basis:Basis,size:Vector3,rear:bool):
+	var prefix:=section_prefix(index,rear)
+	var raised:bool=prefix in ["Tall","Upper"]
+	for part in PARTS:
+		var roof:bool=part in ["Clay","Tiles"]
+		var shape:String="Emme"+("" if roof else prefix)+part
+		if not kit.meshes.has(shape): continue
+		if part in ["Reveal","PorchMetal"] and index not in [2,3]: continue
+		if part in ["Chimney","Cap"] and index not in [1,3]: continue
+		var spec:Array=PARTS[part]
+		var color:=Color(PALETTES[index].get(part,spec[1]))
+		var finish:String=spec[0]
+		var at:=anchor
+		var scale:=size
+		if roof:
+			color=Color(ROOFS[index])
+			if raised: at.y+=2.38
+			if rear:
+				at+=basis*(size*Vector3(.79,0,1.66))
+				scale.x*=.85
+		if part=="Cedar" and (raised or index==3): finish="fir"
+		if not rear and index in [2,3]:
+			if part=="Glass": finish="glass_porch"
+			if part=="Canopy": finish="porch_glass"
+		kit.piece(at,scale,color,finish,basis,shape,spec[2])
+
 # Only suppress the render mesh and window sheet. The trimesh children on
 # the original shell continue to own collisions and the camera sweep.
 func replaces(node:MeshInstance3D,glass:bool)->bool:
 	var box:=node.get_aabb()
 	var footprint:=Rect2(Vector2(box.position.x,box.position.z),Vector2(box.size.x,box.size.z))
-	for bounds:Rect2 in sites.values():
+	for bounds:Rect2 in sites.values()+rear_sites.values():
 		if glass:
 			if bounds.grow(.1).encloses(footprint) and footprint.size.x>10. and footprint.size.y>8.: return true
 		elif footprint.is_equal_approx(bounds) and node.get_child_count()>0: return true
