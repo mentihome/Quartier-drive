@@ -247,6 +247,12 @@ func _bind() -> void:
 	if route:
 		for modifier in skeleton.get_children():
 			if modifier is Grip: rim_grip = modifier
+		if skeleton.find_bone("WheelL") >= 0:
+			var wheels := preload("res://scripts/chair_wheels.gd").new()
+			if wheels.bind(skeleton):
+				skeleton.add_child(wheels)
+			else:
+				wheels.free()
 	if controlled:
 		grip=Grip.new()
 		if Library.mobility(model) == "walk" and model.get_meta("profile").has("walk_cycle"):
