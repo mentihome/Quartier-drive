@@ -122,7 +122,9 @@ func traverse(enabled: bool) -> Dictionary:
 			planted[foot] = point
 	var end: Vector3 = world.player.position
 	var climb := summit - end.y
-	if enabled and not await check_ramp(world): return {}
+	if enabled:
+		if not await check_box(world, sample, clearance): return {}
+		if not await check_ramp(world): return {}
 	world.queue_free()
 	camera.queue_free()
 	await process_frame
@@ -191,3 +193,39 @@ func check_ramp(world) -> bool:
 			" pushes ", pushes, " rim ", rim_error, " recoveries ", recoveries, " path ", recovery_error)
 	return track.arrivals == 2 and largest < .08 and slope > .1 and turns > 10 and pushes > 40 and rim_error < .025 \
 			and recoveries > 40 and recovery_error < .025
+
+
+func check_box(world, sample: Sample, clearance: float) -> bool:
+	var item = world.life.items[0]
+	var player: Vector3 = world.player.position
+	var offset := Vector3.FORWARD.rotated(Vector3.UP, world.avatar.rotation.y) * .49
+	item.node.position = world._ground_point(player.x + offset.x, player.z + offset.z, .28)
+	for i in 4: await process_frame
+	var maximum := 0.
+	var reach := 0.
+	var grips := 0
+	var clips := {}
+	var query := PhysicsRayQueryParameters3D.new()
+	query.exclude = [world.player.get_rid()]
+	query.collision_mask = 1
+	for frame in 75:
+		if frame == 0: world.life.pick(0)
+		if frame == 42: world.life.drop_or_shoot()
+		await process_frame
+		await physics_frame
+		var grip = world.avatar.grip
+		clips[world.avatar.motion.current_animation] = true
+		if grip.weight >= .999:
+			for side in [".L", ".R"]:
+				if not grip.contacts.has(side): return false
+				reach = maxf(reach, grip.contacts[side].distance_to(grip.targets[side]))
+				grips += 1
+		for ankle in sample.ankles:
+			query.from = ankle + .35 * Vector3.UP
+			query.to = ankle - .55 * Vector3.UP
+			var ground := root.world_3d.direct_space_state.intersect_ray(query)
+			if ground.is_empty() or not ankle.is_finite(): return false
+			maximum = maxf(maximum, absf(ankle.y - ground.position.y - clearance))
+	print("BOX ", maximum, " hands ", grips, " error ", reach)
+	return maximum < .025 and reach < .025 and grips > 40 and world.life.held == -1 \
+			and clips.has_all(["Pickup", "Carry", "PutDown"])

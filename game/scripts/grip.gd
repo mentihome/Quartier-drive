@@ -9,7 +9,23 @@ var steer := 0.
 var steering := 0.
 var sweep := 0.
 var squat := 0.0
+var bend_separately := false
 var weight := 0.0
+
+# On a grounded player, bend before the feet are planted and solve
+# the hands last. Staged and preview rigs still use a single modifier.
+class Crouch extends SkeletonModifier3D:
+	var source: SkeletonModifier3D
+
+	func _process_modification():
+		if source.squat > 0.:
+			source._bend_down(get_skeleton())
+
+func split_crouch(rig: Skeleton3D) -> void:
+	var crouch := Crouch.new()
+	crouch.source = self
+	bend_separately = true
+	rig.add_child(crouch)
 
 func _process_modification() -> void:
 	var sk := get_skeleton()
@@ -31,7 +47,7 @@ func _process_modification() -> void:
 				sk.set_bone_global_pose(wing,food)
 		elif sk.find_bone("WheelL")>=0:
 			_push(sk)
-	if squat > 0.0:
+	if not bend_separately and squat > 0.0:
 		_bend_down(sk)
 	if weight <= 0.0:
 		return

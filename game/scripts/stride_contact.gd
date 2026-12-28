@@ -44,7 +44,7 @@ func bind(owner_avatar: Node3D, rig: Skeleton3D) -> bool:
 func _enabled_for_pose() -> bool:
 	return avatar.motion.active and avatar.world.life.zone == "outside" \
 			and avatar.staged_clip.is_empty() and avatar.get_parent().is_on_floor() \
-			and avatar.motion.current_animation in ["Idle", "Walk", "Run", "Carry"]
+			and avatar.motion.current_animation in ["Idle", "Walk", "Run", "Carry", "Pickup", "PutDown", "Grill"]
 
 func _physics_process(_delta: float) -> void:
 	if not _enabled_for_pose():

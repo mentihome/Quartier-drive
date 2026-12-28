@@ -246,13 +246,14 @@ func _bind() -> void:
 		for modifier in skeleton.get_children():
 			if modifier is Grip: rim_grip = modifier
 	if controlled:
+		grip=Grip.new()
 		if Library.mobility(model) == "walk" and model.get_meta("profile").has("walk_cycle"):
 			var stance := preload("res://scripts/stride_contact.gd").new()
 			if stance.bind(self, skeleton):
+				grip.split_crouch(skeleton)
 				skeleton.add_child(stance)
 			else:
 				stance.free()
-		grip=Grip.new()
 		skeleton.add_child(grip)
 		previous_zone=world.life.zone
 		last_held=world.life.held
@@ -320,6 +321,10 @@ func _transfer(item:Dictionary, picking:bool) -> void:
 	var half:float=(absf(lateral.dot(basis_item.x))*item.size.x+absf(lateral.dot(basis_item.z))*item.size.z)*.5
 	grip.squat=smoothstep(.04,.44,phase)*(1.-smoothstep(.52,.94,phase)) if remaining>0 and transition in ["Pickup","PutDown"] and pace<.1 else 0.
 	var handle:Vector3=centre+Vector3.UP*(item.size.y*.39)
+	if item.id=="crate":
+		# Keep the grasp on the near half of each side wall throughout the
+		# transfer. The shared drop point is one metre ahead of the player.
+		handle += global_basis.z.normalized() * .055
 	if item.id=="ball":
 		handle=centre
 		half=item.size.x*.5
