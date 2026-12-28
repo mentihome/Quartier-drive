@@ -126,6 +126,15 @@ func run(w):
 	w.heading=PI
 	w.pitch=-.24
 	w.avatar.rotation.y=PI
+	# Optional start in the existing save-free manual tour only.
+	if manual and "--festival-zone" in OS.get_cmdline_user_args():
+		w.player.position=w._ground_point(-4.2,12.3,.9)
+		w.heading=-1.05
+		w.pitch=-.14
+		w.avatar.rotation.y=w.heading
+		s.state.minutes=1140
+		w.detail.weather.last_clock=-1
+		w.detail.weather.transition=0
 	g._apply_progress()
 	w._start_play()
 	if manual:

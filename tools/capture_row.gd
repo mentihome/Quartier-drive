@@ -46,10 +46,14 @@ func run():
 		if "ridge" in OS.get_cmdline_user_args():
 			keys=["entry","apron","roof","street","pair","plan"]
 		if "zone" in OS.get_cmdline_user_args(): keys=["cart","patio","stage","hearth","grove","courtyard"]
+		if "detail" in OS.get_cmdline_user_args(): keys=["cart","patio","courtyard","grove","close","trunk","stage"]
+		if "review" in OS.get_cmdline_user_args(): keys=["patio","close","courtyard","stage"]
 		for key in keys:
 			var view:Array={
 				"stage":[w._ground_point(-27,-6,1.74),w._ground_point(-31,1,1.73)],
 				"patio":[w._ground_point(-6.4,7.4,1.78),w._ground_point(-1,16,2.55)],
+				"close":[w._ground_point(-3.8,12.9,1.64),w._ground_point(-.55,18.2,2.1)],
+				"trunk":[w._ground_point(-23.8,-7.45,1.58),w._ground_point(-25,-10,2.51)],
 				"courtyard":[w._ground_point(-22,-15,1.77),w._ground_point(-30,-3,1.84)],
 				"entry":[Vector3(-23,15,-102),Vector3(-12,1,-50)],
 				"apron":[w._ground_point(-10.8,-87.7,2.1),w._ground_point(-.9,-77,1.2)],
