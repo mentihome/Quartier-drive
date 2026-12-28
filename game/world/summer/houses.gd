@@ -7,6 +7,7 @@ var kit
 
 func build(w, k, lane_centers:Dictionary):
 	kit=k
+	k.meshes["pantiles"]=preload("res://world/summer/pantiles.obj")
 	var roads:Dictionary={}
 	# The map generator owns collisions. Dress its render surfaces before actors spawn.
 	for node in w.get_children():
@@ -137,9 +138,19 @@ func roof(p:Vector3,r:Basis,size:Vector2,detail:bool):
 			for j in range(1,ceili(span)):
 				var tail:Vector3=lip+r.x*(j-span*.5)-Vector3.UP*.15
 				kit.bar(tail,tail-r.z*.79*side,.11,WOOD,"timber",53)
-			for j in range(1,ceili(half*3.)):
-				var row:Vector3=lip-r.z*j*side/3.+Vector3.UP*(.13+rise*j/(half*3.))
-				kit.bar(row-r.x*span*.5,row+r.x*span*.5,.052,shade.darkened(.18),"clay",54)
+			var tiles:=slope if side==1 else slope*Basis(Vector3.UP,PI)
+			var pitch:=Vector2(half,rise).length()
+			var nx:=ceili(span/1.14)
+			var nz:=ceili(pitch/1.42)
+			var start:Vector3=lip-tiles.x*span*.5+tiles.y*.117
+			for x in nx:
+				for z in nz:
+					var at:Vector3=start+tiles.x*(x+.5)*span/nx-tiles.z*(z+.5)*pitch/nz
+					var tint:=shade.lightened(.045+.035*sin(14*x+63*z+p.x))
+					kit.piece(at,Vector3(span/nx,1,pitch/nz),tint,"clay",tiles,"pantiles",42)
+			# Half-round zinc gutter and brackets below the lower course.
+			var gutter:Vector3=lip+tiles.z*.095+tiles.y*.04
+			kit.piece(gutter,Vector3(.142,span,.142),IRON,"lime",tiles*Basis(Vector3.BACK,PI*.5),"drum",85)
 		var drain:Vector3=lip-r.z*side*.6-r.x*(size.x*.5-.2)
 		if detail:
 			kit.bar(drain,drain+r.z*.6*side,.105,IRON,"lime",85)

@@ -27,6 +27,22 @@ func build(world,kit,level:float):
 		if i and (z<-84.25 or z>-69.75):
 			k.bar(last[-1],row[-1],.145,Color("#c1b6a4"),"gravel")
 		last=row
+	if not "survey-layout" in OS.get_cmdline_user_args():
+		# The two 5 m wide strips meet at a bend. Their outer corners
+		# leave a wedge when the old through road ends at the forecourt.
+		var junction:=Vector2(-12.59,-84.86)
+		var incoming:=(junction-Vector2(-11.58,-89.)).normalized()
+		var outgoing:=(Vector2(-10.04,-83.84)-junction).normalized()
+		var a:=-incoming.orthogonal()*2.5
+		var b:=-outgoing.orthogonal()*2.5
+		var origin:Vector3=w._ground_point(junction.x,junction.y,.15)
+		var prev:Vector3=w._ground_point(junction.x+a.x,junction.y+a.y,.15)
+		for i in range(1,13):
+			var v:=junction+a.slerp(b,i/12.)
+			var q:Vector3=w._ground_point(v.x,v.y,.15)
+			for vertex in [origin,prev,q]: paving.add_vertex(vertex)
+			k.bar(prev,q,.156,Color("#caba9e"),"gravel")
+			prev=q
 	paving.generate_normals()
 	var pad:=MeshInstance3D.new()
 	pad.mesh=paving.commit()

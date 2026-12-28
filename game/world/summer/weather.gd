@@ -22,6 +22,7 @@ func setup(w,k):
 	env=w.find_children("*","WorldEnvironment",false,false)[0].environment
 	sun=w.find_children("*","DirectionalLight3D",false,false)[0]
 	sky.shader=preload("res://world/summer/sky.gdshader")
+	sky.set_shader_parameter("linear_output",RenderingServer.get_current_rendering_method()!="gl_compatibility")
 	env.sky=Sky.new()
 	env.sky.sky_material=sky
 	env.sky.radiance_size=Sky.RADIANCE_SIZE_64
@@ -44,7 +45,7 @@ func setup(w,k):
 	drop.size=Vector3(.011,.25,.011)
 	drop.material=kit.material("lime",Color("#afc6cd"))
 	rain.mesh=drop
-	set_quality(0 if OS.has_feature("mobile") else 1)
+	set_quality(0 if OS.has_feature("mobile") else (2 if RenderingServer.get_current_rendering_method()=="forward_plus" else 1))
 
 func set_quality(level:int):
 	preset=clampi(level,0,2)
@@ -62,11 +63,15 @@ func set_quality(level:int):
 	var forward:=RenderingServer.get_current_rendering_method()=="forward_plus"
 	if forward:
 		env.ssao_enabled=high
+		env.glow_enabled=high
+		env.glow_intensity=.42
+		env.glow_bloom=.008
+		env.glow_hdr_threshold=1.18
 		env.ssao_radius=1.2
 		env.ssao_intensity=1.45
 		env.ssao_detail=.5
 	env.tonemap_mode=Environment.TONE_MAPPER_ACES if high else Environment.TONE_MAPPER_LINEAR
-	env.tonemap_exposure=1.12 if high else 1.
+	env.tonemap_exposure=.95 if high and forward else (1.12 if high else 1.)
 	env.tonemap_white=5.
 	world.get_viewport().msaa_3d=Viewport.MSAA_4X if high and not software else Viewport.MSAA_DISABLED
 	rain.amount=[300,850,1400][preset]
@@ -119,7 +124,7 @@ func update_sky(minutes:int,number:int):
 	env.ambient_light_color=Color("#93abef").lerp(Color("#cad8eb").lerp(Color("#ffe2c4"),evening),day)
 	env.ambient_light_energy=lerpf(.34,.64+evening*.13,day)-cloud*.11
 	env.fog_light_color=Color("#15254a").lerp(Color("#bccddc").lerp(Color("#bca798"),evening),day)
-	env.fog_density=.0016+cloud*.003
+	env.fog_density=(.00112 if RenderingServer.get_current_rendering_method()=="forward_plus" else .0016)+cloud*.003
 	for lamp in kit.lights:
 		lamp.light_energy=(1.-day)*3.4+evening*2.4
 		lamp.visible=lamp.light_energy>.1

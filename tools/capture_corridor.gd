@@ -10,6 +10,8 @@ func run():
 		return
 	RenderingServer.render_loop_enabled=false
 	await start()
+	w.ambience.stop()
+	w.ambience.stream=null
 	if "cast" in OS.get_cmdline_user_args():
 		await process_frame
 		await process_frame
@@ -55,17 +57,17 @@ func record_walk():
 	RenderingServer.render_loop_enabled=true
 	for i in range(348 if stroll else 240):
 		var pos:=Vector2(w.player.position.x,w.player.position.z)
-		var dest:=Vector2(-12.9,4) if pos.y<3.8 else Vector2(-23.7,4)
+		var dest:=Vector2(-12.9,-10) if pos.y< -10.2 else Vector2(-23.7,-10)
 		var offset:=dest-pos
-		w.heading=lerp_angle(PI-.051,PI/2,smoothstep(144.,171.,i))
+		w.heading=lerp_angle(PI-.051,PI/2,smoothstep(112.,136.,i))
 		if stroll:
 			var glance:=smoothstep(12.,50.,i)-smoothstep(82.,126.,i)
-			w.heading=lerp_angle(PI-.051+.42*glance,PI/2,smoothstep(227.,265.,i))
+			w.heading=lerp_angle(PI-.051+.42*glance,PI/2,smoothstep(176.,218.,i))
 		if game.held>=0 and offset.length()<.32 and dest.x<-20:
 			game.drop_or_shoot()
 		w.move_touch=offset.normalized().rotated(w.heading) if game.held>=0 else Vector2.ZERO
 		if game.held<0:
-			w.heading=lerp_angle(PI/2,PI*.94,smoothstep(295.,343.,i) if stroll else smoothstep(188.,235.,i))
+			w.heading=lerp_angle(PI/2,PI*.94,smoothstep(247.,324.,i) if stroll else smoothstep(158.,222.,i))
 		await capture("walk-%03d"%i)
 		if i%30==0: print(i," ",w.player.position," held=",game.held)
 	assert(summer.state.step==6 and game.held==-1)
@@ -90,8 +92,8 @@ func views():
 					camera.position=Vector3(-15,2,-10)
 					camera.look_at(Vector3(-4,3.2,1))
 				"stage":
-					camera.position=w._ground_point(-26,6,1.82)
-					camera.look_at(w._ground_point(-31,15,1.72))
+					camera.position=w._ground_point(-26,-8,1.82)
+					camera.look_at(w._ground_point(-31,1,1.72))
 				"cart":
 					camera.position=w._ground_point(-4,13.6,1.65)
 					camera.look_at(w._ground_point(-1,10,1.2))
@@ -99,21 +101,21 @@ func views():
 					camera.position=w._ground_point(-23,4.4,1.8)
 					camera.look_at(w._ground_point(-32,-2,1.1))
 				"tree":
-					camera.position=Vector3(-16.8,2.1,3.8)
-					camera.look_at(Vector3(-25,1.8,7.8))
+					camera.position=Vector3(-16.8,2.1,-13.8)
+					camera.look_at(Vector3(-25,1.8,-10))
 				"pitch": camera.transform=w.detail.corridor.shot("C03",.15)
 			await process_frame
 			await capture("%s-%d"%[view,minute])
 
 func walk_to_goals():
 	RenderingServer.render_loop_enabled=false
-	await walk(Vector2(-13,4))
-	await walk(Vector2(-18,4))
-	await walk(Vector2(-21,7))
-	await walk(Vector2(-23.5,13))
-	await walk(Vector2(-24.4,18.3))
-	await walk(Vector2(-30,20.5))
-	await walk(Vector2(-34,22))
+	await walk(Vector2(-13,-10))
+	await walk(Vector2(-18,-10))
+	await walk(Vector2(-21,-7))
+	await walk(Vector2(-23.5,-1))
+	await walk(Vector2(-28,-3))
+	await walk(Vector2(-34,-6))
+	await walk(Vector2(-37,-10))
 	w._do_action()
 	game.dialog_box.get_child(2).pressed.emit()
 	assert(summer.built)
@@ -121,10 +123,9 @@ func walk_to_goals():
 
 func walk_to_stage():
 	RenderingServer.render_loop_enabled=false
-	await walk(Vector2(-30,20.5))
-	await walk(Vector2(-24.4,18.3))
-	await walk(Vector2(-28,12.25))
-	await walk(Vector2(-30,12.25))
+	await walk(Vector2(-34,-6))
+	await walk(Vector2(-28,-3))
+	await walk(Vector2(-30,-2))
 	for i in summer.STEPS.size():
 		if summer.STEPS[i][0]=="M12" and summer.STEPS[i][1]=="build":
 			summer.state.step=i

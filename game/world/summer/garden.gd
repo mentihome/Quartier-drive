@@ -13,7 +13,7 @@ func build(world,kit):
 	k.meshes["bark"]=bark()
 	k.meshes["shrub"]=preload("res://world/summer/foliage.gd").cluster(718,25)
 	k.meshes["canopy"]=preload("res://world/summer/foliage.gd").cluster(537,21)
-	for center in [Vector2(-25,-10),Vector2(-27,5),Vector2(-56,4),Vector2(-21,-18),Vector2(-48,6),Vector2(-16,-17),Vector2(-17,-56),Vector2(-16,-43),Vector2(-17,18)]:
+	for center in [Vector2(-25,-10),Vector2(-27,5),Vector2(-56,4),Vector2(-21,-18),Vector2(-48,6),Vector2(-16,-17),Vector2(-54,-61),Vector2(-58,-39),Vector2(-17,18)]:
 		crown(center,10.6 if center==Vector2(-25,-10) else r.randf_range(5.8,8.5))
 	for line in [[-55,-24,-55,4],[-55,4,-36,4],[-35,5,-36,11],[-9,-19,-10,-6],[-15.85,-27,-16.7,-12],[-16.7,-8,-16.7,.7],[-18,8,-18,14],[-7,-67,-6,-58],[-3,-55,-5,-35]]:
 		var a:=Vector2(line[0],line[1])
@@ -31,18 +31,18 @@ func build(world,kit):
 			var v:=a.lerp(b,float(i)/count)
 			plant(w._ground_point(v.x,v.y),r.randf_range(.38,.69),i)
 	for i in 37:
-		var z:float=-69+i*2.6
+		var z:float=-69+i*2.6+sin(i*4.3)*2.1
 		var x:=r.randf_range(-82,-59)
 		var h:=r.randf_range(5.5,13.)
 		for j in 3:
 			var p:Vector3=w._ground_point(x+j*3.4,z+sin(i+j)*2.)
-			var height:=h+j*.8
+			var height:=h+j*.8+1.4*sin(i*j+2.7*i)
 			k.piece(p+Vector3.UP*height*.28,Vector3(.37,height*.6,.37),Color("#604930"),"bark",Basis.IDENTITY,"trunk",146)
-			for m in 7:
+			for m in 5:
 				var offset:=Vector3.RIGHT.rotated(Vector3.UP,m*2.4+i)*(.18-.014*m)
 				offset.y=.48+.046*m
-				var shade:=Color("#415d2f").lightened(.026*((m+i)%6))
-				k.piece(p+offset*height,Vector3(.28,.31,.3)*height,shade,"leaf",Basis(Vector3.UP,i+m),"round",175)
+				var shade:=Color("#3b5939").lerp(Color("#92a74b"),.35+.3*sin(i+j*3.+m*.8))
+				k.piece(p+offset*height,Vector3(.35,.34,.33)*height,shade,"leaf",Basis(Vector3.UP,i+m),"canopy",159)
 	fence(Vector2(-55,-24),Vector2(-55,4))
 	fence(Vector2(-55,4),Vector2(-36,4))
 	for i in 3300:
@@ -57,6 +57,7 @@ func build(world,kit):
 	entrance_garden()
 	verges()
 	entry_bend()
+	if not "survey-layout" in OS.get_cmdline_user_args(): pasture()
 
 func fence(a:Vector2,b:Vector2):
 	var n:=ceili(a.distance_to(b)/1.8)
@@ -150,7 +151,7 @@ func bark() -> ArrayMesh:
 
 func entrance_garden():
 	r.seed=8711
-	for pair in [[-12.4,-66,-13.1,-54],[-13.1,-54,-14,-39],[-14.8,-29,-15.36,-22],[1.2,-88,8.6,-90],[8.6,-90,15,-97]]:
+	for pair in [[-14.8,-29,-15.36,-22],[1.2,-88,8.6,-90],[8.6,-90,15,-97]]:
 		fence(Vector2(pair[0],pair[1]),Vector2(pair[2],pair[3]))
 	for row in [[-12.1,-66,-13,-52],[-13,-50,-13.8,-40],[-6.3,-68.3,1.6,-69],[-6.8,-86.7,7,-85.7],[-8,-53,-3.3,-54.4],[-8,-46,-6,-37],[-10,-28,-8,-19],[-14,-28,-14.5,-23]]:
 		var a:=Vector2(row[0],row[1])
@@ -166,7 +167,7 @@ func entrance_garden():
 		k.piece(q,Vector3(.44,h,.44),Color("#b9c857").darkened(r.randf()*.41),"grass",Basis(Vector3.UP,i),"tuft",55)
 		if i%7==0:
 			k.piece(q+Vector3.UP*h,Vector3.ONE*.11,Color("#ffe381"),"leaf",Basis.IDENTITY,"bloom",53)
-	for v in [Vector2(7.7,-67.3),Vector2(-16.55,-62)]:
+	for v in [Vector2(7.7,-67.3),Vector2(-42,-79)]:
 		crown(v,r.randf_range(5.5,8.6))
 
 func verges():
@@ -191,7 +192,7 @@ func verges():
 		var q:=v-Vector2(r.randf_range(.48,.79),0)
 		plant(w._ground_point(q.x,q.y),r.randf_range(.52,.98),i)
 	# Plant small groups with gaps at both branches and at the garage door.
-	for bed in [[-6.5,-87.5,2.,-86.5],[-5.7,-67.6,.2,-68.6],[-13.,-70.3,-14.5,-67.],[2.,-63.,13.,-66.],[-18.6,-85.7,-23.2,-82.9],[-8.,-60.,-1.,-62.]]:
+	for bed in [[-6.5,-87.5,2.,-86.5],[-5.7,-67.6,.2,-68.6],[-13.,-70.3,-14.5,-67.],[2.,-63.,13.,-66.],[-16.1,-85.7,-18.3,-82.9],[-8.,-60.,-1.,-62.]]:
 		var a:=Vector2(bed[0],bed[1])
 		var b:=Vector2(bed[2],bed[3])
 		for j in ceili(a.distance_to(b)*2.1):
@@ -246,3 +247,36 @@ func entry_bend():
 	k.add_child(bend)
 	lantern(w._ground_point(-7.65,-89.3))
 	fence(Vector2(-6.9,-89.),Vector2(-3.55,-101.5))
+
+func pasture():
+	# Fence follows the outside bend. Leave the cross-street and the full
+	# approach from the public footpath to the stage clear.
+	r.seed=18567
+	var border:=Curve2D.new()
+	for p in [Vector2(-15.95,-88),Vector2(-14.65,-82),Vector2(-12.2,-77),Vector2(-13.2,-68),Vector2(-13.5,-59),Vector2(-14.2,-45),Vector2(-15.9,-37),Vector2(-20,-32),Vector2(-32,-28),Vector2(-46,-26),Vector2(-55,-24)]:
+		border.add_point(p)
+	for i in range(1,border.point_count-1):
+		var tangent:Vector2=(border.get_point_position(i+1)-border.get_point_position(i-1))*.16
+		border.set_point_in(i,-tangent)
+		border.set_point_out(i,tangent)
+	var n:=ceili(border.get_baked_length()/2.15)
+	var prev:=Vector3.ZERO
+	for i in n+1:
+		var v:=border.sample_baked(i*border.get_baked_length()/n)
+		var p:Vector3=w._ground_point(v.x,v.y)
+		k.bar(p-Vector3.UP*.15,p+Vector3.UP*1.04,.132,Color("#946c43"),"timber",108)
+		if i:
+			for h in [.38,.82]:
+				k.bar(prev+Vector3.UP*h,p+Vector3.UP*h,.098,Color("#be955c"),"timber",108)
+		prev=p
+		if i%6<3 and i>6:
+			for j in 4:
+				var a:=v+Vector2.from_angle(2.4*j)*.57
+				plant(w._ground_point(a.x,a.y),r.randf_range(.43,.88),i+j)
+	for i in 1800:
+		var p:=Vector2(r.randf_range(-48,-14),r.randf_range(-88,-31))
+		var pos:Vector3=w._ground_point(p.x,p.y)
+		var h:=r.randf_range(.17,.43)
+		k.piece(pos,Vector3(.68,h,.68),Color("#bec948").darkened(r.randf()*.34),"grass",Basis(Vector3.UP,i),"tuft",41)
+		if i%4==0:
+			k.piece(pos+Vector3.UP*h*.73,Vector3.ONE*.138,Color("#ffda63"),"leaf",Basis.IDENTITY,"bloom",53)
