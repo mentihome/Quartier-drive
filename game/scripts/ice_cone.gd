@@ -1,7 +1,7 @@
 extends RefCounted
 ## One multi-mesh instance passes from scoop to seller to visitor. The visitor
 ## uses the same carrying and departure code as at the apple stand.
-const FLAVOURS:=[Color("#ffe3ac"),Color("#c6584b"),Color("#aab478")]
+const FLAVOURS:=[Color("#ffe3ac"),Color("#c6584b"),Color("#aab478"),Color("#855139"),Color("#f2bac1")]
 
 static func cone(flavour:int)->MultiMeshInstance3D:
 	var surface:=SurfaceTool.new()

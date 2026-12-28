@@ -14,6 +14,7 @@ var g
 var w
 var m
 var control:=Button.new()
+var pans:Dictionary={}
 var trays:=HBoxContainer.new()
 var rolling:=false
 var remaining:=0.
@@ -67,13 +68,34 @@ func setup(game):
 	trays.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	trays.offset_left=-258
 	trays.offset_right=258
-	for i in Till.MENU.size():
-		var button:Button=g._button(trays,"%d · %s"%[i+1,Till.MENU[i]],scoop.bind(i))
+	for batch in m.k.batches:
+		if String(batch[2]).begins_with("CartFlavour"):
+			pans[int(String(batch[2]).trim_prefix("CartFlavour"))]=batch[0]
+	for i in Till.ORDERS.size():
+		var button:Button=g._button(trays,"",scoop.bind(i))
 		button.focus_mode=Control.FOCUS_NONE
 		button.custom_minimum_size=Vector2(169.,60.)
 		button.add_theme_color_override("font_color",Color("#132923"))
-		button.add_theme_stylebox_override("normal",w.hud_panel(Portion.FLAVOURS[i].lightened(.35)))
 	trays.hide()
+	display_stock()
+
+# The five pans are part of the existing GLB. At the market only actual
+# portions are on display. While a cone is in transit the sale is provisional.
+func display_stock():
+	var row:=Till.read(g)
+	for pan in pans.values():pan.visible=not road.stopped
+	if not road.stopped or row.batch==0:return
+	var first:=int(row.sold)+(1 if moving and moving.visible else 0)
+	for key in Till.ORDERS.size():
+		var flavour:=Till.flavour(row.batch,key)
+		var available_portion:=false
+		for buyer in range(first,Till.ORDERS.size()):
+			if Till.order(row.batch,buyer)==key:available_portion=true
+		if pans.has(flavour):pans[flavour].visible=available_portion
+		var button:Button=trays.get_child(key)
+		button.disabled=not available_portion
+		button.text="%d · %s"%[key+1,Till.MENU[flavour] if available_portion else "Ausverkauft"]
+		button.add_theme_stylebox_override("normal",w.hud_panel(Portion.FLAVOURS[flavour].lightened(.35)))
 
 func player()->Vector2:
 	return Vector2(w.player.position.x,w.player.position.z)
@@ -125,7 +147,9 @@ func toggle():
 	if g.summer.state.wallet[w.selected]<Till.COST:
 		g.notify("Du brauchst 3 QF für den Vorrat.")
 		return
-	if Till.stock(g):g.notify("Glace geöffnet · 3 Portionen · −3 QF")
+	if Till.stock(g):
+		display_stock()
+		g.notify("Glace geöffnet · 3 Portionen · −3 QF")
 
 func save_road()->bool:
 	if road.code()<=Till.read(g).route:return true
@@ -143,6 +167,7 @@ func pause(save:=true):
 	if moving:
 		moving.queue_free()
 		moving=null
+	display_stock()
 	rolling=false
 	remaining=0.
 	settled=0.
@@ -176,10 +201,21 @@ func follow(delta:float):
 	var yaw:=atan2(-road.tangent.x,-road.tangent.y)
 	w.heading=lerp_angle(w.heading,yaw,1.-exp(-delta*4.))
 
-func scoop(flavour:int):
+# Turn during the approach so a stationary seller sees the guest before
+# the first reply. Walking away and reaching for a cone take priority.
+func face_guest(delta:float):
+	if remaining>0. or not guest.actor or guest.departing or not close_to_cart():return
+	if Vector2(w.player.velocity.x,w.player.velocity.z).length()>.1:return
+	var offset:Vector3=guest.actor.global_position-w.avatar.global_position
+	if offset.length_squared()>9.:return
+	w.avatar.rotation.y=rotate_toward(w.avatar.rotation.y,atan2(-offset.x,-offset.z),4.8*delta)
+
+func scoop(key:int):
 	if not waiting():return
-	if flavour!=Till.ORDERS[guest.buyer]:
-		g.notify("Für mich bitte "+str(Till.MENU[Till.ORDERS[guest.buyer]])+".")
+	var batch:=int(Till.read(g).batch)
+	var flavour:=Till.flavour(batch,key)
+	if key!=Till.order(batch,guest.buyer):
+		g.notify("Für mich bitte "+str(Till.MENU[Till.request(batch,guest.buyer)])+".")
 		return
 	trays.hide()
 	selected=flavour
@@ -209,7 +245,9 @@ func serve(dt:float):
 	w.avatar.rotation.y=rotate_toward(w.avatar.rotation.y,atan2(shoulder.x-palm.x,shoulder.z-palm.z),dt*6.)
 	w.avatar.shake_hand(palm,smoothstep(.0,.21,t)*(1.-smoothstep(.68,.84,t)))
 	guest.actor.shake_hand(contact+Vector3(0.,.012,.024)*(1.-smoothstep(.74,.96,t)),smoothstep(.32,.60,t))
-	moving.visible=t>=.20
+	if not moving.visible and t>=.20:
+		moving.show()
+		display_stock()
 	moving.position=goal
 	if remaining>0.:return
 	if not Till.sell(g,sale,selected):
@@ -220,6 +258,7 @@ func serve(dt:float):
 	tap.play()
 	guest.finish(moving)
 	moving=null
+	display_stock()
 	g.notify("Glace verkauft · +4 QF · neu %d QF"%g.summer.state.wallet[actor])
 
 func prompt(label:String):
@@ -263,6 +302,7 @@ func _process(delta:float):
 		if not guest.actor and not ticket.is_empty() and player().distance_to(STALL)<4.:
 			guest.approach(w,m.ROUTES.ice,int(state.sold),ticket)
 	guest.walk(delta)
+	face_guest(delta)
 	if guest.ready_to_serve():
 		settled+=delta
 		if not following.actor and state.sold+1<Till.ORDERS.size():
@@ -278,7 +318,7 @@ func _process(delta:float):
 		return
 	if Till.may_open(g):prompt("3 Portionen kaufen und öffnen · 3 QF")
 	elif waiting():
-		g.hint.text="Bitte eine Kugel "+str(Till.MENU[Till.ORDERS[guest.buyer]])+" · 4 QF"
+		g.hint.text="Bitte eine Kugel "+str(Till.MENU[Till.request(state.batch,guest.buyer)])+" · 4 QF"
 		trays.offset_top=-80.-g.hud.inset.w
 		trays.offset_bottom=-20.-g.hud.inset.w
 		trays.show()

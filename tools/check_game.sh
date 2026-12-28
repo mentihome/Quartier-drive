@@ -132,6 +132,16 @@ done
 grep -q 'TRAVEL PASS' "$logs/ice-market.log"
 grep -q 'ICE ROLLBACK PASS' "$logs/ice-market.log"
 grep -q 'ICE CANCEL PASS' "$logs/ice-market.log"
+# Play the second day from a copy so the shop test starts from the same receipt.
+restock=$(mktemp -d)
+profile="godot/app_userdata/NEIGHBORS"
+mkdir -p "$restock/$profile"
+touch "$restock/$profile/ice-test"
+cp "$ice_home/$profile/summer_v2.json" "$restock/$profile/summer_v2.json"
+XDG_DATA_HOME="$restock" ICE_STAGE=repeat timeout 120 "${GODOT:-godot}" --headless --path game \
+    --fixed-fps 15 -s tests/ice_walk.gd --quit-after 1400 2>&1 | tee "$logs/ice-repeat.log"
+if grep -Eq 'SCRIPT ERROR|ERROR:|Assertion failed|leaked at exit' "$logs/ice-repeat.log"; then exit 1; fi
+grep -q "ROTATING MENU PASS" "$logs/ice-repeat.log"
 # Use the same market earnings to test interrupted purchases and a cold load.
 for stage in shop owned; do
     log="$logs/shop-$stage.log"

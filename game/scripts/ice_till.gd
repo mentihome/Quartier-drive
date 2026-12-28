@@ -3,9 +3,20 @@ extends RefCounted
 ## coordinates in the user's save. Costs and receipts use the campaign ledger.
 const COST:=3
 const PRICE:=4
-const MENU:=["Vanille","Erdbeere","Pistazie"]
+const MENU:=["Vanille","Erdbeere","Pistazie","Schoggi","Himbeere"]
 const ORDERS:=[1,2,0]
 const DOCKED:=10000
+
+# The batch number fixes both the assortment and the requests. No extra
+# save fields or random rerolls when reopening an order or switching roles.
+static func flavour(batch:int,key:int)->int:
+	return ((batch-1)*ORDERS.size()+key)%MENU.size()
+
+static func order(batch:int,buyer:int)->int:
+	return (ORDERS[buyer]+batch-1)%ORDERS.size()
+
+static func request(batch:int,buyer:int)->int:
+	return flavour(batch,order(batch,buyer))
 
 static func initial()->Dictionary:
 	return {"route":0,"seller":-1,"batch":0,"sold":0,"last":0}
@@ -47,7 +58,7 @@ static func store(g,next:Dictionary,value:=0)->bool:
 	var wallet=s.wallet[actor]
 	var id:=receipt(next.batch,next.sold)
 	if value:
-		var label:="Glacevorrat" if value<0 else "Glace · "+str(MENU[ORDERS[next.sold-1]])
+		var label:="Glacevorrat" if value<0 else "Glace · "+str(MENU[request(next.batch,next.sold-1)])
 		if not g.summer.book(id,value,actor,label):return false
 	s.ice=next
 	if g.save_progress():return true
@@ -83,10 +94,10 @@ static func ticket(g)->String:
 	if row.seller!=g.world.selected or row.sold>=ORDERS.size() or g.summer.dark():return ""
 	return receipt(row.batch,int(row.sold)+1)
 
-static func sell(g,id:String,flavour:int)->bool:
+static func sell(g,id:String,choice:int)->bool:
 	if id.is_empty() or ticket(g)!=id:return false
 	var row:=read(g).duplicate()
-	if ORDERS[row.sold]!=flavour:return false
+	if request(row.batch,row.sold)!=choice:return false
 	row.sold=int(row.sold)+1
 	row.last=int(g.summer.state.day)
 	return store(g,row,PRICE)

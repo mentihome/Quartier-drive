@@ -84,11 +84,23 @@ func push_to(destination:float):
 		assert(chassis.position.distance_to(market.anchors["market/ice/dock"].position+Vector3.UP*.55)<.01)
 		print("TRAVEL PASS")
 
+func display(expected:Array):
+	assert(ice.pans.size()==5)
+	var result:=[]
+	for j in 5:
+		if ice.pans[j].visible:result.append(j)
+	print("STOCK VISIBLE ",result," expected ",expected)
+	assert(result==expected)
+
 func book(qf:int,sold:int):
 	var v:=Saves.restore()
 	assert(Saves.valid(v) and v.summer.step==0 and v.summer.club==250)
 	assert(v.summer.wallet[0]==qf and v.summer.wallet[1]==100 and v.summer.ice.sold==sold)
 	assert(g.summer.state.wallet[0]==qf and g.summer.state.ice.sold==sold)
+	if not cart.stopped:display([0,1,2,3,4])
+	elif v.summer.ice.batch==0:display([])
+	elif v.summer.ice.batch==1:display([[0,1,2],[0,2],[0],[]][sold])
+	else:display([[0,3,4],[3,4],[4],[]][sold])
 	print("ICE BOOK ",qf," QF ",v.summer.ice)
 
 func counter():
@@ -116,12 +128,18 @@ func order(failed:=false):
 	var guest=ice.guest
 	print("WAIT ",ice.trays.visible," ",pos()," ",guest.buyer," ",guest.ticket," ",g.hint.text)
 	assert(ice.trays.visible and guest.ready_to_serve())
+	var gaze:Vector3=(guest.actor.global_position-w.avatar.global_position).slide(Vector3.UP).normalized()
+	assert(gaze.dot(-w.avatar.global_basis.z)>.98)
 	var index:int=guest.buyer
-	var flavour:int=ice.Till.ORDERS[index]
+	var batch:=int(g.summer.state.ice.batch)
+	var choice:int=[[1,2,0],[2,0,1]][batch-1][index]
+	var flavour:int=[[1,2,0],[0,3,4]][batch-1][index]
+	var button:Button=ice.trays.get_child(choice)
+	assert(not button.disabled and button.text.contains(ice.Till.MENU[flavour]))
 	assert(g.hint.text.contains(ice.Till.MENU[flavour]))
 	var ticket:String=guest.ticket
 	if stage!="film":
-		press(KEY_1+(flavour+1)%3)
+		press(KEY_1+(choice+1)%3)
 		assert(ice.remaining==0.)
 	await wait_for(1.22,2.5)
 	if index<2:
@@ -129,8 +147,8 @@ func order(failed:=false):
 		assert(ice.following.actor.position.distance_to(guest.actor.position)>.9)
 	var slot:int=w.session_slot
 	if failed:w.session_slot=-1
-	if index==1:tap(ice.trays.get_child(flavour))
-	else:press(KEY_1+flavour)
+	if index==1:tap(button)
+	else:press(KEY_1+choice)
 	assert(ice.remaining>0.)
 	var overlaps:=0
 	for i in 50:
@@ -145,10 +163,11 @@ func order(failed:=false):
 	assert(overlaps>=2)
 	w.session_slot=slot
 	if failed:
-		book(97,index)
+		book(97 if batch==1 else 106,index)
 		print("ICE ROLLBACK PASS")
 	else:
-		book(101+index*4,index+1)
+		book((101 if batch==1 else 110)+index*4,index+1)
+		assert(g.summer.state.ledger[-1].contains(ice.Till.MENU[flavour]) and button.disabled)
 		assert(guest.departing and guest.purchase and not ice.Till.sell(g,ticket,flavour))
 
 func run():
@@ -197,6 +216,7 @@ func run():
 			press(KEY_2)
 			await wait_for(.42,2.5)
 			assert(ice.remaining>0.)
+			display([0,2])
 			w._open_menu()
 			assert(not ice.busy() and not ice.guest.actor and not ice.following.actor)
 			book(97,0)
@@ -218,6 +238,12 @@ func run():
 			await order()
 			await wait_for(3.6,2.62)
 			assert(not ice.guest.actor and not ice.trays.visible and not ice.control.visible)
+		"repeat":
+			book(106,0)
+			for i in 3:await order()
+			book(118,3)
+			assert(not ice.Till.may_open(g))
+			print("ROTATING MENU PASS")
 		"check":
 			book(109,3)
 			var data:=Saves.restore()
