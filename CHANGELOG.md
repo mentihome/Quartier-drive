@@ -1,5 +1,7 @@
 # Changelog
 
+- **0.5.0 · PR #21** – Häuser 2 und 4, Wald- und Gartendetails aus #28, Bodenkontakt aus #27, sechs Speicherplätze, Menü mit Karte und Musikbibliothek, Zeitmarken für lokale Wiederholungen, drei Feststufen sowie C09/C10 und zwei Wege zur Klärung der fehlenden Festkasse. [Prüfanleitung](docs/FESTIVAL_050.md)
+
 - **0.5.0 · PR #21** – Der Versuch mit vier Lichtquellen wurde zurückgenommen. Der Android-Emulator nutzt Lavapipe. Der isolierte Upgrade-Test prüft bei beiden Kaltstarts das erste Menübild, Shaderfehler und Spielstände.
 
 - **0.5.0 · PR #21** – Die Gesprächskamera berücksichtigt die Hecken am Quartierweg. Die Augenprüfung aus #27 misst den Lidschluss am animierten Kopf.

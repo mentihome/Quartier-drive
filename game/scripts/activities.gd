@@ -86,6 +86,7 @@ func program_dialog(id:String):
 	if id=="party" and s.state.step!=30:
 		body+="\n"+instructions[id]+" Die freigespielten Plätze zählen auch ohne Ton."
 		buttons.append(["Fest starten",begin.bind(id,0)])
+		if available and s.state.step>=46:buttons.append(["Song auswählen",playlist.bind(1)])
 	elif id=="party":
 		life._open_dialog(names[id],instructions[id],[["Dekoration anbringen",begin.bind(id,0)]])
 		return
@@ -95,9 +96,25 @@ func program_dialog(id:String):
 			return
 		var slot:=1 if id=="band" else mini(n+1,Setlist.LIMIT)
 		body+="\nA oder D im grünen Moment drücken oder die passende Seite antippen. Sechs von acht Treffern genügen."
+		if not tracks.has(slot):body+="\nMusik noch nicht bereitgestellt. Stumme Übung."
+		elif slot>n:body+="\nStumme Übung zum Freischalten."
+		elif Setlist.catalog()[slot].cues.is_empty():body+="\nZeitmarken fehlen. Stumme Übung."
 		buttons.append(["Probe %02d starten"%slot,begin.bind(id,slot)])
 		if id=="dance" and n>=2:buttons.append(["Bestwert verbessern",repeat_dialog.bind(n)])
 	life._open_dialog("Sommerfest" if id=="party" else ("Bandprobe" if id=="band" else "Karaoke-Duell"),body,buttons)
+
+func playlist(first:int):
+	var library:=Setlist.catalog()
+	var n:=Setlist.count(life.summer)
+	var choices:=[]
+	for i in range(first,n+1):
+		if not library.has(i) or library[i].path=="":continue
+		if choices.size()==4:
+			choices.append(["Weitere Songs",playlist.bind(i)])
+			break
+		choices.append(["%02d    %s"%[i,library[i].title.left(42)],begin.bind("party",i)])
+	if first>1:choices.append(["Zum Anfang",playlist.bind(1)])
+	life._open_dialog("Frescoflow",Setlist.program(life.summer),choices)
 
 func repeat_dialog(slot:int):
 	var count:=Setlist.count(life.summer)
@@ -178,10 +195,10 @@ func start(id:String,slot:=1) -> void:
 	time_left=25.0
 	phase=0.0
 	if id in ["band","dance"]:
+		audio.play(life.summer,slot,Setlist.Mode.PRACTICE)
 		rehearsal.begin(slot)
-		audio.play(life.summer,slot)
 		return
-	if id=="party" and life.summer.state.step>=46:audio.play(life.summer,0)
+	if id=="party" and life.summer.state.step>=46:audio.play(life.summer,slot)
 	panel.show()
 	life.notify(str(instructions[id]))
 
@@ -236,6 +253,10 @@ func finish(ok:bool) -> void:
 			life.reputation+=3
 			s.practice("Musik")
 			life.skills[kind]=int(life.skills.get(kind,0))+1
+			var reached:=Setlist.count(s)
+			if reached in [3,6,10]:
+				s.book("Festprogramm %02d"%reached,reached*5,-1)
+				s.refresh()
 		s.event("game",kind)
 		life.save_progress()
 		life.notify("%d/8 · "%rehearsal.hits+Setlist.program(s))

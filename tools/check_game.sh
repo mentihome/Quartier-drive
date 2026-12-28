@@ -30,6 +30,9 @@ check_game placement --fixed-fps 15 -s tests/campaign_walk.gd -- --placement
 echo "Testing tournament"
 check_game cup_reel --fixed-fps 15 -s tests/cup_reel.gd
 check_game cup_recovery --fixed-fps 15 -s tests/cup_recovery.gd
+echo "Testing the festival opening, missing till, evidence and both council outcomes"
+check_game festival_story --fixed-fps 15 -s tests/festival_story.gd --quit-after 3200
+grep -q 'FESTIVAL STORY PASS' "$logs/festival_story.log"
 echo "Testing setlist and C08"
 check_game setlist --fixed-fps 15 -s tests/setlist.gd
 check_game stage_reel --fixed-fps 15 -s tests/stage_reel.gd
@@ -39,6 +42,8 @@ echo "Testing M10 choices, grill service, cancellation and receipts"
 check_game grill_choices --fixed-fps 15 -s tests/grill_choices.gd
 check_game grill_reel --fixed-fps 15 -s tests/grill_reel.gd
 echo "Testing the title menu, two isolated tour modes, cancellation and return"
+check_game menu_flow --fixed-fps 15 -s tests/menu_flow.gd --quit-after 620
+grep -q 'SAVE SLOTS PASS' "$logs/menu_flow.log"
 check_game tour_modes --fixed-fps 15 -s tests/tour_modes.gd
 grep -q 'TOUR MENU PASS' "$logs/tour_modes.log"
 echo "Checking the full resident visit to both stages from the neighbourhood path"

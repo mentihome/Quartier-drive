@@ -65,6 +65,7 @@ func _ready() -> void:
 	_make_npcs()
 	_make_audio()
 	_make_menu()
+	if OS.has_feature("android"):get_tree().quit_on_go_back=false
 	life=Life.new()
 	add_child(life)
 	life.setup(self)
@@ -79,6 +80,17 @@ func _ready() -> void:
 		var route=preload("res://scripts/pc_route.gd").new()
 		add_child(route)
 		route.run.call_deferred(self)
+
+func _notification(what:int):
+	if what!=NOTIFICATION_WM_GO_BACK_REQUEST or not life:return
+	if life.summer.film.scene_id!="":life.summer.film.finish()
+	elif playing:
+		var back:=InputEventKey.new()
+		back.keycode=KEY_ESCAPE
+		back.pressed=true
+		_unhandled_input(back)
+	elif menu.panel or menu.resume:menu.back()
+	else:get_tree().quit()
 
 func _report_android_frame() -> void:
 	# The activity can be running long before the first menu frame is drawn.

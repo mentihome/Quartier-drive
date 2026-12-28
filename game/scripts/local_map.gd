@@ -35,7 +35,10 @@ func _draw() -> void:
 			var m:=point(p.x,p.z)
 			if Rect2(Vector2(4,4),size-Vector2(8,8)).has_point(m):
 				draw_circle(m,2.4,Color("#d1c9aa"))
-	if life.marker and life.marker.visible:
+	if not world.playing and life.summer:
+		var goal:Vector3=life.summer.target()
+		draw_circle(point(goal.x,goal.z),5,Color("#ffcc49"))
+	elif life.marker and life.marker.visible:
 		var d:Vector3=life.marker.position
 		draw_circle(point(d.x,d.z),5,Color("#ffcc49"))
 	var p:Vector3=world.player.position

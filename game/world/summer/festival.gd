@@ -8,6 +8,7 @@ const LIGHT:=Color("#ffcb76")
 var kit
 var world
 var resting_food:Node3D
+var till:Node3D
 var ramp_entry: Vector2
 var turning_point: Vector2
 
@@ -122,8 +123,14 @@ func platform(p:Vector3,large:bool):
 		for side in [-1,1]:
 			kit.bar(desk+Vector3(x,0,side*.34),desk+Vector3(x,.8,-side*.34),.071,IRON)
 	kit.piece(desk+Vector3.UP*.81,Vector3(1.96,.1,.86),OAK,"timber")
-	kit.piece(desk+Vector3.UP*.96,Vector3(.52,.22,.39),Color("#456457"))
-	kit.piece(desk+Vector3(0,.98,-.2),Vector3(.29,.04,.04),LINEN)
+	till=Node3D.new()
+	kit.add_child(till)
+	till.position=desk+Vector3.UP*.96
+	world.detail.shape(till,Vector3.ZERO,Vector3(.52,.22,.39),Color("#275e60"),false)
+	world.detail.shape(till,Vector3.UP*.11,Vector3(.54,.035,.41),Color("#468988"),false)
+	world.detail.shape(till,Vector3(0,.02,-.2),Vector3(.29,.04,.04),LINEN,false)
+	world.detail.shape(till,Vector3(0,.02,.2),Vector3(.08,.085,.03),LIGHT,false)
+	world.detail.shape(till,Vector3(0,.146,0),Vector3(.2,.034,.06),IRON,false)
 	kit.piece(desk+Vector3(.55,.89,0),Vector3(.29,.05,.4),LINEN)
 
 func install_ramp(p:Vector3):
@@ -182,3 +189,24 @@ func apron(p:Vector3):
 		kit.piece(q,Vector3(.26,.34,.26),LIGHT,"bulb",Basis.IDENTITY,"round")
 		for j in 5:
 			kit.piece(q+Vector3.UP*(j-2)*.055,Vector3(.268,.014,.268),OAK,"timber",Basis.IDENTITY,"drum")
+
+# Add each earned layer once. None of this dressing blocks the ramp or stairs.
+var program_tier:=0
+
+func dress_show(p:Vector3,tier:int):
+	if tier<=program_tier:return
+	if program_tier<1:
+		for i in 17:
+			var x:=(i-8)*.31
+			var point:=p+Vector3(x,3.09,-2.08)
+			kit.piece(point,Vector3(.3,.49,.08),[LINEN,RED,Color("#13b1ae")][i%3],"lime",Basis(Vector3.RIGHT,PI),"pine")
+	if program_tier<2 and tier>=2:
+		for side in [-1,1]:
+			for i in 12:
+				kit.piece(p+Vector3(side*2.36,1.+.16*i,-1.72),Vector3(.105,.105,.105),LIGHT if i%2 else LINEN,"bulb",Basis.IDENTITY,"round")
+	if tier==3:
+		for i in 27:
+			var height:=.35+1.1*absf(sin(i*1.05))+.38*sin(i*.45)
+			kit.piece(p+Vector3((i-13)*.16,1.05+height*.5,1.52),Vector3(.1,height,.07),[Color("#67dfbf"),Color("#f57997"),LIGHT][i%3],"bulb")
+	program_tier=tier
+	kit.flush()
