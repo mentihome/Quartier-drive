@@ -3,6 +3,7 @@ extends Node
 # Optional on-device sample of rendered frames. No timer based on game delta,
 # file access, network, screenshots or signal connection during normal play.
 const Route=preload("res://scripts/pc_route.gd")
+const PRESETS:=["Niedrig","Mittel","Hoch"]
 const WARMUP_US:=5_000_000
 const WINDOW_US:=20_000_000
 var start_us:=-1
@@ -32,8 +33,19 @@ func display():
 		info+="\nNach 5 s Aufwärmen werden 20 s Spielzeit gemessen."
 		if OS.get_name()!="Web" and Engine.get_write_movie_path()=="" and DisplayServer.get_name()!="headless":
 			buttons.append(["Messung starten",begin])
+		var next_level:int=(life.world.detail.weather.preset+1)%PRESETS.size()
+		buttons.append(["Grafik umstellen für diese Sitzung → "+PRESETS[next_level],cycle_quality])
 	if not result.is_empty():info+="\n\n"+result
 	life._open_dialog("Bildrate im Spiel",info.strip_edges(),buttons)
+
+# The renderer, device default and progress file stay untouched. Expose
+# the same three presets as F7 to players using touch controls.
+func cycle_quality():
+	if start_us>=0:return
+	var weather=life.world.detail.weather
+	weather.set_quality((weather.preset+1)%PRESETS.size())
+	result=""
+	display()
 
 func begin():
 	life.close_dialog()
@@ -47,6 +59,7 @@ func begin():
 
 func frame():
 	if not life.world.playing or life.world.detail.weather.preset!=level:
+		if life.world.playing:life.notify("Grafikstufe geändert · Messung verworfen")
 		stop()
 		return
 	if take(Time.get_ticks_usec()):

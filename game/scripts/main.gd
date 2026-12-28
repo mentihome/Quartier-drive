@@ -431,6 +431,7 @@ func _physics_process(delta: float) -> void:
 			action_label.text=""
 	if life: life.tick(delta)
 	_update_camera(delta)
+	if playing and life:life._size_world_labels()
 
 # One camera for walking, rooms and football. StoryFilm suspends the physics loop.
 var _boom:=SphereShape3D.new()

@@ -621,15 +621,35 @@ func _refresh_visibility() -> void:
 	for d in doors: d.label.visible=zone=="outside"
 	for d in destinations: d.label.visible=zone=="outside"
 
-# Cap projected text size when walking past a sign or turning beside an NPC.
-# Use view depth so labels at the screen edges cannot grow across the player.
+# Project after the camera sweep. Keep the label's visibility state under
+# the control of rooms, items and films. The HUD uses logical canvas units.
 func _size_world_labels() -> void:
-	var view:Transform3D=world.camera.global_transform.affine_inverse()
+	var camera:Camera3D=world.camera
+	var view:=camera.global_transform.affine_inverse()
+	var canvas:=get_viewport().get_visible_rect()
+	var focal:=.5*canvas.size.y/tan(deg_to_rad(camera.fov*.5))
+	var usable:=canvas.grow_individual(-10.,-82.,-10.,hint.position.y-canvas.end.y-8.)
+	var controls:Rect2=pass_button.get_parent().get_global_rect().grow(7.)
+	var map_box:Rect2=map_view.get_global_rect().grow(7.)
+	var task_box:Rect2=objective.get_global_rect().grow(6.)
+	var status_box:Rect2=score_label.get_global_rect().grow(6.)
 	for label in world_labels:
-		var depth:float=-(view*label.global_position).z
-		var factor:float=clampf(depth/6.0,0.0,1.0)*smoothstep(1.2,2.5,depth)
+		if not label.is_visible_in_tree():continue
+		var at:=label.global_position
+		var depth:=-(view*at).z
+		var factor:=clampf(depth/6.0,0.0,1.0)*smoothstep(1.2,2.5,depth)
 		if label!=marker:
 			factor*=1.-smoothstep(10.,16.,depth)
+		if football.active or activity.rehearsal.running:
+			factor=0.
+		if factor>0.:
+			# Billboard AABBs are cubes. Use the actual line height for Y.
+			var pixels:=factor*focal/depth*label.get_parent_node_3d().global_basis.get_scale().y
+			var extent:=Vector2(label.get_aabb().size.x,(label.font_size*1.4+label.outline_size*2)*label.pixel_size)*pixels
+			var rect:=Rect2(camera.unproject_position(at)-extent*.5,extent)
+			if not usable.encloses(rect) or rect.intersects(controls) or rect.intersects(task_box) \
+					or (map_view.visible and rect.intersects(map_box)) or (score_label.visible and rect.intersects(status_box)):
+				factor=0.
 		label.scale=Vector3.ONE*maxf(.001,factor)
 
 func tick(delta:float) -> void:
@@ -637,7 +657,6 @@ func tick(delta:float) -> void:
 		ui.hide()
 		return
 	ui.show()
-	_size_world_labels()
 	summer.tick(delta)
 	activity.leave_stage()
 	drop_button.visible=held>=0 and not football.active
