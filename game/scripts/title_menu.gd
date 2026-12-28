@@ -18,6 +18,8 @@ var progress:Label
 var volumes:=[100,100]
 var profile:=-1
 var resume:=false
+var save_failed:=false
+var leave:Button
 var gameplay_lod:=1.
 var label_layers:Dictionary={}
 var shortcuts:Control
@@ -87,6 +89,8 @@ func setup(owner_world:Node3D,buttons:Control):
 	_action(screen,"Proberunde spielen",Vector2(0,573),Vector2(181,47),_tour.bind("play"),16)
 	_action(screen,"90 s ansehen",Vector2(189,573),Vector2(129,47),_tour.bind("auto"),16)
 	_action(screen,"Einstellungen",Vector2(326,573),Vector2(148,47),open.bind("options"),16)
+	leave=_action(self,"Spiel beenden",Vector2.ZERO,Vector2(252,58),open.bind("exit"),20)
+	leave.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT,Control.PRESET_MODE_KEEP_SIZE,36)
 	world.music_label=_text(screen,"",623,14,GOLD)
 	if world.music.stream:world.music_label.text="Neighbors   /   Frescoflow    ·    Seasons of the Valley"
 	var source:="© OpenStreetMap contributors  ·  © swisstopo" if world.map_data.has("sources") else "Fiktive Testkarte"
@@ -133,6 +137,7 @@ func _action(parent:Control,words:String,at:Vector2,extent:Vector2,fn:Callable,p
 
 func _tour(mode:String):
 	if not world.playing:
+		if save_failed and not world.life.save_progress():return
 		world.life.Saves.change_tour(get_tree(),mode,world.selected)
 
 func _load_options():
@@ -167,7 +172,10 @@ func save_options()->bool:
 	return config.save(PREFS)==OK
 
 func open(section:String):
-	if panel or Saves.benchmark:return
+	if panel or Saves.benchmark or world.quitting:return
+	if save_failed and section in ["new","saves"]:
+		if not world.life.save_progress():return
+		save_failed=false
 	panel=Panels.new()
 	add_child(panel)
 	panel.setup(self,section)
@@ -208,12 +216,15 @@ func sync():
 	if opened:
 		if world.life:
 			world.life.ui.hide()
+			if not panel:leave.move_to_front()
+			leave.text="Speichern & Beenden" if world.started else "Spiel beenden"
 			var saved:=not Saves.restore().is_empty() or not Saves.legacy().is_empty()
 			enter.text="Weiterspielen    →" if saved else "Quartier betreten    →"
 			enter.disabled=Saves.active_slot()<0
 			progress.text=world.life.summer.prompt() if saved else "Dein Sommer beginnt mit einem Brief am Zaun."
 			if enter.disabled:progress.text="Bitte wähle einen Spielstand aus."
 			elif saved:progress.text="Tag %d    /    "%world.life.summer.state.day+progress.text
+			if save_failed:progress.text="Speichern fehlgeschlagen. Bitte erneut versuchen."
 		# Do not hide prompts permanently when returning from the menu.
 		for label in world.find_children("*","Label3D",true,false):
 			if not label_layers.has(label):label_layers[label]=label.layers

@@ -35,6 +35,9 @@ var music: AudioStreamPlayer
 var ambience: AudioStreamPlayer
 var speech := preload("res://scripts/speech.gd").new()
 var playing := false
+var started := false
+var quitting := false
+var session_slot := -1
 var npcs: Array[Dictionary] = []
 var action_label: Label
 var action_timer := 0.0
@@ -66,7 +69,9 @@ func _ready() -> void:
 	_make_npcs()
 	_make_audio()
 	_make_menu()
-	if OS.has_feature("android"):get_tree().quit_on_go_back=false
+	get_tree().quit_on_go_back=false
+	get_tree().auto_accept_quit=Saves.benchmark
+	session_slot=Saves.active_slot()
 	life=Life.new()
 	add_child(life)
 	life.setup(self)
@@ -83,15 +88,51 @@ func _ready() -> void:
 		route.run.call_deferred(self)
 
 func _notification(what:int):
-	if what!=NOTIFICATION_WM_GO_BACK_REQUEST or not life:return
+	if not life or quitting or not is_inside_tree():return
+	if what==NOTIFICATION_WM_CLOSE_REQUEST and not Saves.benchmark:
+		if life.summer.film.scene_id!="":life.summer.film.finish()
+		if playing:_open_menu()
+		if not menu.panel:menu.open("exit")
+		return
+	if what!=NOTIFICATION_WM_GO_BACK_REQUEST:return
 	if life.summer.film.scene_id!="":life.summer.film.finish()
 	elif playing:
 		var back:=InputEventKey.new()
 		back.keycode=KEY_ESCAPE
 		back.pressed=true
 		_unhandled_input(back)
-	elif menu.panel or menu.resume:menu.back()
-	else:get_tree().quit()
+	elif menu.panel:menu.close_panel()
+	else:menu.open("exit")
+
+# A launch without entering the world must leave even a legacy slot alone.
+func exit_game():
+	if quitting or playing or Saves.benchmark or not menu.panel:return
+	if started and (session_slot<0 or session_slot!=Saves.active_slot() or not life.save_progress(true)):
+		menu.panel.note.text="Speichern fehlgeschlagen. Das Spiel bleibt geöffnet. Bitte Speicherplatz und Spielstand prüfen."
+		return
+	quitting=true
+	var tree:=get_tree()
+	menu.panel.note.text="Gespeichert. Bis zum nächsten Mal!" if started else "Bis zum nächsten Mal!"
+	menu.panel.back.disabled=true
+	move_touch=Vector2.ZERO
+	move_id=-1
+	look_id=-1
+	player.velocity=Vector3.ZERO
+	life.sprint=false
+	life.activity.audio.stop()
+	speech.cancel()
+	for kind in ["AudioStreamPlayer","AudioStreamPlayer3D"]:
+		for channel in find_children("*",kind,true,false):
+			channel.stop()
+			channel.stream=null
+	process_mode=Node.PROCESS_MODE_DISABLED
+	# Give the mixer time to release Vorbis playback, even under fixed FPS.
+	var until:=Time.get_ticks_msec()+650
+	while Time.get_ticks_msec()<until:
+		OS.delay_msec(5)
+		await tree.process_frame
+	print("EXIT PASS · shutdown complete")
+	tree.quit()
 
 func continue_point()->Vector2:
 	return get_viewport().get_final_transform()*menu.enter.get_global_rect().get_center()
@@ -746,6 +787,8 @@ func _select(step:int) -> void:
 		npcs[i].node.visible=(i!=selected)
 
 func _start_play() -> void:
+	if quitting:return
+	started=true
 	if life.summer.current()[1]=="bring" and life.held<0: life.notify("Hol den abgelegten Gegenstand beim Zielmarker.")
 	playing=true
 	life.summer.refresh()
@@ -761,7 +804,7 @@ func _open_menu() -> void:
 	if life:
 		life.crate_approach.cancel()
 		life.close_dialog()
-		life.save_progress()
+		menu.save_failed=not life.save_progress()
 		if life.football.active: life.football.abandon()
 		life.activity.cancel()
 	playing=false
@@ -769,6 +812,7 @@ func _open_menu() -> void:
 	move_id=-1
 	look_id=-1
 	menu.show()
+	if OS.has_feature("android") and OS.is_debug_build():print("NEIGHBORS pause open")
 
 func _do_action() -> void:
 	if not playing:

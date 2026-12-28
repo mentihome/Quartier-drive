@@ -848,7 +848,7 @@ func match_finished(won:bool,tournament:bool,draw:=false,fixture:Dictionary={},f
 func _manual_save() -> void:
 	if save_progress(): notify("Spielstand gespeichert.")
 
-func save_progress() -> bool:
+func save_progress(for_exit:=false) -> bool:
 	var data:Dictionary={"mission":mission,"reputation":reputation,"trophies":trophies,"matches":matches,"side_done":side_done,"skills":skills}
 	data.version=2
 	data.ground_revision=1
@@ -861,7 +861,7 @@ func save_progress() -> bool:
 		data.objects[it.id]=[it.zone,p.x,p.y,p.z,it.node.rotation.y,it.get("angle",0)]
 	var pos:Vector3=football.return_pos if football.active else world.player.position
 	data.location=[zone if zone!="football" else "outside",pos.x,pos.y,pos.z]
-	if Saves.write(data): return true
+	if world.session_slot==Saves.active_slot() and Saves.write(data,for_exit): return true
 	notify("Speichern fehlgeschlagen!")
 	return false
 
