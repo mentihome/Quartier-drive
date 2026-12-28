@@ -14,6 +14,7 @@ var score_label: Label
 var dialog: PanelContainer
 var dialog_box: VBoxContainer
 var dialog_open := false
+var conversation := preload("res://scripts/conversation.gd").new()
 var mission := 0
 var reputation := 0
 var trophies := 0
@@ -254,11 +255,6 @@ func _make_ui() -> void:
 	pass_button.hide()
 	swap_button.hide()
 	dialog=PanelContainer.new()
-	dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	dialog.offset_left=-350
-	dialog.offset_right=350
-	dialog.offset_top=-480
-	dialog.offset_bottom=-25
 	var panel_style:=StyleBoxFlat.new()
 	panel_style.bg_color=Color("#162824")
 	panel_style.corner_radius_top_left=14
@@ -289,12 +285,31 @@ func _button(parent:Control,text_value:String,fn:Callable) -> Button:
 func can_move() -> bool:
 	return not crate_approach.busy() and not dialog_open and (not activity or not activity.active)
 
-func _open_dialog(title:String,body:String,choices:Array) -> void:
+func _speak(i:int,body:String,choices:Array) -> void:
+	_open_dialog(world.npcs[i].name,body,choices,world.npcs[i].node)
+
+func _open_dialog(title:String,body:String,choices:Array,actor:Node3D=null) -> void:
+	conversation.begin(self,actor,body)
 	crate_approach.cancel()
 	for c in dialog_box.get_children():
 		dialog_box.remove_child(c)
 		c.queue_free()
+	if actor:
+		dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
+		dialog.grow_vertical=Control.GROW_DIRECTION_BOTH
+		dialog.offset_left=-470
+		dialog.offset_right=-30
+		dialog.offset_top=0
+		dialog.offset_bottom=0
+	else:
+		dialog.grow_vertical=Control.GROW_DIRECTION_END
+		dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+		dialog.offset_left=-350
+		dialog.offset_right=350
+		dialog.offset_top=-480
+		dialog.offset_bottom=-25
 	var head:=Label.new()
+	if actor: head.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	head.text=title
 	head.add_theme_font_size_override("font_size",27)
 	head.add_theme_color_override("font_color",Color("#edc579"))
@@ -302,11 +317,18 @@ func _open_dialog(title:String,body:String,choices:Array) -> void:
 	var msg:=Label.new()
 	msg.text=body
 	msg.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	msg.custom_minimum_size=Vector2(600,48)
+	msg.custom_minimum_size=Vector2(0 if actor else 600,64 if actor else 48)
 	msg.add_theme_font_size_override("font_size",20)
 	dialog_box.add_child(msg)
-	for c in choices:
-		_button(dialog_box,c[0],c[1])
+	for i in choices.size():
+		var c=choices[i]
+		var button:=_button(dialog_box,c[0],c[1])
+		if actor:
+			button.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+			button.custom_minimum_size.y=54
+			button.text="%d   %s"%[i+1,c[0]]
+			button.alignment=HORIZONTAL_ALIGNMENT_LEFT
+			button.add_theme_stylebox_override("normal",world.hud_panel(Color("#25504e")))
 	_button(dialog_box,"Schliessen",close_dialog)
 	dialog.show()
 	dialog_open=true
@@ -316,6 +338,7 @@ func _open_dialog(title:String,body:String,choices:Array) -> void:
 	world.look_id=-1
 
 func close_dialog() -> void:
+	conversation.end(self)
 	dialog.hide()
 	dialog_open=false
 	hint.show()
@@ -323,29 +346,27 @@ func close_dialog() -> void:
 func talk(i:int,extra:=false) -> void:
 	if not extra and summer.talk(i): return
 	if i>=6:
-		_open_dialog(world.npcs[i].name,["Ich zeichne unsere Laufwege auf.","Ich male Wimpel!","Das Baby winkt.","Ich helfe beim Schmücken.","Ich bin schneller mit dem Trotti!","Tock, tock!"][i-6],[])
+		_speak(i,["Ich zeichne unsere Laufwege auf.","Ich male Wimpel!","Das Baby winkt.","Ich helfe beim Schmücken.","Ich bin schneller mit dem Trotti!","Tock, tock!"][i-6],[])
 		return
-	var n:String=world.npcs[i].name
 	var greetings:=["Hesch scho Gluscht uf Pouletflügeli?","Heute gibt es noch viel zu erledigen.","Wir bringen das Quartier zusammen.","Wir planen ein Fest mit Musik und Glace.","Komm, wir spielen eine Runde Fussball.","Ich habe Ideen für die Dekoration."]
 	var response:String=greetings[i%6] if i<6 else "Hoi! Heute spielen wir draussen."
-	_open_dialog(n,response,[
-		["Was läuft heute im Quartier?",func(): _answer(n,_mission_text(),i)],
+	_speak(i,response,[
+		["Was läuft heute im Quartier?",func(): _answer(_mission_text(),i)],
 		["Kann ich dir helfen?",func(): _offer_help(i)],
-		["Wie geht es dir?",func(): _answer(n,"Gut, danke! Schön, dass du da bist. Treffen wir uns später beim grossen Baum?",i)],
-		["Spielen wir Fussball?",func(): _answer(n,"Komm zum Fussballplatz. Dort kannst du ein Trainingsspiel gegen einen Nachbarn starten.",i)]
+		["Wie geht es dir?",func(): _answer("Gut, danke! Schön, dass du da bist. Treffen wir uns später beim grossen Baum?",i)],
+		["Spielen wir Fussball?",func(): _answer("Komm zum Fussballplatz. Dort kannst du ein Trainingsspiel gegen einen Nachbarn starten.",i)]
 	])
 
-func _answer(n:String,answer:String,i:int) -> void:
-	_open_dialog(n,answer,[["Weitere Fragen",func(): talk(i)]])
+func _answer(answer:String,i:int) -> void:
+	_speak(i,answer,[["Weitere Fragen",func(): talk(i)]])
 
 func _offer_help(i:int) -> void:
-	var n:String=world.npcs[i].name
 	if mission==0:
 		advance("Das Quartierfest ist geplant! Hol die Getränkekiste.")
-		_answer(n,"Unser Sommerfest steht bevor. Hol die Getränkekiste bei den Garagen und stell sie beim Baum ab.",i)
+		_answer("Unser Sommerfest steht bevor. Hol die Getränkekiste bei den Garagen und stell sie beim Baum ab.",i)
 	else:
 		var extra:String=["Hilf am Grill, bring die Werkzeugkiste oder nimm den Picknickkorb mit.","Wäsche sortieren und an den Feststationen helfen.","Spiele eine Runde Fussball oder hilf am Glacestand."][i%3]
-		_answer(n,_mission_text()+"\nNebenauftrag: "+extra,i)
+		_answer(_mission_text()+"\nNebenauftrag: "+extra,i)
 
 func _legacy_text() -> String:
 	return [
@@ -711,11 +732,12 @@ func tick(delta:float) -> void:
 		activity.grill.tick(delta)
 		return
 	ui.show()
+	if conversation.speaker: conversation.elapsed+=delta
 	summer.tick(delta)
 	activity.leave_stage()
 	drop_button.visible=held>=0 and not football.active
 	journal_button.visible=not football.active
-	map_view.visible=not football.active and not activity.rehearsal.running
+	map_view.visible=not conversation.speaker and not football.active and not activity.rehearsal.running
 	score_label.visible=map_view.visible
 	pass_button.visible=football.squad!=null
 	swap_button.visible=football.squad!=null

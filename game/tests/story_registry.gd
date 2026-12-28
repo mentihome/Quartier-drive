@@ -29,6 +29,8 @@ func _initialize():
 	assert(registry.validate(invalid) != "")
 	registry.load_data(ProjectSettings.globalize_path("res://../docs/dot.example.json"))
 	assert(registry.error=="" and registry.entries[10].choices.Alleine=="Ich versuche es selbst.")
+	assert(registry.entries[1].dialog=="Hallo! Was ist das für ein Brief?")
+	assert(registry.entries[1].speakers.adult1.begins_with("In der Garage"))
 	var file := "user://registry_test_%d.json" % Time.get_ticks_usec()
 	var patch := {"schema":1,"texts":{"M11/1":{"replies":{"Versöhnen":"Am Grill sind wir ein Team."}},"M02/3":{"choices":{"Gold":"Sonnengelb"}},"N03":{"prompt":"Zur Garage"}}}
 	var writer := FileAccess.open(file,FileAccess.WRITE)

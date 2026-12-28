@@ -6,6 +6,7 @@
       "choices": {"Brief einstecken": "Ich nehme den Brief mit."}
     },
     "M01/2": {
+      "dialog": "Hallo! Was ist das für ein Brief?",
       "speakers": {"adult1": "In der Garage beim Eingang steht eine Kiste voller Trikots."}
     },
     "M03/1": {

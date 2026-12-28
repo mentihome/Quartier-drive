@@ -362,6 +362,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		if life and life.dialog_open: life.close_dialog()
 		else: _open_menu()
 		return
+	if life and life.conversation.speaker:
+		if event is InputEventKey and event.pressed and not event.echo:
+			var choice:=int(event.keycode)-KEY_1
+			if choice>=0 and choice<life.dialog_box.get_child_count()-3:
+				life.dialog_box.get_child(2+choice).pressed.emit()
+		return
 	if life and life.activity.rehearsal.running:
 		if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_A,KEY_D,KEY_LEFT,KEY_RIGHT]:
 			life.activity.rehearsal.press(int(event.keycode in [KEY_D,KEY_RIGHT]))
@@ -480,7 +486,12 @@ func _advance_residents(delta: float) -> void:
 		var radius:float=n.get("radius",1.3) if n.base==n.home else 1.3
 		var p:Vector2=n.base+Vector2(sin(t),cos(t))*radius
 		n.node.position=_ground_point(p.x,p.y,.76*n.node.scale.y)
-		n.node.rotation.y=atan2(-cos(t),sin(t))
+		var facing:=atan2(-cos(t),sin(t))
+		if n.node.returning_from_talk:
+			n.node.rotation.y=rotate_toward(n.node.rotation.y,facing,delta*4.)
+			n.node.returning_from_talk=absf(angle_difference(n.node.rotation.y,facing))>.001
+		else:
+			n.node.rotation.y=facing
 		n.node.animate(delta,1.1)
 
 # One camera for walking, rooms and football. StoryFilm suspends the physics loop.
@@ -493,6 +504,7 @@ func _update_camera(delta: float) -> void:
 	if life and life.activity.rehearsal.running:
 		life.activity.rehearsal.frame_stage()
 		return
+	if life and life.conversation.frame(self):return
 	var outside:bool=life!=null and life.zone=="outside"
 	var arena:bool=life!=null and life.zone=="football"
 	if arena and (not life.football.tournament or life.football.squad!=null):

@@ -270,3 +270,11 @@ done
 ```
 
 Die Prüfung erweitert die selbständige Fahrt samt Gespräch. Sie prüft die gebundenen Punkte beider Hinterräder und die tiefsten Punkte der kleinen Vorderräder an den Planken. Bei 30 festen Bildern pro Spielsekunde erfasste sie 71 Posen pro Bühne. Die grösste Überschneidung sank von 29,85 mm auf 1,69 mm. Bei 15 Bildern liess sich der Fehler im alten Stand nicht zuverlässig erkennen. Deshalb verwendet die automatische Spielprüfung hier 30. Die Zahlen messen den Abstand an der oberen Kante. Am Rampenfuss, bei seitlicher Neigung und an jeder einzelnen vorderen Rolle bleibt der Kontakt gesondert zu prüfen.
+
+## Gespräch am Quartierweg
+
+Im regulären Spiel den Turnierbrief lesen und der ersten erwachsenen Zielperson folgen. E oder «Reden» öffnet die Begrüssung. Mit einer Zahl oder der entsprechenden Schaltfläche eine Antwort wählen. Esc oder «Schliessen» beendet das Gespräch. Beim zweiten Ansprechen «Witeri Frage» wählen. «Wie geht es dir?» darf keinen zweiten Freundschaftspunkt geben.
+
+Die Kamera verwendet die beiden Kopfpositionen zu Gesprächsbeginn. Sie bleibt bis zum Schliessen oder einem Wechsel der Fenstergrösse ruhig. Ist die erste Blickrichtung durch einen Körper mit Kollision versperrt, prüft sie die Gegenseite. Sind beide blockiert, gilt die normale Schulterkamera. Blätter ohne Kollisionskörper können ins Bild ragen. Die Körper der beiden Figuren bleiben am Spielort. Beim Tragen dreht sich die Spielfigur nicht samt Gegenstand und der Rollstuhl dreht sich auf der Rampe nicht quer.
+
+`game/tests/conversation.gd` geht vom Start zum Brief und zur ersten Zielperson. Die Prüfung misst beide Kopfpositionen im Bild, prüft die Antworten auch bei Namensgleichheit, versperrt nacheinander beide Kamerapositionen und lädt den gespeicherten Kontakt nach einem Neustart. `game/tests/eye_contact.gd` prüft die optionale Blicksteuerung an Skeletten mit null, einem und zwei Augengelenken. Die Qualität der Mimik und die Lesbarkeit auf echten Mobilgeräten bleiben offen.
