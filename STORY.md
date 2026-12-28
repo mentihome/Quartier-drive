@@ -1,5 +1,9 @@
 # NEIGHBORS – Der Sommer, der alles verändert
 
+## Der verschwundene Festumsatz
+
+In C09 steht die Kasse hinter der Bühne, in C10 fehlt sie. Erst die Menschen in Sicherheit bringen, dann die Aussagen prüfen. Eine Zeugin, Band Nummer 17 und der Fuchs auf dem Lieferschein entlasten die Kapitänin. Wer die Spiel-Polizei übernehmen lässt, kann das Fest mit einer Ersatzkasse fortsetzen. [Wege und Konsequenzen in M17–M21](docs/FESTIVAL_050.md)
+
 ## Bandprobe, Fest und Turnier in #21
 
 Die Probe in M14 eröffnet die Setlist. Das erste erfolgreiche Karaoke-Duell in M15 speichert den Fortschritt vor dem 14-sekündigen Duett C08. Nach dem Film übernimmt man wieder dieselbe Figur für das Buffet in M16. M17 nutzt die Tanzfläche. Wiederholungen an der Bühne können das Programm vor dem Fest in M27 erweitern. Das Überspringen des Films erzeugt keine Belohnung.

@@ -1,5 +1,7 @@
 # NEIGHBORS 0.5.0 · Turnier und Quartierfest
 
+[Neuer Integrationsstand mit C09/C10, sechs Spielständen, Festivalstufen und erweitertem Musikformat](../../FESTIVAL_050.md). Die folgenden Aufnahmen dokumentieren den früheren Turnierstand.
+
 [Integration #21](https://github.com/mentihome/Quartier-drive/pull/21) auf `integration/0.5.0` ab `c507e74`. Die folgenden Prüfschritte laufen im Spiel unter `game/`. Die öffentliche Fassung enthält ausschliesslich fiktive Figuren. Ein Testexport ist keine Freigabe für den Store.
 
 ## Was sich spielen lässt
