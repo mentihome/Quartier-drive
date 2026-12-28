@@ -176,6 +176,7 @@ var dropping := -1
 var ground:RefCounted
 var kitchen:Node3D
 var lift:=0.0
+var crawl_up := Vector3.UP
 const TRANSFER := .70
 var rest_positions := {}
 var transfer_start := Vector3.ZERO
@@ -462,6 +463,9 @@ func _process(delta:float) -> void:
 		model.get_meta("gaze").partner=staged_partner
 		model.get_meta("gaze").turn=0.
 		if kitchen:kitchen.hide()
+		if Library.mobility(model) == "crawl":
+			crawl_up = Vector3.UP
+			model.rotation = Vector3(0, PI, 0)
 		var foot:=.76*scale.y
 		lift=ground.lift(global_position,global_position.y-foot)
 		model.position.y=(lift-foot)/scale.y
@@ -482,6 +486,14 @@ func _process(delta:float) -> void:
 	if clip=="":
 		clip="Idle" if pace<.05 else _gait()
 	if not motion.has_animation(clip):clip="Idle"
+	if Library.mobility(model) == "crawl":
+		var up := Vector3.UP
+		if life.zone == "outside" and clip in ["Walk", "Run"]:
+			var centre := global_position + Vector3.UP * (height - pivot)
+			up = ground.crawl_normal(world, centre)
+		crawl_up = crawl_up.lerp(up, 1. - exp(-delta * 22.)).normalized()
+		var local_up := global_basis.orthonormalized().inverse() * crawl_up
+		model.quaternion = Quaternion(Vector3.UP, local_up.normalized()) * Quaternion(Vector3.UP, PI)
 	if kitchen:kitchen.visible=clip=="Grill"
 	var gaze=model.get_meta("gaze")
 	gaze.turn=clampf(angle_difference(last_yaw,rotation.y)/maxf(delta,.001)*.055,-.42,.42) if pace>.1 else 0.

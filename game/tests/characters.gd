@@ -43,11 +43,20 @@ func run() -> void:
 		var start:Quaternion=rider.skeleton.get_bone_pose_rotation(wheel)
 		for frame in 8:await process_frame
 		assert(not start.is_equal_approx(rider.skeleton.get_bone_pose_rotation(wheel)))
+		var crawler = world.npcs[8].node
+		check_crawl_grade(world, crawler)
+		var pause_position: Vector3 = crawler.position
 		life.talk(1)
 		for frame in 3:await process_frame
 		assert(world.avatar.motion.current_animation=="Talk")
 		assert(world.avatar.model.get_meta("gaze").partner==world.npcs[1].node.skeleton)
+		for frame in 24:await process_frame
+		assert(crawler.position.is_equal_approx(pause_position))
+		assert(crawler.motion.current_animation == "Idle")
+		assert(crawler.model.global_basis.y.normalized().distance_to(Vector3.UP) < .002)
 		life.close_dialog()
+		for frame in 24:await process_frame
+		check_crawl_grade(world, crawler)
 	check_resident_motion(world)
 	check_workshop_paths(world)
 	life.enter_room(0)
@@ -140,3 +149,20 @@ func check_workshop_paths(world) -> void:
 			query.transform=Transform3D(Basis.IDENTITY,world._ground_point(pos.x,pos.y,.62))
 			assert(space.intersect_shape(query,1).is_empty())
 	print("WORKSHOP PASS · three separate loops, kerbs and fixed obstacles")
+
+class Kerb:
+	func _height(x: float, _z: float) -> float:
+		return .15 if x > 500. else 0.
+
+# Independently sample the grass under the first bend of the infant's path.
+func check_crawl_grade(world, actor) -> void:
+	var p: Vector3 = actor.global_position
+	var dx: float = world._height(p.x + .1, p.z) - world._height(p.x - .1, p.z)
+	var dz: float = world._height(p.x, p.z + .1) - world._height(p.x, p.z - .1)
+	var normal := Vector3(-dx, .2, -dz).normalized()
+	assert(actor.motion.current_animation == "Walk")
+	assert(normal.distance_to(Vector3.UP) > .05)
+	assert(actor.global_basis.y.normalized().is_equal_approx(Vector3.UP))
+	assert(actor.model.global_basis.y.normalized().distance_to(normal) < .03)
+	assert(actor.ground.crawl_normal(Kerb.new(), Vector3(500, 0, 500)) == Vector3.UP)
+	print("CRAWL PASS ", p, " ", normal)
