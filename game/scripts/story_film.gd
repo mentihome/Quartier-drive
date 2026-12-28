@@ -157,6 +157,7 @@ func play(id: String) -> void:
 			hidden.append(child)
 			child.hide()
 	for node in world.find_children("*","Label3D",true,false):
+		if id=="C04" and node==world.detail.field_score: continue
 		if node.visible and node.get_parent()!=story.letter:
 			hidden.append(node)
 			node.hide()
@@ -338,17 +339,25 @@ func _pitch() -> void:
 
 func _derby():
 	var result:String=story.state.choices.get("derby_result","")
-	var move:=_beat(0.,3.5)
-	var captain:=_pose("captain",-43.4-move,-10,_p(-46,-10),.7,"Talk")
-	_pose("adult4",-46.6+move,-10,captain.position,.8,"Gesture")
-	if elapsed<3.5:
+	var t:=_beat(.25,2.7)
+	var helper:String="adult"+str(world.selected)
+	var captain:=_pose("captain",-43.4-1.18*t,-10,_p(-46,-10),0.,"Walk" if t<1. else "Talk")
+	var player:=_pose(helper,-46.6+1.18*t,-10,captain.position,0.,"Walk" if t<1. else "Smile")
+	var weight:=_beat(2.74,.61)*(1.-_beat(4.85,.56))
+	var palm:=_p(-45,-10,1.08+.035*sin(8.*elapsed))
+	captain.shake_hand(palm+Vector3.BACK*.018,weight)
+	player.shake_hand(palm-Vector3.BACK*.018,weight)
+	if elapsed<3.:
 		title.text="QUARTIERDERBY   ·   "+result.to_upper()
-		_shot(_p(-45, -3-3*move,3.8-move*2.),_p(-45,-10,1.),51)
+		_shot(_p(-45,-3-3*t,3.8-t*2.),_p(-45,-10,1.),51)
 		caption.text="Sieg   ·   +25 QF" if result=="Sieg" else "Abpfiff   ·   "+result
+	elif elapsed<5.4:
+		_shot(palm+Vector3(.35,.34,2.25),palm+Vector3.UP*.23,40.)
+		caption.text="Guet gspielt!"
 	else:
-		var t:=_beat(3.5,6.5)
-		_shot(_p(-46.2,-8.6-.42*t,1.52),captain.position+Vector3.UP*.69,39.)
-		caption.text="Itz wüsse mir, wo mir dran si." if elapsed<6.7 else "Am Grümpeli gseh mir üs wieder."
+		var close:=_beat(5.4,4.6)
+		_shot(_p(-45.94,-8.6-.42*close,1.52),captain.position+Vector3.UP*.69,39.)
+		caption.text="Itz wüsse mir, wo mir dran si." if elapsed<7.7 else "Am Grümpeli gseh mir üs wieder."
 
 func _missing():
 	var p:Vector3=story.stand.position
@@ -366,15 +375,15 @@ func _missing():
 		caption.text="Das isch sicher nid nume dr Wind."
 
 func _found():
-	var p:=_p(-46,3,.18)
+	var p:Vector3=story.destination("tree2")+Vector3.UP*.04
 	var lift:=_beat(1.,3.)
 	story.cup.show()
 	story.cup.position=p+Vector3.UP*lift*.83
-	var captain:=_pose("captain",-46,2.52,p,1.1,"Talk" if elapsed<6. else "Smile")
-	captain.stage_ball(story.cup.position+Vector3.UP*.15,lift)
-	_pose("adult4",-45,3.65,p,.6,"Smile")
+	var captain:=_pose("captain",p.x,p.z-.41,p,1.1,"Talk" if elapsed<6. else "Smile")
+	captain.stage_ball(story.cup.position+Vector3.UP*.36,lift)
+	_pose("adult4",p.x+.85,p.z+.65,p,.6,"Smile")
 	if elapsed<5.:
-		_shot(p+Vector3(.9,.56+lift,1.8),story.cup.position+Vector3.UP*.32,41)
+		_shot(p+Vector3(1.,.86+lift,2.28),story.cup.position+Vector3.UP*.44,40)
 		caption.text="Da isch er. Kei Chratzer!"
 	else:
 		var t:=_beat(5.,8.)

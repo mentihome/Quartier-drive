@@ -106,7 +106,12 @@ static func load_model(path: String, buffer:=PackedByteArray(), data:={}) -> Nod
 					fabric.set_shader_parameter("twill",source.normal_texture)
 					fabric.set_shader_parameter("detail",quality>0)
 					materials[source]=fabric
-				mesh.set_surface_override_material(surface,materials[source])
+				if String(mesh.mesh.resource_name).begins_with("Henley") or String(mesh.name).begins_with("Henley"):
+					var jersey:ShaderMaterial=materials[source].duplicate()
+					model.set_meta("jersey",jersey)
+					mesh.set_surface_override_material(surface,jersey)
+				else:
+					mesh.set_surface_override_material(surface,materials[source])
 	var player: AnimationPlayer = players[0]
 	for clip in ["Idle", "Walk", "Run"]:
 		if not player.has_animation(clip):

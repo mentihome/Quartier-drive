@@ -4,6 +4,7 @@ render_mode cull_disabled, diffuse_burley;
 uniform sampler2D weave : source_color, repeat_enable, filter_linear_mipmap;
 uniform sampler2D twill : hint_normal, repeat_enable, filter_linear_mipmap;
 uniform bool detail = true;
+uniform vec4 team_tint : source_color = vec4(0.0);
 
 varying float surface_id;
 
@@ -26,6 +27,7 @@ void fragment() {
 	NORMAL_MAP = vec3(0.5, 0.5, 1.0);
 	if (surface_id < 1.0) {
 		// Preserve legacy GLBs with the original flat patch at U=0.02.
+		ALBEDO = mix(ALBEDO, team_tint.rgb, team_tint.a);
 		ALBEDO *= texture(weave, UV).rgb;
 		ROUGHNESS = 0.84;
 		if (detail) {

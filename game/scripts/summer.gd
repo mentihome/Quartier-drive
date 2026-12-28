@@ -52,7 +52,7 @@ func setup(life:Node) -> void:
 	for entry in [["Garage · Trikots",-2,-72],["Schuppen",-9,-48]]:
 		var p:Vector3=w._ground_point(entry[1],entry[2])
 		g.doors.append({"pos":p,"name":entry[0],"label":g._label3(entry[0],p+Vector3.UP*2.3)})
-	for a in [["shop","Quartierladen",-14,-34],["leaves","Laub sammeln",-40,-14],["pass","Pass",-41,0],["dribble","Dribbling",-45,0],["shoot","Schuss",-49,0],["gate1","Start",-20,-20],["gate2","Slalom",-31,-14],["gate3","Ziel",-38,-5],["tree2","Schatzsuche",-46,3],["band","Bandprobe",-34,0],["dance","Tanzfläche",-34,-6],["watch","Nachtwache",-8,-78]]:
+	for a in [["shop","Quartierladen",-14,-34],["leaves","Laub sammeln",-40,-14],["pass","Pass",-41,0],["dribble","Dribbling",-45,0],["shoot","Schuss",-49,0],["gate1","Start",-20,-20],["gate2","Slalom",-31,-14],["gate3","Ziel",-38,-5],["tree2","Schatzsuche",-28.5,5.5],["band","Bandprobe",-34,0],["dance","Tanzfläche",-34,-6],["watch","Nachtwache",-8,-78]]:
 		var p:Vector3=w._ground_point(a[2],a[3])
 		g.destinations.append({"pos":p,"name":a[1],"id":a[0],"label":g._label3(a[1],p+Vector3.UP*1.7)})
 		if a[0] in ["leaves","pass","dribble","shoot","band","dance"]:
@@ -108,7 +108,7 @@ func setup(life:Node) -> void:
 	badge.position.y=1.2
 	badge.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 	officer.add_child(badge)
-	cup=Node3D.new()
+	cup=preload("res://world/summer/trophy.gd").new()
 	w.add_child(cup)
 	cup.position=w._ground_point(-22,-13,1)
 	stand=Node3D.new()
@@ -121,9 +121,6 @@ func setup(life:Node) -> void:
 	for side in [-1,1]:
 		w.detail.shape(stand,Vector3(.265,.64+side*.055,-.155),Vector3(.025,.065,.19),blue,false)
 		stand.get_child(-1).rotation.x=-side*.73
-	w.detail.shape(cup,Vector3.ZERO,Vector3(.42,.13,.42),Color.DARK_SLATE_GRAY,false)
-	w.detail.shape(cup,Vector3.UP*.2,Vector3(.12,.38,.12),Color.GOLD,false)
-	w.detail.shape(cup,Vector3.UP*.5,Vector3(.48,.48,.48),Color.GOLD,true)
 	signboard=g._label3("",w._ground_point(-54,-10,3.8))
 	for v in [Vector2(-10,-70),Vector2(-12,-32),Vector2(-13,-5),Vector2(-24,-10),w.terrace.CENTER]:
 		var lamp:=OmniLight3D.new()
@@ -291,7 +288,7 @@ func refresh() -> void:
 	letter.visible=state.step==0
 	stand.visible=state.step>=21 and state.step<28
 	cup.visible=(state.step>=10 and state.step<21) or (state.step>=27 and state.get("champion",true))
-	cup.position=w._ground_point(-46,3,.12) if current()[0]=="M10" else w._ground_point(-22,-13,1)
+	cup.position=w._ground_point(-28.5,5.5,.015) if current()[0]=="M10" else w._ground_point(-22,-13,1)
 	officer.visible=dark() and state.night in ["called","done"]
 	officer.position=w._ground_point(-7,-77,.76)
 	if stage_size=="" and state.choices.has("M12-build"):

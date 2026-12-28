@@ -33,6 +33,8 @@ func run():
 	for goal in 3:
 		w.move_touch=Vector2.UP
 		for i in 12: await physics_frame
+		if w.avatar.model and w.avatar.model.get_meta("slot")=="adult0":
+			assert(w.avatar.uniform_on and f.squad.players[0].uniform_on and not f.opponent.uniform_on)
 		w.move_touch=Vector2(.50 if goal%2 else -.50,-.866)
 		await physics_frame
 		w.move_touch=Vector2.ZERO

@@ -184,6 +184,7 @@ func title_text() -> String:
 		var progress:="" if drill!="dribble" else "  %d/3" % gate
 		return INSTRUCTIONS[drill]+progress+"  ·  %d s" % ceili(timer)
 	var team:String=["Tal-Kicker","Dorf-Elf","Emmental-Freunde"][clampi(round_index,0,2)] if tournament else ("Tal-Kicker 3v3" if squad else "Nachbar")
+	if squad: return "Quartier-FC   %d  :  %d   Tal-Kicker     ·     %d s"%[goals,cpu_goals,ceili(timer)]
 	return ("Trubschachen · "+["Vorrunde","Halbfinal","Final"][clampi(round_index,0,2)] if tournament else "Quartier-Fussball")+"  |  DU "+str(goals)+" : "+str(cpu_goals)+" "+team+"  |  "+str(ceili(timer))+" s"
 
 func kick() -> void:

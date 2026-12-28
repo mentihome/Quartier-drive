@@ -40,8 +40,9 @@ func run():
 	for key in v:
 		var bad:=v.duplicate(true)
 		bad.erase(key)
-		assert(not Saves.valid(bad),key)
-	for pair in [["held",9],["selected",6],["selected",0.5],["location",["room6",-90,180,0]],["location",["room1",0,0,0]],["skills",{"wash":[]}]]:
+		# Older V2 profiles predate the optional terrain revision.
+		assert(Saves.valid(bad)==(key=="ground_revision"),key)
+	for pair in [["ground_revision",2],["ground_revision","1"],["held",9],["selected",6],["selected",0.5],["location",["room6",-90,180,0]],["location",["room1",0,0,0]],["skills",{"wash":[]}]]:
 		var bad:=v.duplicate(true)
 		bad[pair[0]]=pair[1]
 		assert(not Saves.valid(bad))

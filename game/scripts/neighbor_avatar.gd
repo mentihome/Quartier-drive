@@ -137,6 +137,7 @@ const ACTIVITIES := {
 }
 var role := ""
 var field_role := ""
+var uniform_on:=false
 var visiting := false
 var model: Node3D
 var motion: AnimationPlayer
@@ -150,7 +151,7 @@ var staged_clip := ""
 func stage_pose(clip:String) -> void:
 	# StoryFilm supplies the same beats to the prototype and the active rig.
 	staged_clip=clip
-	if (role=="adult4" or visiting) and not controlled and grip:
+	if not controlled and grip:
 		grip.weight=0.
 		grip.squat=0.
 	if not clip.is_empty():pace=0.
@@ -232,6 +233,16 @@ func _bind() -> void:
 		skeleton.add_child(grip)
 		previous_zone=world.life.zone
 		last_held=world.life.held
+
+func shake_hand(target:Vector3,amount:float) -> void:
+	if not model:
+		arms[1].rotation.x=amount*1.1
+		return
+	if not grip:
+		grip=Grip.new()
+		skeleton.add_child(grip)
+	grip.targets={".R":target}
+	grip.weight=amount
 
 func stage_ball(centre:Vector3,amount:float) -> void:
 	if not model or controlled:return
@@ -344,6 +355,11 @@ func _process(delta:float) -> void:
 	motion.active=is_visible_in_tree() and world.playing
 	if not motion.active:return
 	var life=world.life
+	var match_kit:bool=not visiting and (controlled or not field_role.is_empty() or (life.summer.film.scene_id=="C04" and role=="adult"+str(world.selected))) and (life.football.active or life.summer.film.scene_id=="C04")
+	if uniform_on!=match_kit and model.has_meta("jersey"):
+		uniform_on=match_kit
+		var tint:=Color("#e4b342") if life.summer.state.strip=="Gold" else Color("#267bd3")
+		model.get_meta("jersey").set_shader_parameter("team_tint",tint if uniform_on else Color.TRANSPARENT)
 	if not staged_clip.is_empty() and life.summer.film.scene_id!="":
 		var take:=staged_clip if motion.has_animation(staged_clip) else "Idle"
 		Library.animate(model,take,.16)

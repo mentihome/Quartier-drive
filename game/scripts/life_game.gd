@@ -36,6 +36,8 @@ var notice_time := 0.0
 var tournament_round := 0
 var side_done: Array[String] = []
 var sprint := false
+var journal_button:Button
+var drop_button:Button
 var pass_button:Button
 var swap_button:Button
 var room_index := -1
@@ -173,12 +175,13 @@ func _make_ui() -> void:
 	ui.layer=4
 	add_child(ui)
 	objective=Label.new()
-	objective.position=Vector2(25,118)
-	objective.size=Vector2(1000,55)
+	objective.position=Vector2(24,88)
+	objective.add_theme_stylebox_override("normal",world.hud_panel(Color("#102a2dea"),true))
+	objective.size=Vector2(770,48)
 	objective.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	objective.add_theme_font_size_override("font_size",22)
 	objective.add_theme_color_override("font_color",Color("#fff1b4"))
-	objective.add_theme_constant_override("outline_size",7)
+	objective.add_theme_constant_override("outline_size",0)
 	ui.add_child(objective)
 	hint=Label.new()
 	hint.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
@@ -190,9 +193,10 @@ func _make_ui() -> void:
 	hint.add_theme_constant_override("outline_size",8)
 	ui.add_child(hint)
 	score_label=Label.new()
-	score_label.position=Vector2(25,176)
+	score_label.position=Vector2(24,142)
+	score_label.add_theme_stylebox_override("normal",world.hud_panel(Color("#102a2ddc")))
 	score_label.add_theme_font_size_override("font_size",18)
-	score_label.add_theme_constant_override("outline_size",6)
+	score_label.add_theme_constant_override("outline_size",0)
 	ui.add_child(score_label)
 	map_view=LocalMap.new()
 	map_view.setup(world,self)
@@ -210,9 +214,9 @@ func _make_ui() -> void:
 	actions.offset_bottom=-95
 	actions.grow_vertical=Control.GROW_DIRECTION_BEGIN
 	ui.add_child(actions)
-	_button(actions,"Ablegen / Schuss",drop_or_shoot)
+	drop_button=_button(actions,"Ablegen",drop_or_shoot)
 	_button(actions,"Sprint",func(): sprint=not sprint)
-	_button(actions,"Aufträge",journal)
+	journal_button=_button(actions,"Aufträge",journal)
 	_button(actions,"Speichern",_manual_save)
 	pass_button=_button(actions,"Pass · Q",pass_ball)
 	swap_button=_button(actions,"Wechsel · Tab",swap_control)
@@ -244,6 +248,7 @@ func _make_ui() -> void:
 func _button(parent:Control,text_value:String,fn:Callable) -> Button:
 	var b:=Button.new()
 	b.text=text_value
+	world.style_action(b)
 	b.add_theme_font_size_override("font_size",19)
 	b.custom_minimum_size=Vector2(0,44)
 	b.pressed.connect(fn)
@@ -603,6 +608,8 @@ func _size_world_labels() -> void:
 	for label in world_labels:
 		var depth:float=-(view*label.global_position).z
 		var factor:float=clampf(depth/6.0,0.0,1.0)*smoothstep(1.2,2.5,depth)
+		if label!=marker:
+			factor*=1.-smoothstep(10.,16.,depth)
 		label.scale=Vector3.ONE*maxf(.001,factor)
 
 func tick(delta:float) -> void:
@@ -612,6 +619,8 @@ func tick(delta:float) -> void:
 	ui.show()
 	_size_world_labels()
 	summer.tick(delta)
+	drop_button.visible=held>=0 and not football.active
+	journal_button.visible=not football.active
 	map_view.visible=not football.active
 	score_label.visible=not football.active
 	pass_button.visible=football.squad!=null
@@ -631,12 +640,14 @@ func tick(delta:float) -> void:
 		world.action_button.text={"pass":"Pass","dribble":"Führen"}.get(football.drill,"Schuss")
 		football.tick(delta)
 		if not football.active: return
+		objective.size.x=536 if football.squad else 770
 		objective.text=football.title_text()
-		hint.text="Aktion / E: Schuss  •  Links: bewegen  •  Rechts: Kamera"
+		hint.text="E   Schuss     Q   Pass     Tab   Wechsel" if football.squad else "Aktion / E   Schuss"
 		if football.drill!="": hint.text="Links bewegen  •  Rechts Kamera  •  Menü zum Abbrechen"
 		if notice_time>0: hint.text=notice+"  |  "+hint.text
 		notice_time=maxf(0,notice_time-delta)
 	else:
+		objective.size.x=770
 		objective.text=_mission_text()
 		var c:=nearest()
 		hint.text=("Aktion / E: "+str(c.name)) if not c.is_empty() else "Entdecke das Quartier"

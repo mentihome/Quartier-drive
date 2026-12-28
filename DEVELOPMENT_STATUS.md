@@ -1,5 +1,18 @@
 # NEIGHBORS 0.5.0 · Stand der Integration
 
+## Aktueller Kandidat [#21](https://github.com/mentihome/Quartier-drive/pull/21)
+
+Auf #17 (15ec046) mit #18 (9e7b463), #19 (83a8c3c) und #20 (bd488de). Der Branch enthält alle vier Entwicklungsstände. Kein erneuter Einzelmerge. Release #6 und echte Zielgeräte bleiben offen. Die Versionskennung bleibt innerhalb des Meilensteins 0.5.0 gleich.
+
+- **Welt** – Das gemeinsame Feld liegt jetzt bei (−45, −10) gegenüber Haus 3. Anstelle von zwei Quartierfeldern verwenden Training, Einzelspiel und Derby dieselbe Wiese. Alle 1 305 Bodenproben des halben Meterrasters ergaben im lokalen Test eine Höhendifferenz unter 2 mm. Abseits der Spielfläche sind Abhang, Wege und Vegetation weiter zu prüfen.
+- **Spielstände** – Alte V2-Daten ohne `ground_revision` werden im Geländeabschnitt beim Laden auf den neuen Boden gesetzt. Die horizontalen Positionen bleiben erhalten. Die Figuren- und Missions-IDs bleiben gleich. Ein Match speichert die ursprüngliche Figur und den Einstieg. Ein laufendes Match und eine Filmposition werden beim Laden nicht fortgesetzt.
+- **Figuren** – Das Spiel enthält 12 fiktive Körper und drei Gegner aus dem [generischen Build](game/cast/README.md). Erwachsene und Rollstuhlrolle verwenden mittlere Detailstufe, die übrigen Kinder reduzierte Geometrie. Eigene Atelierprofile bleiben lokal. Gesichtsausdruck, Haar, Hand- und Fusskontakte sowie Ladezeit brauchen weitere Arbeit.
+- **Testwege** – `bash tools/check_game.sh` startet 16 Godot-Tests. Der Derbytest `derby_reel.gd` startet mit einem synthetischen M06-Stand. Er bewegt die Figur zum Feld, wählt den Anpfiff, schiesst dreimal über Richtung und Aktion und wartet bis M07. `field_story.gd` setzt für das Remis die Restzeit und ruft einzelne Ereignisse direkt auf. Die dortige M07–M10-Prüfung deckt Logik und Speicherzustand ab. M05 ist ein Lauf. M11–M27 enthalten weiterhin vereinfachte Schritte. Die Freigabe erfordert einen manuellen Durchlauf.
+- **Nachweise** – Der [PR-Bericht](https://github.com/mentihome/Quartier-drive/pull/21) ordnet Tests, Bildschirmaufnahmen, APK und offene Punkte den Commits zu. Der Renderer läuft lokal mit Mesa llvmpipe. Die Videozeit basiert auf 15 festen Bildern pro Sekunde.
+
+## Archiv zu #17
+
+
 [PR #17](https://github.com/mentihome/Quartier-drive/pull/17) führt die Arbeiten aus #7, #14, #15 und #16 im Projekt `game/` zusammen. Die Prüfbasis ist [084b641](https://github.com/mentihome/Quartier-drive/commit/084b641bcfe91c87e52d806b0929c0bdbef3e341). Übernahme nach `integration/0.5.0` steht aus. #6 bleibt Release-Entwurf.
 
 ## Spielbarer Umfang

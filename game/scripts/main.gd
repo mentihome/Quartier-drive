@@ -283,17 +283,38 @@ func _make_player() -> void:
 	add_child(camera)
 	_update_camera(1.0)
 
+func hud_panel(tint:Color,accent:=false) -> StyleBoxFlat:
+	var panel:=StyleBoxFlat.new()
+	panel.bg_color=tint
+	panel.set_corner_radius_all(10)
+	panel.content_margin_left=15
+	panel.content_margin_right=15
+	panel.content_margin_top=8
+	panel.content_margin_bottom=8
+	if accent:
+		panel.border_width_left=4
+		panel.border_color=Color("#efc76f")
+	return panel
+
+func style_action(button:Button):
+	button.add_theme_stylebox_override("normal",hud_panel(Color("#102a2dee")))
+	button.add_theme_stylebox_override("hover",hud_panel(Color("#265554")))
+	button.add_theme_stylebox_override("pressed",hud_panel(Color("#14786e")))
+	button.add_theme_color_override("font_pressed_color",Color("#fff0b0"))
+
 func _make_hud() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	status = Label.new()
-	status.position = Vector2(24,20)
+	status.position = Vector2(24,14)
+	status.add_theme_stylebox_override("normal",hud_panel(Color("#102a2dec")))
 	status.text = "NEIGHBORS  •  " + str(map_data.get("name","Testwelt"))
-	status.add_theme_font_size_override("font_size",24)
+	status.add_theme_font_size_override("font_size",19)
 	layer.add_child(status)
 	var credit := Label.new()
 	credit.text = "© OpenStreetMap contributors • © swisstopo" if map_data.has("sources") else "Fiktive Testkarte"
-	credit.position = Vector2(24,54)
+	credit.position = Vector2(28,57)
+	credit.add_theme_constant_override("outline_size",5)
 	credit.add_theme_font_size_override("font_size",14)
 	layer.add_child(credit)
 	var left := Label.new()
@@ -302,6 +323,7 @@ func _make_hud() -> void:
 	left.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	left.offset_left = 28
 	left.offset_top = -90
+	left.add_theme_constant_override("outline_size",5)
 	layer.add_child(left)
 	var right := Label.new()
 	right.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -311,6 +333,7 @@ func _make_hud() -> void:
 	right.offset_left = -210
 	right.offset_right = -28
 	right.offset_top = -90
+	right.add_theme_constant_override("outline_size",5)
 	layer.add_child(right)
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -582,7 +605,8 @@ func _make_menu() -> void:
 	controls.offset_top=18
 	ui.add_child(controls)
 	action_button=_button(controls,"Aktion / E",_do_action)
-	_button(controls,"Menü",_open_menu)
+	style_action(action_button)
+	style_action(_button(controls,"Menü",_open_menu))
 	menu=Control.new()
 	ui.add_child(menu)
 	menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
