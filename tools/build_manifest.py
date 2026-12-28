@@ -15,7 +15,7 @@ def output(*args):
 def manifest(apk, desktop):
     sdk = Path(os.environ["ANDROID_HOME"]) / "build-tools/36.1.0"
     package = output(sdk / "aapt", "dump", "badging", apk).splitlines()[0]
-    identity = dict(re.findall(r"(name|versionCode|versionName)='([^']+)'", package))
+    identity = dict(re.findall(r"\b(name|versionCode|versionName)='([^']+)'", package))
     cert_info = output(sdk / "apksigner", "verify", "--print-certs", apk)
     digests = re.findall(r"^Signer #\d+ certificate SHA-256 digest: ([0-9a-f]{64})$", cert_info, re.M)
     if len(digests) != 1 or len(identity) != 3:

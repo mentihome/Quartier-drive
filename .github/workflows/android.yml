@@ -93,3 +93,26 @@ jobs:
           path: ${{ runner.temp }}/pc/
           if-no-files-found: error
           retention-days: 14
+      - name: Isolated 0.4.0 to 0.5.0 update on a disposable Android x86-64 emulator
+        timeout-minutes: 18
+        env:
+          RUNNER_KIND: ${{ runner.environment }}
+        run: bash tools/ci_upgrade.sh
+  windows:
+    needs: apk
+    if: ${{ !cancelled() && needs.apk.result != 'skipped' }}
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: NEIGHBORS-windows-x86_64-${{ github.sha }}
+      - name: Run the exported Windows game through C04 without rendering
+        shell: pwsh
+        run: |
+          $build = Get-Content manifest.json -Raw | ConvertFrom-Json
+          if ($build.checkout -ne $env:GITHUB_SHA) { throw "checkout mismatch" }
+          if ((Get-FileHash NEIGHBORS.exe).Hash -ne $build.sha256.'NEIGHBORS.exe') { throw "file checksum mismatch" }
+          $process = Start-Process -FilePath .\NEIGHBORS.exe -ArgumentList @('--headless','--log-file','route.log','--','--benchmark') -Wait -PassThru
+          Get-Content route.log
+          if ($process.ExitCode -ne 0 -or !(Select-String 'ROUTE PASS' route.log -Quiet) -or (Select-String 'ERROR:' route.log -Quiet)) { throw "Windows route failed" }
