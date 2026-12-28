@@ -132,6 +132,15 @@ done
 grep -q 'TRAVEL PASS' "$logs/ice-market.log"
 grep -q 'ICE ROLLBACK PASS' "$logs/ice-market.log"
 grep -q 'ICE CANCEL PASS' "$logs/ice-market.log"
+# Use the same market earnings to test interrupted purchases and a cold load.
+for stage in shop owned; do
+    log="$logs/shop-$stage.log"
+    XDG_DATA_HOME="$ice_home" ICE_STAGE="$stage" timeout 120 "${GODOT:-godot}" --headless --path game \
+        --fixed-fps 15 -s tests/shop_retry.gd --quit-after 1750 2>&1 | tee "$log"
+    if grep -Eq 'SCRIPT ERROR|ERROR:|Assertion failed|leaked at exit' "$log"; then exit 1; fi
+done
+grep -q 'SHOP RETRY PASS' "$logs/shop-shop.log"
+grep -q 'SHOP RESTART PASS' "$logs/shop-owned.log"
 # One garden visit over three processes. The profile belongs to this test.
 care_home=$(mktemp -d)
 mkdir -p "$care_home/godot/app_userdata/NEIGHBORS"

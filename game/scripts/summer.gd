@@ -504,19 +504,40 @@ func owns_shoes()->bool:
 func wears_shoes()->bool:
 	return owns_shoes() and state.choices.get("shoes-%d"%w.selected)==true
 
+# book() records a unique receipt only after a successful debit. Keep its
+# undo local to the synchronous write, before another activity can book.
+func undo_debit(receipt:String,buyer:int,before:Variant):
+	state.wallet[buyer]=before
+	state.rewarded.erase(receipt)
+	state.ledger.pop_back()
+
 func buy_shoes(buyer:int):
 	g.close_dialog()
-	if buyer!=w.selected or not book("Laufschuhe-%d"%buyer,-45,buyer):
+	if buyer!=w.selected:return
+	var receipt:="Laufschuhe-%d"%buyer
+	var balance=state.wallet[buyer]
+	if not book(receipt,-45,buyer):
 		g.notify("Kein Kauf · Guthaben und Inventar prüfen.")
 		return
-	state.choices["shoes-%d"%buyer]=true
-	g.save_progress()
+	if not store_shoes(buyer,true):
+		undo_debit(receipt,buyer,balance)
+		return
 	g.notify("Laufschuhe angezogen · Sprint mit Umschalt oder Sprint")
+
+func store_shoes(buyer:int,wear:bool)->bool:
+	var key:="shoes-%d"%buyer
+	var previous=state.choices.get(key)
+	state.choices[key]=wear
+	if g.save_progress():return true
+	if previous==null:state.choices.erase(key)
+	else:state.choices[key]=previous
+	return false
 
 func change_shoes(buyer:int):
 	if buyer!=w.selected or not owns_shoes():return
-	state.choices["shoes-%d"%buyer]=not wears_shoes()
-	g.save_progress()
+	if not store_shoes(buyer,not wears_shoes()):
+		g.close_dialog()
+		return
 	inventory()
 
 func inventory():
@@ -540,14 +561,28 @@ func inventory():
 
 func purchase() -> void:
 	g.close_dialog()
-	if g.held>=0 or state.owned>=0 or not book("Grillschale",-80,w.selected):
+	var buyer:int=w.selected
+	var balance=state.wallet[buyer]
+	if g.held>=0 or g.basket_busy() or state.owned>=0 or not book("Grillschale",-80,buyer):
 		g.notify("Kauf nicht möglich · Hände oder Guthaben prüfen.")
 		return
-	state.owned=w.selected
-	g.items[grill_index].zone=g.zone
-	g.pick(grill_index)
+	# The bowl is a shop item and never a pick objective. Persist the new
+	# owner, zone and hands together before changing the visible model.
+	var bowl:Dictionary=g.items[grill_index]
+	var previous:String=bowl.zone
+	var owner=state.owned
+	state.owned=buyer
+	bowl.zone=g.zone
+	g.held=grill_index
+	if not g.save_progress():
+		undo_debit("Grillschale",buyer,balance)
+		g.held=-1
+		bowl.zone=previous
+		state.owned=owner
+		return
+	bowl.node.get_child(1).hide()
 	g._refresh_visibility()
-	g.save_progress()
+	g.notify(str(bowl.name)+" aufgenommen.")
 
 func report() -> void:
 	if state.night!="hint": return
