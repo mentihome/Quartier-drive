@@ -53,6 +53,7 @@ static func public_actor(id:String) -> Node3D:
 
 static func load_id(id: String, reduced: bool) -> Node3D:
 	if id not in IDS:return null
+	if preload("res://scripts/save_service.gd").benchmark:return public_actor(id)
 	var suffix := "_lod" if reduced else ""
 	var slot := str(bindings().get(id,""))
 	if slot.is_valid_int() and not slot.begins_with("-") and not slot.begins_with("+") and slot.length()>=2 and slot.length()<=6:

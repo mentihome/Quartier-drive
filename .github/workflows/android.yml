@@ -22,6 +22,8 @@ jobs:
       contents: read
     env:
       GODOT_VERSION: '4.8'
+      PR_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+      PR_BASE: ${{ github.event.pull_request.base.sha }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -58,15 +60,36 @@ jobs:
           SETTINGS
       - name: Import, start and run isolated game tests
         run: bash tools/check_game.sh
+      - name: Test the PC route and protect the normal profile
+        run: bash tools/check_route.sh
       - name: Export installable debug APK
         run: |
           mkdir -p game/build
           godot --headless --path game --export-debug Android build/quartier-drive.apk
           test -s game/build/quartier-drive.apk
           bash tools/check_android.sh game/build/quartier-drive.apk
+      - name: Export single-file Windows build and identify the tested tree
+        run: |
+          out="$RUNNER_TEMP/pc"
+          mkdir "$out"
+          godot --headless --path game --export-release Windows "$out/NEIGHBORS.exe" 2>&1 | tee "$RUNNER_TEMP/windows.log"
+          if grep -E 'ERROR:|SCRIPT ERROR' "$RUNNER_TEMP/windows.log"; then exit 1; fi
+          test -s "$out/NEIGHBORS.exe"
+          file "$out/NEIGHBORS.exe" | grep -E 'PE32[+] .*x86-64'
+          cp docs/PC_TEST.md "$out"
+          python3 tools/build_manifest.py game/build/quartier-drive.apk "$out/NEIGHBORS.exe" > "$out/manifest.json"
+          cp "$out/manifest.json" game/build/
       - uses: actions/upload-artifact@v4
         with:
-          name: quartier-drive-android-debug-${{ github.event.pull_request.head.sha || github.sha }}
-          path: game/build/quartier-drive.apk
+          name: quartier-drive-android-debug-${{ github.sha }}
+          path: |
+            game/build/quartier-drive.apk
+            game/build/manifest.json
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NEIGHBORS-windows-x86_64-${{ github.sha }}
+          path: ${{ runner.temp }}/pc/
           if-no-files-found: error
           retention-days: 14

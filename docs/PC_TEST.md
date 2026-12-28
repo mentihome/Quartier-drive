@@ -1,0 +1,27 @@
+# NEIGHBORS 0.5.0 auf Windows x86-64
+
+Das GitHub-Artefakt enthält `NEIGHBORS.exe`, dieses Blatt und das Manifest. Der Name des Artefakts enthält den ausgecheckten Commit. Bei einem Pull Request kann das der von GitHub gebildete Merge-Commit sein. `manifest.json` nennt zusätzlich den Stammbaum des Spiels, den Stand des Feature-Branches, den Zielstand und die SHA-256-Prüfsummen. Der Testexport ist unsigniert. Er läuft ohne Installation. Ein normaler Start öffnet das Spiel mit dem regulären Profil. Für die Messung ausschliesslich die nachstehenden Aufrufe verwenden.
+
+## Gleicher Rechner und gleiche Strecke
+
+Einen geeigneten Test-PC verwenden, keine produktive Kasse. Das Artefakt entpacken und in seinem Ordner eine PowerShell öffnen. Für beide Läufe dieselbe Stromversorgung, Anzeige, Treibereinstellungen und Bildwiederholrate verwenden. Ein explizites Treiberlimit oder erzwungenes VSync im Bericht nennen. Während der Fahrt keine Eingaben machen, das Fenster unverändert im Vordergrund lassen und keine Bildschirmaufzeichnung starten.
+
+```powershell
+Get-FileHash .\NEIGHBORS.exe -Algorithm SHA256
+foreach ($method in @("gl_compatibility","forward_plus")) {
+    $log = if ($method -eq "gl_compatibility") { "compat.log" } else { "forward.log" }
+    $arguments = @("--rendering-method",$method,"--resolution","1920x1080","--disable-vsync","--log-file",$log,"--","--benchmark","--expect",$method)
+    $process = Start-Process -FilePath .\NEIGHBORS.exe -ArgumentList $arguments -PassThru -Wait
+    Select-String -Path $log -Pattern "ROUTE ","ERROR:"
+    if ($process.ExitCode -ne 0) { Write-Warning "Lauf fehlgeschlagen ($method)" }
+}
+```
+
+Der Zusatz `-- --benchmark` schaltet nur für diesen Prozess auf eine synthetische M06-Situation um. Die Lade- und Schreibwege für Spielstände, lokale Dot-Texte, Musik und Atelierprofile werden dabei übersprungen. Die Strecke beginnt vor den Garagen, geht am Festbaum und an der Bühne vorbei, öffnet das Heimspiel, schiesst dreimal über die normale Steuerung und endet nach C04 bei M07. Das Spiel beendet sich selbst. Der Aufruf ohne diesen Zusatz ist zum Spielen gedacht.
+
+## Auswertung
+
+* `ROUTE CONFIG` nennt angeforderte und aktive Render-Methode, Adapter, Grafik-API, Treiberangaben soweit vom System verfügbar, Betriebssystem, Fenstergrösse, logische Fläche, Rendergrösse, 3D-Skalierung und MSAA. Die Fläche für die Bedienung misst 1280 × 720. Der Test berechnet die 3D-Grösse aus der gestreckten Fläche und dem 3D-Faktor. Ein anderer aktiver Renderer beendet den Lauf als Fehler. Bei `software=true` liegt kein GPU-Leistungsnachweis vor. Den tatsächlichen Adapter und die Treiberversion mit dem System abgleichen.
+* Die Strecke verwendet Stufe 2, klares Wetter, Start um 18 Uhr und 300 Physikschritte zum Aufwärmen. Es gelten die normalen 60 Physikschritte pro Spielsekunde. Die Bildrate ist frei. VSync wird ausgeschaltet, wobei die Anzeige oder der Treiber weiterhin begrenzen können. Keinen Parameter für feste Bildrate oder Filmaufnahme hinzufügen.
+* `ROUTE RESULT` zeigt Intervalle zwischen gerenderten Bildern in Millisekunden. Ausgegeben werden je Abschnitt und insgesamt die Anzahl, p50, p95, p99, Maximum und die Anzahlen über 50 und 100 ms. Die Messung verwendet die monotone Uhr nach dem Zeichnen. Sie liest keine Bilddaten und misst keine isolierte GPU-Zeit. Der erste Bildabstand beginnt nach dem Aufwärmen. Als Orientierung gelten 16,7 ms für 60 Bilder/s am PC und separat 33,3 ms für 30 Bilder/s auf Android.
+* Nur Läufe mit `ROUTE PASS`, passendem Adapter, gleichen Abmessungen, unveränderter Stufe und ohne Fehler vergleichen. Die Logs und das Manifest lokal aufbewahren. Vor jeder Weitergabe Pfade und private Informationen prüfen. Ein Headless-Lauf verifiziert die Eingaben, liefert jedoch keine Bildzeiten.
