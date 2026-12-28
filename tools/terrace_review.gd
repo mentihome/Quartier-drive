@@ -58,7 +58,7 @@ func compare():
 			"slope":Transform3D(Basis.IDENTITY,Vector3(-15,18,-106)).looking_at(Vector3(-11,-1,-46)),
 			"ridge":Transform3D(Basis.IDENTITY,Vector3(-14,14,-75)).looking_at(Vector3(-14,1,-17)),
 			"garden":Transform3D(Basis.IDENTITY,Vector3(-13,2.1,-66)).looking_at(Vector3(-6,2.55,-48)),
-			"picnic":Transform3D(Basis.IDENTITY,Vector3(-14,3,-19)).looking_at(Vector3(-26,1,-9)),
+			"picnic":Transform3D(Basis.IDENTITY,Vector3(-17,1.8,-10)).looking_at(Vector3(-26,1,-8)),
 		}
 	for layer in w.find_children("*","CanvasLayer",true,false): layer.hide()
 	for label in w.find_children("*","Label3D",true,false):
