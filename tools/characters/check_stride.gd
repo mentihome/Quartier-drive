@@ -6,6 +6,8 @@ const Cast = preload("res://scripts/characters.gd")
 class Sample extends SkeletonModifier3D:
 	var ankles: Array[Vector3] = []
 	var spine: Array[Vector3] = []
+	var forearm_gap := INF
+	var measure_crouch := false
 
 	func _process_modification():
 		var rig := get_skeleton()
@@ -17,6 +19,12 @@ class Sample extends SkeletonModifier3D:
 		for side in [".R", ".L"]:
 			var index := rig.find_bone("foot" + side)
 			ankles.append(rig.to_global(rig.get_bone_global_pose(index).origin))
+			if measure_crouch:
+				var elbow := rig.get_bone_global_pose(rig.find_bone("lowerarm01" + side)).origin
+				var wrist := rig.get_bone_global_pose(rig.find_bone("wrist" + side)).origin
+				var knee := rig.get_bone_global_pose(rig.find_bone("lowerleg01" + side)).origin
+				var nearest := Geometry3D.get_closest_point_to_segment(knee, elbow, wrist)
+				forearm_gap = minf(forearm_gap, rig.to_global(knee).distance_to(rig.to_global(nearest)))
 
 func _initialize():
 	if OS.get_environment("XDG_DATA_HOME").is_empty() or FileAccess.file_exists(Cast.BINDINGS) \
@@ -282,6 +290,7 @@ func check_box(world, sample: Sample, clearance: float) -> bool:
 	var query := PhysicsRayQueryParameters3D.new()
 	query.exclude = [world.player.get_rid()]
 	query.collision_mask = 1
+	sample.measure_crouch = true
 	for frame in 75:
 		if frame == 0: world.life.pick(0)
 		if frame >= 25 and frame < 38: world.avatar.rotation.y += .055
@@ -318,6 +327,9 @@ func check_box(world, sample: Sample, clearance: float) -> bool:
 			# The lift starts on gravel. Use the same visible surface as on the walk.
 			var surface: float = ground.position.y + world.avatar.ground.lift(ankle, ground.position.y)
 			maximum = maxf(maximum, absf(ankle.y - surface - clearance))
+	sample.measure_crouch = false
+	print("FOREARM GAP ", sample.forearm_gap)
+	if not is_finite(sample.forearm_gap) or sample.forearm_gap < .135: return false
 	print("BOX ", maximum, " hands ", grips, " error ", reach, " approach ", closest, " spine ", gap)
 	if gap < .10 or closest < .30 or not passes.has_all(["Pickup.L", "Pickup.R", "PutDown.L", "PutDown.R"]): return false
 	if world.avatar.grip.crate_transfer or not mesh.transform.is_equal_approx(Transform3D.IDENTITY): return false
