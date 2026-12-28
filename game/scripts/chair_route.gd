@@ -11,6 +11,10 @@ var yaw:=0.
 var speed:=0.
 var pause:=0.
 var planned:=false
+var rise := 0.
+var grade := 0.
+var angular_speed := 0.
+var floor_query := PhysicsRayQueryParameters3D.new()
 
 func _init(origin:Vector2) -> void:
 	home=origin
@@ -45,6 +49,8 @@ func _plan(world) -> void:
 func advance(actor:Node3D,world,dt:float) -> void:
 	var target:=home if returning else end
 	var before:=point
+	var previous := yaw
+	var already_planned := planned
 	var player:Vector3=world.player.global_position
 	var nearby:bool=world.life.zone=="outside" and point.distance_to(Vector2(player.x,player.z))<1.6
 	if not planned and pause<=0:
@@ -64,3 +70,35 @@ func advance(actor:Node3D,world,dt:float) -> void:
 	speed=before.distance_to(point)/dt
 	actor.position=world._ground_point(point.x,point.y,.76*actor.scale.y)
 	actor.rotation.y=yaw
+	angular_speed = angle_difference(previous, yaw) / dt if before == point and already_planned else 0.
+	if actor.model and world.playing and actor.visible and (point != before or not is_zero_approx(angular_speed) or rise > 0.):
+		_follow_surface(world, dt, actor.skeleton.global_basis.get_scale().x)
+
+# The terrain sampler knows nothing about raised decking. Follow continuous
+# solid surfaces under the axle and front casters without moving quest anchors.
+func _follow_surface(world, dt: float, actor_scale: float) -> void:
+	var surface: Vector3 = world._ground_point(point.x, point.y)
+	var forward := Vector3.FORWARD.rotated(Vector3.UP, yaw)
+	var front := surface + forward * .32
+	floor_query.exclude = [world.player.get_rid()]
+	floor_query.collision_mask = 1
+	var axle := _height_at(world, surface, rise)
+	# A wheel starts climbing a lip before the axle reaches it. Probe the
+	# leading tyre arc and compensate for its height above the bottom.
+	var radius := .325 * actor_scale
+	var reach := .36 * radius
+	var lip := _height_at(world, surface + forward * reach, rise)
+	var tyre := lip - (radius - sqrt(radius * radius - reach * reach))
+	axle += clampf(tyre - axle, 0., .045)
+	rise = move_toward(rise, maxf(0., axle - surface.y), dt * 1.85)
+	var bow := _height_at(world, front, rise)
+	grade = move_toward(grade, clampf(atan2(bow - axle, .32), -.22, .22), dt * .95)
+
+func _height_at(world, point_on_ground: Vector3, elevation: float) -> float:
+	# A short look-up admits ramp seams but rejects tabletops and roofs.
+	floor_query.from = point_on_ground + Vector3.UP * (elevation + .155)
+	floor_query.to = point_on_ground - Vector3.UP * .26
+	var hit: Dictionary = world.get_world_3d().direct_space_state.intersect_ray(floor_query)
+	if hit.is_empty() or hit.normal.y < .95:
+		return point_on_ground.y
+	return hit.position.y

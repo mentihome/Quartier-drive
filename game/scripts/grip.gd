@@ -5,6 +5,9 @@ var targets := {}
 var contacts := {}
 var rings := {}
 var motion: AnimationPlayer
+var steer := 0.
+var steering := 0.
+var sweep := 0.
 var squat := 0.0
 var weight := 0.0
 
@@ -112,6 +115,18 @@ func _rotate(sk: Skeleton3D, bone: String, angle: float) -> void:
 
 # Local handrim coordinates use the same rest space as the wheel bones.
 func _push(sk: Skeleton3D) -> void:
+	var turning := motion.current_animation == "Idle" and absf(steer) > .01
+	steering = move_toward(steering, 1. if turning else 0., get_process_delta_time() * 6.)
+	if steering > 0. and motion.current_animation == "Idle":
+		# Opposite strokes during a turn in place. Blend in from the armrests.
+		sweep = clampf(sweep + steer * get_process_delta_time() * .42, -.74, .74)
+		for side in [".L", ".R"]:
+			var sign_x := 1. if side == ".L" else -1.
+			var angle := sign_x * (signf(sweep) * .63 - sweep)
+			targets[side] = sk.to_global(Vector3(sign_x * .342, .325 + .266*cos(angle), -.016 + .266*sin(angle)))
+		weight = smoothstep(0., 1., steering)
+		return
+	sweep = 0.
 	if motion.current_animation not in ["Walk","Run"]:
 		return
 	var phase := motion.current_animation_position / motion.current_animation_length

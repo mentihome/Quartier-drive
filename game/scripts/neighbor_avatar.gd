@@ -181,6 +181,7 @@ var transfer_start := Vector3.ZERO
 var last_centre := Vector3.ZERO
 var last_yaw := 0.0
 var route:RefCounted
+var rim_grip: Grip
 var previous_route_yaw := 0.
 var route_started := false
 
@@ -241,7 +242,16 @@ func _bind() -> void:
 	motion=model.get_meta("motion_player")
 	last_point=global_position
 	Library.animate(model,"Idle")
+	if route:
+		for modifier in skeleton.get_children():
+			if modifier is Grip: rim_grip = modifier
 	if controlled:
+		if Library.mobility(model) == "walk" and model.get_meta("profile").has("walk_cycle"):
+			var stance := preload("res://scripts/stride_contact.gd").new()
+			if stance.bind(self, skeleton):
+				skeleton.add_child(stance)
+			else:
+				stance.free()
 		grip=Grip.new()
 		skeleton.add_child(grip)
 		previous_zone=world.life.zone
@@ -417,6 +427,11 @@ func _process(delta:float) -> void:
 		return
 	var pivot:=.85 if controlled else .76*scale.y
 	var height:float=ground.lift(global_position,global_position.y-pivot) if life.zone=="outside" else 0.
+	if route:
+		height = maxf(height, route.rise)
+		model.rotation.x = -route.grade
+		if rim_grip:
+			rim_grip.steer = route.angular_speed if not life.dialog_open and life.zone == "outside" else 0.
 	lift=move_toward(lift,height,delta*2.8)
 	model.position.y=(lift-pivot)/scale.y
 	if not controlled and life.dialog_open:pace=0.
