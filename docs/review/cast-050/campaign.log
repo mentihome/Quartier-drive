@@ -1,4 +1,3 @@
-Testing campaign_walk
 Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
 
 0 read destination outside
@@ -39,6 +38,46 @@ Locating shed (-9.0, -0.236, -48.0)
 27.0 find exit room5
 27.0 find destination outside
 M01-M10 PLAYTHROUGH PASS
+28.0 game destination outside
+29.0 build destination outside
+30.0 game destination outside
+31.0 game destination outside
+32.0 game destination outside
+33.0 game destination outside
+35.0 game destination outside
+36.0 lights destination outside
+37.0 alert destination outside
+38.0 clear destination outside
+39.0 council destination outside
+40.0 game destination outside
+41.0 match destination outside
+GOAL 1 0
+GOAL 2 0
+GOAL 3 0
+42.0 depart destination outside
+43.0 cup destination outside
+GOAL 1 0
+GOAL 2 0
+GOAL 3 0
+TOURNAMENT 0 1.0 false
+43.0 cup destination outside
+GOAL 1 0
+GOAL 2 0
+GOAL 3 0
+TOURNAMENT 1 2.0 false
+43.0 cup destination outside
+GOAL 1 0
+GOAL 2 0
+GOAL 3 0
+TOURNAMENT 2 3.0 false
+44.0 final destination outside
+GOAL 1 0
+GOAL 2 0
+GOAL 3 0
+TOURNAMENT 3 3.0 true
+45.0 home destination outside
+46.0 game destination outside
+M01-M27 PLAYTHROUGH PASS · free play, cup, 27 single mission payouts
 Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
 
 ROUTE PASS · garage, tree, derby, C04, M07

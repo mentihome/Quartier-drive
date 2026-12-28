@@ -25,6 +25,7 @@ func run():
 	await restart()
 	assert(s.current()[0]=="M11" and s.state.step==28)
 	print("M01-M10 PLAYTHROUGH PASS")
+	await festival()
 	w.queue_free()
 	await process_frame
 	quit()
@@ -33,21 +34,7 @@ func play_derby():
 	var f=g.football
 	assert(f.squad and f.CENTER==f.HOME)
 	assert(s.film.ball.get_child(0).mesh==f.ball.mesh)
-	for goal in 3:
-		w.move_touch=Vector2.UP
-		for i in 12: await physics_frame
-		if w.avatar.model and w.avatar.model.get_meta("slot")=="adult0":
-			assert(w.avatar.uniform_on and f.squad.players[0].uniform_on and not f.opponent.uniform_on)
-		w.move_touch=Vector2(.50 if goal%2 else -.50,-.866)
-		await physics_frame
-		w.move_touch=Vector2.ZERO
-		w._do_action()
-		assert(f.ball_velocity.length()>12.)
-		for i in 45:
-			await physics_frame
-			if f.goals==goal+1: break
-		assert(f.goals==goal+1)
-		print("GOAL ",f.goals," ",f.cpu_goals)
+	await score_three()
 	assert(s.film.scene_id=="C04" and not f.active)
 	assert(g.Saves.restore().summer.step==21)
 	for i in 900:
@@ -93,3 +80,105 @@ func follow_clues():
 	assert(s.film.scene_id=="C06")
 	while s.film.scene_id!="": await process_frame
 	assert(s.state.step==28 and w.camera.current)
+
+func score_three():
+	var f=g.football
+	for goal in 3:
+		w.move_touch=Vector2.UP
+		for i in 12: await physics_frame
+		if f.squad and w.avatar.model and w.avatar.model.get_meta("slot")=="adult0":
+			assert(w.avatar.uniform_on and f.squad.players[0].uniform_on and not f.opponent.uniform_on)
+		w.move_touch=Vector2(.50 if goal%2 else -.50,-.866)
+		await physics_frame
+		w.move_touch=Vector2.ZERO
+		w._do_action()
+		assert(f.ball_velocity.length()>12.)
+		for i in 45:
+			await physics_frame
+			if f.goals==goal+1: break
+		assert(f.goals==goal+1)
+		print("GOAL ",f.goals," ",f.cpu_goals)
+
+func festival():
+	await walk(Vector2(-23.5,5.5))
+	await walk(Vector2(-23.5,-1))
+	await walk(Vector2(-27,-5))
+	await walk(Vector2(-28,-10))
+	await action()
+	assert(s.current()[0]=="M12")
+	await action(1)
+	await restart()
+	assert(s.stage_size=="Grosse Bühne" and s.current()[0]=="M13")
+	await walk(Vector2(-28,-2))
+	await action()
+	await walk(Vector2(-28,-2))
+	await walk(Vector2(-34,-2))
+	await action()
+	await action()
+	await action()
+	await walk(Vector2(-21,-7))
+	await walk(Vector2(-12,-10))
+	await walk(Vector2(-12,10))
+	# Serve at the counter, whose centre is inside the solid kiosk.
+	await walk(Vector2(-1.81,10))
+	var stand=g.nearest()
+	assert(stand.kind=="destination" and g.destinations[stand.index].id=="gelato")
+	key(KEY_E)
+	assert(g.dialog_open)
+	await read_dialog()
+	g.dialog_box.get_child(2).pressed.emit()
+	assert(g.activity.active and g.activity.kind=="gelato")
+	while g.activity.active:
+		await physics_frame
+		if g.activity.phase>=.6:key(KEY_E)
+	assert(s.current()[0]=="M17")
+	await walk(Vector2(-12,10))
+	await walk(Vector2(-12,-10))
+	await walk(Vector2(-21,-7))
+	await action()
+	await action(1)
+	assert(s.current()[0]=="M19")
+	await walk(Vector2(-21,-7))
+	await action()
+	await walk(Vector2(-20,-10))
+	await action()
+	await walk(Vector2(-20,-10))
+	await action(1)
+	await walk(Vector2(-21,-7))
+	await walk(Vector2(-34,-6))
+	await walk(Vector2(-37,-10))
+	await action()
+	assert(s.current()[0]=="M22")
+	await action()
+	await finish_match()
+	await walk(Vector2(-34,-6))
+	await walk(Vector2(-21,-7))
+	await walk(Vector2(-12,-10))
+	await walk(Vector2(-10,-62))
+	await action()
+	for round_id in 4:
+		await action()
+		await finish_match()
+		await restart()
+		print("TOURNAMENT ",round_id," ",s.state.get("wins",0)," ",s.state.get("champion",false))
+	assert(s.current()[0]=="M26" and s.state.champion)
+	await walk(Vector2(-12,-10))
+	await action()
+	await walk(Vector2(-21,-7))
+	await walk(Vector2(-28,-4))
+	await action()
+	await restart()
+	assert(s.current()[1]=="free" and s.state.rewarded.has("M27"))
+	for i in range(1,28):
+		var id:="M%02d"%i
+		assert(s.state.rewarded.has(id))
+		assert(s.state.ledger.filter(func(line):return line.begins_with(id+" ")).size()==1)
+	assert(s.state.champion and s.state.wins==3 and s.state.rounds==3)
+	print("M01-M27 PLAYTHROUGH PASS · free play, cup, 27 single mission payouts")
+
+func finish_match():
+	assert(g.football.tournament==(s.current()[1] in ["cup","final"]))
+	assert(g.football.active)
+	await score_three()
+	assert(g.dialog_open)
+	key(KEY_ESCAPE)

@@ -13,6 +13,12 @@ for label in before after; do
     mkdir "$work/$label"
     git archive "$rev" game | tar -x -C "$work/$label"
     project="$work/$label/game"
+    if [[ $label == before ]]; then
+        # The baseline has no icon, which Godot 4.8 reports as an export error.
+        # Supply the current launcher artwork only to this temporary APK.
+        cp game/icon.svg "$project/icon.svg"
+        sed -i '/^config\/name=/a config/icon="res://icon.svg"' "$project/project.godot"
+    fi
     # This emulator tests the update path. The downloadable APK stays ARM64.
     sed -i -e 's@architectures/arm64-v8a=true@architectures/arm64-v8a=false@' \
         -e 's@architectures/x86_64=false@architectures/x86_64=true@' "$project/export_presets.cfg"
