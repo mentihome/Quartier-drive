@@ -18,6 +18,7 @@ var solids:=preload("res://scripts/festival_solids.gd").new()
 var corridor:=preload("res://world/summer/corridor.gd").new()
 var dressing:=preload("res://world/summer/festival.gd").new()
 var lane_centers:Dictionary={}
+var workshop_threshold:=Vector3.INF
 var arena_visuals
 var score:Label3D
 var _shrub:TriangleMesh

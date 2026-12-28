@@ -6,10 +6,13 @@ const ROOFS := ["#886e60","#806962","#996750","#75665c"]
 const PALETTES := [
 	{"Cedar":"#996849","Render":"#e7dbd0","Door":"#364143","Slats":"#596261"},
 	{"Cedar":"#ad7852","Render":"#fff3cf","Door":"#385947","Slats":"#4e745c"},
-	{"Render":"#eddac6","Door":"#523d36","Slats":"#465958"},
+	{"Render":"#f5e4c3","Door":"#523d36","Slats":"#465958"},
 	{"Cedar":"#85644e","Render":"#af9dc9","Door":"#692e2b","Slats":"#903a32"}
 ]
 const PARTS := {
+	"Panel":["facade_panel","#ffffff",450],
+	"Belt":["lime","#655d56",450],
+	"Trim":["lime","#343438",450],
 	"Reveal":["timber","#604738",74],
 	"PorchMetal":["lime","#666564",65],
 	"Flash":["lime","#b0aaa0",115],
@@ -51,6 +54,10 @@ func setup(world,kit):
 	for piece in model.get_children():
 		kit.meshes["Emme"+piece.name]=piece.mesh
 	model.free()
+	var panel:=ShaderMaterial.new()
+	panel.shader=preload("res://world/homes/panel.gdshader")
+	panel.set_shader_parameter("grain",kit.DATA.lime)
+	kit.tree_materials["facade_panel"]=panel
 	var stone:=ShaderMaterial.new()
 	stone.shader=preload("res://world/homes/masonry.gdshader")
 	stone.set_shader_parameter("quartz",preload("res://world/stone/rock023_alb_ht.png"))
@@ -89,12 +96,18 @@ func setup(world,kit):
 		# Follow the existing interaction marker to the threshold without
 		# adding a rigid stair or changing the collision height.
 		var start:Vector3=world._ground_point([-5,-6,-8,-8][index],[-54,-32,-10,12][index])
-		var end:=anchor+basis*Vector3(2.1,0,-.23)
+		var end:=anchor+basis*Vector3(9.65 if index==2 else 2.1,0,-.23)
 		var path_dir:=(end-start).slide(Vector3.UP)
 		var n:=ceili(path_dir.length()/.56)
 		for j in n:
 			var point:=start.lerp(end,(j+.5)/n)
 			kit.piece(world._ground_point(point.x,point.z,.064),Vector3(1.25,.118,path_dir.length()/n-.022),Color("#aea394"),"gravel",Basis.looking_at(path_dir), "box",85)
+		if index==2:
+			world.detail.workshop_threshold=world._ground_point(end.x,end.z)
+			front_bed(world,kit,anchor,basis)
+			var light:OmniLight3D=kit.light(anchor+basis*Vector3(9.65,2.52,-.42),2.55)
+			light.set_meta("diffuser",.38)
+			continue
 		for j in 7:
 			var point:=anchor+basis*Vector3(4.13+j*.965,2.47,-2.25)
 			kit.piece(point,Vector3(.095,.15,.095),Color("#ffe2ab"),"bulb",basis,"round",55)
@@ -122,6 +135,7 @@ func place(kit,index:int,anchor:Vector3,basis:Basis,size:Vector3,rear:bool):
 	var raised:bool=prefix in ["Tall","Upper"]
 	for part in PARTS:
 		var roof:bool=part in ["Clay","Tiles"]
+		if roof and prefix=="Tall": continue
 		var shape:String="Emme"+("" if roof else prefix)+part
 		if not kit.meshes.has(shape): continue
 		if part in ["Reveal","PorchMetal"] and index not in [2,3]: continue
@@ -138,7 +152,8 @@ func place(kit,index:int,anchor:Vector3,basis:Basis,size:Vector3,rear:bool):
 				at+=basis*(size*Vector3(.79,0,1.66))
 				scale.x*=.85
 		if part=="Cedar" and (raised or index==3): finish="fir"
-		if not rear and index in [2,3]:
+		if prefix=="Tall" and part=="Glass": finish="glass_porch"
+		if not rear and index==3:
 			if part=="Glass": finish="glass_porch"
 			if part=="Canopy": finish="porch_glass"
 		kit.piece(at,scale,color,finish,basis,shape,spec[2])
@@ -153,3 +168,34 @@ func replaces(node:MeshInstance3D,glass:bool)->bool:
 			if bounds.grow(.1).encloses(footprint) and footprint.size.x>10. and footprint.size.y>8.: return true
 		elif footprint.is_equal_approx(bounds) and node.get_child_count()>0: return true
 	return false
+
+func front_bed(world,kit,anchor:Vector3,basis:Basis):
+	# The planter stops short of the diagonal approach to the door.
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=631
+	var curb:=Color("#b7ae99")
+	kit.piece(anchor+basis*Vector3(3.38,-.16,-1.25),Vector3(7.78,.92,.14),curb,"gravel",basis)
+	for x in [-.44,7.20]:
+		kit.piece(anchor+basis*Vector3(x,-.16,-.61),Vector3(.14,.92,1.21),curb,"gravel",basis)
+	kit.piece(anchor+basis*Vector3(3.38,.086,-.6),Vector3(7.58,.24,1.18),Color("#574638"),"gravel",basis)
+	var at:=anchor+basis*Vector3(7.42,.16,-.86)
+	preload("res://world/oak/trees.gd").plant(kit,Vector2(at.x,at.z),at,5.7)
+	for i in 94:
+		var x:=rng.randf_range(-.28,7.07)
+		at=anchor+basis*Vector3(x,.196,rng.randf_range(-1.09,-.19))
+		var hue:=Color("#667334").lerp(Color("#a5ad57"),rng.randf())
+		var h:=rng.randf_range(1.15,2.47)
+		kit.piece(at,Vector3(1.42,h,1.42),hue,"grass",Basis(Vector3.UP,i),"Sedge" if i%4 else "Fescue",29)
+	for i in 17:
+		var distance:=i*.39
+		var offset:=Vector3(maxf(1.5-distance,-.86),0,maxf(distance-2.36,0.)-.75)
+		at=anchor+basis*offset
+		at.y=anchor.y+.16 if offset.x>-.4 else world._height(at.x,at.z)
+		var height:=1.85+.37*sin(i*.79)+rng.randf_range(-.26,.32)
+		var tint:=Color("#43532b").lerp(Color("#778448"),rng.randf())
+		kit.piece(at+Vector3.UP*height*.49,Vector3(.85,height,.89),tint,"leaf",Basis(Vector3.UP,i),"shrub",64)
+		for j in 9:
+			var stem:=at+Vector3.RIGHT.rotated(Vector3.UP,2.4*j)*rng.randf_range(.24,.46)
+			var tip:=stem+Vector3.UP*height*rng.randf_range(.55,1.04)
+			kit.bar(stem,tip,.016,Color("#81623b"),"timber",23)
+			kit.piece(tip-Vector3.UP*.28,Vector3(1.14,1.7,1.14),tint.lightened(rng.randf()*.14),"leaf",Basis(Vector3.UP,j+i),"Privet",32)

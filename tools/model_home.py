@@ -258,6 +258,89 @@ def section(prefix, rear, raised):
     if prefix:
         for key in ('Clay','Tiles'):
             del parts[key]
+    export_parts(prefix)
+
+
+def extension():
+    """Street half of the third duplex, local metres from the lane corner."""
+    parts.clear()
+
+    def facade(start, end, low, top, openings, upper=False):
+        a,b = Vector((*start,0)),Vector((*end,0))
+        u = (b-a).normalized()
+        out = u.cross(Z)
+        width = (b-a).length
+        skin = 'Panel' if upper else 'Render'
+
+        def slab(key,l,r,z,h,d,offset=0):
+            if r-l < .001 or h < .001:
+                return
+            board(key,a+u*((l+r)*.5)+Z*(z+h*.5)+out*(offset-d*.5),u*(r-l),-out*d,Z*h)
+
+        def fill(l,r,z,h):
+            slab(skin,l,r,z,h,.285)
+
+        if not upper:
+            slab('Stone',0,width,-1.2,1.2,.31)
+        cursor = 0
+        for x,w,sill,head,kind in openings:
+            l,r = x-w/2,x+w/2
+            fill(cursor,l,low,top-low)
+            fill(l,r,low,sill-low)
+            fill(l,r,head,top-head)
+            cursor = r
+            depth = .206 if upper else .115
+            height = head-sill
+            slab('Recess',l,r,sill,height,.04,-.264)
+            slab('Flash',l-.04,r+.04,sill-.04,.04,.34,.047)
+            if kind=='entry':
+                slab('Door',l,r,sill,height,.09,-depth)
+                for j in range(14):
+                    t=l+j*w/14
+                    slab('Cedar',t,t+w/14-.007,sill,height,.02,-depth+.018)
+                slab('Flash',l+.13,l+.159,.82,.7,.08,-.027)
+                continue
+            for edge in (l,r-.052):
+                slab('Zinc',edge,edge+.052,sill,height,.08,-depth+.04)
+            for edge in (sill,head-.052):
+                slab('Zinc',l,r,edge,.052,.08,-depth+.04)
+            slab('Glass',l+.048,r-.048,sill+.05,height-.1,.028,-depth)
+            if kind=='pair':
+                slab('Zinc',x+.06,x+.11,sill,height,.065,-depth+.03)
+            if upper:
+                slab('Trim',l,r,head-.045,.045,.24,.003)
+        fill(cursor,width,low,top-low)
+        if upper:
+            slab('Trim',0,width,low-.075,.085,.21,.025)
+            slab('Trim',0,width,top-.035,.091,.19,.032)
+            slab('Zinc',-.025,width+.025,top+.055,.029,.245,.045)
+
+    facade((0,0),(W,0),0,3.26,[(5.66,.56,1.49,2.32,''),(6.62,.58,1.49,2.32,''),(9.65,1.29,.04,2.44,'entry')])
+    facade((W,0),(W,D),0,3.26,[])
+    facade((W,D),(1.12,D),0,3.26,[(2.9,2.7,.09,2.49,'pair'),(7.6,2.8,.09,2.49,'pair')])
+    facade((1.12,D),(1.12,6.5),0,3.26,[(1.73,1.25,.85,2.32,'')])
+    facade((1.12,6.5),(0,6.5),0,3.26,[])
+    facade((0,6.5),(0,0),0,3.26,[])
+    # The cladding projects slightly over the light render and wraps the return.
+    facade((-.09,-.09),(W,-.09),3.26,6.14,[(2.94,1.07,3.31,5.71,'pair'),(5.62,1.55,4.18,5.71,'pair'),(9.85,1.54,4.18,5.71,'pair')],True)
+    facade((W,-.09),(W,D+.09),3.26,6.14,[],True)
+    facade((W,D+.09),(-.09,D+.09),3.26,6.14,[(3,1.63,4.16,5.68,'pair'),(8.25,1.6,4.16,5.68,'pair')],True)
+    facade((-.09,D+.09),(-.09,-.09),3.26,6.14,[(D-3.64,1.22,4.07,5.48,'')],True)
+    # The two folded perimeter caps lap over the joint at the floor line.
+    board('Belt',Vector(((W-.09)/2,D/2,3.02)),X*(W+.09),Y*(D+.18),Z*.36)
+    board('Trim',Vector(((W-.09)/2,D/2,5.98)),X*(W+.088),Y*(D+.178),Z*.25)
+    # Low standing seams and shallow falls behind the parapet.
+    for i in range(20):
+        board('Zinc',Vector((.3+.62*i,D/2,6.115)),X*.022,Y*(D-.22),Z*.04)
+    for x in (.24,W-.23):
+        pipe(Vector((x,D+.17,.1)),Vector((x,D+.17,6.09)),.05)
+    board('Cedar',Vector((9.65,-.05,2.67)),X*3.57,Y*.11,Z*.37)
+    board('Flash',Vector((10.71,-.1,1.22)),X*.46,Y*.18,Z*.3)
+    board('Trim',Vector((10.71,-.198,1.28)),X*.39,Y*.02,Z*.041)
+    export_parts('Tall')
+
+
+def export_parts(prefix):
     for key,(vertices,faces) in parts.items():
         mesh=bpy.data.meshes.new(prefix+key)
         # glTF converts Blender +Y to Godot -Z. The survey depth runs along +Z.
@@ -285,7 +368,7 @@ def section(prefix, rear, raised):
             bevel.segments=1
 
 section('',False,False)
-section('Tall',False,True)
+extension()
 section('Rear',True,False)
 section('Upper',True,True)
 target=Path(__file__).resolve().parents[1]/'game/world/homes/Emme.glb'

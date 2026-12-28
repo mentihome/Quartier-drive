@@ -128,11 +128,12 @@ func build(w, k, lane_centers:Dictionary):
 		k.bar(mailbox,mailbox+Vector3.UP,.08,IRON)
 		k.piece(mailbox+Vector3.UP,Vector3(.24,.39,.52),tone)
 		k.piece(mailbox+Vector3(-.13,1.08,0),Vector3(.04,.04,.43),IRON)
+		if i==2 and row.sites.has(i): continue
 		if row.sites.has(i):
 			var side:=Basis(Vector3.UP,.303)
 			var foot:Vector3=w._ground_point(door.x,door.y)
 			for x in [5.15,10.99]:
-				flower_box(foot+side.x*(x-2.1)-side.z*.28+Vector3.UP*(4.03 if i==2 else .83),side.x)
+				flower_box(foot+side.x*(x-2.1)-side.z*.28+Vector3.UP*.83,side.x)
 			for x in [3.8,10.29]:
 				flower_box(foot+side.x*(x-2.1)-side.z*2.29+Vector3.UP*.45,side.z)
 			continue

@@ -48,8 +48,9 @@ func run():
 	for i in 4:
 		assert(Row.section_prefix(i,false)==["","","Tall",""][i])
 		assert(Row.section_prefix(i,true)==["Rear","Rear","Rear","Upper"][i])
-	var sections:={"EmmeRender":0,"EmmeTallMasonry":0,"EmmeRearRender":0,"EmmeUpperMasonry":0}
+	var sections:={"EmmeRender":0,"EmmeTallPanel":0,"EmmeRearRender":0,"EmmeUpperMasonry":0}
 	var skylights:=0
+	var pitched:=0
 	var rocks:=0
 	var glazed:=0
 	var asphalt:=0
@@ -59,6 +60,9 @@ func run():
 		if shape.begins_with("Emme") and shape.ends_with("Skylight"):
 			skylights+=count
 			assert(batch[0].material_override==kit.material("reflective"))
+		if shape=="EmmeClay": pitched+=count
+		if shape=="EmmeTallPanel":
+			assert(batch[0].material_override==kit.tree_materials.facade_panel)
 		if sections.has(shape):
 			sections[shape]+=count
 			if shape.ends_with("Masonry"):
@@ -66,11 +70,14 @@ func run():
 		if shape in ["RockA","RockB","RockC"]: rocks+=count
 		if shape.ends_with("Canopy") and batch[0].material_override==kit.tree_materials.porch_glass: glazed+=count
 		if batch[0].material_override==kit.material("gravel_lane"): asphalt+=count
-	assert(skylights==8 and asphalt>20 and rocks>60 and glazed==2)
+	assert(pitched==7 and skylights==7 and asphalt>20 and rocks>60 and glazed==1)
 	assert(sections.EmmeRender==3 and sections.EmmeRearRender==3)
-	assert(sections.EmmeTallMasonry==1 and sections.EmmeUpperMasonry==1)
+	assert(sections.EmmeTallPanel==1 and sections.EmmeUpperMasonry==1)
 	assert(kit.meshes.EmmeGlass.get_aabb().end.y<5.6)
-	assert(kit.meshes.EmmeTallGlass.get_aabb().end.y>7.8)
+	assert(kit.meshes.EmmeTallGlass.get_aabb().end.y<5.8)
+	assert(kit.meshes.EmmeTallTrim.get_aabb().end.y<6.3)
+	assert(kit.meshes.EmmeTallPanel.get_aabb().position.y>3.2)
+	assert(not kit.meshes.has("EmmeTallSkylight"))
 	var roof:Mesh=kit.meshes.EmmeClay
 	assert(roof.get_aabb().end.z>10. and roof.get_aabb().position.z> -1.)
 	var fittings:=["SeatCane","SeatWeave","FireCoal","FireLog","CartGlass","CartTyre","CartEnamel","FireRim","JumpNet","JumpPad"]
@@ -154,7 +161,7 @@ func run():
 	assert(crown.shader==preload("res://world/oak/canopy_mobile.gdshader") and crown.get_shader_parameter("leaves")==texture)
 	assert(not weather.sun.shadow_enabled)
 	for batch in kit.batches:
-		if batch[2] in ["EmmeTiles","EmmeTallSlats","EmmeUpperSlats","CartFlute","PendantCane","Rivet"]: assert(not batch[0].visible)
+		if batch[2] in ["EmmeTiles","EmmeUpperSlats","CartFlute","PendantCane","Rivet"]: assert(not batch[0].visible)
 		if batch[2]=="EmmeClay": assert(batch[0].cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 	for item in kit.batches:
 		if item[2]=="bough": assert(item[0].visibility_range_end<=17.)

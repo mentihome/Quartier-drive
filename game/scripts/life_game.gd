@@ -449,7 +449,13 @@ func nearest() -> Dictionary:
 			if n.node.visible:
 				list.append({"kind":"npc","index":i,"pos":n.node.global_position,"name":"Mit "+str(n.name)+" reden"})
 		for i in range(doors.size()):
-			list.append({"kind":"door","index":i,"pos":doors[i].pos,"name":doors[i].name+" betreten"})
+			var access:Vector3=doors[i].pos
+			if i==2:
+				# The original approach and the new physical door open the same workshop.
+				var threshold:Vector3=world.detail.workshop_threshold
+				if threshold.is_finite() and _distance(threshold)<_distance(access):
+					access=threshold
+			list.append({"kind":"door","index":i,"pos":access,"name":doors[i].name+" betreten"})
 		for i in range(destinations.size()):
 			list.append({"kind":"destination","index":i,"pos":destinations[i].pos,"name":destinations[i].name})
 	else:
