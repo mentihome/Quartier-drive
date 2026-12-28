@@ -415,15 +415,7 @@ func _physics_process(delta: float) -> void:
 	if speed>.1:
 		avatar.rotation.y=lerp_angle(avatar.rotation.y,atan2(-local.x,-local.z),minf(delta*12,1))
 	avatar.animate(delta,speed)
-	for n in npcs:
-		if life and (life.dialog_open or (life.football.squad and life.football.tournament)): continue
-		if life and n.node in life.activity.rehearsal.actors:continue
-		var t := float(n.phase)+Time.get_ticks_msec()*.00055
-		var radius:=.19 if n.get("id","")=="child2" else (.65 if n.get("id","") in ["child4","child5"] else 1.3)
-		var p:Vector2=n.base+Vector2(sin(t),cos(t))*radius
-		n.node.position=_ground_point(p.x,p.y,.76*n.node.scale.y)
-		n.node.rotation.y=atan2(-cos(t),sin(t))
-		n.node.animate(delta,1.1)
+	_advance_residents(delta)
 	if action_timer>0:
 		avatar.gesture(action_timer)
 		action_timer-=delta
@@ -432,6 +424,20 @@ func _physics_process(delta: float) -> void:
 	if life: life.tick(delta)
 	_update_camera(delta)
 	if playing and life:life._size_world_labels()
+
+func _advance_residents(delta: float) -> void:
+	for n in npcs:
+		if life and (life.dialog_open or (life.football.squad and life.football.tournament)): continue
+		if life and n.node in life.activity.rehearsal.actors:continue
+		# Advance each route only while its owner is free to walk. Rendering
+		# time and minutes spent in a dialogue must not add any distance.
+		var t := fposmod(float(n.phase) + delta * 0.55, TAU)
+		n.phase = t
+		var radius:=.19 if n.get("id","")=="child2" else (.65 if n.get("id","") in ["child4","child5"] else 1.3)
+		var p:Vector2=n.base+Vector2(sin(t),cos(t))*radius
+		n.node.position=_ground_point(p.x,p.y,.76*n.node.scale.y)
+		n.node.rotation.y=atan2(-cos(t),sin(t))
+		n.node.animate(delta,1.1)
 
 # One camera for walking, rooms and football. StoryFilm suspends the physics loop.
 var _boom:=SphereShape3D.new()
