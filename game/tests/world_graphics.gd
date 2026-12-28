@@ -58,6 +58,16 @@ func run():
 	assert(rocks>60 and galleries==1 and awnings==1)
 	var roof:Mesh=kit.meshes.EmmeClay
 	assert(roof.get_aabb().end.z>10. and roof.get_aabb().position.z> -1.)
+	var fittings:=["SeatCane","SeatWeave","FireCoal","FireLog","CartGlass","CartTyre","JumpNet","JumpPad"]
+	for batch in kit.batches:
+		if batch[2] in fittings:
+			assert(batch[0].multimesh.instance_count==1)
+			fittings.erase(batch[2])
+	assert(fittings.is_empty())
+	assert(get_nodes_in_group("valley_windows").size()>0)
+	var chassis:StaticBody3D=w.get_node("GlaceChassis")
+	assert(chassis.position.is_equal_approx(w._ground_point(-1,10,.55)))
+	assert(chassis.get_child(0).shape.size.is_equal_approx(Vector3(1.8,1.1,.8)))
 	var original=kit.batches.size()
 	# The new lawn must be free of old shell colliders, including in the approach.
 	if not "survey-layout" in OS.get_cmdline_user_args():

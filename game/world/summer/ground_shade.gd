@@ -23,9 +23,10 @@ func stamp(point:Vector3,radius:Vector2):
 
 func bake(world,kit):
 	image.fill(Color.BLACK)
+	var footprints:={"shrub":Vector2(.94,.94),"parkBark":Vector2(4.8,4.5),"laneBark":Vector2(2.25,2.12),"RockA":Vector2(.6,.55),"RockB":Vector2(.5,.45),"RockC":Vector2(.58,.48)}
 	for group in kit.groups_pending.values():
-		if group[1]!="shrub": continue
-		for item in group[3]: stamp(item[0].origin,Vector2(.94,.94))
+		if not footprints.has(group[1]): continue
+		for item in group[3]: stamp(item[0].origin,footprints[group[1]])
 	for site in [Vector3(-3.87,0,-82.425),Vector3(-3.87,0,-75.325)]:
 		stamp(site,Vector2(3.2,1.59))
 	for b in world.map_data.buildings:

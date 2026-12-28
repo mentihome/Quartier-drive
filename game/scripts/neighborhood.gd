@@ -47,7 +47,20 @@ func setup(w: Node3D) -> void:
 	screen(-30,-18)
 	# Keep the existing cart collision and laundry positions.
 	var cart: Vector3 = world._ground_point(-1,10)
-	world._box(cart+Vector3(0,.55,0),Vector3(1.8,1.1,.8),Color("#493b43"),true)
+	# The original full collision envelope also protects the undercarriage.
+	var chassis:=StaticBody3D.new()
+	var collision:=CollisionShape3D.new()
+	var shape:=BoxShape3D.new()
+	shape.size=Vector3(1.8,1.1,.8)
+	collision.shape=shape
+	chassis.name="GlaceChassis"
+	chassis.position=cart+Vector3.UP*.55
+	chassis.add_child(collision)
+	world.add_child(chassis)
+	kit.piece(cart+Vector3.UP*.778,Vector3(1.8,.65,.8),Color("#395651"),"timber")
+	kit.piece(cart+Vector3.UP*.443,Vector3(1.86,.077,.85),STEEL)
+	for side in [-1,1]:
+		kit.piece(cart+Vector3(side*.63,.39,0),Vector3(.073,.15,.72),STEEL)
 	world._box(cart+Vector3(0,1.18,0),Vector3(1.85,.16,.85),Color("#e6d9c3"))
 	var laundry: Vector3 = world._ground_point(1,-12)
 	for x in [-1.5,1.5]:
@@ -270,28 +283,9 @@ func festival(cart:Vector3):
 		kit.bar(p,p+Vector3.UP*.91,.115,STEEL)
 		kit.piece(p+Vector3.UP*.94,Vector3(.16,.23,.16),GOLD,"bulb")
 		if i%2==0: kit.light(p+Vector3.UP,4)
+	preload("res://world/summer/furniture.gd").place(world,kit,cart,TRAMPOLINE,NET_RADIUS)
 	for side in [-1,1]:
-		kit.bar(cart+Vector3(side*.84,1,0),cart+Vector3(side*.84,2.25,0),.055,STEEL)
-		for z in [-.42,.42]:
-			kit.piece(cart+Vector3(side*.63,.26,z),Vector3(.49,.49,.09),STEEL,"lime",Basis.IDENTITY,"round")
-	for i in 11:
-		kit.piece(cart+Vector3((i-5)*.2,2.28,0),Vector3(.2,.13,1.5),WHITE if i%2 else Color("#db5b57"))
-	var center:Vector3=world._ground_point(TRAMPOLINE.x,TRAMPOLINE.y,.81)
-	kit.piece(center,Vector3(2*NET_RADIUS,.12,2*NET_RADIUS),STEEL,"lime",Basis.IDENTITY,"drum")
-	for i in 32:
-		var a:=center+Vector3.RIGHT.rotated(Vector3.UP,TAU*i/32)*NET_RADIUS
-		var b:=center+Vector3.RIGHT.rotated(Vector3.UP,TAU*(i+1)/32)*NET_RADIUS
-		kit.bar(a,b,.14,Color("#3988ad"))
-		kit.bar(a+Vector3.UP*1.8,b+Vector3.UP*1.8,.04,STEEL)
-		if i%4==0: kit.bar(world._ground_point(a.x,a.z),a+Vector3.UP*1.8,.06,STEEL)
-		for j in 4:
-			var point:=a.lerp(b,j*.25)
-			kit.bar(point,point+Vector3.UP*1.8,.012,STEEL,"lime",24)
-		for j in range(1,8):
-			var offset:=Vector3.UP*j*.224
-			kit.bar(a+offset,b+offset,.009,STEEL,"lime",26)
-		if i%4==0:
-			kit.bar(a-Vector3.UP*.09,b-Vector3.UP*.09,.078,STEEL,"lime",42)
+		kit.bar(cart+Vector3(side*.84,1,0),cart+Vector3(side*.84,2.49,0),.047,STEEL)
 
 var field_score:Label3D
 

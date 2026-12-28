@@ -128,27 +128,29 @@ func hills():
 				q.y=elevation(q.x,q.z)-1
 				fir(q,13.+4.*cos(z+j),790)
 		elif i%18==0:
-			k.piece(p,Vector3(17,15,10),Color("#ebd5ae"),"lime",Basis.IDENTITY,"box",780)
-			for s in [-1,1]:
-				k.piece(p+Vector3(0,8,s*3),Vector3(20,1,7),Color("#80432f"),"clay",Basis(Vector3.RIGHT,s*.47),"box",780)
+			farm(p,i)
+
+# Small timber barns beyond the survey, never substitutions for mapped lots.
+func farm(p:Vector3,index:int):
+	var r:=Basis(Vector3.UP,sin(index*7.)*.84)
+	var width:=8.+1.4*sin(index*4.)
+	var length:=14.+4.*cos(index*2.)
+	var base:=p+Vector3.UP*1.1
+	k.piece(base,Vector3(length,7,width),Color("#baaa90"),"lime",r,"box",780)
+	k.piece(base+Vector3.UP*2.5,Vector3(length+.25,2.6,width+.23),Color("#70462e"),"timber",r,"box",780)
+	var half:=width*.5+1.
+	for side in [-1,1]:
+		var slope:=r*Basis(Vector3.RIGHT,side*.49)
+		k.piece(base+r.z*side*half*.5+Vector3.UP*(3.47+half*.267),Vector3(length+2.,.32,half*1.14),Color("#673e30"),"clay",slope,"box",780)
+		k.piece(base+r.x*side*length*.5+Vector3.UP*4.31,Vector3(.23,1.24,width*.59),Color("#603b28"),"timber",r,"box",780)
 
 # Low-detail broadleaf trees for the hills beyond the survey. Keep the
 # distant tree line in large MultiMesh cells instead of one node per copse.
 func woodland():
 	var r:=RandomNumberGenerator.new()
 	r.seed=18511
-	var mesh:=SurfaceTool.new()
-	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
-	for row in 3:
-		for col in 6:
-			for corner in [Vector2.ZERO,Vector2.DOWN,Vector2.RIGHT,Vector2.RIGHT,Vector2.DOWN,Vector2.ONE]:
-				var angle:float=(col+corner.x)*TAU/6.
-				var lat:float=(row+corner.y)*PI/3.
-				var axis:=Vector3(cos(angle)*sin(lat),cos(lat),sin(angle)*sin(lat))
-				mesh.set_color(Color.WHITE*(.71+.28*axis.y))
-				mesh.set_normal((axis+Vector3.UP*.51).normalized())
-				mesh.add_vertex(Vector3.UP*.36+axis*Vector3(.385,.48,.385))
-	k.meshes["grove"]=mesh.commit()
+	# Reuse the baked oak atlas in the far stands, anchored at each tree foot.
+	k.meshes["grove"]=k.meshes.edge
 	for i in 620:
 		var x:=r.randf_range(-600.,600.)
 		var z:=r.randf_range(-600.,600.)
@@ -158,5 +160,5 @@ func woodland():
 			var v:=Vector2(x,z)+Vector2.from_angle(r.randf()*TAU)*r.randf_range(2.,33.)
 			var p:=Vector3(v.x,elevation(v.x,v.y)-1.4,v.y)
 			var height:=r.randf_range(8.,17.)
-			var tint:=Color("#244a38").lerp(Color("#799344"),r.randf()*.74)
-			k.piece(p,Vector3.ONE*height,tint,"leaf",Basis(Vector3.UP,v.y),"grove",790)
+			var tint:=Color("#8ba587").lerp(Color("#e4d78c"),r.randf())
+			k.piece(p,Vector3.ONE*height,tint,"wide" if (floori(v.x/128.)+floori(v.y/128.))%3 else "upright",Basis(Vector3.UP,v.y),"grove",790)

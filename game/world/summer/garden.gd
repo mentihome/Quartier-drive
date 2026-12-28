@@ -8,7 +8,7 @@ func build(world,kit):
 	w=world
 	k=kit
 	r.seed=2308
-	k.meshes["bough"]=spray(17)
+	k.meshes["bough"]=spray(11)
 	k.meshes["bloom"]=flower()
 	preload("res://world/oak/trees.gd").prepare(k)
 	k.meshes["shrub"]=preload("res://world/summer/foliage.gd").cluster(718,25)
@@ -90,12 +90,18 @@ func spray(count:int) -> ArrayMesh:
 	for i in count:
 		var axis:=Vector3(cos(i*2.4),r.randf_range(-1.,1.),sin(i*2.4)).normalized()
 		var center:=axis*r.randf_range(.17,.48)
-		var x:=axis.cross(Vector3.UP)*.062
-		var y:=(axis-Vector3.UP*.32)*.109
+		# A folded blade with a raised vein and tapered tip.
+		var x:=axis.cross(Vector3.UP).normalized()*.055
+		var y:=(axis-Vector3.UP*.32)*.119
 		var normal:=(axis+Vector3.UP*1.35).normalized()
-		for v in [-y,-x,x,-x,y,x]:
-			st.set_normal(normal)
-			st.add_vertex(center+v)
+		var vein:=normal*.024
+		for sign in [-1,1]:
+			var edge:Vector3=x*sign
+			for v in [-y,edge,vein,vein,edge,y]:
+				var shade:=.55 if v==-y else (1. if v==y else .82)
+				st.set_color(Color(shade,shade,shade*.86))
+				st.set_normal((normal+edge*6.).normalized())
+				st.add_vertex(center+v)
 	return st.commit()
 
 func flower() -> ArrayMesh:
