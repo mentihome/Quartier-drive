@@ -62,6 +62,13 @@ func compare():
 		}
 	if "oak" in OS.get_cmdline_user_args() and spots.has("gate"):
 		spots={"gate":spots.gate,"court":spots.court,"picnic":spots.picnic,"pitch":spots.pitch,"home":Transform3D(Basis.IDENTITY,Vector3(-14.,2.,-17.)).looking_at(Vector3(-3.,3.,-4.))}
+	elif "homes" in OS.get_cmdline_user_args() and spots.has("gate"):
+		spots={
+			"gate":spots.gate, "street":spots.garden, "tree":spots.picnic,
+			"home":Transform3D(Basis.IDENTITY,Vector3(-14.,2.,-17.)).looking_at(Vector3(-3.,3.,-4.)),
+			"porch":Transform3D(Basis.IDENTITY,Vector3(-9.8,1.9,-11.)).looking_at(Vector3(-4.,2.2,-4.)),
+			"eaves":Transform3D(Basis.IDENTITY,Vector3(-19,6,-4)).looking_at(Vector3(-5,4,0))
+		}
 	for layer in w.find_children("*","CanvasLayer",true,false): layer.hide()
 	for label in w.find_children("*","Label3D",true,false):
 		if not w.detail.kit.is_ancestor_of(label): label.hide()
