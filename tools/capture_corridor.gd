@@ -24,6 +24,8 @@ func run():
 	for layer in w.find_children("*","CanvasLayer",true,false): layer.hide()
 	if "film" in OS.get_cmdline_user_args():
 		await opening_shots()
+	elif "houses" in OS.get_cmdline_user_args():
+		await visit_houses()
 	elif "tour" in OS.get_cmdline_user_args():
 		await visit_festival()
 	elif "walk" in OS.get_cmdline_user_args():
@@ -52,6 +54,32 @@ func run():
 	quit()
 
 # Rehearse the full route with normal player input before recording it.
+func visit_houses():
+	# Walk the original lane with the player controller and shoulder camera.
+	await walk(Vector2(-12.9,-61))
+	summer.state.minutes=1140
+	w.detail.weather.last_clock=-1
+	w.detail.weather.transition=0
+	game.sprint=false
+	w.pitch=-.09
+	w.heading=-2.36
+	w._update_camera(1)
+	var stills:="stills" in OS.get_cmdline_user_args()
+	var dry:="dry" in OS.get_cmdline_user_args()
+	w.detail.weather.set_quality(2 if stills else 0)
+	for i in 360:
+		var p:=Vector2(w.player.position.x,w.player.position.z)
+		var target:=Vector2(-12.9,21.)
+		var aim:=Vector2(0,[-49.,-26.,-3.,20.][mini(3,int((p.y+66.)/23.))])-p
+		w.heading=lerp_angle(w.heading,atan2(-aim.x,-aim.y),.092)
+		w.move_touch=(target-p).limit_length(.82).rotated(w.heading)
+		var render:=not dry and (not stills or i in [29,120,213,310,350])
+		RenderingServer.render_loop_enabled=render
+		if render: await capture("walk-%03d"%i)
+		else: await process_frame
+	print("Row walk final ",w.player.position)
+	assert(w.player.position.z>19.)
+
 func visit_festival():
 	summer.state.step=28
 	summer.state.choices["M12-build"]="Kleine Bühne"

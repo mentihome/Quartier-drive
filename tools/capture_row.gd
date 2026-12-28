@@ -16,7 +16,7 @@ func run():
 		summer.state.step=28
 		summer.state.choices["M12-build"]="Kleine Bühne"
 		summer.refresh()
-	summer.state.minutes=1140
+	summer.state.minutes=1320 if "night" in OS.get_cmdline_user_args() else 1140
 	w.detail.weather.last_clock=-1
 	w.detail.weather.transition=0
 	for layer in w.find_children("*","CanvasLayer",true,false): layer.hide()
@@ -49,6 +49,8 @@ func run():
 		if "detail" in OS.get_cmdline_user_args(): keys=["cart","patio","courtyard","grove","close","trunk","stage"]
 		if "review" in OS.get_cmdline_user_args(): keys=["patio","close","courtyard","stage"]
 		if "picnic" in OS.get_cmdline_user_args(): keys=["bench","dinner","basket","courtyard","grove","stage"]
+		if "studios" in OS.get_cmdline_user_args(): keys=["third","row","second","fourth","back"]
+		if "gable" in OS.get_cmdline_user_args(): keys=["loft","violet","end","back","first"]
 		for key in keys:
 			var view:Array={
 				"stage":[w._ground_point(-27,-6,1.74),w._ground_point(-31,1,1.73)],
@@ -67,6 +69,13 @@ func run():
 				"plan":[Vector3(-8,154,-30),Vector3(-8,0,-29.9)],
 				"panorama":[Vector3(-25,18,-85),Vector3(-9,2,-27)],
 				"second":[Vector3(-11,2.2,-40),Vector3(0,3.1,-27)],
+				"row":[Vector3(-43,23,-43),Vector3(1,3,-15)],
+				"third":[Vector3(-14,3,-13),Vector3(-3,3.5,-3)],
+				"first":[Vector3(-12,3.1,-51),Vector3(2,3,-46)],
+				"loft":[Vector3(-12,2.75,-13),Vector3(-3.7,3,-22)],
+				"violet":[Vector3(-15,2.1,18),Vector3(-6,2.3,23)],
+				"end":[Vector3(-19,3.5,-4),Vector3(-6,4,1)],
+				"back":[Vector3(-9,13,1),Vector3(4,4,22)],
 				"fourth":[Vector3(-15,2.2,10),Vector3(-3,3.2,21)],
 				"lane":[Vector3(-12,1.72,-46),Vector3(-7,2,-25)],
 				"hearth":[w._ground_point(-27.96,-9.47,1.54),w._ground_point(-29.64,-10.75,.49)],

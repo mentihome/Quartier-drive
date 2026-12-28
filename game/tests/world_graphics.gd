@@ -44,35 +44,33 @@ func run():
 	for channel in ["quartz","relief"]:
 		assert(kit.tree_materials.fieldstone.get_shader_parameter(channel).get_width()==1024)
 	assert(kit.material("meadow").get_shader_parameter("sward").get_width()==1024)
-	var shells:=0
+	const Row = preload("res://world/homes/row.gd")
+	for i in 4:
+		assert(Row.section_prefix(i,false)==["","","Tall",""][i])
+		assert(Row.section_prefix(i,true)==["Rear","Rear","Rear","Upper"][i])
+	var sections:={"EmmeRender":0,"EmmeTallMasonry":0,"EmmeRearRender":0,"EmmeUpperMasonry":0}
 	var skylights:=0
-	var companion_panes:=0
 	var rocks:=0
-	var galleries:=0
 	var glazed:=0
-	var dormers:=0
 	var asphalt:=0
 	for batch in kit.batches:
 		var count:int=batch[0].multimesh.instance_count
-		if batch[2]=="EmmeSkylight":
+		var shape:String=batch[2]
+		if shape.begins_with("Emme") and shape.ends_with("Skylight"):
 			skylights+=count
 			assert(batch[0].material_override==kit.material("reflective"))
-		if batch[2]=="box" and batch[0].material_override==kit.material("reflective"):
-			companion_panes+=count
-			if DisplayServer.get_name()!="headless":
-				for j in count:
-					var pane:Transform3D=batch[0].multimesh.get_instance_transform(j)
-					# All four pairs face along the lane with the same slight skew.
-					assert(absf(pane.basis.x.normalized().dot(Vector3(.955,0,-.296)))>.999)
-		if batch[2]=="EmmeRender": shells+=count
-		if batch[2] in ["RockA","RockB","RockC"]: rocks+=count
-		if batch[2]=="EmmeGallery": galleries+=count
-		if batch[2]=="EmmeCanopy" and batch[0].material_override==kit.tree_materials.porch_glass: glazed+=count
-		if batch[2]=="EmmeDormer": dormers+=count
+		if sections.has(shape):
+			sections[shape]+=count
+			if shape.ends_with("Masonry"):
+				assert(batch[0].material_override==kit.tree_materials.masonry)
+		if shape in ["RockA","RockB","RockC"]: rocks+=count
+		if shape.ends_with("Canopy") and batch[0].material_override==kit.tree_materials.porch_glass: glazed+=count
 		if batch[0].material_override==kit.material("gravel_lane"): asphalt+=count
-	assert(skylights==4 and companion_panes==8)
-	assert(shells==4 and dormers==1 and asphalt>20)
-	assert(rocks>60 and galleries==1 and glazed==1)
+	assert(skylights==8 and asphalt>20 and rocks>60 and glazed==2)
+	assert(sections.EmmeRender==3 and sections.EmmeRearRender==3)
+	assert(sections.EmmeTallMasonry==1 and sections.EmmeUpperMasonry==1)
+	assert(kit.meshes.EmmeGlass.get_aabb().end.y<5.6)
+	assert(kit.meshes.EmmeTallGlass.get_aabb().end.y>7.8)
 	var roof:Mesh=kit.meshes.EmmeClay
 	assert(roof.get_aabb().end.z>10. and roof.get_aabb().position.z> -1.)
 	var fittings:=["SeatCane","SeatWeave","FireCoal","FireLog","CartGlass","CartTyre","CartEnamel","FireRim","JumpNet","JumpPad"]
@@ -156,7 +154,7 @@ func run():
 	assert(crown.shader==preload("res://world/oak/canopy_mobile.gdshader") and crown.get_shader_parameter("leaves")==texture)
 	assert(not weather.sun.shadow_enabled)
 	for batch in kit.batches:
-		if batch[2] in ["EmmeTiles","EmmeSlats","CartFlute","PendantCane","Rivet"]: assert(not batch[0].visible)
+		if batch[2] in ["EmmeTiles","EmmeTallSlats","EmmeUpperSlats","CartFlute","PendantCane","Rivet"]: assert(not batch[0].visible)
 		if batch[2]=="EmmeClay": assert(batch[0].cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 	for item in kit.batches:
 		if item[2]=="bough": assert(item[0].visibility_range_end<=17.)
