@@ -24,3 +24,7 @@ ffmpeg -v error -framerate 15 -i "$frames/%04d.jpg" -c:v libx264 -pix_fmt yuv420
 record_reel field_views 30 1280x720 "$out"
 grep -q 'FIELD VIEWS PASS' "$out/field_views.log"
 test "$(find "$out" -name '*.jpg' | wc -l)" -eq 11
+entry=$(mktemp -d)
+record_reel entry_reel 15 960x540 "$entry"
+grep -q 'ENTRY PASS' "$out/entry_reel.log"
+ffmpeg -v error -framerate 15 -i "$entry/%04d.jpg" -c:v libx264 -pix_fmt yuv420p -crf 20 -movflags +faststart "$out/entry.mp4"

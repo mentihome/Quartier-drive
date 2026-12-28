@@ -1,14 +1,19 @@
-extends VBoxContainer
-# An optional extension of the existing menu. Selection still belongs to the world.
-const Library = preload("res://scripts/characters.gd")
-var stage := SubViewport.new()
-var actor: Node3D
-var role := ""
-var skill := Label.new()
+extends Control
+# Separate, draggable camera for the selected rig. Drop its instance while playing.
+const Library=preload("res://scripts/characters.gd")
+var stage:=SubViewport.new()
+var camera:=Camera3D.new()
+var actor:Node3D
+var role:=""
+var skill:=Label.new()
 var world:Node
 var auto_rotate:=true
+var arc:=0.
+var close_view:=true
+var zoom:Button
+var plinth:=Node3D.new()
 
-func _refresh_skill() -> void:
+func _refresh_skill():
 	if not actor or not world or not world.life:return
 	var experience:Dictionary=world.life.summer.state.experience.get(str(world.selected),{})
 	var lines:=PackedStringArray()
@@ -17,64 +22,128 @@ func _refresh_skill() -> void:
 	for key in experience:
 		var label:String=world.life.activity.names.get(key,key)
 		lines.append("%s · %d" % [label,int(experience[key])])
-	skill.text="\n".join(lines)
-	actor.get_meta("motion_player").active=is_visible_in_tree()
+	skill.text="   ·   ".join(lines)
+	skill.visible=not lines.is_empty()
 
-
-func _ready() -> void:
+func _ready():
 	name="CastPreview"
-	visibility_changed.connect(_refresh_skill)
+	visibility_changed.connect(_update_preview)
 	set_anchors_preset(Control.PRESET_CENTER_RIGHT)
-	offset_left=-342
-	offset_right=-24
-	offset_top=-258
-	offset_bottom=258
+	offset_left=-662
+	offset_right=-12
+	offset_top=-360
+	offset_bottom=360
 	var surface:=SubViewportContainer.new()
 	surface.stretch=true
-	surface.size_flags_vertical=Control.SIZE_EXPAND_FILL
 	add_child(surface)
+	surface.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	surface.gui_input.connect(_drag)
 	stage.transparent_bg=true
 	stage.own_world_3d=true
 	stage.render_target_update_mode=SubViewport.UPDATE_WHEN_VISIBLE
+	if not OS.has_feature("mobile"):stage.msaa_3d=Viewport.MSAA_2X
 	surface.add_child(stage)
-	var camera:=Camera3D.new()
 	stage.add_child(camera)
-	camera.position=Vector3(0,1,3.3)
-	camera.look_at(Vector3(0,.91,0))
-	camera.fov=38
-	for angle in [-32,125]:
+	for light_data in [[-27.,-35.,1.24,"fff2da"],[-31.,141.,1.55,"ffd18d"],[-9.,48.,.50,"cce6ff"]]:
 		var light:=DirectionalLight3D.new()
 		stage.add_child(light)
-		light.rotation_degrees=Vector3(-30,angle,0)
-		light.light_energy=1.05 if angle<0 else .65
+		light.rotation_degrees=Vector3(light_data[0],light_data[1],0.)
+		light.light_energy=light_data[2]
+		light.light_color=Color(light_data[3])
+	stage.add_child(plinth)
+	for band in 2:
+		var disc:=CylinderMesh.new()
+		disc.top_radius=.52
+		disc.bottom_radius=.52
+		disc.height=.012 if band else .065
+		var m:=MeshInstance3D.new()
+		m.mesh=disc
+		m.position.y=-.065 if band else -.03
+		var mat:=StandardMaterial3D.new()
+		mat.albedo_color=Color("f3bb54") if band else Color("174142")
+		m.material_override=mat
+		plinth.add_child(m)
 	skill.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
 	skill.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	skill.add_theme_constant_override("outline_size",6)
+	skill.add_theme_font_size_override("font_size",17)
+	skill.add_theme_stylebox_override("normal",world.hud_panel(Color("0a2829dd")))
+	skill.position=Vector2(40,546)
+	skill.size=Vector2(570,0)
+	skill.mouse_filter=Control.MOUSE_FILTER_IGNORE
 	add_child(skill)
+	var actions:=HBoxContainer.new()
+	add_child(actions)
+	actions.position=Vector2(0,636)
+	actions.size=Vector2(650,54)
+	actions.add_theme_constant_override("separation",12)
+	actions.alignment=BoxContainer.ALIGNMENT_CENTER
+	zoom=world._button(actions,"Ganzkörper",_zoom)
+	_style(zoom)
 	if OS.has_feature("editor"):
-		var studio:=Button.new()
-		studio.text="Charakterwerkstatt"
-		studio.custom_minimum_size.y=48
-		studio.pressed.connect(func():get_tree().change_scene_to_file("res://studio/editor.tscn"))
-		add_child(studio)
+		var studio=world._button(actions,"Charakterwerkstatt",func(): get_tree().change_scene_to_file("res://studio/editor.tscn"))
+		_style(studio)
 
-func select(id: String) -> void:
-	if role==id:return
+func _style(button:Button):
+	world.style_action(button)
+	button.add_theme_font_size_override("font_size",17)
+	button.add_theme_color_override("font_color",Color("fff9ed"))
+	button.custom_minimum_size.x=152
+
+func _zoom():
+	close_view=not close_view
+	_frame_actor()
+
+func _frame_actor():
+	if not actor:return
+	var rig:Skeleton3D=actor.find_children("*","Skeleton3D",true,false)[0]
+	var bone:=rig.find_bone("head")
+	var neck:=1.6
+	if bone>=0:neck=rig.to_global(rig.get_bone_global_rest(bone).origin).y
+	plinth.visible=not close_view
+	zoom.text="Ganzkörper" if close_view else "Porträt"
+	camera.fov=27.
+	var centre:=neck-.27 if close_view else (neck+.2)*.48
+	var distance:=2.17 if close_view else (neck+.28)*2.56
+	camera.position=Vector3(0,neck+.06 if close_view else 1.15,distance)
+	camera.look_at(Vector3(0,centre,0))
+
+func _update_preview():
+	if is_visible_in_tree():
+		select(role)
+	elif actor:
+		actor.free()
+		actor=null
+
+func select(id:String):
+	if role==id and actor:
+		_refresh_skill()
+		return
 	role=id
-	if actor:actor.free()
+	if actor:
+		actor.free()
+		actor=null
+	if role.is_empty() or not world.menu.is_visible_in_tree():return
 	actor=Library.load_id(id,true)
 	skill.text=""
+	skill.hide()
+	zoom.visible=actor!=null
+	visible=actor!=null or OS.has_feature("editor")
 	if actor:
 		auto_rotate=true
+		arc=0.
+		actor.rotation.y=-.26
 		stage.add_child(actor)
 		Library.animate(actor,"Idle")
+		_frame_actor()
 		_refresh_skill()
-	visible=actor!=null or OS.has_feature("editor")
 
-func _drag(event:InputEvent) -> void:
+func _drag(event:InputEvent):
 	if actor and (event is InputEventScreenDrag or (event is InputEventMouseMotion and event.button_mask&MOUSE_BUTTON_MASK_LEFT)):
 		auto_rotate=false
 		actor.rotate_y(.012*event.relative.x)
 
-func _process(delta:float) -> void:
-	if actor and auto_rotate and is_visible_in_tree(): actor.rotate_y(delta*.24)
+func _process(delta:float):
+	if actor and auto_rotate and is_visible_in_tree():
+		arc+=delta*.6
+		actor.rotation.y=-.26+.26*sin(arc)

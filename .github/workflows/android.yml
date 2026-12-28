@@ -22,6 +22,8 @@ jobs:
       contents: read
     env:
       GODOT_VERSION: '4.8'
+      PR_HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+      PR_BASE: ${{ github.event.pull_request.base.sha }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -58,15 +60,59 @@ jobs:
           SETTINGS
       - name: Import, start and run isolated game tests
         run: bash tools/check_game.sh
+      - name: Test the PC route and protect the normal profile
+        run: bash tools/check_route.sh
       - name: Export installable debug APK
         run: |
           mkdir -p game/build
           godot --headless --path game --export-debug Android build/quartier-drive.apk
           test -s game/build/quartier-drive.apk
           bash tools/check_android.sh game/build/quartier-drive.apk
+      - name: Export single-file Windows build and identify the tested tree
+        run: |
+          out="$RUNNER_TEMP/pc"
+          mkdir "$out"
+          godot --headless --path game --export-release Windows "$out/NEIGHBORS.exe" 2>&1 | tee "$RUNNER_TEMP/windows.log"
+          if grep -E 'ERROR:|SCRIPT ERROR' "$RUNNER_TEMP/windows.log"; then exit 1; fi
+          test -s "$out/NEIGHBORS.exe"
+          file "$out/NEIGHBORS.exe" | grep -E 'PE32[+] .*x86-64'
+          cp docs/PC_TEST.md "$out"
+          python3 tools/build_manifest.py game/build/quartier-drive.apk "$out/NEIGHBORS.exe" > "$out/manifest.json"
+          cp "$out/manifest.json" game/build/
       - uses: actions/upload-artifact@v4
         with:
-          name: quartier-drive-android-debug-${{ github.event.pull_request.head.sha || github.sha }}
-          path: game/build/quartier-drive.apk
+          name: quartier-drive-android-debug-${{ github.sha }}
+          path: |
+            game/build/quartier-drive.apk
+            game/build/manifest.json
           if-no-files-found: error
           retention-days: 14
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NEIGHBORS-windows-x86_64-${{ github.sha }}
+          path: ${{ runner.temp }}/pc/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Isolated 0.4.0 to 0.5.0 update on a disposable Android x86-64 emulator
+        timeout-minutes: 18
+        env:
+          RUNNER_KIND: ${{ runner.environment }}
+        run: bash tools/ci_upgrade.sh
+  windows:
+    needs: apk
+    if: ${{ !cancelled() && needs.apk.result != 'skipped' }}
+    runs-on: windows-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: NEIGHBORS-windows-x86_64-${{ github.sha }}
+      - name: Run the exported Windows game through C04 without rendering
+        shell: pwsh
+        run: |
+          $build = Get-Content manifest.json -Raw | ConvertFrom-Json
+          if ($build.checkout -ne $env:GITHUB_SHA) { throw "checkout mismatch" }
+          if ((Get-FileHash NEIGHBORS.exe).Hash -ne $build.sha256.'NEIGHBORS.exe') { throw "file checksum mismatch" }
+          $process = Start-Process -FilePath .\NEIGHBORS.exe -ArgumentList @('--headless','--log-file','route.log','--','--benchmark') -Wait -PassThru
+          Get-Content route.log
+          if ($process.ExitCode -ne 0 -or !(Select-String 'ROUTE PASS' route.log -Quiet) -or (Select-String 'ERROR:' route.log -Quiet)) { throw "Windows route failed" }

@@ -174,7 +174,7 @@ func load_data(local_path := LOCAL) -> void:
 	if issue != "":
 		push_error("MISSION_REGISTRY.json · "+issue)
 		return
-	if FileAccess.file_exists(local_path):
+	if not preload("res://scripts/save_service.gd").benchmark and FileAccess.file_exists(local_path):
 		var patch = _read(local_path)
 		var candidate: Dictionary = data.duplicate(true)
 		if error.is_empty(): error = _overlay(candidate,patch)

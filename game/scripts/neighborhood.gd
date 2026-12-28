@@ -21,7 +21,6 @@ func setup(w: Node3D) -> void:
 	for p in [Vector2(-10.5,-54.9),Vector2(-11.5,-32.6),Vector2(-12.5,-10.6),Vector2(-12.9,12.2)]:
 		line(p,p+Vector2(16,-4.7),2.25,Color("#736f67"),.11,"gravel")
 	# Entrance garage forecourt. Geometry is approximate, not cadastral.
-	line(Vector2(-9,-69),Vector2(-1,-72),6.0,Color("#716e68"),.1,"gravel")
 	var base: Vector3 = world._ground_point(3,-77)
 	var y := base.y
 	world._box(Vector3(3,y+1.25,-77),Vector3(7,2.5,15),Color("#c1b9a8"),true)
@@ -50,6 +49,7 @@ func setup(w: Node3D) -> void:
 	
 	festival(cart)
 	preload("res://world/summer/houses.gd").new().build(w,kit,lane_centers)
+	preload("res://world/summer/ground_shade.gd").new().bake(w,kit)
 	kit.flush()
 	world.add_child(weather)
 	weather.setup(w,kit)
@@ -166,11 +166,9 @@ func forecourt(y:float):
 	label.rotation.y=-PI/2
 	label.font_size=142
 	kit.add_child(label)
-	for i in 15:
-		line(Vector2(-7,-84+i),Vector2(-.4,-84+i),1.02,Color("#716e68"),.17,"gravel")
+	preload("res://world/summer/arrival.gd").new().build(world,kit,y)
 	for i in 5:
 		var z:float=-84.2+i*3.55
-		line(Vector2(-7,z),Vector2(-1,z),.093,WHITE,.24)
 		var a:=Vector3(-.64,y,z)
 		kit.bar(a,a+Vector3.UP*2.49,.23,WHITE,"lime")
 		kit.piece(a+Vector3(-.13,2.19,0),Vector3(.18,.32,.17),GOLD,"bulb")

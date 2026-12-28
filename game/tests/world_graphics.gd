@@ -17,6 +17,11 @@ func run():
 	var weather=detail.weather
 	var kit=detail.kit
 	assert(kit.batches.size()>0 and not summer.built)
+	var ground:ShaderMaterial=kit.material("gravel",Color("#686562"))
+	var contacts:Texture2D=ground.get_shader_parameter("contacts")
+	assert(contacts!=null and contacts.get_size()==Vector2(448,576))
+	for shape in ["shrub","canopy","grove"]:
+		assert(kit.meshes[shape].get_surface_count()==1)
 	var original=kit.batches.size()
 	var markers={}
 	for destination in w.life.destinations:
@@ -29,6 +34,11 @@ func run():
 	await physics_frame
 	await physics_frame
 	var space=w.get_world_3d().direct_space_state
+	# The two parked vehicles must block movement, while M01 stays accessible.
+	for z in [-82.425,-75.325,-71.775]:
+		var center:Vector3=w._ground_point(-3.87,z,.75)
+		var probe:=PhysicsRayQueryParameters3D.create(center-Vector3.RIGHT*2.7,center+Vector3.RIGHT*2.7)
+		assert(space.intersect_ray(probe).is_empty()==(z== -71.775))
 	var lo:=INF
 	var hi:=-INF
 	var error:=0.
@@ -53,6 +63,9 @@ func run():
 	assert(kit.batches.size()==count)
 	weather.set_quality(0)
 	assert(not weather.sun.shadow_enabled)
+	for item in kit.batches:
+		if item[2]=="bough": assert(item[0].visibility_range_end<=17.)
+		if item[2]=="bloom": assert(item[0].visibility_range_end<=12.)
 	weather.set_quality(2)
 	assert(weather.sun.shadow_enabled)
 	weather.mode=2

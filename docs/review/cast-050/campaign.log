@@ -1,0 +1,112 @@
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+0 read destination outside
+1 meet npc outside
+1 meet npc outside
+2 pick item outside
+4 pick door outside
+4 pick item room4
+5.0 bring exit room4
+6.0 plan npc outside
+7.0 invite npc outside
+7.0 invite npc outside
+7.0 invite npc outside
+8.0 strip destination outside
+9.0 badge destination outside
+10.0 help destination outside
+11.0 game destination outside
+12.0 game destination outside
+13.0 goals destination outside
+14.0 game destination outside
+15.0 game destination outside
+16.0 game destination outside
+17.0 check destination outside
+18.0 check destination outside
+19.0 check destination outside
+20.0 match destination outside
+GOAL 1 0
+GOAL 2 0
+GOAL 3 0
+21.0 missing destination outside
+22.0 game destination outside
+22.0 game destination outside
+23.0 colour npc outside
+24.0 clue npc outside
+Locating shed (-9.0, -0.236, -48.0)
+25.0 knock door outside
+26.0 pot item room5
+27.0 find exit room5
+27.0 find destination outside
+M01-M10 PLAYTHROUGH PASS
+28.0 game destination outside
+29.0 build destination outside
+30.0 game destination outside
+31.0 game destination outside
+32.0 game destination outside
+33.0 game destination outside
+35.0 game destination outside
+36.0 lights destination outside
+37.0 alert destination outside
+38.0 clear destination outside
+39.0 council destination outside
+40.0 game destination outside
+41.0 match destination outside
+GOAL 1 0
+GOAL 2 0
+GOAL 3 0
+42.0 depart destination outside
+43.0 cup destination outside
+GOAL 1 0
+GOAL 2 0
+GOAL 3 0
+TOURNAMENT 0 1.0 false
+43.0 cup destination outside
+GOAL 1 0
+GOAL 2 0
+GOAL 3 0
+TOURNAMENT 1 2.0 false
+43.0 cup destination outside
+GOAL 1 0
+GOAL 2 0
+GOAL 3 0
+TOURNAMENT 2 3.0 false
+44.0 final destination outside
+GOAL 1 0
+GOAL 2 0
+GOAL 3 0
+TOURNAMENT 3 3.0 true
+45.0 home destination outside
+46.0 game destination outside
+M01-M27 PLAYTHROUGH PASS · free play, cup, 27 single mission payouts
+47.0 free destination outside
+N03 PASS · actual journal, garage, report, reload during response, morning, +45 QF
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+GOAL 1 0
+GOAL 2 0
+GOAL 3 0
+ROLE PASS 0 · M07, wallet 125.0
+GOAL 1 0
+GOAL 2 0
+GOAL 3 0
+ROLE PASS 1 · M07, wallet 125.0
+GOAL 1 0
+GOAL 2 0
+GOAL 3 0
+ROLE PASS 2 · M07, wallet 125.0
+GOAL 1 0
+GOAL 2 0
+GOAL 3 0
+ROLE PASS 3 · M07, wallet 125.0
+GOAL 1 0
+GOAL 2 0
+GOAL 3 0
+ROLE PASS 4 · M07, wallet 125.0
+GOAL 1 0
+GOAL 2 0
+GOAL 3 0
+ROLE PASS 5 · M07, wallet 125.0
+ALL SIX PASS
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+ROUTE PASS · garage, tree, derby, C04, M07

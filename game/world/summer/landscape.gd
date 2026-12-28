@@ -47,6 +47,14 @@ func build(world,kit,corridor):
 		if i%22==0 and h>.14:
 			k.piece(w._ground_point(x,z,h),Vector3(.066,.045,.066),Color("#ffe291"),"leaf",Basis.IDENTITY,"round",25)
 
+	woodland()
+	# Small stands along the outer meadow and forest edge.
+	for i in 190:
+		var x:=rng.randf_range(29,62)
+		var z:=rng.randf_range(-113,-58)
+		if sin(x*.23)+cos(z*.32)>-.24:
+			fir(w._ground_point(x,z),rng.randf_range(6.,13.))
+
 func tuft() -> ArrayMesh:
 	var st:=SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -61,7 +69,7 @@ func tuft() -> ArrayMesh:
 func bush(pos:Vector2,index:int):
 	var p:Vector3=w._ground_point(pos.x,pos.y)
 	var h:=rng.randf_range(.48,.87)
-	k.piece(p+Vector3.UP*h*.43,Vector3(.84,h,.78),Color("#527235"),"leaf",Basis.IDENTITY,"round")
+	k.piece(p+Vector3.UP*h*.43,Vector3(.92,h,.87),Color("#809e41"),"leaf",Basis(Vector3.UP,pos.x),"shrub")
 	for i in 7:
 		var a:=p+Vector3(rng.randf()*.68-.34,h*.79+rng.randf()*.22,rng.randf()*.6-.3)
 		var flower:Color=[Color("#f4bbac"),Color("#f5e7ca"),Color("#e45d80"),Color("#b494e4")][index]
@@ -139,7 +147,7 @@ func hills():
 		var p:=Vector3(x,elevation(x,z),z)
 		if sin(x*.034)+cos(z*.053)>.55:
 			for j in 3:
-				var q:=p+Vector3(j*5,0,sin(x+j)*6.)
+				var q:=p+Vector3(j*7+sin(z)*5.,0,sin(x+j)*11.)
 				q.y=elevation(q.x,q.z)-1
 				k.piece(q,Vector3.ONE*(13.+4.*cos(z+j)),Color("#34553b"),"leaf",Basis(Vector3.UP,x),"fir",790)
 		elif i%18==0:
@@ -179,3 +187,32 @@ func conifer() -> ArrayMesh:
 				st.set_normal(Vector3(v.x,.15,v.z).normalized())
 				st.add_vertex(v)
 	return st.commit()
+
+# Low-detail broadleaf trees for the hills beyond the survey. Keep the
+# distant tree line in large MultiMesh cells instead of one node per copse.
+func woodland():
+	var r:=RandomNumberGenerator.new()
+	r.seed=18511
+	var mesh:=SurfaceTool.new()
+	mesh.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for row in 3:
+		for col in 6:
+			for corner in [Vector2.ZERO,Vector2.DOWN,Vector2.RIGHT,Vector2.RIGHT,Vector2.DOWN,Vector2.ONE]:
+				var angle:float=(col+corner.x)*TAU/6.
+				var lat:float=(row+corner.y)*PI/3.
+				var axis:=Vector3(cos(angle)*sin(lat),cos(lat),sin(angle)*sin(lat))
+				mesh.set_color(Color.WHITE*(.71+.28*axis.y))
+				mesh.set_normal((axis+Vector3.UP*.51).normalized())
+				mesh.add_vertex(Vector3.UP*.36+axis*Vector3(.385,.48,.385))
+	k.meshes["grove"]=mesh.commit()
+	for i in 620:
+		var x:=r.randf_range(-600.,600.)
+		var z:=r.randf_range(-600.,600.)
+		if maxf(absf(x),absf(z))<300.: continue
+		if sin(x*.034)+cos(z*.053)<.24: continue
+		for j in 17:
+			var v:=Vector2(x,z)+Vector2.from_angle(r.randf()*TAU)*r.randf_range(2.,33.)
+			var p:=Vector3(v.x,elevation(v.x,v.y)-1.4,v.y)
+			var height:=r.randf_range(8.,17.)
+			var tint:=Color("#244a38").lerp(Color("#799344"),r.randf()*.74)
+			k.piece(p,Vector3.ONE*height,tint,"leaf",Basis(Vector3.UP,v.y),"grove",790)

@@ -1,0 +1,106 @@
+#!/usr/bin/env bash
+# Only a newly created, throwaway emulator on an isolated GitHub-hosted runner.
+# No user device, original signing material, APK or save data leaves this job.
+set -euo pipefail
+[[ ${GITHUB_ACTIONS:-} == true && ${RUNNER_KIND:-} == github-hosted ]]
+[[ -c /dev/kvm && -n ${RUNNER_TEMP:-} && -n ${ANDROID_HOME:-} ]]
+work=$(mktemp -d "$RUNNER_TEMP/update.XXXXXX")
+base=c507e7498d883fa9c84985547e60067b4f535dcd
+git fetch --depth 1 origin "$base"
+for label in before after; do
+    rev=$base
+    if [[ $label == after ]]; then rev=$(git rev-parse HEAD); fi
+    mkdir "$work/$label"
+    git archive "$rev" game | tar -x -C "$work/$label"
+    project="$work/$label/game"
+    if [[ $label == before ]]; then
+        # The baseline has no icon, which Godot 4.8 reports as an export error.
+        # Supply the current launcher artwork only to this temporary APK.
+        cp game/icon.svg "$project/icon.svg"
+        sed -i '/^config\/name=/a config/icon="res://icon.svg"' "$project/project.godot"
+    fi
+    # This emulator tests the update path. The downloadable APK stays ARM64.
+    sed -i -e 's@architectures/arm64-v8a=true@architectures/arm64-v8a=false@' \
+        -e 's@architectures/x86_64=false@architectures/x86_64=true@' "$project/export_presets.cfg"
+    godot --headless --path "$project" --editor --import --quit > "$work/$label.import" 2>&1
+    godot --headless --path "$project" --export-debug Android "$work/$label.apk" > "$work/$label.build" 2>&1
+    if grep 'ERROR:' "$work/$label.import" "$work/$label.build"; then exit 1; fi
+    echo "$label $rev"
+done
+bash tools/check_android.sh "$work/after.apk" "$work/before.apk"
+XDG_DATA_HOME="$work/fixture" timeout 90 godot --headless --path "$work/before/game" -s "$PWD/tools/migration_fixture.gd" 2>&1 | tee "$work/generate.log"
+if grep -E "ERROR:|SCRIPT ERROR" "$work/generate.log"; then exit 1; fi
+seed="$work/fixture/godot/app_userdata/NEIGHBORS/summer_v2.json"
+test -s "$seed"
+image='system-images;android-30;default;x86_64'
+sdkmanager emulator "$image" > "$work/sdk.log"
+export ANDROID_AVD_HOME="$work/avd"
+mkdir "$ANDROID_AVD_HOME"
+echo no | avdmanager create avd --name neighbors_ci --package "$image"
+if [[ ! -w /dev/kvm ]]; then
+    sudo chgrp "$(id -gn)" /dev/kvm
+    sudo chmod g+rw /dev/kvm
+fi
+[[ -w /dev/kvm ]]
+adb start-server
+if adb devices | grep -q '^emulator-5580'; then exit 2; fi
+"$ANDROID_HOME/emulator/emulator" -avd neighbors_ci -port 5580 -no-window -no-snapshot \
+    -no-boot-anim -no-audio -gpu swiftshader_indirect -memory 3072 -cores 2 > "$work/avd.log" 2>&1 &
+emu=$!
+trap 'kill "$emu" 2>/dev/null || true' EXIT
+device() { adb -s emulator-5580 "$@"; }
+for attempt in {1..120}; do
+    if ! kill -0 "$emu"; then tail -40 "$work/avd.log"; exit 1; fi
+    if [[ $(device shell getprop sys.boot_completed 2>/dev/null | tr -d '\r') == 1 ]]; then break; fi
+    sleep 2
+done
+[[ $(device shell getprop sys.boot_completed | tr -d '\r') == 1 ]]
+device emu avd name | grep -q '^neighbors_ci'
+device shell wm size 720x1280
+device shell input keyevent 82
+device shell settings put secure immersive_mode_confirmations confirmed
+pkg=ch.mentihome.quartierdrive
+file=files/summer_v2.json
+device install --no-incremental "$work/before.apk"
+device shell run-as "$pkg" mkdir -p files
+# adb exec-in can disconnect after the first dd block. Run a small,
+# self-contained command and wait for its exit before verifying all bytes.
+payload=$(base64 -w0 "$seed")
+[[ $payload =~ ^[A-Za-z0-9+/]+=*$ && ${#payload} -lt 8000 ]]
+device shell -T "run-as $pkg sh -c 'echo $payload | base64 -d > $file'"
+device shell -T run-as "$pkg" cat "$file" | cmp - "$seed"
+device install --no-incremental -r "$work/after.apk"
+device shell -T run-as "$pkg" cat "$file" | cmp - "$seed"
+echo 'APK update retained the original synthetic save byte for byte'
+component=$(device shell cmd package resolve-activity --brief "$pkg" | tr -d '\r' | tail -1)
+[[ $component == "$pkg/"* ]]
+for pass in 1 2; do
+    device shell am start -W -n "$component"
+    sleep 5
+    device shell input keyevent 66
+    # Enter the neighbourhood at the real title view, retrying during shader warmup.
+    for attempt in {1..30}; do
+        sleep 3
+        device shell input tap 314 474
+        sleep 1
+        device shell -T run-as "$pkg" cat "$file.bak" > "$work/backup" || true
+        if cmp -s "$seed" "$work/backup"; then break; fi
+    done
+    if ! cmp -s "$seed" "$work/backup"; then
+        device logcat -d -t 300 | grep -E 'AndroidRuntime|godot|FATAL' | tail -35
+        exit 1
+    fi
+    device shell am force-stop "$pkg"
+    seed="$work/saved-$pass"
+    device shell -T run-as "$pkg" cat "$file" > "$seed"
+    python3 - "$seed" <<'PY'
+import json
+import sys
+with open(sys.argv[1]) as fp:
+    data = json.load(fp)
+assert data["ground_revision"] == 1 and data["selected"] == 2
+assert data["summer"]["step"] == 6 and data["summer"]["wallet"][2] == 137
+assert data["summer"]["seen"] == [0, 1]
+print("UPGRADE PASS, restored step 6, selected 2, wallet 137, seen [0,1]")
+PY
+done

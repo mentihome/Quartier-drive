@@ -1,5 +1,8 @@
 extends RefCounted
 
+# The exported benchmark must never read, migrate or overwrite a player's save.
+static var benchmark:bool=not OS.has_feature("mobile") and "--benchmark" in OS.get_cmdline_user_args()
+
 const PATH = "user://summer_v2.json"
 const LEGACY = "neighbors_story_v1.json"
 const ITEMS = ["crate","basket","decor","tool","snack","ball","kit","pot","bowl"]
@@ -106,10 +109,12 @@ static func read_file(path:String) -> Dictionary:
 	return data if valid(data) else {}
 
 static func restore() -> Dictionary:
+	if benchmark:return {}
 	var v:=read_file(PATH)
 	return read_file(PATH+".bak") if v.is_empty() else v
 
 static func legacy() -> Dictionary:
+	if benchmark:return {}
 	var paths:=["user://"+LEGACY]
 	if not OS.has_feature("mobile"):
 		var parent:=ProjectSettings.globalize_path("user://").trim_suffix("/").get_base_dir()
@@ -121,6 +126,7 @@ static func legacy() -> Dictionary:
 
 static func write(data:Dictionary) -> bool:
 	if not valid(data): return false
+	if benchmark:return true
 	var path:=ProjectSettings.globalize_path(PATH)
 	var f:=FileAccess.open(path+".tmp",FileAccess.WRITE)
 	if not f: return false
