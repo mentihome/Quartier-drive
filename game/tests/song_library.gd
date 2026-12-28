@@ -46,6 +46,13 @@ func run():
 	assert(not "silent1" in serial and not "silent2" in serial)
 	print("SILENT TEST PASS · locked slot, MP3, Ogg Vorbis, pause on either, restore title, queue, missing file, no names in save")
 	await check_markers()
+	# The title has resumed. Allow the dummy mixer to release its Vorbis
+	# playback before SceneTree shuts down, even on a loaded runner.
+	w.music.stop()
+	w.music.stream=null
+	w.ambience.stop()
+	w.queue_free()
+	await create_timer(.35).timeout
 	quit()
 
 func check_markers():
