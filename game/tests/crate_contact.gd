@@ -7,6 +7,13 @@ class Clearance extends SkeletonModifier3D:
 	var distance:=INF
 	var arm_gap:=INF
 	var nearest:=Vector3.ZERO
+	var grip
+	var across:=false
+	var samples:=0
+	var max_spread:=0.
+	var highest_finger:=-INF
+	var lowest_thumb:=INF
+	var min_hook:=INF
 
 	func _process_modification():
 		var sk:=get_skeleton()
@@ -22,6 +29,23 @@ class Clearance extends SkeletonModifier3D:
 			if gap<distance:
 				distance=gap
 				nearest=p
+			# Read the corrected pose inside the modifier. Outside it Godot
+			# restores the original authored pose at the end of the frame.
+			if grip.weight < .999 or grip.squat > .01 or not grip.crate_transfer: continue
+			var shoulder:=rig_point(sk, "upperarm01"+side)
+			var elbow_local:=prop.to_local(sk.to_global(elbow))
+			var knuckle:=rig_point(sk, "finger3-3"+side)
+			var thumb:=rig_point(sk, "finger1-3"+side)
+			var lateral:=2 if across else 0
+			var half_width:=.215 if across else .31
+			max_spread=maxf(max_spread, absf(elbow_local[lateral]-shoulder[lateral]))
+			highest_finger=maxf(highest_finger,knuckle.y)
+			lowest_thumb=minf(lowest_thumb,thumb.y)
+			min_hook=minf(min_hook,half_width-absf(knuckle[lateral]))
+			samples+=1
+
+	func rig_point(sk:Skeleton3D, bone:String) -> Vector3:
+		return prop.to_local(sk.to_global(sk.get_bone_global_pose(sk.find_bone(bone)).origin))
 
 # Sample after stride and grip, while Skeleton3D still has the rendered pose.
 class Shoes extends SkeletonModifier3D:
@@ -64,6 +88,11 @@ func run():
 	assert(prop.mesh.get_surface_count()==1 and prop.material_override.vertex_color_use_as_albedo)
 	var probe:=Clearance.new()
 	probe.prop=prop
+	probe.grip=w.avatar.grip
+	probe.across="--across" in OS.get_cmdline_user_args()
+	if probe.across:
+		item.angle=PI/2
+		item.node.rotation.y=PI/2
 	w.avatar.skeleton.add_child(probe)
 	var cam:=Camera3D.new()
 	w.add_child(cam)
@@ -85,6 +114,7 @@ func run():
 		await process_frame
 		quit()
 		return
+	var hands:="--hands" in OS.get_cmdline_user_args()
 	var grasped:=0
 	var reach:=0.
 	var poses:={}
@@ -107,7 +137,15 @@ func run():
 		if i>=98:focus=focus.lerp(item.node.global_position,smoothstep(98.,119.,i))
 		var side:=smoothstep(36.,84.,i)
 		var eye:=Vector3(-1.28,.82,-1.32).lerp(Vector3(-2.,.69,-.62),side)
-		cam.position=focus+eye*lerpf(.82,1.70,wide)
+		var position:=focus+eye*lerpf(.82,1.70,wide)
+		if hands:
+			# Keep the alignment, weight transfer and release in the wide
+			# view. Inspect the near handle while walking with the load.
+			var zoom:=smoothstep(24.,40.,i)*(1.-smoothstep(82.,99.,i))
+			var close_up:=prop.global_position+Vector3(-.225,.115,.04)
+			position=position.lerp(close_up+Vector3(-.79,.21,-.46+.33*side),zoom)
+			focus=focus.lerp(close_up,zoom)
+		cam.position=position
 		cam.look_at(focus)
 		await process_frame
 		var grip=w.avatar.grip
@@ -134,6 +172,9 @@ func run():
 	w.detail.weather.set_quality(2)
 	for i in 3:await process_frame
 	assert(contact.used==0 and contact.multimesh.visible_instance_count==0)
+	print("RAIL ",probe.samples," across ",probe.across," elbow ",probe.max_spread," finger ",probe.highest_finger," thumb ",probe.lowest_thumb," hook ",probe.min_hook)
+	assert(probe.samples>50 and probe.max_spread<.19)
+	assert(probe.highest_finger<.159 and probe.lowest_thumb>.207 and probe.min_hook>0.)
 	print("CRATE PASS")
 	w.queue_free()
 	await process_frame

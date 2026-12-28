@@ -78,7 +78,9 @@ func _process_modification() -> void:
 		var mid := sk.get_bone_global_pose(elbow).origin
 		var hand := sk.get_bone_global_pose(wrist).origin
 		var palm := sk.get_bone_global_pose(finger).origin.lerp(hand, 0.23)
-		var goal := palm.lerp(sk.to_local(targets[side]), weight)
+		# Exit the opening sideways before raising the hand.
+		var reach := smoothstep(0., .84, weight) if crate_transfer else weight
+		var goal := palm.lerp(sk.to_local(targets[side]), reach)
 		var a := shoulder.distance_to(mid)
 		var outward := Vector3.RIGHT if side == ".L" else Vector3.LEFT
 		# Approach the box from outside the knees. At both ends the arc
@@ -91,10 +93,16 @@ func _process_modification() -> void:
 			# Keep the wrist outside the knee until it reaches the handle.
 			var near := 1. - smoothstep(.50, .73, box_depth)
 			var arc := lerpf(weight, weight * weight * weight, near * squat)
-			goal += outward * (a * .56 * sin(PI * arc))
+			var withdraw := sin(PI * smoothstep(.64, 1., weight))
+			goal += outward * a * (.66 * sin(PI * arc) + .135 * withdraw)
 		var axis := (goal - shoulder).normalized()
 		var b := mid.distance_to(hand if crate_transfer else palm)
 		var distance := clampf(shoulder.distance_to(goal), absf(a-b)+0.001, a+b-0.001)
+		# Keep the elbow soft during the approach. Release the reach limit
+		# before the hand needs to take the full load.
+		if crate_transfer:
+			var soft := smoothstep(0., .35, weight) * (1. - smoothstep(.88, .99, weight))
+			distance = minf(distance, (a + b) * (1. - .074 * soft))
 		var along := (a*a - b*b + distance*distance) / (2.0*distance)
 		var pole := Vector3(0.65 if side == ".L" else -0.65, -1, -0.25)
 		var bend := (pole - axis * pole.dot(axis)).normalized()
@@ -103,6 +111,16 @@ func _process_modification() -> void:
 		if crate_transfer or (motion and motion.current_animation == "Grill"):
 			var bias := .74 * sqrt(weight) if crate_transfer else .65
 			var offset := mid - shoulder + outward * a * bias
+			if crate_transfer:
+				# Steer the elbow out of the knee's path while the wrist
+				# closes on the rail. The palm target stays fixed.
+				var low := smoothstep(.53, .97, squat) * (1. - smoothstep(.50, .73, box_depth))
+				offset += (outward * .81 + Vector3.UP * .42) * a * low * smoothstep(.65, .94, weight)
+				# When standing, bring the elbow below the load. Keep the
+				# wider reach while squatting to clear the knees.
+				var support := smoothstep(.45, .98, weight) * (1. - smoothstep(.05, .65, squat))
+				var neutral := Vector3.DOWN + outward * .545 + Vector3.FORWARD * .26
+				offset = offset.lerp(neutral * a, support * .81)
 			var projected := offset - axis * axis.dot(offset)
 			if projected.length_squared() > 0.000025:
 				bend = projected.normalized()
@@ -116,7 +134,7 @@ func _process_modification() -> void:
 			var pose := sk.get_bone_global_pose(wrist)
 			pose.basis = wrist_basis
 			sk.set_bone_global_pose(wrist, pose)
-			_flatten_fingers(sk, side, outward)
+			_curl_fingers(sk, side, outward)
 		contacts[side] = sk.to_global(sk.get_bone_global_pose(finger).origin.lerp(sk.get_bone_global_pose(wrist).origin, 0.23))
 
 		if rings.has(side):
@@ -132,21 +150,37 @@ func _grasp_basis(sk: Skeleton3D, side: String, hand: Vector3, palm: Vector3, ba
 	var direction := (palm - hand).normalized()
 	if direction.cross(line).length_squared() < .000001: return base
 	var current := Basis.looking_at(direction, line)
-	var desired := Basis.looking_at(Vector3(0, -.45, 1.), Vector3.UP)
+	# Leave room for the wrist over the near corner on a long set-down.
+	var tilt := .19 * squat * smoothstep(.78, .98, box_depth)
+	var desired := Basis.looking_at(Vector3(-tilt if side == ".L" else tilt, -.45, 1.), Vector3.UP)
 	var rotation := (desired * current.inverse()).get_rotation_quaternion()
 	return Basis(Quaternion.IDENTITY.slerp(rotation, weight)) * base
 
-# Open curled fingertips against the flat wall while leaving the thumb free.
-func _flatten_fingers(sk: Skeleton3D, side: String, outward: Vector3) -> void:
-	for digit in range(2, 6):
-		var slope := -.45 - .097 * (digit - 3)
+# The index and middle fingers descend under the grip. Ring and little
+# fingers start lower on the palm. Rest the thumb on top of the rail.
+const THUMB_PATH := [Vector3(.016, .084, .004), Vector3(.043, .081, .03), Vector3(.06, .074, .048)]
+
+func _curl_fingers(sk: Skeleton3D, side: String, outward: Vector3) -> void:
+	var anchor := sk.to_local(targets[side])
+	var unit := 1. / sk.global_basis.x.length()
+	for digit in range(1, 6):
 		for part in range(1, 4):
 			var bone := sk.find_bone("finger%d-%d%s" % [digit, part, side])
 			if bone < 0: break
 			var pose := sk.get_bone_global_pose(bone)
-			var along := pose.basis.y.normalized()
-			var desired := (Vector3(0, slope, 1.) - outward * .15).normalized()
-			pose.basis = Basis(Quaternion.IDENTITY.slerp(Quaternion(along, desired), weight)) * pose.basis
+			var aim: Vector3
+			if digit == 1:
+				var offset: Vector3 = THUMB_PATH[part - 1]
+				aim = anchor + (Vector3(0, offset.y, offset.z) - outward * offset.x) * unit - pose.origin
+			else:
+				var u := (digit - 2) / 3.
+				match part:
+					1: aim = Vector3(0, -.73 + 1.15 * u, .57) - outward * (.46 + .45 * u)
+					2: aim = Vector3(0, -.10 + .57 * u, .17) - outward * .98
+					3: aim = Vector3(0, .44 + .14 * u, -.17) - outward * .91
+			if aim.length_squared() < .000001: break
+			var swing := Quaternion(pose.basis.y.normalized(), aim.normalized())
+			pose.basis = Basis(Quaternion.IDENTITY.slerp(swing, weight)) * pose.basis
 			sk.set_bone_global_pose(bone, pose)
 
 # Bend the three finger joints around the vertical outer wire. Do not
@@ -185,10 +219,17 @@ func _bend_down(sk: Skeleton3D) -> void:
 	pose.origin.y -= 0.87*(cos(deg_to_rad(43.)*squat)-cos(deg_to_rad(43.)*squat+angle))
 	# The authored crouch draws the chest forward. Sit back at close
 	# range, then follow the box out as it reaches the drop point.
-	var shift := clampf(box_depth - .82, -.33, .15) if crate_transfer else .15
+	var shift := clampf(box_depth - .82, -.43, .19) if crate_transfer else .15
 	pose.origin.z += shift * squat
 	sk.set_bone_global_pose(root, pose)
-	_rotate(sk,"spine05",angle*1.6)
+	# A deeper squat at the long side needs slightly more forward lean
+	# to reach both rails without locking the elbows.
+	var lean := 1.6
+	if crate_transfer:
+		lean += .10 * (1. - smoothstep(.405, .50, box_depth))
+		# Follow the last centimetres of the set-down with the chest.
+		lean += .20 * smoothstep(.84, .99, box_depth)
+	_rotate(sk,"spine05",angle*lean)
 	_rotate(sk,"head",-angle*0.6)
 	for side in [".L",".R"]:
 		_rotate(sk,"upperleg01"+side,-angle)

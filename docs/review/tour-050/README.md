@@ -170,3 +170,22 @@ export XDG_DATA_HOME=$(mktemp -d)
 godot --headless --path game --fixed-fps 60 -s tests/crate_contact.gd \
   --quit-after 920 -- --close --role=3 --dense
 ```
+
+## Finger an der Griffleiste und Vierteldrehung
+
+Die Fingerhaltung aus [#27 bei a6b3665](https://github.com/mentihome/Quartier-drive/commit/a6b3665) ergänzt die vorhandene Kiste aus #21. Die normale Drehung übers Journal, der Abbruch der Annäherung und das Speichern der Lage verwenden weiter dieselbe Logik. Die Handflächen folgen den Griffpunkten am sichtbaren Modell. Die Daumen liegen oberhalb der Leiste, die anderen Finger beugen sich in die Öffnung. Bei der längs ausgerichteten Kiste verschiebt sich die getragene Last um 5,5 cm nach vorn. Die Kiste bleibt am bisherigen Ort liegen.
+
+Auf 5272cb3 ergab die zusätzliche Messung bei 50 cm Startabstand und 90° Kistendrehung für Figur 3 eine Überschneidung am Knie von 12,2 mm. Die erste gemeinsame Fassung hielt die Kiste vom Knie fern. Zwischen zwei Bildern blieben bei 60 Hz aber nur 114,7 mm Abstand zur Unterarmachse. Deshalb führt die Figur den Ellbogen in der tiefen Hocke weiter nach aussen und lehnt sich beim Griff an die kurze Seite vor. Beim Ablegen folgt der Oberkörper den letzten Zentimetern, damit auch die kleinere Figur den Griff erreicht. Die Schwellen bleiben bei 60 mm zwischen Knie und Kistenquader, 135 mm zwischen Knie und Unterarmachse und maximal 5 mm Abstand der Hand zum Ziel bei vollem Griff.
+
+Die zusätzliche Kontrolle für die Griffform prüft Gelenke in den lokalen Koordinaten der Kiste. Der äussere Messpunkt des Mittelfingers muss unter die Leiste und hinter die Seitenebene reichen, der letzte Daumenansatz darüber. Die Kontrolle misst weder die gesamte Hautoberfläche noch die Berührung jeder Flasche. Der Test mit Vierteldrehung beginnt mit einer entsprechend gedrehten Kiste. Die Rotation über das Journal während des Tragens ist ein separater Fall in `crate_approach.gd`.
+
+```sh
+export XDG_DATA_HOME=$(mktemp -d)
+export CRATE_FRAMES=$(mktemp -d)
+godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 15 \
+  --resolution 768x432 -s tests/crate_contact.gd --quit-after 710 -- --close --role=3 --hands
+```
+
+Die Nahaufnahme zeigt 120 Bilder beim Aufheben, Gehen und Absetzen. Für die Messung ohne Aufnahme `CRATE_FRAMES` weglassen, `--headless` verwenden und die Rollen 0 bis 5 mit und ohne `--across` aufrufen. Die Option `--close` entspricht 50 cm, ohne diese Option sind es 79 cm. Für die dichte Prüfung bei 50 cm `--fixed-fps 60`, `--quit-after 920` und die zusätzliche Spieloption `--dense` verwenden.
+
+Der lokale Abgleich umfasste 24 Läufe mit 15 Schritten pro Sekunde und 12 weitere mit 60 Schritten pro Sekunde. Über beide Ausrichtungen und alle sechs Rollen blieben mindestens 62,1 mm vom Knie zur Kiste und 141,4 mm vom Knie zur Unterarmachse. In den 8424 Handproben bei voller Last ausserhalb der Hocke reichte der Messpunkt des Mittelfingers mindestens 8,3 mm hinter die Seitenebene. Die zusätzliche dichte Prüfung mit Figur 1 deckt insbesondere die letzten drei Bilder vor dem Loslassen ab.
