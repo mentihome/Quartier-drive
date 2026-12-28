@@ -1,7 +1,10 @@
 extends CanvasLayer
 
-# Story-only staging. No changes to the save schema, rewards or item ownership.
+# Cutscenes and the friendly match result. No changes to the save schema, rewards or item ownership.
 const DURATIONS := {"C00":30.0,"C03":10.0,"C04":12.0,"C05":14.0,"C06":15.0,"C08":14.0}
+const RESULT:="friendly_result"
+var result_label:=Label.new()
+var result_reply:=""
 var scene_id := ""
 var elapsed := 0.0
 var paused := false
@@ -82,6 +85,16 @@ func _build_overlay() -> void:
 		bar.anchor_right=1
 		bar.anchor_top=y
 		bar.anchor_bottom=0.1 if y==0 else 1.0
+	add_child(result_label)
+	result_label.set_anchors_and_offsets_preset(Control.PRESET_TOP_LEFT)
+	result_label.position=Vector2(28,0)
+	result_label.anchor_bottom=.1
+	result_label.offset_bottom=0
+	result_label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+	result_label.add_theme_font_size_override("font_size",25)
+	result_label.modulate=Color("#ffdf92")
+	result_label.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	result_label.hide()
 	_label(caption,24,0.933)
 	_label(title,42,0.32)
 	title.modulate=Color("ffdf92")
@@ -129,6 +142,8 @@ func _input(event: InputEvent) -> void:
 	if not event.pressed or event.echo: return
 	match event.keycode:
 		KEY_ESCAPE: finish()
+		KEY_E,KEY_ENTER:
+			if scene_id==RESULT and elapsed>.25:finish()
 		KEY_SPACE,KEY_P: toggle_pause()
 
 func toggle_pause() -> void:
@@ -136,8 +151,16 @@ func toggle_pause() -> void:
 	paused=not paused
 	pause_button.text="Weiter" if paused else "Pause"
 
+func show_result(score:Vector2i,gain:int) -> void:
+	result_label.text="Quartier-FC     %d   :   %d     Tal-Kicker       ·       "%[score.x,score.y]
+	result_label.text+="Sieg    +%d Ruf"%gain if gain>0 else "Niederlage"
+	result_reply="Guet gspielt! Morn git’s Revanche." if gain>0 else "Morn probiere mir’s nomau!"
+	play(RESULT)
+
 func play(id: String) -> void:
-	if scene_id!="" or not DURATIONS.has(id): return
+	if scene_id!="" or (id!=RESULT and not DURATIONS.has(id)): return
+	result_label.visible=id==RESULT
+	skip_button.text="Weiter    E" if id==RESULT else "Überspringen   Esc"
 	scene_id=id
 	elapsed=0
 	paused=false
@@ -157,7 +180,7 @@ func play(id: String) -> void:
 			hidden.append(child)
 			child.hide()
 	for node in world.find_children("*","Label3D",true,false):
-		if id=="C04" and node==world.detail.field_score: continue
+		if id in ["C04",RESULT] and node==world.detail.field_score: continue
 		if node.visible and not story.letter.is_ancestor_of(node):
 			hidden.append(node)
 			node.hide()
@@ -177,6 +200,7 @@ func play(id: String) -> void:
 func finish() -> void:
 	if scene_id=="": return
 	scene_id=""
+	result_label.hide()
 	visible=false
 	paused=false
 	_hide_tools()
@@ -205,6 +229,11 @@ func _process(delta: float) -> void:
 		return
 	if paused: return
 	elapsed+=delta
+	if scene_id==RESULT:
+		# Like the usual dialogue this stays open until the player confirms.
+		# Stop sampling the camera when the handshake has finished.
+		if elapsed-delta<3.0:_sample()
+		return
 	if elapsed>=DURATIONS[scene_id]:
 		finish()
 		return
@@ -241,8 +270,11 @@ func _sample() -> void:
 	caption.text=""
 	actors.adult4.body.rotation.x=0
 	for arm in actors.adult4.arms: arm.rotation.z=0
-	var duration: float=DURATIONS[scene_id]
 	veil.color=Color(0,0,0,1.0-_beat(0,.45))
+	if scene_id==RESULT:
+		_result()
+		return
+	var duration: float=DURATIONS[scene_id]
 	match scene_id:
 		"C00": _morning()
 		"C03": _pitch()
@@ -350,20 +382,33 @@ func _pitch() -> void:
 		_shot(return_view.origin+Vector3.UP*1.5,world.player.position+Vector3.UP*.8,60)
 		caption.text="Ab is Training   ·   Dr erscht Pass"
 
-func _derby():
-	var result:String=story.state.choices.get("derby_result","")
-	var t:=_beat(.25,2.7)
+func _handshake(t:float,weight:float,reply:bool):
 	var helper:String="adult"+str(world.selected)
-	var reply:=elapsed>=7.7
-	var captain:=_pose("captain",-43.4-1.18*t,-10,_p(-46,-10),0.,"Walk" if t<1. else ("Smile" if reply else "Talk"))
+	var greeting:="Smile" if reply else "Talk"
+	# From the touchline the captain's left-hand Talk gesture would
+	# cover the two right hands at the moment of contact.
+	if scene_id==RESULT and not reply:greeting="Idle"
+	var captain:=_pose("captain",-43.4-1.18*t,-10,_p(-46,-10),0.,"Walk" if t<1. else greeting)
 	var player:=_pose(helper,-46.6+1.18*t,-10,captain.position,0.,"Walk" if t<1. else ("Talk" if reply else "Smile"))
 	captain.staged_partner=player.skeleton
 	player.staged_partner=captain.skeleton
-	var weight:=_beat(2.74,.61)*(1.-_beat(4.85,.56))
-	var centre:=_p(-45,-10,1.08)
-	var palm:=centre+Vector3.UP*.035*sin(8.*elapsed)
+	var palm:=_p(-45,-10,1.08)+Vector3.UP*.035*sin(8.*elapsed)
 	captain.shake_hand(palm+Vector3.BACK*.018,weight)
 	player.shake_hand(palm-Vector3.BACK*.018,weight)
+
+func _result():
+	var reach:=_beat(.36,.63)*(1.-_beat(1.66,.65))
+	_handshake(1.,reach,elapsed>1.85)
+	var centre:=_p(-45,-10,1.08)
+	var t:=_beat(.1,2.75)
+	_shot(centre+Vector3(2.54-.32*t,.39,1.92-.22*t),centre+Vector3.UP*.23,35.)
+	caption.text=result_reply
+
+func _derby():
+	var result:String=story.state.choices.get("derby_result","")
+	var t:=_beat(.25,2.7)
+	_handshake(t,_beat(2.74,.61)*(1.-_beat(4.85,.56)),elapsed>=7.7)
+	var centre:=_p(-45,-10,1.08)
 	if elapsed<3.:
 		_shot(_p(-45,-3-3*t,3.8-t*2.),_p(-45,-10,1.),51)
 		caption.text="Quartierderby   ·   "+result+("   ·   +25 QF" if result=="Sieg" else "")
@@ -420,8 +465,10 @@ func _found():
 func stage_duet():
 	var centre:=_p(-31,1)
 	var face:=centre+Vector3(0,0,-6)
-	var singer:=_pose("adult"+str(world.selected),-31.87,.85,face,1.,"Talk")
-	var partner:=_pose("adult"+str((world.selected+1)%6),-30.13,1.03,face,.8,"Dance")
+	# Stand slightly beside each microphone. Rehearsal and C08 use the
+	# same marks so neither performer jumps across the stand at the cut.
+	var singer:=_pose("adult"+str(world.selected),-32.04,.85,face,1.,"Talk")
+	var partner:=_pose("adult"+str((world.selected+1)%6),-30.25,1.03,face,.8,"Dance")
 	for actor in [singer,partner]:actor.position.y=centre.y+.63+.76*actor.scale.y
 	singer.hold_mic(world.detail.dressing.mic_base(centre,-1)+Vector3.UP*1.22)
 
@@ -432,14 +479,14 @@ func _rehearsal():
 		_pose("child"+str(i),-32.8+i*1.65,-3.,centre,.8,"Gesture")
 	if elapsed<4.8:
 		var t:=_beat(.2,4.4)
-		_shot(centre+Vector3(2.7-2.1*t,2.6,-8.2+t),centre+Vector3(0,1.59,0),48)
+		_shot(centre+Vector3(1.14-.59*t,2.6,-8.2+t),centre+Vector3(0,1.59,0),48)
 		caption.text="Hörsch, wie s ganze Quartier mitmacht?"
 	elif elapsed<9.:
-		_shot(centre+Vector3(-.24,2.12,-2.3+.22*_beat(5.,4.)),centre+Vector3(-.87,2.05,0),42)
+		_shot(centre+Vector3(-1.18,2.12,-2.3+.22*_beat(5.,4.)),centre+Vector3(-1.07,1.98,0),39)
 		caption.text="Am Fescht ghört d Bühni üs aune."
 	else:
 		# Stay on the stage side of the trampoline and in front of the crowd.
 		# This is a two-shot, between the solo close-up and the return to play.
 		var drift:=_beat(9.,3.)
-		_shot(centre+Vector3(-.82+.62*drift,1.92,-3.14-.35*drift),centre+Vector3(0,1.62,0),42)
+		_shot(centre+Vector3(-1.46+.26*drift,1.94,-3.72-.35*drift),centre+Vector3(0,1.56,0),49)
 		caption.text=preload("res://scripts/setlist.gd").program(story)

@@ -19,6 +19,8 @@ echo "Testing campaign_walk"
 check_game campaign_walk --fixed-fps 15 -s tests/campaign_walk.gd
 echo "Testing derby_roles"
 check_game derby_roles --fixed-fps 15 -s tests/derby_roles.gd
+check_game friendly_result --fixed-fps 15 -s tests/friendly_result.gd --quit-after 12000
+grep -q 'FRIENDLY PASS' "$logs/friendly_result.log"
 echo "Testing placement path"
 check_game placement --fixed-fps 15 -s tests/campaign_walk.gd -- --placement
 echo "Testing tournament"
@@ -45,14 +47,18 @@ for role in 0 1 2 3 4 5; do
     check_game "crate_close_$role" --fixed-fps 15 -s tests/crate_contact.gd --quit-after 620 -- --close "--role=$role"
     grep -q 'CRATE PASS' "$logs/crate_close_$role.log"
 done
+check_game crate_quarter_turn --fixed-fps 15 -s tests/crate_contact.gd --quit-after 620 -- --close --across --role=3
+grep -q 'CRATE PASS' "$logs/crate_quarter_turn.log"
 check_game crate_dense --fixed-fps 60 -s tests/crate_contact.gd --quit-after 920 -- --close --role=3 --dense
 grep -q 'CRATE PASS' "$logs/crate_dense.log"
-# Dense sampling also catches the shortest reach on release and the
-# narrowest forearm clearance on the rotated crate.
 check_game crate_release --fixed-fps 60 -s tests/crate_contact.gd --quit-after 920 -- --close --role=1 --dense
 grep -q 'CRATE PASS' "$logs/crate_release.log"
-check_game crate_quarter_turn --fixed-fps 60 -s tests/crate_contact.gd --quit-after 920 -- --close --across --role=5 --dense
-grep -q 'CRATE PASS' "$logs/crate_quarter_turn.log"
+check_game crate_dense_across --fixed-fps 60 -s tests/crate_contact.gd --quit-after 920 -- --close --across --role=3 --dense
+grep -q 'CRATE PASS' "$logs/crate_dense_across.log"
+check_game crate_dense_role5 --fixed-fps 60 -s tests/crate_contact.gd --quit-after 920 -- --close --across --role=5 --dense
+grep -q 'CRATE PASS' "$logs/crate_dense_role5.log"
+check_game crate_far_across --fixed-fps 60 -s tests/crate_contact.gd --quit-after 920 -- --across --role=3 --dense
+grep -q 'CRATE PASS' "$logs/crate_far_across.log"
 echo "Testing all six grill poses on one kettle, cancelling, approaching and returning to a portable bowl"
 check_game kettle --fixed-fps 15 -s tests/free_grill.gd --quit-after 1800
 grep -q 'FREE GRILL PASS' "$logs/kettle.log"

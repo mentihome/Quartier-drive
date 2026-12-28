@@ -61,7 +61,8 @@ device shell input keyevent 82
 device shell settings put secure immersive_mode_confirmations confirmed
 pkg=ch.mentihome.quartierdrive
 file=files/summer_v2.json
-device install --no-incremental "$work/before.apk"
+source tools/ci_install.sh
+install_test_apk "$work/before.apk"
 device shell run-as "$pkg" mkdir -p files
 # adb exec-in can disconnect after the first dd block. Run a small,
 # self-contained command and wait for its exit before verifying all bytes.
@@ -69,7 +70,7 @@ payload=$(base64 -w0 "$seed")
 [[ $payload =~ ^[A-Za-z0-9+/]+=*$ && ${#payload} -lt 8000 ]]
 device shell -T "run-as $pkg sh -c 'echo $payload | base64 -d > $file'"
 device shell -T run-as "$pkg" cat "$file" | cmp - "$seed"
-device install --no-incremental -r "$work/after.apk"
+install_test_apk -r "$work/after.apk"
 device shell -T run-as "$pkg" cat "$file" | cmp - "$seed"
 echo 'APK update retained the original synthetic save byte for byte'
 component=$(device shell cmd package resolve-activity --brief "$pkg" | tr -d '\r' | tail -1)

@@ -771,12 +771,13 @@ func _update_objective_marker() -> void:
 	if active:
 		score_label.text+="  •  Ziel "+str(roundi(_distance(p)))+" m"
 
-func match_finished(won:bool,tournament:bool,draw:=false,fixture:Dictionary={}) -> void:
+func match_finished(won:bool,tournament:bool,draw:=false,fixture:Dictionary={},friendly:=false) -> void:
 	var score:=Vector2i(football.goals,football.cpu_goals)
 	if not fixture.is_empty() or (tournament and summer.current()[1] in ["cup","final"]):
 		if not tournament or draw or not summer.Cup.valid(summer,fixture,won,score):return
 	matches+=1
-	if won: reputation+=5
+	var reputation_gain:=5 if won else 0
+	reputation+=reputation_gain
 	if not fixture.is_empty():
 		summer.event(summer.current()[1],won,fixture,score)
 		if not summer.state.choices.has(fixture.id+"-score"):return
@@ -806,6 +807,10 @@ func match_finished(won:bool,tournament:bool,draw:=false,fixture:Dictionary={}) 
 	elif won and mission==4:
 		advance("Training geschafft. Das Grümpelturnier wartet!")
 		_open_dialog("Training gewonnen","Triff dich jetzt am Quartiereingang für das Turnier.",[])
+	elif friendly:
+		# Only the free three-a-side match uses this result. M06, training
+		# progression and tournament settlements keep their own branches.
+		summer.film.show_result(score,reputation_gain)
 	else:
 		_open_dialog("Match beendet","Sieg!" if won else "Gut gespielt. Versuche es erneut.",[])
 	save_progress()

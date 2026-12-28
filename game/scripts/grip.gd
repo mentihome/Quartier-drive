@@ -92,22 +92,11 @@ func _process_modification() -> void:
 			goal -= wrist_basis * local_palm
 			# Keep the wrist outside the knee until it reaches the handle.
 			var near := 1. - smoothstep(.50, .73, box_depth)
-			var arc := lerpf(weight, pow(weight, 5.0), near * squat)
+			var arc := lerpf(weight, weight * weight * weight, near * squat)
 			var withdraw := sin(PI * smoothstep(.64, 1., weight))
 			goal += outward * a * (.66 * sin(PI * arc) + .135 * withdraw)
 		var axis := (goal - shoulder).normalized()
 		var b := mid.distance_to(hand if crate_transfer else palm)
-		# The shared rig parents the humerus directly to the spine. Let
-		# the shoulder follow a long reach without lengthening either arm bone.
-		if crate_transfer:
-			var over := shoulder.distance_to(goal) - (a + b - .001)
-			var follow := axis * clampf(over, 0., .035) * smoothstep(.90, .99, weight)
-			if not follow.is_zero_approx():
-				var joint := sk.get_bone_global_pose(upper)
-				joint.origin += follow
-				sk.set_bone_global_pose(upper, joint)
-				shoulder += follow
-				mid += follow
 		var distance := clampf(shoulder.distance_to(goal), absf(a-b)+0.001, a+b-0.001)
 		# Keep the elbow soft during the approach. Release the reach limit
 		# before the hand needs to take the full load.
@@ -121,12 +110,12 @@ func _process_modification() -> void:
 		# position retains the swing and the offset scales with upper-arm length.
 		if crate_transfer or (motion and motion.current_animation == "Grill"):
 			var bias := .74 * sqrt(weight) if crate_transfer else .65
-			if crate_transfer:
-				# Guide the forearm around the knee during the last few
-				# degrees of flexion, even after the hand is on the rail.
-				bias += .16 * smoothstep(.77, 1., squat) * (1. - smoothstep(.55, .74, box_depth)) * weight
 			var offset := mid - shoulder + outward * a * bias
 			if crate_transfer:
+				# Steer the elbow out of the knee's path while the wrist
+				# closes on the rail. The palm target stays fixed.
+				var low := smoothstep(.53, .97, squat) * (1. - smoothstep(.50, .73, box_depth))
+				offset += (outward * .81 + Vector3.UP * .42) * a * low * smoothstep(.65, .94, weight)
 				# When standing, bring the elbow below the load. Keep the
 				# wider reach while squatting to clear the knees.
 				var support := smoothstep(.45, .98, weight) * (1. - smoothstep(.05, .65, squat))
@@ -233,7 +222,14 @@ func _bend_down(sk: Skeleton3D) -> void:
 	var shift := clampf(box_depth - .82, -.43, .19) if crate_transfer else .15
 	pose.origin.z += shift * squat
 	sk.set_bone_global_pose(root, pose)
-	_rotate(sk,"spine05",angle*1.6)
+	# A deeper squat at the long side needs slightly more forward lean
+	# to reach both rails without locking the elbows.
+	var lean := 1.6
+	if crate_transfer:
+		lean += .10 * (1. - smoothstep(.405, .50, box_depth))
+		# Follow the last centimetres of the set-down with the chest.
+		lean += .20 * smoothstep(.84, .99, box_depth)
+	_rotate(sk,"spine05",angle*lean)
 	_rotate(sk,"head",-angle*0.6)
 	for side in [".L",".R"]:
 		_rotate(sk,"upperleg01"+side,-angle)

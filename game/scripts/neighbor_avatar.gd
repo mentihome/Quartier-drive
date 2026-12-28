@@ -444,7 +444,9 @@ func _process(delta:float) -> void:
 	if not motion.active:return
 	_update_shadows()
 	var life=world.life
-	var match_kit:bool=not visiting and (controlled or not field_role.is_empty() or (life.summer.film.scene_id=="C04" and role=="adult"+str(world.selected))) and (life.football.active or life.summer.film.scene_id=="C04")
+	var at_whistle:bool=life.summer.film.scene_id in ["C04",life.summer.film.RESULT]
+	var home_player:bool=controlled or not field_role.is_empty() or (at_whistle and role=="adult"+str(world.selected))
+	var match_kit:bool=not visiting and home_player and (life.football.active or at_whistle)
 	if uniform_on!=match_kit and model.has_meta("jersey"):
 		uniform_on=match_kit
 		var tint:=Color("#e4b342") if life.summer.state.strip=="Gold" else Color("#267bd3")

@@ -18,6 +18,7 @@ func run():
 	g.dialog_box.get_child(2).pressed.emit()
 	key(KEY_ESCAPE)
 	assert(w.avatar.visible and g.activity.rehearsal.actors.is_empty())
+	for hint in w.movement_hints:assert(hint.visible)
 	assert(not g.activity.active and not g.activity.rehearsal.running)
 	w._start_play()
 	await practice("dance",7)
@@ -54,7 +55,8 @@ func practice(id:String,hits:int):
 
 func play(hits:int):
 	var r=g.activity.rehearsal
-	assert(r.running)
+	assert(r.running and r.beat==0 and r.hits==0)
+	for hint in w.movement_hints:assert(not hint.visible)
 	while r.running:
 		if r.in_window() and not r.answered:
 			var side:int=r.sequence[r.beat]

@@ -6,12 +6,12 @@ Im Titelmenü gibt es zwei Möglichkeiten, die bestehende Welt nach der Bandprob
 
 1. Figur auswählen und «Proberunde spielen» wählen. Am Eingang den schmalen Weg an den Häusern entlang gehen. Bei der Festwiese zum grossen Baum und dann nach rechts zum Platz gehen. Auf dem PC mit WASD laufen, mit Umschalt sprinten und mit gedrückter rechter Maustaste umsehen. Auf Touch links ziehen, rechts umsehen und für den Sprint die Schaltfläche verwenden.
 2. Beim Fussballplatz «Aktion» oder E und «3 gegen 3» wählen. Zum Ball laufen. Mit Q passen, den Lauf des Empfängers übernehmen und mit E schiessen. Tab wechselt die Figur. Die entsprechenden Schaltflächen bleiben am Bildschirm verfügbar. Die Partie geht auf drei Tore.
-3. Das Ergebnis schliessen und zurück zur Tanzfläche vor der Bühne gehen. Mit E oder «Aktion» die zweite Probe starten. Beim grünen Signal links oder rechts antippen, auf dem PC A oder D. Sechs von acht Treffern reichen. Die Reihenfolge ist ohne Ton spielbar.
+3. Nach dem Handschlag mit «Weiter», E oder Esc die Ergebnisszene beenden und zurück zur Tanzfläche vor der Bühne gehen. Mit E oder «Aktion» die zweite Probe starten. Beim grünen Signal links oder rechts antippen, auf dem PC A oder D. Sechs von acht Treffern reichen. Die Reihenfolge ist ohne Ton spielbar.
 4. Nach dem Duett C08 geht es mit der gewählten Figur in M16 weiter. «Menü» oder «Probe beenden» bringt dich zurück zum Titel. Deine reguläre Kampagne behält ihren Stand. Auch für einen abgebrochenen Versuch gibt es dort keine Buchung.
 
 ## Wiederholbare Route
 
-«90 s ansehen» verwendet die erste öffentliche Erwachsenenfigur, drei Pässe mit Ballannahme, drei Torschüsse, den Ergebnisdialog, acht Bühneneinsätze, C08 und den Weg von der Bühne zurück zum Quartierweg. Die Steuerung kommt nach dem Film zurück. Die letzten Meter prüfen die Bewegung vor dem Messdialog. Dort kannst du die Proberunde weiterspielen. Esc oder «Probe beenden» kehrt vorzeitig zum Titel zurück. Während der automatischen Runde ist die übrige Eingabe gesperrt.
+«90 s ansehen» verwendet die erste öffentliche Erwachsenenfigur, drei Pässe mit Ballannahme, drei Torschüsse, den Handschlag mit Spielstand, acht Bühneneinsätze, C08 und den Weg von der Bühne zurück zum Quartierweg. Die Steuerung kommt nach dem Film zurück. Die letzten Meter prüfen die Bewegung vor dem Messdialog. Dort kannst du die Proberunde weiterspielen. Esc oder «Probe beenden» kehrt vorzeitig zum Titel zurück. Während der automatischen Runde ist die übrige Eingabe gesperrt.
 
 Die feste Eingabe läuft über 5 400 Physikschritte bei 60 Hz nach einer Sekunde Vorlauf. Auf langsamen Rechnern kann dafür mehr als 90 Sekunden Echtzeit nötig sein. In der Kampagne gibt es keine Zeitvorgabe für diesen Weg. Die Begegnung auf dem Platz ist ein freies Match. Sie überspringt keine Turnier- oder Setlist-Voraussetzung.
 
@@ -39,6 +39,30 @@ Select-String -Path tour.log -Pattern "TOUR ","ERROR:"
 
 Der Kommandozeilenlauf endet nach dem letzten Abschnitt. Für eine zweite Prüfung mit GL Compatibility beide Werte von `forward_plus` zu `gl_compatibility` ändern. Es bleiben dieselben 60 Physikschritte pro Spielsekunde. Sie sagen nichts über die Zahl gerenderter Bilder aus. Der ältere Aufruf mit `--benchmark` behält seine kürzere Vergleichsstrecke bis C04 und M07.
 
+## Nach dem freien 3 gegen 3
+
+Vorher stand nach dem letzten Angriff für ein Bild noch der alte Spielstand über dem Ergebnisfenster. Das Fenster verdeckte den Grossteil des Platzes. Nun begrüsst die gewählte Figur den gegnerischen Captain am Mittelkreis. Die obere Zeile zeigt das Ergebnis und bei einem Sieg den tatsächlichen Rufgewinn. Die untere Zeile zeigt die Antwort. Das freie Spiel vergibt dafür kein Turniergeld. Die Szene bleibt bis zur Bestätigung stehen. Bei «90 s ansehen» erfolgt die Bestätigung nach 150 Physikschritten. Der normale Missionsfortschritt, die Belohnung von M06 und die Turnierauszahlungen benutzen weiter ihre bisherigen Wege.
+
+```sh
+export XDG_DATA_HOME=$(mktemp -d)
+godot --headless --path game --fixed-fps 15 -s tests/friendly_result.gd --quit-after 12000
+```
+
+Der Test beginnt mit einem vorbereiteten Stand vor M15 am Fussballplatz. Die sechs Figuren spielen abwechselnd auf Sieg oder lassen die KI angreifen. Geprüft werden die drei tatsächlichen Tore, die Reaktion auf Pause, Rückkehr über die Schaltfläche, E und Esc, Bewegungssteuerung, Spielstand nach dem Laden, Ruf, Geld und gesehene Szenen. Die Sichtprüfung im Test misst die Kopfpositionen und das Bildfeld für beide Handflächen. Bei den öffentlichen Figuren beträgt der maximal erlaubte Abstand der Handflächen während des Kontakts 9 cm. Mit einem weiteren leeren Testprofil und `-- --fallback` lässt sich der Ablauf ohne die importierten Figuren prüfen.
+
+## Probe und Kamerafahrt in M15
+
+Die beiden Figuren behalten beim Schnitt in C08 ihre Plätze neben den Mikrofonen. Die Tasten liegen links und rechts der acht Einsätze. Gold kündigt die Seite an, Grün und «Jetzt» öffnen das Zeitfenster. Während der Probe verschwinden die Hinweise zur Bewegung. Bei Abbruch und nach dem Film erscheinen sie wieder.
+
+```sh
+export XDG_DATA_HOME=$(mktemp -d)
+godot --headless --path game --fixed-fps 15 -s tests/stage_reel.gd --quit-after 850 -- --role=0
+```
+
+Für jede der sechs Rollen (0 bis 5) mit einem neuen Testprofil wiederholen. Der Test steigt mit einem vorbereiteten Stand nach M14 ein. Er sendet acht Mausklicks an die Tastenmitten durch die Eingabeverarbeitung von Godot. Das prüft auch überlagerte Bedienelemente. Ein Test auf einem Touchscreen steht aus. `setlist.gd` prüft Tastatur, Fehleingaben, Abbruch, Neustart, bessere Ergebnisse und das Laden der Setlist.
+
+Bei 1280 × 720 logischen Bildpunkten prüft `stage_reel.gd` beide Figuren vom vierten Probenbild bis zum Schnitt. Gemessen werden der Abstand der Knöchel zum oberen Rand des Bedienfelds und der Abstand der geschätzten Gesichtsmitte zur Achse von Ständer und Mikrofon. Als Vergleichsmass dient die projizierte Breite von 10,5 cm auf Kopfhöhe. Die sechs öffentlichen Besetzungen erreichten bei je 260 Messungen mindestens 44 Bildpunkte und das 1,60-Fache des Vergleichsmasses. Die Testgrenzen liegen bei 20 Bildpunkten und dem 1,3-Fachen. Die Messung erfasst weder die ganze Schuhsohle noch den exakten Gesichtsumriss.
+
 ## Sicht und Kontakt in C08
 
 Im ersten Rundgang lag die letzte Kamera hinter dem Trampolinnetz. Die Sichtlinie verlief im Test 58 cm innerhalb des Netzkreises. Das Netz hat keinen Kollisionskörper. Die Prüfung in `stage_reel.gd` berücksichtigt deshalb die Position und den Radius direkt aus der Welt. Beide Darsteller müssen bei der Probe und in den gemeinsamen Einstellungen mindestens 24 cm seitlichen Abstand zwischen Sichtlinie und Netzkreis haben. In der Nahaufnahme gilt die Prüfung für die Hauptfigur. Sie greift mit der rechten Hand an den Mikrofonständer. Der Abstand der Handfläche zur Ständermitte lag beim lokalen Test mit sechs öffentlichen Figuren bei höchstens 3,1 cm. Die Prüfung ersetzt keine Abnahme von Fingern, Mundbewegungen oder der Haltung eines weiteren Rigs.
@@ -57,7 +81,7 @@ godot --path game --rendering-method gl_compatibility --resolution 640x360 --aud
 ffmpeg -framerate 15 -i "$TOUR_FOLDER/%04d.jpg" -frames:v 1350 -c:v libx264 -pix_fmt yuv420p -movflags +faststart "$TOUR_FOLDER/tour.mp4"
 ```
 
-Aufnahmetempo, Software-Rendering und Tests ohne Bildausgabe gelten jeweils separat. Die Abnahme der Bildrate auf PC und ARM64 steht aus. Ebenfalls offen sind die visuelle Beurteilung der Richtungswechsel und Fusskontakte, Detailarbeit an Hausfassaden und Bühne, die endgültigen Modelle sowie die Kamera beim Übergang vom Platz zum Ergebnisdialog.
+Aufnahmetempo, Software-Rendering und Tests ohne Bildausgabe gelten jeweils separat. Die Abnahme der Bildrate auf PC und ARM64 steht aus. Ebenfalls offen sind die visuelle Beurteilung der Richtungswechsel und Fusskontakte, Detailarbeit an Hausfassaden und Bühne, die endgültigen Modelle sowie die Detailansicht der Finger beim Handschlag.
 
 ## Abgleich der gemeinsamen Spielstände
 
@@ -157,3 +181,24 @@ export XDG_DATA_HOME=$(mktemp -d)
 godot --headless --path game --fixed-fps 60 -s tests/crate_contact.gd \
   --quit-after 920 -- --close --role=3 --dense
 ```
+
+## Finger an der Griffleiste und Vierteldrehung
+
+Die Fingerhaltung aus [#27 bei a6b3665](https://github.com/mentihome/Quartier-drive/commit/a6b3665) ergänzt die vorhandene Kiste aus #21. Die normale Drehung übers Journal, der Abbruch der Annäherung und das Speichern der Lage verwenden weiter dieselbe Logik. Die Handflächen folgen den Griffpunkten am sichtbaren Modell. Die Daumen liegen oberhalb der Leiste, die anderen Finger beugen sich in die Öffnung. Bei der längs ausgerichteten Kiste verschiebt sich die getragene Last um 5,5 cm nach vorn. Die Kiste bleibt am bisherigen Ort liegen.
+
+Auf 5272cb3 ergab die zusätzliche Messung bei 50 cm Startabstand und 90° Kistendrehung für Figur 3 eine Überschneidung am Knie von 12,2 mm. Die erste gemeinsame Fassung hielt die Kiste vom Knie fern. Zwischen zwei Bildern blieben bei 60 Hz aber nur 114,7 mm Abstand zur Unterarmachse. Deshalb führt die Figur den Ellbogen in der tiefen Hocke weiter nach aussen und lehnt sich beim Griff an die kurze Seite vor. Beim Ablegen folgt der Oberkörper den letzten Zentimetern, damit auch die kleinere Figur den Griff erreicht. Die Schwellen bleiben bei 60 mm zwischen Knie und Kistenquader, 135 mm zwischen Knie und Unterarmachse und maximal 5 mm Abstand der Hand zum Ziel bei vollem Griff.
+
+Die zusätzliche Kontrolle für die Griffform prüft Gelenke in den lokalen Koordinaten der Kiste. Der äussere Messpunkt des Mittelfingers muss unter die Leiste und hinter die Seitenebene reichen, der letzte Daumenansatz darüber. Die Kontrolle misst weder die gesamte Hautoberfläche noch die Berührung jeder Flasche. Der Test mit Vierteldrehung beginnt mit einer entsprechend gedrehten Kiste. Die Rotation über das Journal während des Tragens ist ein separater Fall in `crate_approach.gd`.
+
+```sh
+export XDG_DATA_HOME=$(mktemp -d)
+export CRATE_FRAMES=$(mktemp -d)
+godot --path game --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 15 \
+  --resolution 768x432 -s tests/crate_contact.gd --quit-after 710 -- --close --role=3 --hands
+```
+
+Die Nahaufnahme zeigt 120 Bilder beim Aufheben, Gehen und Absetzen. Für die Messung ohne Aufnahme `CRATE_FRAMES` weglassen, `--headless` verwenden und die Rollen 0 bis 5 mit und ohne `--across` aufrufen. Die Option `--close` entspricht 50 cm, ohne diese Option sind es 79 cm. Für die dichte Prüfung bei 50 cm `--fixed-fps 60`, `--quit-after 920` und die zusätzliche Spieloption `--dense` verwenden.
+
+Der lokale Abgleich umfasste 24 Läufe mit 15 Schritten pro Sekunde und 12 weitere mit 60 Schritten pro Sekunde. Über beide Ausrichtungen und alle sechs Rollen blieben mindestens 62,1 mm vom Knie zur Kiste und 141,4 mm vom Knie zur Unterarmachse. In den 8424 Handproben bei voller Last ausserhalb der Hocke reichte der Messpunkt des Mittelfingers mindestens 8,3 mm hinter die Seitenebene. Die zusätzliche dichte Prüfung mit Figur 1 deckt insbesondere die letzten drei Bilder vor dem Loslassen ab.
+
+Abgleich mit [#27 bei 3d430d4](https://github.com/mentihome/Quartier-drive/commit/3d430d4) nach d0800b6. Die Positionen der Kiste und der Hände in `neighbor_avatar.gd` stimmen überein. Die Projektion der Schulter und die engere Knieführung aus dem späteren Branch bleiben dort. Im gemeinsamen Spiel erreicht die Figur das Ziel bereits durch den Oberkörper, ohne den Schulteransatz im Skelett zu verschieben. Der reguläre Test umfasst auch die enge Vierteldrehung mit Figur 5 aus #27. Zwölf zusätzliche 60-Hz-Läufe bei 79 cm ergaben mindestens 61,86 mm zwischen Knie und Kiste. Über alle 48 Läufe blieben die Hände bei vollem Griff innerhalb 0,01 mm der Zielpunkte. Die Reserve zur Kollisionsgrenze ist beim langen Griff nach der Vierteldrehung am kleinsten. Die reguläre Prüfung enthält deshalb auch diesen Fall mit Figur 3.
