@@ -57,3 +57,9 @@ Die Häuser 2 und 4 und die angebauten Nachbargebäude haben noch die bisherigen
 | Haus 1 | ![PC](leanHigh-street.webp) | ![Klein](leanSmall-street.webp) |
 
 Für diese Stichprobe im ersten Aufnahmebefehl nach `stationary` zusätzlich `preview` angeben. Für die linke Spalte vor `-s` die Optionen `--rendering-method forward_plus --rendering-driver vulkan` ergänzen. Für die rechte Spalte hinter `preview` die Option `portable` verwenden. Das Android-Profil wurde auf dem Linux-Softwaregerät aufgerufen.
+
+## Spielweg
+
+[30 Sekunden Spielweg in M01](weg.mp4) mit automatisierten Eingaben, Schulterkamera und ausgeblendetem HUD. Von der Garage zur Übergabe am Baum und weiter zum Feld. Für den ganzen Weg beim Lauf mit der Spielfigur zusätzlich `full_route portable` verwenden. Die Aufnahme umfasst 360 Bilder bei 12 festen Bildern pro Sekunde, für GitHub von 800 × 450 auf 640 × 360 verkleinert. Das ist keine Messung der Spielgeschwindigkeit.
+
+Python-Tests, Godot-Import und Start, `tools/check_game.sh` und `tools/check_route.sh` lokal bestanden.

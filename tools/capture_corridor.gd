@@ -18,6 +18,7 @@ func run():
 		for npc in w.npcs: assert(npc.node.model!=null)
 		assert(w.avatar.model!=null)
 		print("12 generic actor models loaded")
+	if "portable" in OS.get_cmdline_user_args(): w.detail.weather.set_quality(0)
 	w.detail.weather.mode=1
 	w.detail.weather.minute=-1
 	for layer in w.find_children("*","CanvasLayer",true,false): layer.hide()
@@ -55,7 +56,11 @@ func record_walk():
 	w.heading=PI-.051
 	w._update_camera(1)
 	RenderingServer.render_loop_enabled=true
-	var total:=360 if "full_route" in OS.get_cmdline_user_args() else 348
+	var onward:=stroll and "full_route" in OS.get_cmdline_user_args()
+	var total:=360 if onward else 348
+	var route:=[Vector2(-18,-10),Vector2(-21,-7),Vector2(-23.5,-1),Vector2(-28,-3),Vector2(-34,-6),Vector2(-37,-10)]
+	var leg:=0
+	var previous_heading:float=w.heading
 	for i in range(total if stroll else 240):
 		var pos:=Vector2(w.player.position.x,w.player.position.z)
 		var dest:=Vector2(-12.9,-10) if pos.y< -10.2 else Vector2(-23.7,-10)
@@ -67,11 +72,25 @@ func record_walk():
 		if game.held>=0 and offset.length()<.32 and dest.x<-20:
 			game.drop_or_shoot()
 		w.move_touch=offset.normalized().rotated(w.heading) if game.held>=0 else Vector2.ZERO
-		if game.held<0:
+		if game.held<0 and onward:
+			# Follow the same gates as world_corridor after handing over the kit.
+			if leg<route.size() and pos.distance_to(route[leg])<.34:
+				leg+=1
+			if leg<route.size():
+				var forward:Vector2=(route[leg]-pos).normalized()
+				w.heading=lerp_angle(previous_heading,atan2(-forward.x,-forward.y),.19)
+				w.move_touch=forward.rotated(w.heading)
+			else:
+				w.heading=previous_heading
+		elif game.held<0:
 			w.heading=lerp_angle(PI/2,PI*.94,smoothstep(247.,324.,i) if stroll else smoothstep(158.,222.,i))
+		previous_heading=w.heading
 		await capture("walk-%03d"%i)
 		if i%30==0: print(i," ",w.player.position," held=",game.held)
 	assert(summer.state.step==6 and game.held==-1)
+	if onward:
+		print("M01 route legs ",leg," final ",w.player.position)
+		assert(leg==route.size())
 
 func views():
 	# Use the live M03 interaction to unlock the goals before framing C03.
