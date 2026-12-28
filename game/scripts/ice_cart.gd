@@ -14,6 +14,8 @@ var g
 var w
 var m
 var control:=Button.new()
+const FEST_TICKET:="M16/gelato"
+var fest_counter:=false
 var pans:Dictionary={}
 var trays:=HBoxContainer.new()
 var rolling:=false
@@ -79,18 +81,29 @@ func setup(game):
 	trays.hide()
 	display_stock()
 
+func festival()->bool:
+	return road.stopped and not g.summer.dark() and g.summer.current()[0]=="M16" and g.summer.current()[2]=="gelato"
+
+func active_ticket()->String:
+	return FEST_TICKET if festival() else Till.ticket(g)
+
+func active_batch()->int:
+	return 1 if festival() else int(Till.read(g).batch)
+
 # The five pans are part of the existing GLB. At the market only actual
 # portions are on display. While a cone is in transit the sale is provisional.
 func display_stock():
+	fest_counter=festival()
 	var row:=Till.read(g)
+	var batch:=active_batch()
 	for pan in pans.values():pan.visible=not road.stopped
-	if not road.stopped or row.batch==0:return
-	var first:=int(row.sold)+(1 if moving and moving.visible else 0)
+	if not road.stopped or batch==0:return
+	var first:=(0 if fest_counter else int(row.sold))+(1 if moving and moving.visible else 0)
 	for key in Till.ORDERS.size():
-		var flavour:=Till.flavour(row.batch,key)
+		var flavour:=Till.flavour(batch,key)
 		var available_portion:=false
 		for buyer in range(first,Till.ORDERS.size()):
-			if Till.order(row.batch,buyer)==key:available_portion=true
+			if Till.order(batch,buyer)==key:available_portion=true
 		if pans.has(flavour):pans[flavour].visible=available_portion
 		var button:Button=trays.get_child(key)
 		button.disabled=not available_portion
@@ -116,7 +129,7 @@ func counter_view()->Vector3:
 	return m.ground(STALL+Vector2(.24,.43),1.26)
 
 func waiting()->bool:
-	return available() and not busy() and close_to_cart() and settled>=.44 and guest.ready_to_serve() and guest.ticket==Till.ticket(g)
+	return available() and not busy() and close_to_cart() and settled>=.44 and guest.ready_to_serve() and guest.ticket==active_ticket()
 
 func _unhandled_key_input(event:InputEvent):
 	if not event is InputEventKey or not event.pressed or event.echo:return
@@ -143,7 +156,7 @@ func toggle():
 	if Till.read(g).route!=Till.DOCKED:
 		if save_road():g.notify("Standplatz gespeichert · Vorrat jetzt öffnen")
 		return
-	if not Till.may_open(g):return
+	if festival() or not Till.may_open(g):return
 	if g.summer.state.wallet[w.selected]<Till.COST:
 		g.notify("Du brauchst 3 QF für den Vorrat.")
 		return
@@ -212,7 +225,7 @@ func face_guest(delta:float):
 
 func scoop(key:int):
 	if not waiting():return
-	var batch:=int(Till.read(g).batch)
+	var batch:=active_batch()
 	var flavour:=Till.flavour(batch,key)
 	if key!=Till.order(batch,guest.buyer):
 		g.notify("Für mich bitte "+str(Till.MENU[Till.request(batch,guest.buyer)])+".")
@@ -229,7 +242,7 @@ func scoop(key:int):
 	moving.hide()
 
 func serve(dt:float):
-	if not close_to_cart() or not guest.ready_to_serve() or sale!=Till.ticket(g) or w.selected!=actor:
+	if not close_to_cart() or not guest.ready_to_serve() or sale!=active_ticket() or w.selected!=actor:
 		pause()
 		return
 	remaining=maxf(0.,remaining-dt)
@@ -250,7 +263,8 @@ func serve(dt:float):
 		display_stock()
 	moving.position=goal
 	if remaining>0.:return
-	if not Till.sell(g,sale,selected):
+	var served:bool=g.summer.festival_portion() if sale==FEST_TICKET else Till.sell(g,sale,selected)
+	if not served:
 		pause()
 		return
 	tap.position=goal
@@ -259,6 +273,7 @@ func serve(dt:float):
 	guest.finish(moving)
 	moving=null
 	display_stock()
+	if sale==FEST_TICKET:return
 	g.notify("Glace verkauft · +4 QF · neu %d QF"%g.summer.state.wallet[actor])
 
 func prompt(label:String):
@@ -286,8 +301,9 @@ func _process(delta:float):
 	if Till.read(g).route!=Till.DOCKED:
 		if close_to_cart():prompt("Standplatz erneut speichern")
 		return
+	if fest_counter!=festival():display_stock()
 	var state:=Till.read(g)
-	var ticket:=Till.ticket(g)
+	var ticket:=active_ticket()
 	if guest.actor and (player().distance_to(STALL)>6. or (not guest.departing and guest.ticket!=ticket)):
 		pause()
 		return
@@ -300,12 +316,12 @@ func _process(delta:float):
 				following=free
 			else:following.dismiss()
 		if not guest.actor and not ticket.is_empty() and player().distance_to(STALL)<4.:
-			guest.approach(w,m.ROUTES.ice,int(state.sold),ticket)
+			guest.approach(w,m.ROUTES.ice,0 if fest_counter else int(state.sold),ticket)
 	guest.walk(delta)
 	face_guest(delta)
 	if guest.ready_to_serve():
 		settled+=delta
-		if not following.actor and state.sold+1<Till.ORDERS.size():
+		if not fest_counter and not following.actor and state.sold+1<Till.ORDERS.size():
 			var next:=int(state.sold)+1
 			following.approach(w,m.ROUTES.ice,next,Till.receipt(int(state.batch),next+1))
 	else:settled=0.
@@ -316,14 +332,16 @@ func _process(delta:float):
 	if not close_to_cart():
 		if player().distance_to(STALL)<2.7 and g.notice_time<=0.:g.hint.text="Zur rosa Markierung an der Theke"
 		return
-	if Till.may_open(g):prompt("3 Portionen kaufen und öffnen · 3 QF")
+	if not fest_counter and Till.may_open(g):prompt("3 Portionen kaufen und öffnen · 3 QF")
 	elif waiting():
-		g.hint.text="Bitte eine Kugel "+str(Till.MENU[Till.request(state.batch,guest.buyer)])+" · 4 QF"
+		var choice:=Till.request(active_batch(),guest.buyer)
+		g.hint.text="Bitte eine Kugel "+str(Till.MENU[choice])+(" · M16 · Einladung" if fest_counter else " · 4 QF")
 		trays.offset_top=-80.-g.hud.inset.w
 		trays.offset_bottom=-20.-g.hud.inset.w
 		trays.show()
 	elif g.notice_time<=0.:
-		if state.sold==Till.ORDERS.size():g.hint.text="Ausverkauft · morgen wieder öffnen"
+		if fest_counter:g.hint.text="M16 · Festgast unterwegs · die Glace ist offeriert"
+		elif state.sold==Till.ORDERS.size():g.hint.text="Ausverkauft · morgen wieder öffnen"
 		elif state.seller!=w.selected:g.hint.text="Vorrat von "+str(w.profiles[state.seller].name)
 		else:g.hint.text="Gast unterwegs · %d Portionen übrig"%(Till.ORDERS.size()-state.sold)
 

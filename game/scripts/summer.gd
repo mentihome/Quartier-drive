@@ -280,11 +280,7 @@ func event(action:String,value:Variant=null,fixture:Dictionary={},score:=Vector2
 		Case.council(self,value)
 	if action=="clue": practice("Spurensuche")
 	if action=="find": state.rival=0 if value=="Versöhnen" else 1
-	state.choices[a[0]+"-"+action]=value
-	state.step+=1
-	if current()[0]!=a[0] and book(a[0],5,-1):
-		g.reputation+=10
-		g.notify(a[0]+" geschafft · +10 Ruf · +5 QF Clubkasse")
+	record_step(a,action,value)
 	refresh()
 	g.save_progress()
 	if action=="goals": film.play("C03")
@@ -292,6 +288,36 @@ func event(action:String,value:Variant=null,fixture:Dictionary={},score:=Vector2
 	if action=="find": film.play("C06")
 	if a[0]=="M17":film.play("C09")
 	if action=="lights":film.play("C10")
+
+func record_step(a:Array,action:String,value:Variant):
+	state.choices[a[0]+"-"+action]=value
+	state.step+=1
+	if current()[0]!=a[0] and book(a[0],5,-1):
+		g.reputation+=10
+		g.notify(a[0]+" geschafft · +10 Ruf · +5 QF Clubkasse")
+
+# The festival provides this portion. Use the same practice, reputation
+# and mission receipt as the house activity, in a single recoverable write.
+func festival_portion()->bool:
+	var a:=current()
+	if not g.ice or not g.ice.festival() or not g.ice.guest.ready_to_serve():return false
+	if dark() or a[0]!="M16" or a[1]!="game" or a[2]!="gelato" or state.rewarded.has("M16"):return false
+	var prior:=state
+	var skills:Dictionary=g.skills
+	var reputation:int=g.reputation
+	state=state.duplicate(true)
+	g.skills=skills.duplicate()
+	g.skills["gelato"]=int(skills.get("gelato",0))+1
+	g.reputation+=3
+	practice("gelato")
+	record_step(a,"game","gelato")
+	if not g.save_progress():
+		state=prior
+		g.skills=skills
+		g.reputation=reputation
+		return false
+	refresh()
+	return true
 
 func practice(key:String) -> void:
 	var id:String=str(w.selected)
@@ -466,6 +492,9 @@ func interact(id:String) -> bool:
 		return true
 	if Case.interact(self,id):return true
 	var a:=current()
+	if id=="gelato" and g.ice and g.ice.festival():
+		g.notify("Lege zuerst den Gegenstand ab." if g.held>=0 else "M16 · Zum rosa Ring und die gewünschte Sorte wählen. Das Fest spendiert die Glace.")
+		return true
 	if id=="wash" and a[1]=="game" and a[2]==id:
 		g._open_dialog("Die Wäscheleine","Ein dreieckiges Stück Stoff flattert zwischen zwei Tüchern. Was passt zum Pfeil am Sockel?",[
 			["Blauen Festwimpel abnehmen",func(): g.close_dialog(); skill("wash")],

@@ -128,6 +128,26 @@ for stage in home market sell check; do
         --fixed-fps 15 -s tests/ice_walk.gd --quit-after 3050 2>&1 | tee "$log"
     if grep -Eq 'SCRIPT ERROR|ERROR:|Assertion failed|leaked at exit' "$log"; then exit 1; fi
     grep -q "ICE PASS $stage" "$log"
+    if [ "$stage" = sell ]; then
+        # Keep the shop route independent of the two festival playthroughs.
+        for branch in champion placement; do
+            story_home=$(mktemp -d)
+            profile="godot/app_userdata/NEIGHBORS"
+            mkdir -p "$story_home/$profile"
+            touch "$story_home/$profile/ice-test"
+            receipt=summer_v2.json
+            # The backup after sale three still owns one paid-for portion.
+            if [ "$branch" = placement ]; then receipt=summer_v2.json.bak; fi
+            cp "$ice_home/$profile/$receipt" "$story_home/$profile/summer_v2.json"
+            story_log="$logs/market-$branch.log"
+            XDG_DATA_HOME="$story_home" timeout 290 "${GODOT:-godot}" --headless --path game \
+                --fixed-fps 15 -s tests/market_story.gd --quit-after 24500 -- "--$branch" 2>&1 | tee "$story_log"
+            if grep -Eq 'SCRIPT ERROR|ERROR:|Assertion failed|leaked at exit' "$story_log"; then exit 1; fi
+            grep -q "M16 FESTIVAL CONE PASS" "$story_log"
+            grep -q "M01-M27 PLAYTHROUGH PASS · 27 single payouts · $branch" "$story_log"
+            grep -q "MARKET STORY PASS" "$story_log"
+        done
+    fi
 done
 grep -q 'TRAVEL PASS' "$logs/ice-market.log"
 grep -q 'ICE ROLLBACK PASS' "$logs/ice-market.log"
