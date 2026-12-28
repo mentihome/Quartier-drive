@@ -1,5 +1,7 @@
 # Changelog
 
+- **0.5.0 · PR #21** – [Schatten und Bedienung](docs/review/light-050/README.md) mit Bodenkontakt im Fussball, reduzierter Zeichenlast, Grafikwechsel per Touch und freien Rändern für die Spielanzeige.
+
 - **0.5.0 · PR #21** – [Turnier, Laden und Quartierfest](docs/review/season-050/README.md) mit zwei durchgespielten Kampagnenwegen, Kontaktliste, Preisgeld, Inventar, zehn Probenplätzen und C08. Überarbeitete Kameraführung, neu kompilierter Kader aus #9, Spielfeldrand mit Publikum, niedriges Baumprofil und lokale Messung der Bildrate ergänzt. Paketkennung, Speicherformat und Versionscode bleiben innerhalb des Testmeilensteins gleich.
 
 - #21 – Figuren aus e18acb2 neu kompiliert, Gärten und Wald aus 2a4171e übernommen, Auswahl mit Porträt, [Vergleich](docs/review/cast-050/README.md), Windows-Teststrecke und Build-Manifest ergänzt.
