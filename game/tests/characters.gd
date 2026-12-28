@@ -31,7 +31,11 @@ func run() -> void:
 		assert(not world.npcs[world.selected].node.visible)
 		if actors:
 			assert(world.avatar.motion.has_animation("Grill"))
-			assert(world.menu.get_node("CastPreview").actor!=null)
+			var preview = world.menu.get_node("CastPreview").actor
+			assert(preview != null and preview != world.avatar.model)
+			var player: AnimationPlayer = preview.get_meta(&"motion_player")
+			assert(player.current_animation == ("Portrait" if player.has_animation("Portrait") else "Idle"))
+			assert(world.avatar.motion.current_animation != "Portrait")
 	world._start_play()
 	var life=world.life
 	var rider=world.npcs[6].node

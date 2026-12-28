@@ -134,7 +134,8 @@ func select(id:String):
 		arc=0.
 		actor.rotation.y=-.26
 		stage.add_child(actor)
-		Library.animate(actor,"Idle")
+		var player: AnimationPlayer = actor.get_meta(&"motion_player")
+		Library.animate(actor, "Portrait" if player.has_animation("Portrait") else "Idle")
 		_frame_actor()
 		_refresh_skill()
 
