@@ -30,3 +30,6 @@ check_game stage_reel --fixed-fps 15 -s tests/stage_reel.gd
 echo "Testing M10 choices, grill service, cancellation and receipts"
 check_game grill_choices --fixed-fps 15 -s tests/grill_choices.gd
 check_game grill_reel --fixed-fps 15 -s tests/grill_reel.gd
+echo "Testing the title menu, two isolated tour modes, cancellation and return"
+check_game tour_modes --fixed-fps 15 -s tests/tour_modes.gd
+grep -q 'TOUR MENU PASS' "$logs/tour_modes.log"

@@ -68,7 +68,11 @@ func _ready() -> void:
 	add_child(life)
 	life.setup(self)
 	menu.sync()
-	if Saves.benchmark:
+	if Saves.tour!="":
+		var festival=preload("res://scripts/festival_route.gd").new()
+		add_child(festival)
+		festival.run.call_deferred(self)
+	elif Saves.benchmark:
 		var route=preload("res://scripts/pc_route.gd").new()
 		add_child(route)
 		route.run.call_deferred(self)
@@ -414,10 +418,10 @@ func _physics_process(delta: float) -> void:
 	var keyboard := Vector2(
 		float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),
 		float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W)))
-	if Saves.benchmark:keyboard=Vector2.ZERO
+	if Saves.scripted():keyboard=Vector2.ZERO
 	var direction := (keyboard+move_touch).limit_length(1.0) if playing and (not life or life.can_move()) else Vector2.ZERO
 	var local := Vector3(direction.x,0,direction.y).rotated(Vector3.UP,heading)
-	var run_speed:=5.5 if (Input.is_physical_key_pressed(KEY_SHIFT) and not Saves.benchmark) or (life and life.sprint) else 3.5
+	var run_speed:=5.5 if (Input.is_physical_key_pressed(KEY_SHIFT) and not Saves.scripted()) or (life and life.sprint) else 3.5
 	if run_speed>3.5 and life and life.zone=="outside" and life.summer.wears_shoes():run_speed=6.1
 	if life and life.football.squad and life.football.squad.approach_left>0.:
 		local=life.football.squad.approach_velocity(delta)
@@ -700,6 +704,9 @@ func _start_play() -> void:
 	menu.hide()
 
 func _open_menu() -> void:
+	if Saves.tour!="":
+		Saves.change_tour(get_tree(),"")
+		return
 	if life:
 		life.close_dialog()
 		life.save_progress()
