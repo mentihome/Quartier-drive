@@ -151,6 +151,8 @@ func _load_options():
 	var voices:Variant=config.get_value("speech","enabled",true)
 	if captions is int and captions>=0 and captions<=2:world.speech.mode=captions
 	if voices is bool:world.speech.enabled=voices
+	var compact:Variant=config.get_value("display","compact",true)
+	if compact is bool:world.compact_hud=compact
 	var quality:Variant=config.get_value("display","quality",-1)
 	if quality is int and quality>=0 and quality<=2:
 		profile=quality
@@ -167,6 +169,7 @@ func save_options()->bool:
 	var config:=ConfigFile.new()
 	for i in 2:config.set_value("volume",str(i),volumes[i])
 	config.set_value("display","quality",profile)
+	config.set_value("display","compact",world.compact_hud)
 	config.set_value("speech","captions",world.speech.mode)
 	config.set_value("speech","enabled",world.speech.enabled)
 	return config.save(PREFS)==OK

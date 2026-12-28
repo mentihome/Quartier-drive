@@ -9,6 +9,8 @@ var touch_start := Vector2.ZERO
 var move_id := -1
 var look_id := -1
 var status: Label
+var credit:Label
+var compact_hud:=true
 var movement_hints:Array[Label]=[]
 var map_data: Dictionary
 var avatar: Node3D
@@ -390,7 +392,7 @@ func _make_hud() -> void:
 	status.text = "NEIGHBORS  •  " + str(map_data.get("name","Testwelt"))
 	status.add_theme_font_size_override("font_size",19)
 	layer.add_child(status)
-	var credit := Label.new()
+	credit = Label.new()
 	credit.text = "© OpenStreetMap contributors • © swisstopo" if map_data.has("sources") else "Fiktive Testkarte"
 	credit.position = Vector2(28,57)
 	credit.add_theme_constant_override("outline_size",5)
@@ -757,6 +759,7 @@ func _make_menu() -> void:
 	action_label.add_theme_font_size_override("font_size",24)
 	ui.add_child(action_label)
 	var controls:=HBoxContainer.new()
+	controls.alignment=BoxContainer.ALIGNMENT_END
 	controls.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	controls.offset_left=-280
 	controls.offset_right=-20

@@ -76,7 +76,8 @@ func run():
 		if summer.film.scene_id=="": break
 		await process_frame
 	assert(w.camera.current and w.player.position.distance_to(entry)<.3)
-	assert(not f.strip and w.status.visible and game.objective.visible)
+	await physics_frame
+	assert(not f.strip and w.status.visible!=w.compact_hud and game.objective.visible)
 	assert(summer.state.wallet[0]==125 and summer.current()[0]=="M07")
 	for i in 28:
 		w.heading=lerpf(PI*.45,-PI*.5,smoothstep(0.,27.,i))

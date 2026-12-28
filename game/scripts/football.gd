@@ -117,6 +117,7 @@ func start(is_tournament:bool,r:int,exercise:="",teams:=false) -> void:
 		strip=MatchStrip.new()
 		life.ui.add_child(strip)
 		strip.setup(self)
+		life.hud.match_left=6.
 	var shade:=preload("res://scripts/pitch_shade.gd").new()
 	shade.setup(self)
 	arena.add_child(shade)

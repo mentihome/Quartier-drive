@@ -11,6 +11,8 @@ var ui: CanvasLayer
 var objective: Label
 var hint: Label
 var score_label: Label
+var manual:Button
+var hud:=preload("res://scripts/play_hud.gd").new()
 var dialog: PanelContainer
 var dialog_box: VBoxContainer
 var dialog_open := false
@@ -53,6 +55,7 @@ func setup(w: Node3D) -> void:
 	_build_items()
 	_build_destinations()
 	_make_ui()
+	hud.setup(self)
 	football=Football.new()
 	add_child(football)
 	football.setup(self,world)
@@ -144,7 +147,7 @@ func _make_item(id:String,n:String,p:Vector3,size:Vector3,c:Color,z:String) -> v
 	l.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 	world_labels.append(l)
 	root.add_child(l)
-	items.append({"id":id,"name":n,"node":root,"home":p,"zone":z,"initial_zone":z,"size":size,"done":false})
+	items.append({"id":id,"label":l,"name":n,"node":root,"home":p,"zone":z,"initial_zone":z,"size":size,"done":false})
 
 func _kit_detail(parent:Node3D,at:Vector3,extent:Vector3,tint:Color) -> void:
 	var part:=MeshInstance3D.new()
@@ -248,7 +251,7 @@ func _make_ui() -> void:
 	_button(actions,"Sprint",func(): sprint=not sprint)
 	journal_button=_button(actions,"Aufträge",journal)
 	if Saves.tour=="":
-		_button(actions,"Speichern",_manual_save)
+		manual=_button(actions,"Speichern",_manual_save)
 	else:
 		_button(actions,"Probe beenden",world._open_menu)
 	pass_button=_button(actions,"Pass · Q",pass_ball)
@@ -299,8 +302,8 @@ func _open_dialog(title:String,body:String,choices:Array,actor:Node3D=null) -> v
 	if actor:
 		dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
 		dialog.grow_vertical=Control.GROW_DIRECTION_BOTH
-		dialog.offset_left=-470
-		dialog.offset_right=-30
+		dialog.offset_left=-470-hud.inset.z
+		dialog.offset_right=-30-hud.inset.z
 		dialog.offset_top=0
 		dialog.offset_bottom=0
 	else:
@@ -387,7 +390,9 @@ func _mission_text() -> String:
 	return summer.prompt()
 
 func ledger() -> void:
-	_open_dialog("Buchungen", "\n".join(summer.state.ledger.slice(-7)) if summer.state.ledger else "Noch keine Buchungen.",[["Zurück",journal]])
+	var buttons:=[["Zurück",journal]]
+	if manual:buttons.append(["Jetzt speichern",func(): close_dialog();_manual_save()])
+	_open_dialog("Buchungen", "\n".join(summer.state.ledger.slice(-7)) if summer.state.ledger else "Noch keine Buchungen.",buttons)
 
 func journal() -> void:
 	if not world.playing or football.active or activity.active:
@@ -399,7 +404,8 @@ func journal() -> void:
 	choices.append(["Inventar und Ausrüstung",summer.inventory])
 	if summer.state.step>=18:choices.append(["Verein und Spuren",club_log])
 	choices.append(["Bildrate im Spiel",meter.display])
-	_open_dialog("Tag %d · "%summer.state.day+summer.clock_text(),_mission_text(),choices)
+	var stats:="Ruf %d    ·    Pokale %d    ·    Spiele %d"%[reputation,trophies,matches]
+	_open_dialog("Tag %d · "%summer.state.day+summer.clock_text(),stats+"\n"+_mission_text(),choices)
 
 func club_log():
 	var details:="Quartier-FC · "+str(summer.state.club)+" QF"
@@ -705,6 +711,9 @@ func _size_world_labels() -> void:
 	var used:Array[Rect2]=[]
 	for label in world_labels:
 		if not label.is_visible_in_tree():continue
+		if world.compact_hud and label!=hud.focus and (label!=marker or _distance(marker.position-Vector3.UP*3)<3.2):
+			label.scale=Vector3.ONE*.001
+			continue
 		var at:=label.global_position
 		var depth:=-(view*at).z
 		var factor:=clampf(depth/6.0,0.0,1.0)*smoothstep(1.2,2.5,depth)
@@ -717,7 +726,7 @@ func _size_world_labels() -> void:
 			var pixels:=factor*focal/depth*label.get_parent_node_3d().global_basis.get_scale().y
 			var extent:=Vector2(label.get_aabb().size.x,(label.font_size*1.4+label.outline_size*2)*label.pixel_size)*pixels
 			var rect:=Rect2(camera.unproject_position(at)-extent*.5,extent)
-			if not usable.encloses(rect) or rect.intersects(controls) or rect.intersects(task_box) \
+			if not usable.encloses(rect) or rect.intersects(controls) or (objective.visible and rect.intersects(task_box)) \
 					or (map_view.visible and rect.intersects(map_box)) or (score_label.visible and rect.intersects(status_box)):
 				factor=0.
 			if factor>0.:
@@ -742,7 +751,7 @@ func tick(delta:float) -> void:
 	drop_button.visible=held>=0 and not football.active
 	journal_button.visible=not football.active
 	map_view.visible=not conversation.speaker and not football.active and not activity.rehearsal.running
-	score_label.visible=map_view.visible
+	score_label.visible=map_view.visible and not world.compact_hud
 	pass_button.visible=football.squad!=null
 	swap_button.visible=football.squad!=null
 	if held>=0:
@@ -770,6 +779,7 @@ func tick(delta:float) -> void:
 			hint.text="Anstoss · Lauf zum Ball oder warte %d s"%ceili(football.kickoff_left)
 		if football.drill!="": hint.text="Links bewegen  •  Rechts Kamera  •  Menü zum Abbrechen"
 		if notice_time>0: hint.text=notice+"  |  "+hint.text
+		hud.pitch(delta)
 		notice_time=maxf(0,notice_time-delta)
 	else:
 		objective.size.x=770
@@ -787,6 +797,7 @@ func tick(delta:float) -> void:
 			world.action_button.text="Abbrechen"
 			hint.text="Zur Getränkekiste · E bricht ab"
 		_update_objective_marker()
+		hud.field(delta,c)
 
 func _update_objective_marker() -> void:
 	var p:Vector3=summer.target()
@@ -796,6 +807,7 @@ func _update_objective_marker() -> void:
 		marker.modulate=Color("#ffd44d")
 		world_labels.erase(marker)
 		world_labels.push_front(marker)
+	marker.text="◆" if world.compact_hud else "◆ ZIEL"
 	marker.position=p+Vector3.UP*3
 	marker.visible=active
 	if active:

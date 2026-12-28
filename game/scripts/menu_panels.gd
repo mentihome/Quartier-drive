@@ -15,6 +15,7 @@ var preview:Button
 var confirm_exit:Button
 var caption_button:Button
 var speech_button:Button
+var compact_button:Button
 var title:Label
 
 func setup(owner_menu,section:String):
@@ -146,15 +147,24 @@ func options():
 		control.value=menu.volumes[i]
 		control.value_changed.connect(volume.bind(i,display))
 		board.add_child(control)
-	caption_button=button("",36,459,453,58,voice_option.bind(true))
-	speech_button=button("",503,459,395,58,voice_option.bind(false))
+	caption_button=button("",36,459,315,58,voice_option.bind(true))
+	speech_button=button("",361,459,243,58,voice_option.bind(false))
+	compact_button=button("",614,459,284,58,toggle_display)
 	refresh_voice()
 	note.text="Gilt für den Turnierbrief und die Festkasse. Ohne Aufnahme bleibt der Text sichtbar."
 
 func refresh_voice():
 	var speech=w.speech
 	caption_button.text="Untertitel   ·   "+["Bärndütsch","Hochdeutsch","Aus"][speech.mode]
-	speech_button.text="Lokale Stimmen   ·   "+("Ein" if speech.enabled else "Aus")
+	compact_button.text="Anzeige   ·   "+("Kompakt" if w.compact_hud else "Ausführlich")
+	speech_button.text="Stimmen   ·   "+("Ein" if speech.enabled else "Aus")
+
+func toggle_display():
+	w.compact_hud=not w.compact_hud
+	w.life.hud.layout()
+	refresh_voice()
+	note.text="Guthaben und Ruf findest du unter Aufträge. Unter Kasse kannst du speichern." if w.compact_hud else "Ziele, Kontostände und Steuerhinweise bleiben sichtbar."
+	if not menu.save_options():warn()
 
 func voice_option(captions:bool):
 	var speech=w.speech
