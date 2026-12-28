@@ -48,9 +48,12 @@ func run():
 		if "zone" in OS.get_cmdline_user_args(): keys=["cart","patio","stage","hearth","grove","courtyard"]
 		if "detail" in OS.get_cmdline_user_args(): keys=["cart","patio","courtyard","grove","close","trunk","stage"]
 		if "review" in OS.get_cmdline_user_args(): keys=["patio","close","courtyard","stage"]
+		if "picnic" in OS.get_cmdline_user_args(): keys=["bench","dinner","courtyard","grove","stage"]
 		for key in keys:
 			var view:Array={
 				"stage":[w._ground_point(-27,-6,1.74),w._ground_point(-31,1,1.73)],
+				"bench":[w._ground_point(-23.4,-7.5,1.52),w._ground_point(-26,-5,.92)],
+				"dinner":[w._ground_point(-17.7,-5.1,1.38),w._ground_point(-20,-3,1.0)],
 				"patio":[w._ground_point(-6.4,7.4,1.78),w._ground_point(-1,16,2.55)],
 				"close":[w._ground_point(-3.8,12.9,1.64),w._ground_point(-.55,18.2,2.1)],
 				"trunk":[w._ground_point(-23.8,-7.45,1.58),w._ground_point(-25,-10,2.51)],

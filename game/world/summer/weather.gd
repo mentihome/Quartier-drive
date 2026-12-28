@@ -130,7 +130,7 @@ func update_sky(minutes:int,number:int):
 	env.fog_light_color=Color("#15254a").lerp(Color("#bccddc").lerp(Color("#bca798"),evening),day)
 	env.fog_density=(.00096 if RenderingServer.get_current_rendering_method()=="forward_plus" else .00121)+cloud*.003
 	for lamp in kit.lights:
-		lamp.light_energy=(1.-day)*3.4+evening*2.4
+		lamp.light_energy=((1.-day)*3.4+evening*2.4)*float(lamp.get_meta("diffuser",1.))
 		if lamp.position.distance_to(Vector3(-1,lamp.position.y,10))<9.:
 			# Protect the wood highlights and avoid lighting behind the counter.
 			lamp.light_energy*=.56

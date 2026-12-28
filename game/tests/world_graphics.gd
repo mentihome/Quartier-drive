@@ -22,10 +22,14 @@ func run():
 	assert(contacts!=null and contacts.get_size()==Vector2(448,576))
 	for shape in ["shrub","parkOak","parkBark","laneOak","laneBark","edge","fir","RockA","RockB","RockC","louvre","grove","pantiles"]:
 		assert(kit.meshes[shape].get_surface_count()==1)
+	var tables:=0
 	var trees:=0
 	var forest:=0
 	for batch in kit.batches:
 		var instances:MultiMesh=batch[0].multimesh
+		if batch[2]=="PicnicFir":
+			assert(instances.mesh==kit.meshes.PicnicFir)
+			tables+=instances.instance_count
 		if batch[2]=="parkOak":
 			trees+=instances.instance_count
 			# The dummy rendering server does not retain MultiMesh transforms.
@@ -147,11 +151,12 @@ func run():
 	assert(kit.batches.size()==count)
 	var crown:ShaderMaterial=kit.tree_materials.crown
 	var texture=crown.get_shader_parameter("leaves")
+	assert(tables==3 and tables==detail.corridor.PICNIC.size())
 	weather.set_quality(0)
 	assert(crown.shader==preload("res://world/oak/canopy_mobile.gdshader") and crown.get_shader_parameter("leaves")==texture)
 	assert(not weather.sun.shadow_enabled)
 	for batch in kit.batches:
-		if batch[2] in ["EmmeTiles","EmmeSlats","CartFlute","PendantCane"]: assert(not batch[0].visible)
+		if batch[2] in ["EmmeTiles","EmmeSlats","CartFlute","PendantCane","Rivet"]: assert(not batch[0].visible)
 		if batch[2]=="EmmeClay": assert(batch[0].cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 	for item in kit.batches:
 		if item[2]=="bough": assert(item[0].visibility_range_end<=17.)
@@ -160,6 +165,7 @@ func run():
 	assert(crown.shader==preload("res://world/oak/canopy.gdshader") and crown.get_shader_parameter("leaves")==texture)
 	assert(weather.sun.shadow_enabled)
 	for batch in kit.batches:
+		if batch[2]=="Rivet": assert(batch[0].visible)
 		if batch[2]=="EmmeClay": assert(batch[0].cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED)
 	weather.mode=2
 	weather.update_sky(900,1)

@@ -205,3 +205,38 @@ func dress_show(p:Vector3,tier:int):
 			kit.piece(p+Vector3((i-13)*.16,1.05+height*.5,1.52),Vector3(.1,height,.07),[Color("#67dfbf"),Color("#f57997"),LIGHT][i%3],"bulb")
 	program_tier=tier
 	kit.flush()
+
+func tables(points:Array):
+	var source:=preload("res://world/summer/Picnic.glb").instantiate()
+	var timber:=ShaderMaterial.new()
+	timber.shader=preload("res://world/summer/picnic.gdshader")
+	timber.set_shader_parameter("boards",preload("res://world/homes/fir_colour.png"))
+	timber.set_shader_parameter("relief",preload("res://world/homes/fir_relief.png"))
+	kit.tree_materials["PicnicFir"]=timber
+	for key in ["Trestle","Rivet","Stoneware","Glaze"]:
+		var mat:=StandardMaterial3D.new()
+		mat.vertex_color_use_as_albedo=true
+		mat.metallic=.69 if key in ["Trestle","Rivet"] else 0.
+		mat.roughness=.44 if key=="Trestle" else .24
+		kit.tree_materials[key]=mat
+	var palette:={"PicnicFir":Color.WHITE,"Rivet":Color("#b5ab90"),"Trestle":Color("#454341"),
+		"Stoneware":Color("#c6b797"),"LampWick":LIGHT,"Glaze":RED}
+	for part in source.get_children():
+		var key:=String(part.name)
+		kit.meshes[key]=part.mesh
+		for i in points.size():
+			var p:Vector3=world._ground_point(points[i].x,points[i].y)
+			var colour:Color=[RED,Color("#367673"),Color("#97442c")][i%3] if key=="Glaze" else palette[key]
+			var reach:=13 if key=="Rivet" else (24 if key in ["Stoneware","Glaze"] else 65)
+			kit.piece(p,Vector3.ONE,colour,"bulb" if key=="LampWick" else key,Basis.IDENTITY,key,reach)
+	source.free()
+	for point in points:
+		var p:Vector3=world._ground_point(point.x,point.y)
+		var lamp:OmniLight3D=kit.light(p+Vector3(.49,1.03,.09),1.35)
+		lamp.omni_attenuation=.74
+		lamp.set_meta("diffuser",.38)
+		# Adjustable lower tubes follow the local slope without tilting the dishes.
+		for x in [-.8,.8]:
+			for z in [-.82,-.39,.39,.82]:
+				var foot:Vector3=world._ground_point(p.x+x,p.z+z)
+				kit.bar(foot-Vector3.UP*.02,p+Vector3(x,.28,z),.045,Color("#454341"),"Trestle")

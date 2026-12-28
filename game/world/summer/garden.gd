@@ -71,6 +71,22 @@ func build(world,kit):
 			var hue:=Color("#697532").lerp(Color("#b4b65e"),r.randf())
 			k.piece(w._ground_point(q.x,q.y),Vector3(h,h,h),hue,"grass",Basis(Vector3.UP,i),"Fescue",18)
 
+	# Run behind the stage, beyond the wheelchair turning circle and ramp.
+	# An uneven understory lets the distant ridgeline show above the hedge.
+	r.seed=540
+	for i in 29:
+		var x:float=-33.45+i*.46
+		var z:float=5.4+.47*sin(i*.48)+r.randf_range(-.26,.26)
+		var height:float=1.51+.36*sin(i*.78)+r.randf_range(-.29,.24)
+		plant(w._ground_point(x,z),height,i+4)
+		if i%5 in [0,1]:
+			plant(w._ground_point(x+.12,z-.69),height*.54,i+8)
+	for point in preload("res://world/summer/corridor.gd").PICNIC:
+		for i in 76:
+			var q:Vector2=point+Vector2(r.randf_range(-1.02,1.02),(.83 if i%2 else -.83)+r.randf_range(-.2,.2))
+			var hue:=Color("#57632e").lerp(Color("#88964e"),r.randf())
+			k.piece(w._ground_point(q.x,q.y),Vector3(.72,r.randf_range(.31,.66),.72),hue,"grass",Basis(Vector3.UP,i),"Fescue",15)
+
 func festival_beds():
 	# Keep the ramp, pickup, kerb cuts and the centre of the lane open.
 	r.seed=1803
@@ -106,7 +122,7 @@ func fence(a:Vector2,b:Vector2):
 		prev=p
 
 func plant(p:Vector3,h:float,index:int):
-	var near:=(p.x> -34 and p.x< -16 and p.z> -14 and p.z<3) or (p.x> -8 and p.x<5 and p.z>7 and p.z<16)
+	var near:=(p.x> -34 and p.x< -16 and p.z> -14 and p.z<6.5) or (p.x> -8 and p.x<5 and p.z>7 and p.z<16)
 	var shade:=Color("#a8bd59").darkened(.15+.28*r.randf())
 	if near: shade=Color("#699051").lerp(Color("#435d34"),.5+.44*sin(p.z*6.+p.x))
 	k.piece(p+Vector3.UP*h*.46,Vector3(1.02,h*1.07,1.08),shade,"leaf",Basis(Vector3.UP,p.z*3.),"shrub",72)

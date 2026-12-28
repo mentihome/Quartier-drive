@@ -3,6 +3,16 @@
   "purpose": "Asset- und Datenschutzvertrag; keine privaten Dateinamen/Links.",
   "assets": [
     {
+      "id": "festival_tables",
+      "path": "game/world/summer/Picnic.glb",
+      "source": "tools/model_picnic.py",
+      "author": "NEIGHBORS",
+      "license": "Project original, no external assets",
+      "status": "integrated",
+      "lod": "Godot LOD, grouped meshes, low preset drops rivets",
+      "sha256": "80bbd504314b8cb700764f074b228cfd7cc9cf4eb85274b90bb4d1db4e74e3de"
+    },
+    {
       "id": "festival_oak",
       "path": "game/world/oak/oak.glb",
       "author": "EZ Tree, Poly Haven, NEIGHBORS (see SOURCES.md)",

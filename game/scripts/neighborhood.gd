@@ -42,7 +42,7 @@ func setup(w: Node3D) -> void:
 	world.add_child(corridor)
 	corridor.setup(world,kit)
 	preload("res://world/summer/landscape.gd").new().build(w,kit,corridor)
-	for point in corridor.PICNIC: table(point.x,point.y)
+	dressing.tables(corridor.PICNIC)
 	grill(-28,-13)
 	screen(-30,-18)
 	# Keep the existing cart collision and laundry positions.
@@ -131,28 +131,6 @@ func shape(parent:Node3D,pos:Vector3,size:Vector3,color:Color,sphere:bool) -> vo
 	m.material_override=kit.material("lime",color)
 	m.position=pos
 	parent.add_child(m)
-
-func table(x:float,z:float) -> void:
-	var p:Vector3=world._ground_point(x,z)
-	for i in 5:
-		kit.piece(p+Vector3(0,.76,(i-2)*.168),Vector3(2.22,.071,.161),Color("#bf8955").darkened(.06*(i%3)),"timber")
-	for side in [-1,1]:
-		for j in [-1,1]:
-			var leg:Vector3=p+Vector3(side*.8,0,j*.46)
-			kit.bar(world._ground_point(leg.x,leg.z),leg+Vector3(0,.735,-j*.29),.073,STEEL,"lime")
-			var seat:Vector3=p+Vector3(side*.8,0,j*.82)
-			kit.bar(world._ground_point(seat.x,seat.z),seat+Vector3.UP*.43,.065,STEEL,"lime")
-			kit.piece(p+Vector3(0,.43,side*.82+j*.084),Vector3(2.14,.062,.16),Color("#b28053"),"timber")
-		kit.piece(p+Vector3(side*.8,.38,0),Vector3(.07,.068,1.95),STEEL)
-	var lantern:=p+Vector3(.49,.91,.09)
-	kit.piece(lantern,Vector3(.119,.21,.119),GOLD,"bulb",Basis.IDENTITY,"drum")
-	for j in [-1,1]:
-		kit.piece(lantern+Vector3.UP*.11*j,Vector3(.145,.026,.145),STEEL,"lime",Basis.IDENTITY,"drum")
-	kit.light(lantern+Vector3.UP*.12,1.65)
-	for i in 3:
-		var a:=p+Vector3(-.72+i*.43,.81,.22*(1-i%2*2))
-		kit.piece(a,Vector3(.27,.019,.27),WHITE,"lime",Basis.IDENTITY,"drum")
-		kit.piece(a+Vector3(.18,.061,0),Vector3(.087,.14,.087),Color("#9e422a"),"lime",Basis.IDENTITY,"drum")
 
 func grill(x:float,z:float) -> void:
 	var p:Vector3=world._ground_point(x,z)
