@@ -41,6 +41,8 @@ func run():
 		assert(kit.tree_materials.fieldstone.get_shader_parameter(channel).get_width()==1024)
 	assert(kit.material("meadow").get_shader_parameter("sward").get_width()==1024)
 	var shells:=0
+	var skylights:=0
+	var companion_panes:=0
 	var rocks:=0
 	var galleries:=0
 	var awnings:=0
@@ -48,12 +50,23 @@ func run():
 	var asphalt:=0
 	for batch in kit.batches:
 		var count:int=batch[0].multimesh.instance_count
+		if batch[2]=="EmmeSkylight":
+			skylights+=count
+			assert(batch[0].material_override==kit.material("reflective"))
+		if batch[2]=="box" and batch[0].material_override==kit.material("reflective"):
+			companion_panes+=count
+			if DisplayServer.get_name()!="headless":
+				for j in count:
+					var pane:Transform3D=batch[0].multimesh.get_instance_transform(j)
+					# All four pairs face along the lane with the same slight skew.
+					assert(absf(pane.basis.x.normalized().dot(Vector3(.955,0,-.296)))>.999)
 		if batch[2]=="EmmeRender": shells+=count
 		if batch[2] in ["RockA","RockB","RockC"]: rocks+=count
 		if batch[2]=="EmmeGallery": galleries+=count
 		if batch[2]=="EmmeAwning": awnings+=count
 		if batch[2]=="EmmeDormer": dormers+=count
 		if batch[0].material_override==kit.material("gravel_lane"): asphalt+=count
+	assert(skylights==4 and companion_panes==8)
 	assert(shells==4 and dormers==1 and asphalt>20)
 	assert(rocks>60 and galleries==1 and awnings==1)
 	var roof:Mesh=kit.meshes.EmmeClay
@@ -133,12 +146,15 @@ func run():
 	assert(not weather.sun.shadow_enabled)
 	for batch in kit.batches:
 		if batch[2] in ["EmmeTiles","EmmeSlats"]: assert(not batch[0].visible)
+		if batch[2]=="EmmeClay": assert(batch[0].cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 	for item in kit.batches:
 		if item[2]=="bough": assert(item[0].visibility_range_end<=17.)
 		if item[2]=="bloom": assert(item[0].visibility_range_end<=12.)
 	weather.set_quality(2)
 	assert(crown.shader==preload("res://world/oak/canopy.gdshader") and crown.get_shader_parameter("leaves")==texture)
 	assert(weather.sun.shadow_enabled)
+	for batch in kit.batches:
+		if batch[2]=="EmmeClay": assert(batch[0].cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED)
 	weather.mode=2
 	weather.update_sky(900,1)
 	assert(weather.wet and kit.material("gravel").get_shader_parameter("wet")>0)
