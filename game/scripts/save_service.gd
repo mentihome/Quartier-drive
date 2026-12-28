@@ -125,12 +125,52 @@ static func read_file(path:String) -> Dictionary:
 	var data:=_parse(path)
 	return data if valid(data) else {}
 
-static func restore() -> Dictionary:
-	if benchmark:return {}
-	var v:=read_file(PATH)
-	return read_file(PATH+".bak") if v.is_empty() else v
+# Slot 0 keeps the historic filename, backup and importer. The selector
+# contains a number only. An invalid selector must not redirect writes.
+const ACTIVE:="user://summer_active"
+const SLOTS:=6
 
-static func legacy() -> Dictionary:
+static func active_slot()->int:
+	if benchmark or not FileAccess.file_exists(ACTIVE):return 0
+	var value:=FileAccess.get_file_as_string(ACTIVE)
+	for i in SLOTS:
+		if value==str(i):return i
+	return -1
+
+static func slot_path(i:int)->String:
+	return PATH if i==0 else "user://summer_v2_%d.json"%i
+
+static func occupied(i:int)->bool:
+	if benchmark or i<0 or i>=SLOTS:return true
+	for suffix in ["",".bak",".tmp",".prev"]:
+		if FileAccess.file_exists(slot_path(i)+suffix):return true
+	return i==0 and not original_legacy().is_empty()
+
+static func read_slot(i:int)->Dictionary:
+	if benchmark or i<0 or i>=SLOTS:return {}
+	var path:=slot_path(i)
+	var v:=read_file(path)
+	return read_file(path+".bak") if v.is_empty() else v
+
+static func restore()->Dictionary:
+	return read_slot(active_slot())
+
+static func select_slot(i:int,create:bool)->bool:
+	if benchmark or i<0 or i>=SLOTS:return false
+	if create:
+		if occupied(i):return false
+	elif read_slot(i).is_empty() and (i!=0 or original_legacy().is_empty()):return false
+	var f:=FileAccess.open(ACTIVE+".tmp",FileAccess.WRITE)
+	if not f:return false
+	var ok:=f.store_string(str(i))
+	f.close()
+	if not ok or FileAccess.get_file_as_string(ACTIVE+".tmp")!=str(i):return false
+	return DirAccess.rename_absolute(ACTIVE+".tmp",ACTIVE)==OK
+
+static func legacy()->Dictionary:
+	return original_legacy() if active_slot()==0 else {}
+
+static func original_legacy() -> Dictionary:
 	if benchmark:return {}
 	var paths:=["user://"+LEGACY]
 	if not OS.has_feature("mobile"):
@@ -144,7 +184,9 @@ static func legacy() -> Dictionary:
 static func write(data:Dictionary) -> bool:
 	if not valid(data): return false
 	if benchmark:return true
-	var path:=ProjectSettings.globalize_path(PATH)
+	var slot:=active_slot()
+	if slot<0:return false
+	var path:=ProjectSettings.globalize_path(slot_path(slot))
 	var f:=FileAccess.open(path+".tmp",FileAccess.WRITE)
 	if not f: return false
 	var encoded:=JSON.stringify(data)
