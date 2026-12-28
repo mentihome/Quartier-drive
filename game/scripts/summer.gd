@@ -39,16 +39,25 @@ func setup(life:Node) -> void:
 	w=g.world
 	sun=w.find_children("*","DirectionalLight3D",false,false)[0]
 	env=w.find_children("*","WorldEnvironment",false,false)[0].environment
-	var names=JSON.parse_string(FileAccess.get_file_as_string("res://world/private_profiles.json")) if FileAccess.file_exists("res://world/private_profiles.json") else []
+	var names:Array=[]
+	if not g.Saves.benchmark and FileAccess.file_exists("res://world/private_profiles.json"):
+		var data=JSON.parse_string(FileAccess.get_file_as_string("res://world/private_profiles.json"))
+		if data is Array:names=data
 	for i in 12:
 		var n:Dictionary=w.npcs[i]
 		n.id=("adult"+str(i)) if i<6 else ("child"+str(i-6))
-		if i<names.size(): n.name=names[i]
+		if i<names.size(): n.name=str(names[i])
 		n.label.text="• "+n.name
 		n.home=n.base
 	w.npcs[8].home=Vector2(-21,-4.3)
-	w.npcs[10].home=Vector2(-12,-7)
-	w.npcs[11].home=Vector2(-11,-7)
+	# Use separate sections along the 2.70 m footway at the workshop.
+	# Their phases can diverge when one adult is rehearsing on stage.
+	w.npcs[4].radius=.85
+	w.npcs[8].radius=.19
+	w.npcs[10].radius=.65
+	w.npcs[11].radius=.65
+	w.npcs[10].home=Vector2(-12.92,-5.48)
+	w.npcs[11].home=Vector2(-12.41,-3.23)
 	garage=g.doors.size()
 	for entry in [["Garage · Trikots",-2,-72],["Schuppen",-9,-48]]:
 		var p:Vector3=w._ground_point(entry[1],entry[2])
