@@ -32,8 +32,8 @@ Für die Standphase der Erwachsenen tastet Godot beide Fussgelenke eines importi
 
 | Maximum über beide Seiten und alle drei Detailstufen | A vorher | A neu | B vorher | B neu |
 | --- | ---: | ---: | ---: | ---: |
-| Gehen | 18,3 mm | 1,9 mm | 21,1 mm | 3,4 mm |
-| Rennen | 72,6 mm | 4,0 mm | 69,5 mm | 5,1 mm |
+| Gehen | 18,3 mm | 3,4 mm | 21,1 mm | 1,9 mm |
+| Rennen | 72,6 mm | 5,1 mm | 69,5 mm | 4,0 mm |
 
 Der Lauf vor der Gangkorrektur nutzte 54 % bzw. 26 % Standphase. An den interpolierten Rändern wurde der Fuss schon angehoben. Die neuen 50 % bzw. 30 % legen die Grenzen auf ganze Frames. Die Hüfte sitzt im Lauf etwas tiefer, damit das Bein die Zielposition erreichen kann. Die Phasen gelten für die zwei Erwachsenen, die sitzende Rolle folgt ihrem eigenen Profil.
 
