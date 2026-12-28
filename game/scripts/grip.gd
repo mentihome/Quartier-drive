@@ -70,6 +70,14 @@ func _process_modification() -> void:
 		var along := (a*a - b*b + distance*distance) / (2.0*distance)
 		var pole := Vector3(0.65 if side == ".L" else -0.65, -1, -0.25)
 		var bend := (pole - axis * pole.dot(axis)).normalized()
+		# Bias the elbow away from the torso during the turn. The authored
+		# position retains the swing and the offset scales with upper-arm length.
+		if motion and motion.current_animation == "Grill":
+			var outward := Vector3.RIGHT if side == ".L" else Vector3.LEFT
+			var offset := mid - shoulder + outward * a * .65
+			var projected := offset - axis * axis.dot(offset)
+			if projected.length_squared() > 0.000025:
+				bend = projected.normalized()
 		var new_mid := shoulder + axis * along + bend * sqrt(maxf(a*a-along*along, 0))
 		_aim(sk, upper, mid-shoulder, new_mid-shoulder)
 		var now := sk.get_bone_global_pose(finger).origin.lerp(sk.get_bone_global_pose(wrist).origin, 0.23)
