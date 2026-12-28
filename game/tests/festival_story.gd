@@ -44,7 +44,10 @@ func run():
 	await wait_frames(23)
 	click(g.dialog_box.get_child(3))
 	assert(s.state.choices["M18-lights"]=="Türkis" and not w.detail.dressing.till.visible)
+	assert(s.smoke.visible and s.smoke.multimesh.instance_count==12)
+	assert(s.smoke.position.distance_to(w._ground_point(-28,-13,.86))<.01)
 	await watch("C10",37)
+	assert(s.smoke.is_processing() and s.smoke.seconds>0.)
 	await walk(Vector2(-21,-7))
 	await answer(0)
 	await walk(Vector2(-20,-10))
@@ -52,6 +55,8 @@ func run():
 	await walk(Vector2(-20,-10))
 	await walk()
 	assert(s.current()[0]=="M20" and s.Case.pending(s))
+	assert(not s.smoke.visible and not s.smoke.is_processing())
+	assert(s.beacon.position.distance_to(w._ground_point(-31,1,3))<.01)
 	var checkpoint=g.Saves.restore()
 	var balance:int=s.state.club
 	await answer(0)
@@ -103,12 +108,26 @@ func watch(id:String,step:int):
 	if folder.is_empty():
 		film.pause_button.pressed.emit()
 		var t:float=film.elapsed
+		var frozen:float=s.smoke.seconds
 		await wait_frames(5)
-		assert(film.elapsed==t)
+		assert(film.elapsed==t and s.smoke.seconds==frozen)
 		film.pause_button.pressed.emit()
 	var limit:=330
 	while film.scene_id!="":
 		await process_frame
+		if id=="C10" and film.elapsed>1. and film.elapsed<4.5:
+			var view:=root.get_visible_rect()
+			for role in ["adult1","adult4"]:
+				var face:Vector3=g.conversation._eyes(film.actors[role])
+				var pixel:Vector2=film.camera.unproject_position(face)
+				assert(not film.camera.is_position_behind(face))
+				assert(pixel.y>view.size.y*.16 and pixel.y<view.size.y*.68)
+				assert(pixel.x>view.size.x*.12 and pixel.x<view.size.x*.88)
+		if id=="C10" and film.elapsed>16. and film.elapsed<18.:
+			var source:Vector3=s.smoke.position+Vector3.UP*.21
+			var pos:Vector2=film.camera.unproject_position(source)
+			assert(not film.camera.is_position_behind(source))
+			assert(root.get_visible_rect().grow(-66.).has_point(pos))
 		limit-=1
 		assert(limit>0)
 	assert(w.camera.current and w.is_processing_unhandled_input() and w.is_physics_processing())

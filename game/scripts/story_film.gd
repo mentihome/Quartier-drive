@@ -554,7 +554,8 @@ func _empty_till():
 	witness.staged_partner=host.skeleton
 	host.staged_partner=witness.skeleton
 	if elapsed<4.6:
-		_shot(desk+Vector3(1.08-.45*_beat(.2,4.5),1.52,2.21),desk+Vector3(0,.92,0),40)
+		var t:=_beat(.2,4.5)
+		_shot(desk+Vector3(.88-.72*t,1.77-.12*t,3.28-.28*t),desk+Vector3(0,1.2,0),39)
 		_line("C10.till")
 	elif elapsed<9.:
 		_shot(desk+Vector3(.07,1.61,1.23),witness.position+Vector3.UP*.68,37)
@@ -563,5 +564,10 @@ func _empty_till():
 		_shot(desk+Vector3(-.51,1.62,1.24),host.position+Vector3.UP*.71,37)
 		_line("C10.caution")
 	else:
-		_shot(desk+Vector3(.14,1.69,3.+.52*_beat(14.,4.)),desk+Vector3.UP*1.21,45)
+		if elapsed<15.75:
+			_shot(desk+Vector3(.14,1.69,3.18),desk+Vector3.UP*1.21,45)
+		else:
+			# Look past the grill to the tree and the speakers by the till.
+			var t:=_beat(15.75,2.36)
+			_shot(_p(-25.89-.39*t,-17.55+.23*t,1.79),_p(-27.31,-12.45,1.61+.22*t),42)
 		_line("C10.smoke")

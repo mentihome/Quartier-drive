@@ -131,19 +131,11 @@ func setup(life:Node) -> void:
 	night_actor.setup({"shirt":"#496984","hair":"#233141"})
 	w.add_child(night_actor)
 	night_actor.position=w._ground_point(-6,-80,.76)
-	smoke=Node3D.new()
+	smoke=preload("res://scripts/festival_smoke.gd").new()
 	w.add_child(smoke)
-	smoke.position=w._ground_point(-31,1)
-	for i in 5:
-		var puff:=MeshInstance3D.new()
-		puff.mesh=SphereMesh.new()
-		puff.material_override=w._material(Color.DIM_GRAY)
-		puff.position=Vector3(sin(i),2+i,0)
-		puff.scale=Vector3.ONE*(1+i*.45)
-		smoke.add_child(puff)
+	smoke.setup(self)
 	beacon=OmniLight3D.new()
 	w.add_child(beacon)
-	beacon.position=smoke.position+Vector3.UP*3
 	add_child(film)
 	film.setup(self)
 	beacon.omni_range=12
@@ -329,10 +321,12 @@ func refresh() -> void:
 	if state.has("champion"): display+="  ·  "+("Pokal" if state.champion else "Medaille")
 	signboard.text=display if state.badge!="" else ""
 	signboard.modulate=Color.GOLD if state.strip=="Gold" else Color.SKY_BLUE
-	smoke.visible=current()[0]=="M19"
+	smoke.alert(current()[0]=="M19")
+	beacon.position=smoke.position+Vector3.UP*.43 if smoke.visible else w._ground_point(-31,1,3)
+	beacon.omni_range=4.5 if smoke.visible else 12.
 	beacon.visible=smoke.visible or state.choices.has("M18-lights")
 	beacon.light_color=Color.ORANGE_RED if smoke.visible else (Color.PURPLE if state.choices.get("M18-lights")=="Violett" else Color.TEAL)
-	beacon.light_energy=6
+	beacon.light_energy=1.55 if smoke.visible else 6.
 	var night:=dark()
 	old_dark=int(night)
 	sun.light_energy=.13 if night else 1.1
