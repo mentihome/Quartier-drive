@@ -79,7 +79,6 @@ func advance(actor:Node3D,world,dt:float) -> void:
 func _follow_surface(world, dt: float, actor_scale: float) -> void:
 	var surface: Vector3 = world._ground_point(point.x, point.y)
 	var forward := Vector3.FORWARD.rotated(Vector3.UP, yaw)
-	var front := surface + forward * .32
 	floor_query.exclude = [world.player.get_rid()]
 	floor_query.collision_mask = 1
 	var axle := _height_at(world, surface, rise)
@@ -88,17 +87,59 @@ func _follow_surface(world, dt: float, actor_scale: float) -> void:
 	var radius := .325 * actor_scale
 	var reach := .36 * radius
 	var lip := _height_at(world, surface + forward * reach, rise)
-	var tyre := lip - (radius - sqrt(radius * radius - reach * reach))
-	axle += clampf(tyre - axle, 0., .045)
-	rise = move_toward(rise, maxf(0., axle - surface.y), dt * 1.85)
+	# Extra samples only at the two ends of the small stage ramp.
+	var steps = world.detail.stage_stairs
+	var landing := false
+	if is_instance_valid(steps):
+		var offset: Vector3 = surface - steps.base
+		landing = absf(offset.x + 1.69) < .575 and (absf(offset.z + 1.8) < .75 or absf(offset.z + 5.45) < .6)
+	var wheelbase := .403 * actor_scale if landing else .32
+	var front := surface + forward * wheelbase
+	var tyre := lip - _arc_height(radius, reach)
+	# A discrete arc sample can straddle the narrow end face on both
+	# sides. Test the crest itself while a tyre can still touch it.
+	var crest := Vector3.ZERO
+	if landing:
+		# The ramp ends just past the deck edge. On the way down the
+		# rear tyre can still be resting on the first board at the bottom.
+		crest = surface
+		crest.z = steps.base.z - (1.81 if surface.z > steps.base.z - 3. else 5.43)
+		crest.y = _height_at(world, crest, rise)
+		var hub := surface - forward * (.016 * actor_scale)
+		tyre = maxf(tyre, _support(crest, hub, radius))
+	axle += clampf(tyre - axle, 0., .095 if landing else .045)
+	rise = move_toward(rise, maxf(0., axle - surface.y), dt * (2.6 if landing else 1.85))
 	var bow := _height_at(world, front, rise)
-	grade = move_toward(grade, clampf(atan2(bow - axle, .32), -.22, .22), dt * .95)
+	if landing:
+		# During a turn one caster may be on the ramp with the other on the deck.
+		var side := forward.cross(Vector3.UP) * (.234 * actor_scale)
+		for caster: Vector3 in [front + side, front - side]:
+			bow = maxf(bow, _support(crest, caster, .08 * actor_scale))
+			bow = maxf(bow, _height_at(world, caster, rise))
+	var limit := 5.2 if landing else .95
+	var grade_limit := .27 if landing else .22
+	grade = move_toward(grade, clampf(atan2(bow - axle, wheelbase), -grade_limit, grade_limit), dt * limit)
+
+func _support(crest: Vector3, hub: Vector3, radius: float) -> float:
+	# Account for the tilted end face of the 85 mm ramp boards.
+	var distance := maxf(0., absf(crest.z - hub.z) - .007)
+	if distance >= radius: return -INF
+	return crest.y - _arc_height(radius, distance)
+
+func _arc_height(radius: float, distance: float) -> float:
+	return radius - sqrt(radius * radius - distance * distance)
 
 func _height_at(world, point_on_ground: Vector3, elevation: float) -> float:
 	# A short look-up admits ramp seams but rejects tabletops and roofs.
 	floor_query.from = point_on_ground + Vector3.UP * (elevation + .155)
 	floor_query.to = point_on_ground - Vector3.UP * .26
 	var hit: Dictionary = world.get_world_3d().direct_space_state.intersect_ray(floor_query)
-	if hit.is_empty() or hit.normal.y < .95:
-		return point_on_ground.y
-	return hit.position.y
+	# At the seam the end face of the ramp can mask the deck from
+	# the ray. The boards are at 608 mm plus half their 40 mm thickness.
+	var ground: float = hit.position.y if not hit.is_empty() and hit.normal.y >= .95 else point_on_ground.y
+	var steps = world.detail.stage_stairs
+	if is_instance_valid(steps):
+		var offset: Vector3 = point_on_ground - steps.base
+		if absf(offset.x) <= 2.5 and absf(offset.z) <= 1.8 and offset.y + elevation > .46:
+			ground = maxf(ground, steps.base.y + .628)
+	return ground

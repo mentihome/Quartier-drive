@@ -215,3 +215,28 @@ godot --path game --headless --fixed-fps 30 --quit-after 3700 -s res://tests/sta
 ```
 
 Für den Vorher-Wert lief eine zusätzliche Messung mit den alten Skripten und denselben Eingaben. Die Untergrenze im Test liegt bei −20 mm und pro Rolle müssen mindestens 90 Prozent der Messungen innerhalb ±30 mm liegen. Der Test allein belegt keinen lückenlosen Bodenkontakt. In der ergänzenden Messung an der Stufenmitte der Strecke gab es bei Rolle 5 im Abstieg noch zwei aufeinanderfolgende Messungen mit rund 177 mm Abstand über dem Holz. Ausserhalb der drei Trittflächen wird der Abstand zum Podest und Kies hier nicht erfasst. Seitliches Gleiten, andere Schuhe, Sprint und andere Frameraten brauchen eigene Prüfungen. Aufzeichnung mit Godot 4.8 Compatibility und Mesa llvmpipe, ohne Leistungsabnahme auf einem Mobilgerät.
+
+## Rollstuhl über der letzten Bohle
+
+![Fiktive Rollstuhlrolle auf der Bühnenrampe im Quartier, links vor und rechts nach der Korrektur](tyres.jpg)
+
+Die Oberkante des Podests liegt 28 mm über der Kollisionsbox. Beim Wechsel von der geneigten Fläche zur Box konnte der Rollstuhl kurz in der letzten Bohle versinken. Die Griffprüfung erfasste das nicht. Bei derselben Aufnahmefahrt in der Hauptszene mit 15 festen Schritten pro Sekunde sank die grösste gemessene Überschneidung am oberen Übergang von 81,4 mm auf 4,4 mm. Die beiden Aufnahmen stammen aus dem gleichen Kamerawinkel bei der ersten Auffahrt, jeweils Bild 84 der Teststeuerung. Links läuft `7488248`. Die zwei Wegpunkte gelten nur für die Prüfung.
+
+Die Höhenkorrektur nutzt in der Nähe der beiden Rampenenden je eine zusätzliche Abfrage an der Kante und unter jedem der beiden kleinen Räder. Der Radius bestimmt, wie lange der Reifen noch auf der Kante aufliegt. Auf dem Podest berücksichtigt die Figur die sichtbare Bretterhöhe. Der Wegplaner, die Interaktionspunkte, der Spieler und die Physikkörper bleiben unverändert.
+
+Der neue Test prüft am oberen Übergang in beiden Richtungen die verformten Meshpunkte beider Hinterräder sowie die untere Zone des Rahmens mit den kleinen Rädern gegen die Oberseiten der sichtbaren Bretter. Die Messung erfolgt senkrecht zur jeweiligen Fläche, mit Aussparung der Fugen. Vorne zählt das tiefere Rad. Das belegt keine durchgehende Auflage beider Vorderräder. Die Prüfgrenzen sind 20 mm nach unten und 45 mm nach oben.
+
+| Feste Schritte pro Sekunde | Gemessene Posen | Grösste Überschneidung | Grösster Abstand |
+|---|---:|---:|---:|
+| 15 | 57 | 4,03 mm | 35,90 mm |
+| 30 | 115 | 4,41 mm | 35,91 mm |
+| 60 | 231 | 4,41 mm | 35,92 mm |
+
+```sh
+for hz in 15 30 60
+do
+  godot --headless --path game --fixed-fps "$hz" --quit-after 1500 -s res://tests/chair_landing.gd
+done
+```
+
+Am Rampenfuss sind einzelne positive Abstände zur ersten Bohle noch grösser, während ein Reifen auch auf dem Weg stehen kann. Querfahrt, seitliches Kippen, Abstand zu Lautsprecher und Geländer und tatsächlich erreichte Bildraten auf dem Zielgerät bleiben offen.
