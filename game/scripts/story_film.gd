@@ -249,7 +249,18 @@ func _sample() -> void:
 		"C04": _derby()
 		"C05": _missing()
 		"C06": _found()
-	if elapsed>duration-2.0:
+	if scene_id=="C04" and elapsed>=duration-2.0:
+		# A flight to the touchline would travel through the cast and show
+		# the selected player twice. Change cameras under a short fade.
+		var cut:=duration-1.42
+		veil.color.a=_beat(duration-2.0,.48)*(1.-_beat(cut,.6))
+		if elapsed>=cut:
+			for actor in actors.values(): actor.hide()
+			world.avatar.show()
+			caption.text=""
+			camera.global_transform=return_view
+			camera.fov=world.camera.fov
+	elif elapsed>duration-2.0:
 		world.avatar.show()
 		var weight:=_beat(duration-2.0,2.0)
 		camera.global_transform=camera.global_transform.interpolate_with(return_view,weight)
@@ -341,23 +352,33 @@ func _derby():
 	var result:String=story.state.choices.get("derby_result","")
 	var t:=_beat(.25,2.7)
 	var helper:String="adult"+str(world.selected)
-	var captain:=_pose("captain",-43.4-1.18*t,-10,_p(-46,-10),0.,"Walk" if t<1. else "Talk")
-	var player:=_pose(helper,-46.6+1.18*t,-10,captain.position,0.,"Walk" if t<1. else "Smile")
+	var reply:=elapsed>=7.7
+	var captain:=_pose("captain",-43.4-1.18*t,-10,_p(-46,-10),0.,"Walk" if t<1. else ("Smile" if reply else "Talk"))
+	var player:=_pose(helper,-46.6+1.18*t,-10,captain.position,0.,"Walk" if t<1. else ("Talk" if reply else "Smile"))
+	captain.staged_partner=player.skeleton
+	player.staged_partner=captain.skeleton
 	var weight:=_beat(2.74,.61)*(1.-_beat(4.85,.56))
-	var palm:=_p(-45,-10,1.08+.035*sin(8.*elapsed))
+	var centre:=_p(-45,-10,1.08)
+	var palm:=centre+Vector3.UP*.035*sin(8.*elapsed)
 	captain.shake_hand(palm+Vector3.BACK*.018,weight)
 	player.shake_hand(palm-Vector3.BACK*.018,weight)
 	if elapsed<3.:
-		title.text="QUARTIERDERBY   ·   "+result.to_upper()
 		_shot(_p(-45,-3-3*t,3.8-t*2.),_p(-45,-10,1.),51)
-		caption.text="Sieg   ·   +25 QF" if result=="Sieg" else "Abpfiff   ·   "+result
+		caption.text="Quartierderby   ·   "+result+("   ·   +25 QF" if result=="Sieg" else "")
 	elif elapsed<5.4:
-		_shot(palm+Vector3(.35,.34,2.25),palm+Vector3.UP*.23,40.)
+		# Stay on the near side of the eyeline. The score is readable in
+		# the wide shot and clear of both faces here. Do not follow the hands.
+		var move:=_beat(3.,2.4)
+		_shot(centre+Vector3(2.12-.12*move,.37,1.81-.1*move),centre+Vector3.UP*.24,34.)
 		caption.text="Guet gspielt!"
+	elif elapsed<7.7:
+		var close:=_beat(5.4,2.3)
+		_shot(centre+Vector3(-1.41,.5,1.52-.1*close),centre+Vector3(.22,.44,0),33.)
+		caption.text="Itz wüsse mir, wo mir dran si."
 	else:
-		var close:=_beat(5.4,4.6)
-		_shot(_p(-45.94,-8.6-.42*close,1.52),captain.position+Vector3.UP*.69,39.)
-		caption.text="Itz wüsse mir, wo mir dran si." if elapsed<7.7 else "Am Grümpeli gseh mir üs wieder."
+		var close:=_beat(7.7,2.3)
+		_shot(centre+Vector3(1.6,.5,1.17-.15*close),centre+Vector3(-.22,.44,0),33.)
+		caption.text="Am Grümpeli gseh mir üs wieder."
 
 func _missing():
 	var p:Vector3=story.stand.position

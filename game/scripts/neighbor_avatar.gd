@@ -147,10 +147,12 @@ var controlled := false
 var pace := 0.0
 var gesturing := false
 var staged_clip := ""
+var staged_partner: Skeleton3D
 
 func stage_pose(clip:String) -> void:
 	# StoryFilm supplies the same beats to the prototype and the active rig.
 	staged_clip=clip
+	staged_partner=null
 	if not controlled and grip:
 		grip.weight=0.
 		grip.squat=0.
@@ -366,7 +368,7 @@ func _process(delta:float) -> void:
 		var take:=staged_clip if motion.has_animation(staged_clip) else "Idle"
 		Library.animate(model,take,.16)
 		motion.speed_scale=0. if life.summer.film.paused else 1.
-		model.get_meta("gaze").partner=null
+		model.get_meta("gaze").partner=staged_partner
 		model.get_meta("gaze").turn=0.
 		if kitchen:kitchen.hide()
 		var foot:=.76*scale.y
