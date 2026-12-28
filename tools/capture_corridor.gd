@@ -66,6 +66,8 @@ func visit_festival():
 	w.pitch=-.13
 	w.heading=-1.22
 	w._update_camera(1)
+	var stills:="stills" in OS.get_cmdline_user_args()
+	if stills: w.detail.weather.set_quality(2)
 	var record:="dry" not in OS.get_cmdline_user_args()
 	RenderingServer.render_loop_enabled=record
 	var points:=[Vector2(-3,12.2),Vector2(-13,12),Vector2(-13,-10),Vector2(-18,-10),Vector2(-21,-7),Vector2(-23.5,-1),Vector2(-28,-3),Vector2(-34,-6),Vector2(-34,-10),Vector2(-34,-6),Vector2(-28,-3),Vector2(-23.5,-1),Vector2(-21,-7)]
@@ -83,7 +85,10 @@ func visit_festival():
 		elif leg>=8: aim=(Vector2(-29.65,-10.75)-here).normalized()
 		w.heading=lerp_angle(w.heading,atan2(-aim.x,-aim.y),.12)
 		w.move_touch=dir.rotated(w.heading) if i>=29 and not (203<=i and i<225) else Vector2.ZERO
-		if record: await capture("walk-%03d"%i)
+		# Forward+ stills use the same game camera and inputs as the film.
+		var render:=record and (not stills or i in [22,46,149,177,214,260,320,355])
+		RenderingServer.render_loop_enabled=render
+		if render: await capture("walk-%03d"%i)
 		else: await process_frame
 	print("Tour legs ",leg," final ",w.player.position)
 	assert(leg==points.size())
