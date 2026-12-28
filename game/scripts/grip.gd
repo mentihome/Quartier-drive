@@ -32,6 +32,8 @@ func split_crouch(rig: Skeleton3D) -> void:
 
 func _process_modification() -> void:
 	var sk := get_skeleton()
+	var tong := Basis.IDENTITY
+	var grilling := false
 	if not sk:
 		return
 	if motion:
@@ -54,7 +56,15 @@ func _process_modification() -> void:
 				var lift:=maxf(0.,grate_y+.032-tip.y)
 				tool.origin+=sk.global_basis.inverse()*Vector3.UP*lift
 				sk.set_bone_global_pose(handle,tool)
-			targets={".R":sk.to_global(tool.origin)}
+			grilling = tool.basis.y.length() > .01 and sk.find_bone("finger5-1.R") >= 0 and sk.find_bone("finger2-1.R") >= 0
+			var anchor := tool.origin
+			if grilling:
+				tong = _handle_frame(tool.basis.y)
+				# The palm sits outside both rails. Follow the narrower
+				# cross section by 3 mm as the tool turns.
+				var turn := tool.basis.x.normalized().x
+				anchor += tong * Vector3(.023, .009, .047 + .003 * turn * turn)
+			targets={".R":sk.to_global(anchor)}
 			weight=smoothstep(.85,1.,tool.basis.get_scale().y)
 			var wing:=sk.find_bone("Wing")
 			if wing>=0 and weight>0:
@@ -86,17 +96,42 @@ func _process_modification() -> void:
 		# Approach the box from outside the knees. At both ends the arc
 		# vanishes so we keep the authored rest pose and the exact grip.
 		var wrist_basis := sk.get_bone_global_pose(wrist).basis
-		if crate_transfer:
-			wrist_basis = _grasp_basis(sk, side, hand, palm, wrist_basis)
-			var local_palm := sk.get_bone_global_pose(wrist).basis.inverse() * (palm - hand)
+		var orient_wrist := crate_transfer or grilling
+		if orient_wrist:
+			var desired: Basis
+			if grilling:
+				# Diagonal power grip keeps the wrist in line with the arm.
+				var lean := tong * Basis(Vector3.BACK, -.60)
+				desired = Basis.looking_at(lean.x, lean.y)
+			else:
+				# Leave room for the wrist over the near corner on a long set-down.
+				var tilt := .19 * squat * smoothstep(.78, .98, box_depth)
+				desired = Basis.looking_at(Vector3(-tilt if side == ".L" else tilt, -.45, 1.), Vector3.UP)
+			var local_palm := wrist_basis.inverse() * (palm - hand)
+			wrist_basis = _grasp_basis(sk, side, hand, palm, wrist_basis, desired)
 			goal -= wrist_basis * local_palm
+		if crate_transfer:
 			# Keep the wrist outside the knee until it reaches the handle.
 			var near := 1. - smoothstep(.50, .73, box_depth)
 			var arc := lerpf(weight, weight * weight * weight, near * squat)
 			var withdraw := sin(PI * smoothstep(.64, 1., weight))
 			goal += outward * a * (.66 * sin(PI * arc) + .135 * withdraw)
 		var axis := (goal - shoulder).normalized()
-		var b := mid.distance_to(hand if crate_transfer else palm)
+		var b := mid.distance_to(hand if orient_wrist else palm)
+		if grilling:
+			# At full extension pull the two props back together, without
+			# stretching either arm bone or moving the player.
+			var vec := goal - shoulder
+			var correction := (vec.limit_length(a + b - .01) - vec) * weight
+			if not correction.is_zero_approx():
+				goal += correction
+				targets[side] += sk.global_basis * correction
+				for item in ["Tongs", "Wing"]:
+					var id := sk.find_bone(item)
+					if id < 0: continue
+					var obj := sk.get_bone_global_pose(id)
+					obj.origin += correction
+					sk.set_bone_global_pose(id, obj)
 		var distance := clampf(shoulder.distance_to(goal), absf(a-b)+0.001, a+b-0.001)
 		# Keep the elbow soft during the approach. Release the reach limit
 		# before the hand needs to take the full load.
@@ -109,7 +144,7 @@ func _process_modification() -> void:
 		# Bias the elbow away from the torso during the turn. The authored
 		# position retains the swing and the offset scales with upper-arm length.
 		if crate_transfer or (motion and motion.current_animation == "Grill"):
-			var bias := .74 * sqrt(weight) if crate_transfer else .65
+			var bias := .74 * sqrt(weight) if crate_transfer else .41
 			var offset := mid - shoulder + outward * a * bias
 			if crate_transfer:
 				# Steer the elbow out of the knee's path while the wrist
@@ -127,22 +162,61 @@ func _process_modification() -> void:
 		var new_mid := shoulder + axis * along + bend * sqrt(maxf(a*a-along*along, 0))
 		_aim(sk, upper, mid-shoulder, new_mid-shoulder)
 		var now := sk.get_bone_global_pose(finger).origin.lerp(sk.get_bone_global_pose(wrist).origin, 0.23)
-		if crate_transfer:
+		if orient_wrist:
 			now = sk.get_bone_global_pose(wrist).origin
 		_aim(sk, elbow, now-new_mid, shoulder+axis*distance-new_mid)
-		if crate_transfer:
+		if orient_wrist:
 			var pose := sk.get_bone_global_pose(wrist)
 			pose.basis = wrist_basis
 			sk.set_bone_global_pose(wrist, pose)
-			_curl_fingers(sk, side, outward)
+			if grilling:
+				_wrap_tongs(sk, tong, sk.get_bone_global_pose(sk.find_bone("Tongs")).origin)
+			else:
+				_curl_fingers(sk, side, outward)
 		contacts[side] = sk.to_global(sk.get_bone_global_pose(finger).origin.lerp(sk.get_bone_global_pose(wrist).origin, 0.23))
 
 		if rings.has(side):
 			_close_hand(sk,side,rings[side])
 
-# Match the knuckle line to the wall of the crate. Blend before
+# Frame fixed to the long axis of the tongs. The two rails exchange
+# sides when the food turns. Do not flip the wrist with them.
+func _handle_frame(axis: Vector3) -> Basis:
+	var along := axis.normalized()
+	var reference := Vector3.UP if absf(along.x) > .99 else Vector3.RIGHT
+	var across := reference.slide(along).normalized()
+	var level := Basis(across, along, across.cross(along))
+	return level * Basis(Vector3.UP, -.85)
+
+# Local joint guides in metres. The thumb opposes the fingertips.
+# Fan the shorter fingers outward to clear the flared end of the grip.
+func _wrap_tongs(sk: Skeleton3D, frame: Basis, centre: Vector3) -> void:
+	for digit in range(1, 6):
+		var u := (digit - 2.) / 3.
+		for part in range(1, 4):
+			var bone := sk.find_bone("finger%d-%d.R" % [digit, part])
+			if bone < 0: break
+			var pose := sk.get_bone_global_pose(bone)
+			var point := frame.transposed() * (pose.origin - centre)
+			var aim: Vector3
+			if digit == 1:
+				match part:
+					1: aim = Vector3(-.056, .070, .028)
+					2: aim = Vector3(-.046, .051, -.024)
+					3: aim = Vector3(-.018, .036, -.029)
+			else:
+				var y := .027 - .061*u
+				match part:
+					1: aim = Vector3(.042 + .044*u*u*u, y, .009)
+					2: aim = Vector3(.030 + .031*u*u, y, -.024)
+					3: aim = Vector3(.024*u, y, -.030)
+			if aim.is_equal_approx(point): break
+			var delta := Quaternion(pose.basis.y.normalized(), frame * (aim - point).normalized())
+			pose.basis = Basis(Quaternion.IDENTITY.slerp(delta, weight)) * pose.basis
+			sk.set_bone_global_pose(bone, pose)
+
+# Match the knuckle line to the grip. Blend before
 # solving the elbow so the wrist still places the palm on target.
-func _grasp_basis(sk: Skeleton3D, side: String, hand: Vector3, palm: Vector3, base: Basis) -> Basis:
+func _grasp_basis(sk: Skeleton3D, side: String, hand: Vector3, palm: Vector3, base: Basis, desired: Basis) -> Basis:
 	var index := sk.find_bone("finger2-1" + side)
 	var little := sk.find_bone("finger5-1" + side)
 	if mini(index, little) < 0 or hand.is_equal_approx(palm): return base
@@ -150,9 +224,6 @@ func _grasp_basis(sk: Skeleton3D, side: String, hand: Vector3, palm: Vector3, ba
 	var direction := (palm - hand).normalized()
 	if direction.cross(line).length_squared() < .000001: return base
 	var current := Basis.looking_at(direction, line)
-	# Leave room for the wrist over the near corner on a long set-down.
-	var tilt := .19 * squat * smoothstep(.78, .98, box_depth)
-	var desired := Basis.looking_at(Vector3(-tilt if side == ".L" else tilt, -.45, 1.), Vector3.UP)
 	var rotation := (desired * current.inverse()).get_rotation_quaternion()
 	return Basis(Quaternion.IDENTITY.slerp(rotation, weight)) * base
 

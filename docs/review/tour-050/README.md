@@ -221,3 +221,14 @@ Die erste Prüfung beginnt mit zwei geraden Wegen aus unterschiedlichen Abständ
 In der Seitenaufnahme von 2a19181 verschwand im Vorschwingen ein Schuh im Holz. Das Anheben berücksichtigt jetzt den Abstand von Ferse, Mitte und Spitze zur jeweils nächsten Kante. Die Bewegung beginnt bis zu 12 cm vor der Kante. Sie bleibt auch aktiv, wenn sich die Hüfte senkt. Die Bewegung der Spielerkapsel und die Stufenmasse bleiben gleich.
 
 Mit `--all-roles` wechselt die Prüfung über das Figurenmenü durch alle sechs Erwachsenen. Sie misst drei geschätzte Sohlenpunkte nach der Beinkorrektur an den harten Stufengrenzen. Pro Figur müssen mehr als 450 Messpunkte erfasst sein. Eine Unterschreitung um mehr als 25 mm schlägt fehl. Ohne die Option laufen beide schrägen Wege mit der ersten Figur. Die Messung deckt weder die vollständige Schuhoberfläche noch einen Sprint, Körperdrehungen am Rand oder private Modelle ab.
+
+## Griff um die Grillzange
+
+Der erweiterte Kontaktversuch aus [#27 bei 86548c0](https://github.com/mentihome/Quartier-drive/commit/86548c0) deckte in 1506b40 eine Überschneidung zwischen Handrücken und Zange auf. Ein Zielpunkt in der Hand lag zwar auf der Griffachse, die Finger blieben aber offen. Jetzt orientiert sich die rechte Hand an der Längsachse. Sie schliesst sich mit dem Daumen gegenüber den Fingern um beide Schienen. Die Schulterbewegung beim Kistengriff und die Knie- und Hüftführung aus #21 bleiben erhalten. Die Änderung am Quergreifen aus ad4eabd gehört zur engeren Kniehaltung auf dem anderen Branch.
+
+```sh
+XDG_DATA_HOME=$(mktemp -d) godot --headless --path game --fixed-fps 60 -s tests/grill_contact.gd
+XDG_DATA_HOME=$(mktemp -d) godot --headless --path game --fixed-fps 15 -s tests/free_grill.gd --quit-after 1800
+```
+
+Der erste Test verformt die Punkte der Hand mit den aktuellen Knochentransformationen. Er vergleicht die Haut in 85 Posen je Rolle mit den beiden Schienenachsen und misst den Handgelenkwinkel. Der zweite prüft die Übung mit Bedienung und Abbruch in der Hauptszene. Die sechs öffentlichen Erwachsenen ergaben zwischen 9,34 und 13,67 mm von der jeweils nächsten Schienenachse zum nächstliegenden Hautpunkt. Der Aussenradius beträgt 9 mm. Ein Luftspalt und Schnittpunkte zwischen den Stichproben bleiben möglich. Der Unterarm dreht sich noch zu wenig mit der Zange mit.

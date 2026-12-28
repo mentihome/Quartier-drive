@@ -1,5 +1,7 @@
 # Changelog
 
+- **0.5.0 · PR #21** – Die Hand schliesst sich in der Grillübung um die Zange. Der neue Test aus #27 misst die verformte Handoberfläche an beiden Griffschienen.
+
 - **0.5.0 · PR #21** – Die [Sohlenprüfung an den Stufen](docs/review/tour-050/README.md#fussbewegung-über-die-stufenkante) umfasst jetzt auch den schwingenden Fuss und die sechs spielbaren Erwachsenen.
 
 - **0.5.0 · PR #21** – Der dreistufige Bühnenaufgang aus #27 trägt die Spielfigur. Die Füsse verwenden die sichtbaren Tritthöhen. Zusätzliche Prüfung aus zwei schrägen Richtungen und beim Rückweg.
