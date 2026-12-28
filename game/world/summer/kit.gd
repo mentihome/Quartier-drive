@@ -34,6 +34,15 @@ func material(kind:String, color:Color = Color.WHITE) -> ShaderMaterial:
 	var key := kind + color.to_html()
 	if materials.has(key): return materials[key]
 	var m := ShaderMaterial.new()
+	if kind=="gravel_lane":
+		m.shader=preload("res://world/homes/lane.gdshader")
+		m.set_shader_parameter("aggregate",DATA.gravel)
+		materials[key]=m
+		return m
+	if kind=="glass_house":
+		m.shader=preload("res://world/homes/pane.gdshader")
+		materials[key]=m
+		return m
 	m.shader = SURFACE
 	var texture_name := kind if DATA.has(kind) else "lime"
 	if kind=="bark": texture_name="timber"
@@ -54,6 +63,10 @@ func material(kind:String, color:Color = Color.WHITE) -> ShaderMaterial:
 	return m
 
 func piece(p:Vector3, size:Vector3, color:Color, kind:="lime", rot:=Basis.IDENTITY, shape:="box", reach:=65):
+	# The existing 2.70 m footway and 2.25 m cross streets share the
+	# same 23 mm surface. Leave kerbs, paths and concrete foundations alone.
+	if kind=="gravel" and shape=="box" and is_equal_approx(size.y,.023) and (is_equal_approx(size.x,2.7) or is_equal_approx(size.x,2.25)):
+		kind="gravel_lane"
 	var span:=128. if reach>380 else (13. if shape in ["tuft","bough","bloom"] else 32.)
 	var cell := Vector2i(floori(p.x/span),floori(p.z/span))
 	var key := str([cell,kind,shape,reach])
@@ -81,7 +94,7 @@ func flush():
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = mm
 		node.material_override = tree_materials[group[0]] if tree_materials.has(group[0]) else material(group[0])
-		if group[0] in ["grass","bulb"] or group[1] in ["bloom","pantiles"] or group[2]>300:
+		if group[0] in ["grass","bulb"] or group[1] in ["bloom","pantiles","EmmeTiles","EmmeSlats"] or group[2]>300:
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(node)
 		batches.append([node,group[2],group[1]])
@@ -101,7 +114,7 @@ func set_quality(level:int):
 	for item in batches:
 		if item[2] in ["parkOak","parkBark","laneOak","laneBark"]:
 			item[0].lod_bias=[.25,.65,1.][level]
-		if item[2]=="pantiles": item[0].visible=level>0
+		if item[2] in ["pantiles","EmmeTiles","EmmeSlats"]: item[0].visible=level>0
 		var reach:float=item[1]*[.55,1.,1.5][level] if item[1]<400 else item[1]
 		# Keep the solid hedge behind the expensive leaf sprays.
 		if item[2]=="bough": reach=minf(reach,[17.,32.,54.][level])
