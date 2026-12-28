@@ -41,7 +41,13 @@ func run() -> void:
 			view._zoom()
 			var edge: Vector2 = view.camera.unproject_position(Vector3(0, -.07, .52))
 			assert(view.plinth.visible and edge.y > 0 and edge.y < view.skill.position.y)
+			assert(view.shade.used >= 3 and view.shade.used <= 5)
+			for stamp in view.shade.used:
+				var contact: Transform3D = view.shade.multimesh.get_instance_transform(stamp)
+				var radius := Vector2(contact.origin.x, contact.origin.z).length()
+				assert(contact.is_finite() and radius + contact.basis.z.length() * .5 <= .521)
 			view._zoom()
+			assert(view.shade.multimesh.visible_instance_count == 0)
 			assert(not view.plinth.visible and portrait.is_equal_approx(view.camera.transform))
 	world._start_play()
 	var life=world.life
