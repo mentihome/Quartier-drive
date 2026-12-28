@@ -15,6 +15,9 @@ class CharacterEngine(unittest.TestCase):
         crawl = dict(actions(False, True, False, 1))
         self.assertTrue(set(crawl) <= set(adult))
         self.assertLess(child["Walk"], adult["Walk"])
+        for clips in (adult, child):
+            self.assertEqual(clips["Walk"] % 4, 0)
+            self.assertEqual(3 * clips["Run"] % 20, 0)
         self.assertNotIn("Grill", child)
         self.assertNotIn("Jump", seated)
         self.assertNotIn("Carry", crawl)

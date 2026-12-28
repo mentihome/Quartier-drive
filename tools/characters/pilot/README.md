@@ -38,3 +38,13 @@ Die Aufnahmen benötigen einen Grafikbildschirm. Der Test verwendet dieselbe Hau
 Der Adapter bringt die FBX-Bindepose in das metrische Koordinatensystem des bisherigen Biped-Skeletts. Er bildet Gliedmassen, Finger und Gesichtseinflüsse auf die alten Knochen ab. Die bereits animierten Geräte und Handziele bleiben am Rig. Das Spiel liest die eingebetteten Clips. Der Godot-Test überträgt zusätzlich einen Gehclip der gebündelten Figur mit `SkeletonProfileHumanoid` und `BoneMap` auf die kompatible Ruhepose. Es gibt keinen universellen Import beliebiger FBX-Rigs. Andere Assets benötigen geprüfte Achsen, Gelenkzuordnungen, Hand- und Fussanker sowie eigene Materialmasken. Andere Augen und Haare benötigen gegebenenfalls zusätzliche Geometrie und eigene Materialien.
 
 Die Texturen enthalten Albedo, Normalen und Glanz. Die Rauheit ist aus dem Glanz geschätzt. Die Haar- und Augenanteile befinden sich im Kopfatlas. Die niedrigen Stufen nutzen verringerte Texturgrössen und eine Vereinfachung mit geschütztem Kopfbereich. Der Export begrenzt die Einflüsse nach der Vereinfachung auf vier Gewichte. Die drei GLBs verwenden die bestehende Auswahl für Spielende und NPCs. Eine distanzabhängige Umschaltung während eines Clips wird hier nicht eingeführt.
+
+## Lokale Prüfung der zwölf Rollen
+
+Im Projektstamm mit einem separaten Testprofil und vollständiger Werkstatt ausführen.
+
+```sh
+godot --headless --path game -s "$PWD/tools/characters/check_portraits.gd" -- --roster
+```
+
+Der Test liest die lokale Zuordnung, erwartet zwölf verschiedene Slots und prüft alle drei GLBs je Rolle. Er prüft Rollstuhlachsen, Kieferbewegung und Blinzeln. Bei gehenden Figuren misst er die Abweichung beider Knöchel vom erwarteten Weg während der Standphase auf einer geraden, ebenen Strecke. Ab 1 cm endet der Test mit einem Fehler. Kurven, unebenes Gelände, Übergänge und sichtbare Verformungen erfordern weiterhin eine Sichtprüfung. Alte Exporte mit abweichender FBX-Bildrate oder früheren Schrittweiten müssen neu aufgebaut werden. Ohne `--roster` bleibt der Test bei den drei synthetischen Profilen. Lokale Daten und Aufnahmen bleiben ausserhalb von Git und CI.

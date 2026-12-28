@@ -13,8 +13,12 @@ for obj in list(bpy.context.scene.objects):
     if obj not in (rig, bpy.data.objects["Kitchen"]):
         bpy.data.objects.remove(obj, do_unlink=True)
 existing_images = set(bpy.data.images)
+# FBX imports can replace the animation clock even with use_anim disabled.
+render = bpy.context.scene.render
+clock = render.fps, render.fps_base
 bpy.ops.import_scene.fbx(filepath=str(source / "Male_Adult_20.fbx"), use_anim=False,
                          use_image_search=False)
+render.fps, render.fps_base = clock
 # Only the separately verified maps are used. Do not retain obsolete TGA
 # material references from the FBX in the packaged artist file.
 for image in set(bpy.data.images) - existing_images:
