@@ -100,6 +100,7 @@ func _load_map() -> void:
 		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 		if parsed is Dictionary:
 			map_data = parsed
+	terrace.build(_source_height)
 	_make_terrain()
 	for road in map_data.get("roads", []):
 		for i in range(road.points.size() - 1):
@@ -422,7 +423,14 @@ func _update_camera(delta: float) -> void:
 	var aim:=target+shoulder*orbit.dot(shoulder)*(_arm_length/orbit.length())
 	camera.look_at(aim)
 
+var terrace:=preload("res://world/summer/terrace.gd").new()
+
 func _height(x: float,z: float) -> float:
+	if terrace.contains(x,z) and not terrace.rows.is_empty():
+		return terrace.sample(x,z)
+	return _source_height(x,z)
+
+func _source_height(x: float,z: float) -> float:
 	if not map_data.has("terrain"):
 		return 0.0
 	var heights: Array = map_data.terrain.heights
@@ -448,12 +456,16 @@ func _make_terrain() -> void:
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for z in range(-250,250,10):
 		for x in range(-250,250,10):
-			var a := _ground_point(x,z)
-			var b := _ground_point(x+10,z)
-			var c := _ground_point(x,z+10)
-			var d := _ground_point(x+10,z+10)
-			for v in [a,b,c,b,d,c]:
-				surface.add_vertex(v)
+			var step:=1 if terrace.contains(x,z) else 10
+			for j in range(z,z+10,step):
+				for i in range(x,x+10,step):
+					var a := _ground_point(i,j)
+					var b := _ground_point(i+step,j)
+					var c := _ground_point(i,j+step)
+					var d := _ground_point(i+step,j+step)
+					for v in [a,b,c,b,d,c]:
+						surface.add_vertex(v)
+	surface.index()
 	surface.generate_normals()
 	var mesh := MeshInstance3D.new()
 	mesh.mesh = surface.commit()

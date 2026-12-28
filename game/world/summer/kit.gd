@@ -35,11 +35,13 @@ func material(kind:String, color:Color = Color.WHITE) -> ShaderMaterial:
 	var m := ShaderMaterial.new()
 	m.shader = SURFACE
 	var texture_name := kind if DATA.has(kind) else "lime"
+	if kind=="bark": texture_name="timber"
 	if kind in ["leaf","grass"]: texture_name = "meadow"
 	m.set_shader_parameter("surface_data",DATA[texture_name])
 	m.set_shader_parameter("tint",color)
 	m.set_shader_parameter("glass",kind=="glass")
 	m.set_shader_parameter("boards",kind=="timber")
+	m.set_shader_parameter("bark",kind=="bark")
 	m.set_shader_parameter("lawn",kind=="meadow")
 	m.set_shader_parameter("roof",kind=="clay")
 	m.set_shader_parameter("windy",kind in ["grass","leaf"])
@@ -48,7 +50,8 @@ func material(kind:String, color:Color = Color.WHITE) -> ShaderMaterial:
 	return m
 
 func piece(p:Vector3, size:Vector3, color:Color, kind:="lime", rot:=Basis.IDENTITY, shape:="box", reach:=65):
-	var cell := Vector2i(floori(p.x/32),floori(p.z/32))
+	var span:=13. if shape in ["tuft","bough","bloom"] else 32.
+	var cell := Vector2i(floori(p.x/span),floori(p.z/span))
 	var key := str([cell,kind,shape,reach])
 	if not groups_pending.has(key):
 		groups_pending[key] = [kind,shape,reach,[]]
@@ -86,7 +89,8 @@ func set_quality(level:int):
 	for item in batches:
 		item[0].visibility_range_end = item[1]*[.55,1.,1.5][level] if item[1]<400 else item[1]
 		item[0].visibility_range_end_margin = 2.
-		if item[2] in ["sprig","tuft"]:
+		if item[2] in ["sprig","tuft","bough","bloom"]:
+			if item[2]=="bough": item[0].cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if level==2 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var mm:MultiMesh=item[0].multimesh
 			mm.visible_instance_count=ceili(mm.instance_count*[.44,.78,1.][level])
 

@@ -75,6 +75,7 @@ func cart(p:Vector3):
 	kit.light(p+Vector3.UP*1.96,4)
 
 func platform(p:Vector3,large:bool):
+	if not large: apron(p)
 	# The story creates its two solid wing blocks. Cap them at their local elevations.
 	if large:
 		for side in [-1,1]:
@@ -104,3 +105,45 @@ func platform(p:Vector3,large:bool):
 	kit.piece(desk+Vector3.UP*.96,Vector3(.52,.22,.39),Color("#456457"))
 	kit.piece(desk+Vector3(0,.98,-.2),Vector3(.29,.04,.04),LINEN)
 	kit.piece(desk+Vector3(.55,.89,0),Vector3(.29,.05,.4),LINEN)
+
+func apron(p:Vector3):
+	# Access from the left of the steps. Keep the stage interaction point free.
+	var start:Vector3=world._ground_point(p.x-1.69,p.z-5.45,.046)
+	var end:=p+Vector3(-1.69,.625,-1.79)
+	var axis:=(end-start).normalized()
+	var rot:=Basis.looking_at(axis)
+	var ramp:=StaticBody3D.new()
+	var collision:=CollisionShape3D.new()
+	var box:=BoxShape3D.new()
+	box.size=Vector3(1.15,.09,start.distance_to(end))
+	collision.shape=box
+	ramp.add_child(collision)
+	ramp.transform=Transform3D(rot,(start+end)*.5)
+	world.add_child(ramp)
+	for i in 24:
+		var q:=start.lerp(end,(i+.5)/24.)
+		kit.piece(q,Vector3(1.15,.085,start.distance_to(end)/24.-.006),OAK.lightened(.035*(i%4)),"timber",rot)
+	for side in [-1,1]:
+		var offset:=Vector3(side*.56,.8,0)
+		kit.bar(start+offset,end+offset,.06,OAK)
+		for i in 5:
+			var q:=start.lerp(end,i*.25)+offset
+			kit.bar(q,world._ground_point(q.x,q.z,-.07),.068,OAK)
+			kit.piece(q+Vector3.UP*.06,Vector3(.09,.12,.09),LIGHT,"bulb",Basis.IDENTITY,"round")
+	for i in 23:
+		kit.piece(p+Vector3((i-11)*.215,.295,-1.83),Vector3(.208,.59,.064),OAK.darkened(.045*(i%4)),"timber")
+	for i in 3:
+		for j in 7:
+			kit.piece(p+Vector3((j-3)*.272,.143+i*.2,-2.79+i*.34),Vector3(.082,.053,.05),LIGHT,"bulb")
+	for j in 12:
+		kit.piece(p+Vector3((j-5.5)*.465,3.07,0),Vector3(.103,.18,4.23),OAK,"timber")
+	for side in [-1,1]:
+		for z in [-1.58,1.55]:
+			var edge:=p+Vector3(side*2.35,2.18,z)
+			kit.bar(edge,edge+Vector3(0,.86,-z*.57),.11,OAK)
+	for i in 4:
+		var q:=p+Vector3(1.72,2.28,-1.62+i*.83)
+		kit.bar(q,q+Vector3.UP*.77,.018,IRON)
+		kit.piece(q,Vector3(.26,.34,.26),LIGHT,"bulb",Basis.IDENTITY,"round")
+		for j in 5:
+			kit.piece(q+Vector3.UP*(j-2)*.055,Vector3(.268,.014,.268),OAK,"timber",Basis.IDENTITY,"drum")

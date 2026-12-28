@@ -13,8 +13,8 @@ func build(world,kit,corridor):
 	k.meshes["sprig"]=sprig()
 	k.meshes["fir"]=conifer()
 	hills()
-	tree(-25,4,9.8)
-	for v in [Vector2(-27,17),Vector2(-21,-10),Vector2(25,-42),Vector2(25,-20),Vector2(22,5),Vector2(23,26),Vector2(-47,19),Vector2(-48,3),Vector2(-17,-56),Vector2(-16,-17),Vector2(-16,-43),Vector2(-17,18)]:
+	preload("res://world/summer/garden.gd").new().build(w,k)
+	for v in [Vector2(25,-42),Vector2(25,-20),Vector2(22,5),Vector2(23,26)]:
 		tree(v.x,v.y,rng.randf_range(5.4,7.3))
 	for i in 460:
 		var v:=Vector2(rng.randf_range(38,145),rng.randf_range(-59,110))
@@ -41,6 +41,7 @@ func build(world,kit,corridor):
 		if x>-19 and x<20 and z>8 and z<21: continue
 		if x<-12 and z>2 and z<24 and corridor.on_path(Vector2(x,z)): continue
 		var h:=rng.randf_range(.08,.28)
+		if absf(x+35)<6.3 and absf(z-26)<4.2: continue
 		if x>-44 and x<-17 and z>-10 and z<34: h*=.35
 		k.piece(w._ground_point(x,z),Vector3(.43,h,.43),Color("#9eb846").darkened(rng.randf()*.3),"grass",Basis(Vector3.UP,rng.randf()*TAU),"tuft",32)
 		if i%22==0 and h>.14:
@@ -64,7 +65,7 @@ func bush(pos:Vector2,index:int):
 	for i in 7:
 		var a:=p+Vector3(rng.randf()*.68-.34,h*.79+rng.randf()*.22,rng.randf()*.6-.3)
 		var flower:Color=[Color("#f4bbac"),Color("#f5e7ca"),Color("#e45d80"),Color("#b494e4")][index]
-		k.piece(a,Vector3(.16,.16,.16),flower,"leaf",Basis.IDENTITY,"round",40)
+		k.piece(a,Vector3(.175,.175,.175),flower,"leaf",Basis.IDENTITY,"bloom",40)
 	k.piece(p+Vector3(-.37,.06,.14),Vector3(.28,.23,.36),Color("#938a7c"),"gravel",Basis.IDENTITY,"round",46)
 
 func tree(x:float,z:float,h:float):

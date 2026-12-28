@@ -16,7 +16,7 @@ func setup(w:Node3D,kit):
 	var approach:=Vector2(-23.5,10)
 	pave(kit,[Vector2(-13,4),junction,Vector2(-23.8,4)])
 	pave(kit,[junction,turn,approach,Vector2(-23.5,13)])
-	pave(kit,[Vector2(-23.5,13),Vector2(-24.4,18.3),Vector2(-30,20.5),Vector2(-34,22)])
+	pave(kit,[Vector2(-23.5,13),Vector2(-24.4,18.3),Vector2(-30,20.5),Vector2(-34,21.05)])
 	pave(kit,[Vector2(-24.4,18.3),Vector2(-28,12.25),Vector2(-30,12.25)])
 	# Leave room for child0's turning circle, including the outside wheel.
 	var court:=Vector2(-23.5,13)
@@ -67,6 +67,10 @@ func pave(kit,points:Array):
 	paths.append(PackedVector2Array(points))
 	var surface:=SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+	for corner in points:
+		for j in 20:
+			for v in [Vector2.ZERO,Vector2.from_angle(j*PI*.1)*.9,Vector2.from_angle((j+1)*PI*.1)*.9]:
+				surface.add_vertex(world._ground_point(corner.x+v.x,corner.y+v.y,.033))
 	for i in range(1,points.size()):
 		var a:Vector2=points[i-1]
 		var b:Vector2=points[i]

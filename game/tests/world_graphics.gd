@@ -26,6 +26,28 @@ func run():
 	summer.state.choices["M12-build"]="Kleine Bühne"
 	summer.refresh()
 	assert(summer.built and kit.batches.size()>original)
+	await physics_frame
+	await physics_frame
+	var space=w.get_world_3d().direct_space_state
+	var lo:=INF
+	var hi:=-INF
+	var error:=0.
+	for i in 25:
+		for j in 17:
+			var x:float=-41.+i*.5
+			var z:float=22.+j*.5
+			var raw:float=w._source_height(x,z)
+			lo=minf(lo,raw)
+			hi=maxf(hi,raw)
+			var spot:Vector3=w._ground_point(x,z)
+			var ray:=PhysicsRayQueryParameters3D.create(spot+Vector3.UP*.35,spot-Vector3.UP*.35)
+			var contact:Dictionary=space.intersect_ray(ray)
+			assert(not contact.is_empty())
+			var at:Vector3=contact.position
+			error=maxf(error,absf(at.y-spot.y))
+			assert(absf(spot.y-w.terrace.LEVEL)<.001)
+	assert(error<.002)
+	print("12 x 8 m, original min/max ",lo," / ",hi," flat ",w.terrace.LEVEL," collision delta ",error)
 	var count=kit.batches.size()
 	summer.refresh()
 	assert(kit.batches.size()==count)
