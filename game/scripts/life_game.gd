@@ -757,8 +757,11 @@ func tick(delta:float) -> void:
 		world.action_button.text={"pass":"Pass","dribble":"Führen"}.get(football.drill,"Schuss")
 		football.tick(delta)
 		if not football.active: return
-		objective.size.x=536 if football.squad else 770
-		objective.text=football.title_text()
+		if football.squad:
+			football.strip.update_match(football)
+		else:
+			objective.size.x=770
+			objective.text=football.title_text()
 		hint.text="E   Schuss     Q   Pass     Tab   Wechsel" if football.squad else "Aktion / E   Schuss"
 		if football.kickoff_left>0:
 			hint.text="Anstoss · Lauf zum Ball oder warte %d s"%ceili(football.kickoff_left)
