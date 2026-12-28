@@ -77,6 +77,7 @@ func build(world,kit):
 	for i in 29:
 		var x:float=-33.45+i*.46
 		var z:float=5.4+.47*sin(i*.48)+r.randf_range(-.26,.26)
+		if absf(x+28.5)<1.78: continue # Keep the treasure hunt approach clear.
 		var height:float=1.51+.36*sin(i*.78)+r.randf_range(-.29,.24)
 		plant(w._ground_point(x,z),height,i+4)
 		if i%5 in [0,1]:

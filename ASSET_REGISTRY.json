@@ -3,6 +3,16 @@
   "purpose": "Asset- und Datenschutzvertrag; keine privaten Dateinamen/Links.",
   "assets": [
     {
+      "id": "festival_hamper",
+      "path": "game/world/summer/Hamper.glb",
+      "source": "tools/model_hamper.py",
+      "author": "NEIGHBORS",
+      "license": "Project original, no external assets",
+      "status": "integrated",
+      "lod": "Godot LOD, one surface, 37 m",
+      "sha256": "e71085a9b4e711a7588568480206334f1435ca25ab100dda7b1a5eb8d52223bb"
+    },
+    {
       "id": "festival_tables",
       "path": "game/world/summer/Picnic.glb",
       "source": "tools/model_picnic.py",

@@ -26,6 +26,17 @@ func run():
 	for i in 24: await physics_frame
 	world.move_touch=Vector2.ZERO
 	assert(pos.slide(Vector3.UP).distance_to(world.player.position.slide(Vector3.UP))>.5)
+	var game=world.life
+	var index:int=game.items.find_custom(func(item): return item.id=="snack")
+	assert(index>=0)
+	var basket=game.items[index].node
+	assert(basket.get_child(0).mesh is ArrayMesh)
+	assert(basket.get_child(0).mesh.surface_get_arrays(0)[Mesh.ARRAY_COLOR]!=null)
+	game.pick(index)
+	assert(game.held==index and not basket.get_child(1).visible)
+	game.drop_or_shoot()
+	assert(game.held==-1 and basket.get_child(1).visible)
+	assert(basket.position.distance_to(world.player.position)<1.5)
 	assert(not FileAccess.file_exists(Saves.PATH))
-	print("FESTIVAL ZONE PASS · movement, no save, materials and large stage")
+	print("FESTIVAL ZONE PASS · movement, basket pickup/drop, no save, materials and large stage")
 	quit()
