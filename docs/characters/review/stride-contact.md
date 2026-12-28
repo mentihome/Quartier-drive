@@ -106,3 +106,30 @@ Damit die Knie zur anderen Seite hin nicht die Kiste berühren, wurde auch der v
 ## Nachtest mit dem Kiesweg aus 62073e3
 
 #21 hat die Sohlenkorrektur und das Abtasten am Standfuss übernommen und berücksichtigt zusätzlich den sichtbaren Belag. Der Kistentest liest wie die Gangprüfung die Höhe des Belags. Auf der Rampenstrecke sank die mittlere absolute Höhenabweichung der 215 Messungen auf 1,51 mm, die mittlere horizontale Abweichung von 195 Standphasenpaaren auf 0,91 mm. Ohne Beinlöser wurden 23,91 und 1,86 mm gemessen. Die Drehung mit vier Stützwechseln und der Mindestabstand zum Unterarm blieben im Test unverändert.
+
+## Kistengriff und Armhaltung
+
+![Godot im Spiel, bisherige Fassung links und neue Fassung rechts](crate-grasp.jpg)
+
+Die vier Bildpaare zeigen die fiktive Spielfigur adult0 im Hauptspiel vor der Bühne. Links läuft 6e4a932, rechts die angepasste Armführung. Beide verwenden dieselbe gebündelte GLB-Datei. Der Test setzt die Figur vor der Strecke ein und die Kiste an den Bühnenzugang. Anschliessend steuern reproduzierbare Eingaben die Bewegung. Am Ende der Annäherung löst die normale Aktion den Griff bei knapp 60 cm Abstand aus. Die Aufnahmen nutzen dieselben Testkameras bei gleicher Tageszeit und 15 festen Schritten pro Sekunde. Auflösung pro Einzelbild 784 × 441. Die Bilder zeigen die ungedrehte Kiste.
+
+Der Daumen liegt oberhalb der Leiste, die anderen Finger krümmen sich durch die Öffnung. Beim Lösen bewegt sich die Hand zunächst seitlich. Der Ellbogen senkt sich unter Last und weicht in der Hocke dem Knie aus. In 96 Handproben beim Gehen mit der Kiste sank der mittlere seitliche Abstand von Schulter zu Ellbogen von 197 auf 145 mm. Die Höhenänderung und die Handform sieht man besonders im zweiten und dritten Bildpaar.
+
+### Test mit der gebündelten Besetzung
+
+Im Projektstamm mit Godot 4.8 und einem separaten Benutzerverzeichnis pro Aufruf ausführen. Für jede der sechs Rollen wird die nahe Aufnahme einschliesslich Gehen, Halt und Ablage in zwei Orientierungen geprüft. Die Vierteldrehung legt die längere Kistenseite in Bewegungsrichtung. Ohne Ausgleich lag in einer Zwischenfassung das Kniegelenk von adult3 dabei bis zu 12 mm innerhalb der Kistenhülle. Die Spielfigur führt die Last nun in dieser Stellung 55 mm weiter vorn und setzt die Hüfte beim nahen Griff zurück. Die Position des abgelegten Gegenstands und die Missionsauswertung bleiben unverändert.
+
+```bash
+for role in 0 1 2 3 4 5; do
+    for direction in "" "--across"; do
+        XDG_DATA_HOME=$(mktemp -d) godot --headless --path game --fixed-fps 15 \
+            -s tests/crate_contact.gd --quit-after 620 -- "--role=$role" --close $direction
+    done
+done
+XDG_DATA_HOME=$(mktemp -d) godot --headless --path game --fixed-fps 30 \
+    -s tests/crate_approach.gd --quit-after 1350
+```
+
+Der Test misst die Gelenke nach der Korrektur. Pro Lauf ergaben sich 116 Handproben bei vollem Griff ausserhalb der Hocke. Der äussere Gelenkpunkt des Mittelfingers muss unter der Unterkante der Leiste und innerhalb der Seitenwand liegen. Der letzte Daumenansatz muss über der Leiste liegen. Die Messung prüft einen Teil der Hand und den Abstand vom Kniegelenk zur Hülle. Hautkontakt, Überschneidungen der einzelnen Finger und alle Zwischenstellungen der Ablage bleiben gesondert zu beurteilen. Das Journal dreht die Kiste weiterhin unmittelbar. Der Test des Journals prüft vier Annäherungen und den Griff nach dem Drehen. Die Spielaufnahmen und der Testlauf sind keine Leistungsmessung auf Zielhardware.
+
+Mit der langen Kistenseite quer zur Laufrichtung betrug der kleinste Abstand vom Kniegelenk zur Kistenhülle 82,8 mm. Nach einer Vierteldrehung waren es 66,6 mm. Alle zwölf Läufe bestanden den Grenzwert von 60 mm. Zusätzlich liefen die ungedrehte Standardprobe und die schräge Annäherung. Beim Drehen über das Journal bleibt der Handpunkt innerhalb der bisherigen Toleranz von 40 mm zur Seitenebene. Der CI-Lauf enthält zusätzlich die nahe Vierteldrehung mit adult3.

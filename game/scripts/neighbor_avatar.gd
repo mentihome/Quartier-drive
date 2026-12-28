@@ -316,7 +316,12 @@ func _transfer(item:Dictionary, picking:bool) -> void:
 	# Life owns the transform used by missions and saves. Interpolate only the mesh.
 	held_mesh=item.node.get_child(0)
 	grip.crate_transfer = item.id == "crate"
+	var angle:=float(item.get("angle",0.))
+	var across: bool = grip.crate_transfer and absf(sin(angle))>.5
 	var depth := .54 if grip.crate_transfer else .42
+	if across:
+		# Leave additional knee room at the long edge while keeping the handles in reach.
+		depth += .055
 	var centre := global_position + global_basis * Vector3(0, .19 + lift, -depth)
 	var phase:=1.-remaining/TRANSFER
 	if picking:
@@ -332,20 +337,24 @@ func _transfer(item:Dictionary, picking:bool) -> void:
 	var lateral:=global_basis.x
 	var basis_item:Basis=item.node.global_basis
 	var half:float=(absf(lateral.dot(basis_item.x))*item.size.x+absf(lateral.dot(basis_item.z))*item.size.z)*.5
-	grip.squat=smoothstep(.04,.44,phase)*(1.-smoothstep(.52,.94,phase)) if remaining>0 and transition in ["Pickup","PutDown"] and pace<.1 else 0.
+	# Keep the torso down until the fingers start clearing the handles.
+	var rise := .58 if grip.crate_transfer and not picking else .52
+	grip.squat=smoothstep(.04,.44,phase)*(1.-smoothstep(rise,.94,phase)) if remaining>0 and transition in ["Pickup","PutDown"] and pace<.1 else 0.
 	var handle:Vector3=centre+Vector3.UP*(item.size.y*.39)
 	if grip.crate_transfer:
 		# Preserve the player's quarter turns from the inventory. Align the
 		# visible mesh before Life updates the parent later in the same tick.
-		var angle:=float(item.get("angle",0.))
-		var across:=absf(sin(angle))>.5
 		var yaw:=wrapf(global_rotation.y+angle-item.node.global_rotation.y,-PI/2,PI/2)
 		held_mesh.rotation.y=0. if picking else yaw*grip.weight
-		# Target the centre of the palm outside the near half of each wall.
+		# As the long edge approaches the knees, bias the hips back.
+		# Fade out that extra offset at the more distant drop point.
+		# Place the knuckles below the rail with space for a curled grasp.
 		var forward := -global_basis.z.normalized()
 		grip.box_depth = forward.dot(centre - global_position)
-		handle += Vector3.UP * .009 - forward * .095
-		half = (item.size.z if across else item.size.x) * .5 + .036
+		if across:
+			grip.box_depth -= (item.size.x - item.size.z) * .5 * (1. - smoothstep(.59, .76, grip.box_depth))
+		handle -= Vector3.UP * .038 + forward * (.079 if across else .086)
+		half = item.size.z * .5 + .0395 if across else item.size.x * .5 + .041
 	if item.id=="ball":
 		handle=centre
 		half=item.size.x*.5

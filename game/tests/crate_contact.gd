@@ -6,6 +6,13 @@ class Clearance extends SkeletonModifier3D:
 	var prop:MeshInstance3D
 	var distance:=INF
 	var nearest:=Vector3.ZERO
+	var grip
+	var across:=false
+	var samples:=0
+	var max_spread:=0.
+	var highest_finger:=-INF
+	var lowest_thumb:=INF
+	var min_hook:=INF
 
 	func _process_modification():
 		var sk:=get_skeleton()
@@ -17,6 +24,23 @@ class Clearance extends SkeletonModifier3D:
 			if gap<distance:
 				distance=gap
 				nearest=p
+			# Read the corrected pose inside the modifier. Outside it Godot
+			# restores the original authored pose at the end of the frame.
+			if grip.weight < .999 or grip.squat > .01 or not grip.crate_transfer: continue
+			var shoulder:=rig_point(sk, "upperarm01"+side)
+			var elbow:=rig_point(sk, "lowerarm01"+side)
+			var knuckle:=rig_point(sk, "finger3-3"+side)
+			var thumb:=rig_point(sk, "finger1-3"+side)
+			var lateral:=2 if across else 0
+			var half_width:=.215 if across else .31
+			max_spread=maxf(max_spread, absf(elbow[lateral]-shoulder[lateral]))
+			highest_finger=maxf(highest_finger,knuckle.y)
+			lowest_thumb=minf(lowest_thumb,thumb.y)
+			min_hook=minf(min_hook,half_width-absf(knuckle[lateral]))
+			samples+=1
+
+	func rig_point(sk:Skeleton3D, bone:String) -> Vector3:
+		return prop.to_local(sk.to_global(sk.get_bone_global_pose(sk.find_bone(bone)).origin))
 
 func run():
 	var close:="--close" in OS.get_cmdline_user_args()
@@ -49,6 +73,11 @@ func run():
 	assert(prop.mesh.get_surface_count()==1 and prop.material_override.vertex_color_use_as_albedo)
 	var probe:=Clearance.new()
 	probe.prop=prop
+	probe.grip=w.avatar.grip
+	probe.across="--across" in OS.get_cmdline_user_args()
+	if probe.across:
+		item.angle=PI/2
+		item.node.rotation.y=PI/2
 	w.avatar.skeleton.add_child(probe)
 	var cam:=Camera3D.new()
 	w.add_child(cam)
@@ -107,6 +136,9 @@ func run():
 	w.detail.weather.set_quality(2)
 	for i in 3:await process_frame
 	assert(contact.used==0 and contact.multimesh.visible_instance_count==0)
+	print("RAIL ",probe.samples," across ",probe.across," elbow ",probe.max_spread," finger ",probe.highest_finger," thumb ",probe.lowest_thumb," hook ",probe.min_hook)
+	assert(probe.samples>50 and probe.max_spread<.19)
+	assert(probe.highest_finger<.159 and probe.lowest_thumb>.207 and probe.min_hook>0.)
 	print("CRATE PASS")
 	w.queue_free()
 	await process_frame
