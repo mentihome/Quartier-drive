@@ -9,10 +9,39 @@ class ShoeProbe extends SkeletonModifier3D:
 	var base: Vector3
 	var minimum := INF
 	var samples := 0
+	var soles: Array[PackedVector3Array] = []
+	var mesh_minimum := INF
+	var contacts := 0
+	var supported := 0
+
+	# Both trainers are rigidly skinned. Convert the actual vertices to
+	# ankle space once so the measurement is independent of the IK outline.
+	func bind_trainers(rig: Skeleton3D, shoes: MeshInstance3D):
+		var surface := shoes.mesh.surface_get_arrays(0)
+		var vertices: PackedVector3Array = surface[Mesh.ARRAY_VERTEX]
+		var weights: PackedFloat32Array = surface[Mesh.ARRAY_WEIGHTS]
+		var joints: PackedInt32Array = surface[Mesh.ARRAY_BONES]
+		assert(joints.size() == vertices.size() * 4)
+		var skin := shoes.skin
+		for leg in stance.legs:
+			var points := PackedVector3Array()
+			for i in skin.get_bind_count():
+				var bone := skin.get_bind_bone(i)
+				if bone < 0: bone = rig.find_bone(skin.get_bind_name(i))
+				if bone != leg.ankle: continue
+				var bind := skin.get_bind_pose(i)
+				for j in vertices.size():
+					if joints[j * 4] != i: continue
+					assert(is_equal_approx(weights[j * 4], 1.))
+					points.append(bind * vertices[j])
+			assert(points.size() > 50)
+			soles.append(points)
 
 	func _process_modification():
 		var rig := get_skeleton()
-		for leg in stance.legs:
+		var gap := INF
+		for side in stance.legs.size():
+			var leg := stance.legs[side]
 			var foot := rig.get_bone_global_pose(leg.ankle)
 			var ankle := rig.to_global(foot.origin) - base
 			var axis := (rig.global_basis * foot.basis * leg.sole_axis).normalized()
@@ -22,6 +51,16 @@ class ShoeProbe extends SkeletonModifier3D:
 				var level := clampi(floori((point.z + 2.78) / .34) + 1, 1, 3)
 				minimum = minf(minimum, point.y - stance.clearance - level * .2)
 				samples += 1
+			var pose := rig.global_transform * foot
+			pose.origin -= base
+			for point in pose * soles[side]:
+				if absf(point.x) > 1. or point.z < -2.78 or point.z > -1.75: continue
+				var level := clampi(floori((point.z + 2.78) / .34) + 1, 1, 3)
+				gap = minf(gap, point.y - level * .2)
+		if is_finite(gap):
+			contacts += 1
+			if absf(gap) <= .03: supported += 1
+			mesh_minimum = minf(mesh_minimum, gap)
 
 # Walk straight up the centre of the steps, then reverse off the deck.
 # 30 Hz, using the same controller and capsule as a normal walk.
@@ -80,10 +119,15 @@ func run():
 		var probe := ShoeProbe.new()
 		probe.stance = stance
 		probe.base = stage
+		probe.bind_trainers(w.avatar.skeleton, w.avatar.model.find_child("Groom and trainers", true, false))
 		w.avatar.skeleton.add_child(probe)
 		for side in [1, -1]: await diagonal(stage, side)
 		print("SOLE ", role, " samples ", probe.samples, " minimum ", probe.minimum)
 		assert(probe.samples > 450 and probe.minimum >= -.025)
+		print("TRAINERS ", role, " minimum ", probe.mesh_minimum, " supported ", probe.supported, "/", probe.contacts)
+		assert(probe.contacts > 125 and probe.mesh_minimum >= -.020)
+		# Exclude a false pass from lifting both legs well above the steps.
+		assert(probe.supported >= probe.contacts * .90)
 	print("STEPS PASS ", levels, " planted ", planted, " peak ", peak)
 	w.queue_free()
 	await process_frame
