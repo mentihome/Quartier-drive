@@ -33,7 +33,9 @@ def actions(wheel, crawl, grill, years):
     if grill:
         clips["Grill"] = 84
     if years < 12 and not wheel and not crawl:
-        clips.update(Walk=22, Run=16)
+        # Plant and lift must land on whole frames for both feet.
+        # Shorter strides already increase cadence at a given speed.
+        clips.update(Walk=24)
     return clips.items()
 
 

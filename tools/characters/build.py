@@ -12,6 +12,7 @@ random.seed(8)
 B.ops.wm.read_factory_settings(use_empty=True)
 sc = B.context.scene
 sc.render.fps = 24
+rig_scale = height / (1.8 + 0.27 * (head - 1))
 sc.frame_start = 1
 arm = B.data.armatures.new("Biped")
 rig = B.data.objects.new("Biped", arm)
@@ -811,14 +812,14 @@ def pose(name, t):
         A["lowerleg01" + h] = X(-thigh - knee) @ Y(s * 3)
         A["foot" + h] = X(max(0, -thigh) * 0.7)
         if walk or run:
-            # Pin contact boundaries to whole keys at 24 fps (3 of 20, 7 of 28).
+            # Pin contact boundaries to whole keys at 24 fps (3 of 20, 6 of 24 or 7 of 28).
             stance = 0.30 if run else 0.50
             phase = (t + stance / 2 + (0.5 if s > 0 else 0)) % 1
             stride = (0.375 if run else 0.303) * (
                 1 - 0.12 * (years < 12) - 0.045 * bulk
             )
             profile["run_cycle" if run else "walk_cycle"] = (
-                2 * stride / stance * height / 1.81
+                2 * stride / stance * rig_scale
             )
             swing_phase = max(0, (phase - stance) / (1 - stance))
             travel = (
@@ -1319,7 +1320,7 @@ for name, n in actions(chair, infant, grilling, years):
 rig.animation_data.action = B.data.actions["Idle"]
 sc.frame_end = 97
 sc.frame_set(1)
-rig.scale = (height / (1.8 + 0.27 * (head - 1)),) * 3
+rig.scale = (rig_scale,) * 3
 B.ops.wm.save_as_mainfile(filepath=str(stage / (tag + ".blend")))
 
 
