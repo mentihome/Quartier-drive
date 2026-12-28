@@ -78,6 +78,27 @@ func run():
 	assert(w.selected==1 and w.avatar.role=="adult1")
 	assert(w.life.summer.state.step==14 and w.life.summer.state.club==265)
 	if fixtures:assert(w.avatar.model.get_meta("slot")=="42")
+	w._start_play()
+	var film=w.life.summer.film
+	rider=w.npcs[6].node
+	for sequence in ["C00","C03"]:
+		film.play(sequence)
+		film.elapsed=15. if sequence=="C00" else .2
+		for i in 4:await process_frame
+		assert(rider.visible and rider.global_transform.is_finite())
+		if fixtures:
+			assert(rider.motion.current_animation==("Talk" if sequence=="C00" else "Gesture"))
+			var wheel:int=rider.skeleton.find_bone("WheelL")
+			assert(rider.skeleton.get_bone_global_pose(wheel).is_finite())
+			film.pause_button.pressed.emit()
+			for i in 3:await process_frame
+			var stamp:float=rider.motion.current_animation_position
+			for i in 3:await process_frame
+			assert(is_equal_approx(stamp,rider.motion.current_animation_position))
+			film.pause_button.pressed.emit()
+		film.skip_button.pressed.emit()
+		assert(w.camera.current and w.is_physics_processing() and rider.staged_clip.is_empty())
+		assert(w.life.summer.state.step==14)
 	print("CAST QUALITY PASS fixtures=",fixtures)
 	w.queue_free()
 	await process_frame

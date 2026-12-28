@@ -1,11 +1,24 @@
 extends SkeletonModifier3D
 
 var turn := 0.0
+var pivot := 0.0
+
+# Local X is the hub axis. In-place rotation advances the two handrims
+# in opposite directions, on top of the existing forward animation.
+func _pivot_wheels(sk:Skeleton3D) -> void:
+	for hub in ["WheelL","WheelR"]:
+		var index:=sk.find_bone(hub)
+		if index<0:continue
+		var pose:=sk.get_bone_global_pose(index)
+		var angle:=pivot*(.296/.325)*(-1. if hub=="WheelL" else 1.)
+		pose.basis=Basis(Vector3.RIGHT,angle)*pose.basis
+		sk.set_bone_global_pose(index,pose)
 var partner: Skeleton3D
 var angles := Vector2.ZERO
 
 func _process_modification() -> void:
 	var sk := get_skeleton()
+	if not is_zero_approx(pivot):_pivot_wheels(sk)
 	var head := sk.find_bone("head")
 	if head < 0:return
 	var pose := sk.get_bone_global_pose(head)
