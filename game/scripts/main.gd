@@ -441,6 +441,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_A,KEY_D,KEY_LEFT,KEY_RIGHT]:
 			life.activity.rehearsal.press(int(event.keycode in [KEY_D,KEY_RIGHT]))
 		return
+	if event is InputEventKey and event.keycode==KEY_E and life and life.football.drive:
+		var meter=life.football.drive
+		if not event.echo:
+			if event.pressed:meter.press(meter.Source.KEY)
+			else:meter.release(meter.Source.KEY)
+		return
 	if event is InputEventKey and event.pressed and event.keycode == KEY_E:
 		if life and event.echo and life.crate_approach.busy():return
 		_do_action()
@@ -511,6 +517,8 @@ func _physics_process(delta: float) -> void:
 	elif playing and life and life.activity.kettle_walk>0.:
 		local=life.activity.walk_to_grill(delta)
 		run_speed=1.
+	if life and life.football.drive:
+		run_speed=life.football.drive.movement(delta,run_speed,not direction.is_zero_approx() and not picking)
 	var planar:=Vector2(local.x,local.z)*run_speed
 	# Football has a separate approach and release contract. Dialogues, film
 	# returns and inactive controls must not inherit momentum from the last step.
@@ -820,4 +828,9 @@ func _open_menu() -> void:
 func _do_action() -> void:
 	if not playing:
 		return
+	if life and life.football.drive:
+		var meter=life.football.drive
+		if meter.source!=meter.Source.NONE:
+			meter.release(meter.Source.BUTTON)
+			return
 	if life: life.interact()

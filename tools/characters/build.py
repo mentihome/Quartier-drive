@@ -938,7 +938,9 @@ def pose(name, t):
     accent(name, ph, A, X, Y, Z, chair, infant)
     if chair and moving:
         for b in ("WheelL", "WheelR"):
-            A[b] = X(ph)
+            # One turn per clip. Keep quaternion signs continuous across pi.
+            # The axis-angle constructor wraps and reverses intermediate poses.
+            A[b] = Q((cos(ph / 2), sin(ph / 2), 0, 0))
     for p in rig.pose.bones:
         b = p.name
         q = arm.bones[b].matrix_local.to_quaternion()
@@ -1324,6 +1326,11 @@ for name, n in actions(chair, infant, grilling, years):
         for p in pb:
             p.keyframe_insert("rotation_quaternion", frame=1 + frame)
         pb["root"].keyframe_insert("location", frame=1 + frame)
+    if chair and name in ("Walk", "Run"):
+        for curve in act.fcurves:
+            if curve.data_path.startswith(('pose.bones["WheelL"]', 'pose.bones["WheelR"]')):
+                for key in curve.keyframe_points:
+                    key.interpolation = "LINEAR"
 rig.animation_data.action = B.data.actions["Idle"]
 sc.frame_end = 97
 sc.frame_set(1)

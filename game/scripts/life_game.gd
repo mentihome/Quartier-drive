@@ -40,6 +40,7 @@ var notice_time := 0.0
 var tournament_round := 0
 var side_done: Array[String] = []
 var sprint := false
+var sprint_button:Button
 var meter:=preload("res://scripts/frame_sample.gd").new()
 var journal_button:Button
 var drop_button:Button
@@ -250,7 +251,7 @@ func _make_ui() -> void:
 	actions.grow_vertical=Control.GROW_DIRECTION_BEGIN
 	ui.add_child(actions)
 	drop_button=_button(actions,"Ablegen",drop_or_shoot)
-	_button(actions,"Sprint",func(): sprint=not sprint)
+	sprint_button=_button(actions,"Sprint",func(): sprint=not sprint)
 	journal_button=_button(actions,"Aufträge",journal)
 	if Saves.tour=="":
 		manual=_button(actions,"Speichern",_manual_save)
@@ -480,7 +481,9 @@ func nearest() -> Dictionary:
 	return best
 
 func pass_ball():
-	if football.squad: football.squad.pass_ball()
+	if football.squad:
+		football.drive.cancel()
+		football.squad.pass_ball()
 
 func swap_control():
 	if football.squad: football.squad.control(football.squad.nearest())
@@ -605,7 +608,7 @@ func destination(i:int) -> void:
 	match id:
 		"pitch":
 			if held!=-1: notify("Lege zuerst den Gegenstand ab."); return
-			_open_dialog("Quartier-Fussball","Schuss mit Aktion, Pass mit Q, Wechsel mit Tab. Wer zuerst drei Tore erzielt, gewinnt.",[["1 gegen 1",func(): close_dialog(); football.start(false,0)],["3 gegen 3",func(): close_dialog(); football.start(false,0,"",true)]])
+			_open_dialog("Quartier-Fussball","Im 3 gegen 3 Schuss oder E halten und loslassen. Q passt, Tab wechselt die Figur. Wer zuerst drei Tore erzielt, gewinnt.",[["1 gegen 1",func(): close_dialog(); football.start(false,0)],["3 gegen 3",func(): close_dialog(); football.start(false,0,"",true)]])
 		"bus":
 			if held!=-1: notify("Lege zuerst den Gegenstand ab."); return
 			if mission<5 and summer.current()[1]!="free":
@@ -788,7 +791,7 @@ func tick(delta:float) -> void:
 		else:
 			objective.size.x=770
 			objective.text=football.title_text()
-		hint.text="E   Schuss     Q   Pass     Tab   Wechsel" if football.squad else "Aktion / E   Schuss"
+		hint.text="E   Schuss halten und loslassen     Q   Pass     Tab   Wechsel" if football.squad else "Aktion / E   Schuss"
 		if football.kickoff_left>0:
 			hint.text="Anstoss · Lauf zum Ball oder warte %d s"%ceili(football.kickoff_left)
 		if football.drill!="": hint.text="Links bewegen  •  Rechts Kamera  •  Menü zum Abbrechen"

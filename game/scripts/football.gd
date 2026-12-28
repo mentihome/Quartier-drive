@@ -1,6 +1,8 @@
 extends Node
 # Arcade football: player-controlled shooting, ball friction, CPU opponent,
 # goals, match timer, and three distinct knockout rounds.
+const Drive=preload("res://scripts/match_input.gd")
+var drive:Drive
 const MatchStrip=preload("res://scripts/match_strip.gd")
 const Avatar=preload("res://scripts/neighbor_avatar.gd")
 var life: Node
@@ -117,6 +119,9 @@ func start(is_tournament:bool,r:int,exercise:="",teams:=false) -> void:
 		strip=MatchStrip.new()
 		life.ui.add_child(strip)
 		strip.setup(self)
+		drive=Drive.new()
+		life.ui.add_child(drive)
+		drive.setup(self)
 		life.hud.match_left=6.
 	var shade:=preload("res://scripts/pitch_shade.gd").new()
 	shade.setup(self)
@@ -178,7 +183,7 @@ func title_text() -> String:
 	if squad: return "Quartier-FC   %d  :  %d   Tal-Kicker     ·     %d s"%[goals,cpu_goals,ceili(timer)]
 	return ("Trubschachen · "+["Vorrunde","Halbfinal","Final"][clampi(round_index,0,2)] if tournament else "Quartier-Fussball")+"  |  DU "+str(goals)+" : "+str(cpu_goals)+" "+team+"  |  "+str(ceili(timer))+" s"
 
-func kick() -> void:
+func kick(hold_seconds:=0.) -> void:
 	if not active or cooldown>0 or (squad and squad.approach_left>0.): return
 	var p:=Vector2(world.player.position.x-CENTER.x,world.player.position.z-CENTER.z)
 	var distance:=p.distance_to(ball_pos)
@@ -189,6 +194,16 @@ func kick() -> void:
 		life.notify("Führe den Ball mit kurzen Schritten.")
 		return
 	struck=true
+	if drive and drive.pressing():drive.cancel()
+	var pace:=8. if drill=="pass" else 12.5
+	if squad:pace+=6.*smoothstep(.1,Drive.WIND_UP,hold_seconds)
+	ball_velocity=direction(p)*pace
+	world.action_timer=.5
+	cooldown=.45
+	ai_cooldown=maxf(ai_cooldown,.45)
+
+func direction(p:Vector2)->Vector2:
+	var distance:=p.distance_to(ball_pos)
 	var face:=Vector3(0,0,-1).rotated(Vector3.UP,world.avatar.rotation.y)
 	var dir:=Vector2(face.x,face.z).normalized()
 	if distance>.25:
@@ -197,10 +212,7 @@ func kick() -> void:
 	# Slight goal assist only when already facing the correct half.
 	if dir.y<-.5:
 		dir=(dir*.65+(Vector2(0,-HALF_LENGTH)-ball_pos).normalized()*.35).normalized()
-	ball_velocity=dir*(8.0 if drill=="pass" else 12.5)
-	world.action_timer=.5
-	cooldown=.45
-	ai_cooldown=maxf(ai_cooldown,.45)
+	return dir
 
 func tick(delta:float) -> void:
 	if not active: return
@@ -335,6 +347,8 @@ func finish(won:bool) -> void:
 func abandon() -> void:
 	if not active: return
 	if squad:
+		drive.close()
+		drive=null
 		strip.close()
 		strip=null
 		squad.restore()

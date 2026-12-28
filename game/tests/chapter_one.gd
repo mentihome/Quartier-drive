@@ -38,6 +38,8 @@ func key(code: Key):
 	event.keycode = code
 	event.pressed = true
 	w._unhandled_input(event)
+	event.pressed = false
+	w._unhandled_input(event)
 
 func walk(via = null):
 	# Follow the open aisles between the hedges and around the cake counter.

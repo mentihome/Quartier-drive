@@ -8,8 +8,8 @@ class Tread extends SkeletonModifier3D:
 	var deck: Vector3
 	var joints: Array[int] = []
 	var patches: Array[PackedVector3Array] = []
-	var worst := PackedFloat32Array([INF, INF, INF])
-	var peak := PackedFloat32Array([-INF, -INF, -INF])
+	var worst := PackedFloat32Array()
+	var peak := PackedFloat32Array()
 	var samples := 0
 
 	func bind(rig: Skeleton3D, mesh: MeshInstance3D, start: Vector3, end: Vector3):
@@ -21,7 +21,14 @@ class Tread extends SkeletonModifier3D:
 		var weights: PackedFloat32Array = data[Mesh.ARRAY_WEIGHTS]
 		var bones: PackedInt32Array = data[Mesh.ARRAY_BONES]
 		var skin := mesh.skin
-		for name in ["WheelL", "WheelR", "Frame"]:
+		var hubs := ["WheelL", "WheelR"]
+		if rig.find_bone("CasterL") >= 0:
+			hubs.append_array(["CasterL", "CasterR"])
+		else:
+			hubs.append("Frame")
+		for name in hubs:
+			worst.append(INF)
+			peak.append(-INF)
 			var points := PackedVector3Array()
 			var bone := rig.find_bone(name)
 			assert(bone >= 0)
@@ -32,7 +39,7 @@ class Tread extends SkeletonModifier3D:
 				for j in vertices.size():
 					if bones[j * 4] != i: continue
 					var v := vertices[j]
-					# The casters are part of the frame, ahead of the rear wheels.
+					# On the legacy rig the casters are part of the frame, ahead of the rear wheels.
 					if name == "Frame" and (v.y > .125 or v.z < .25 or v.z > .45): continue
 					assert(is_equal_approx(weights[j * 4], 1.))
 					points.append(bind_pose * v)
@@ -71,7 +78,7 @@ func round_trip():
 	if not await super.round_trip(): return false
 	print("LANDING ", probe.samples, " minimum ", probe.worst, " peak ", probe.peak)
 	assert(probe.samples > 20)
-	for i in 3:
+	for i in probe.joints.size():
 		assert(probe.worst[i] > -.020 and probe.peak[i] < .045)
 	print("CHAIR LANDING PASS")
 	return true

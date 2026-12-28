@@ -76,6 +76,7 @@ func watch():
 		if fmod(game.timer+i*.42,3.6)<1.5:actor.gesture(game.timer)
 
 func cancel_pass():
+	if game.drive:game.drive.cancel()
 	receiver=-1
 	approach_left=0.
 	pass_time=0.
