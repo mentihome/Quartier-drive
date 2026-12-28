@@ -242,4 +242,17 @@ XDG_DATA_HOME=$(mktemp -d) godot --headless --path game --fixed-fps 15 \
   -s tests/stage_visit.gd --quit-after 2100
 ```
 
-Die Prüfung lädt für jede Bühne einen Nachmittag in M15. Sie setzt weder Position noch Ziel der Figur im Rollstuhl. An der kleinen Bühne steht die Spielfigur 36 Physikschritte neben der Rampe. Die Fahrt muss anhalten, die Richtung beibehalten und danach weitergehen. An der grossen Bühne bleibt die Spielfigur am Start. Beide Fahrten müssen am Ausgangspunkt enden. Die Prüfung misst die Drehung, die Höhe und die Abstände der Achsmitte zu Netz, Box und Mikrofon. Zusätzlich prüft ein Zylinder mit 34,5 cm Radius und 93 cm Höhe den Freiraum gegenüber den Kollisionskörpern. Das deckt weder jede Speiche noch alle Handkontakte ab. Die Figur folgt den vorhandenen Weganschlüssen. Sie plant keinen Umweg um eine dauerhaft blockierte Rampe.
+Die Prüfung lädt für jede Bühne einen Nachmittag in M15. Sie setzt weder Position noch Ziel der Figur im Rollstuhl. An der kleinen Bühne tritt die Spielfigur neben die Rampe und spricht die Figur an. Der Test prüft während des Gesprächs das Blickziel, die Position und die Ausrichtung des Rollstuhls. Die Fahrt muss anhalten, die Richtung beibehalten und danach weitergehen. An der grossen Bühne bleibt die Spielfigur am Start. Beide Fahrten müssen am Ausgangspunkt enden. Die Prüfung misst die Drehung, die Höhe und die Abstände der Achsmitte zu Netz, Box und Mikrofon. Zusätzlich prüft ein Zylinder mit 34,5 cm Radius und 93 cm Höhe den Freiraum gegenüber den Kollisionskörpern. Das deckt weder jede Speiche noch alle Handkontakte ab. Die Figur folgt den vorhandenen Weganschlüssen. Sie plant keinen Umweg um eine dauerhaft blockierte Rampe.
+
+## Freie Wege beim Fest
+
+Der alte Treffpunkt der Band lag nach dem Ausbau unter dem linken Seitenflügel. Mit beiden Handläufen scheiterte der direkte Weg von der Festdekoration zur Probe. Auch die frühere Verbindung von der Tanzfläche zur Bedienung der Lichtshow führte durch das Geländer.
+
+Die Dekoration in M13 und M27 steht vor dem rechten Flügel. Die Band trifft sich in M14 vor der Treppe. M12 behält den bisherigen Lieferort. Nach dem Aufbau zeigt derselbe Bühnenmarker auf die Publikumsseite für M18. Die Bühnenmitte, die Tanzfläche und die gespeicherten Entscheidungen bleiben unverändert.
+
+```sh
+XDG_DATA_HOME=$(mktemp -d) godot --headless --path game --fixed-fps 15 -s tests/campaign_walk.gd
+XDG_DATA_HOME=$(mktemp -d) godot --headless --path game --fixed-fps 15 -s tests/campaign_walk.gd -- --placement
+```
+
+Der erste Weg wählt die grosse Bühne, der zweite die kleine. Nach dem Neuladen gehen die Figuren mit der normalen Touch-Eingabe direkt zu den Zielen der drei aufeinanderfolgenden Aufgaben M13 bis M15. Nach dem Tanz in M17 muss auch der Weg zum Lichtschalter frei sein. Beide Prüfungen laufen bis zum Festabschluss und zur Nachtwache.

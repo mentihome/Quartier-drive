@@ -129,15 +129,16 @@ func festival():
 	await walk(Vector2(-28,-10))
 	await action()
 	assert(s.current()[0]=="M12")
-	await action(1)
+	var size := "Kleine Bühne" if placement_path else "Grosse Bühne"
+	await action(0 if placement_path else 1)
 	await restart()
-	assert(s.stage_size=="Grosse Bühne" and s.current()[0]=="M13")
-	await walk(Vector2(-28,-2))
-	await action()
-	await walk(Vector2(-28,-2))
-	await walk(Vector2(-34,-2))
-	await action()
-	await action()
+	assert(s.stage_size == size and s.current()[0] == "M13")
+	# Walk directly to each live marker. Neither stage may require a detour
+	# through the handrail or a wing between decoration, rehearsal and dance.
+	for next in ["M14", "M15", "M16"]:
+		await action()
+		assert(s.current()[0] == next)
+	print("STAGE APPROACH ", size, " M13-M16")
 	await action()
 	await walk(Vector2(-21,-7))
 	await walk(Vector2(-12,-10))

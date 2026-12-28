@@ -88,7 +88,14 @@ func round_trip():
 			var saved: Vector3 = w.player.position
 			var yaw: float = track.yaw
 			w.player.position = w._ground_point(point.x + 1.2, point.y, .91)
-			for frame in 36: await physics_frame
+			for frame in 12: await physics_frame
+			game.talk(6)
+			assert(game.dialog_open and game.dialog_box.get_child(0).text == w.npcs[6].name)
+			for frame in 24: await physics_frame
+			assert(actor.model.get_meta("gaze").partner == w.avatar.skeleton)
+			assert(track.point == point and actor.pace == 0. and is_equal_approx(track.yaw, yaw))
+			game.close_dialog()
+			for frame in 3: await physics_frame
 			assert(track.point == point and is_zero_approx(track.speed))
 			assert(is_equal_approx(track.yaw, yaw))
 			w.player.position = saved

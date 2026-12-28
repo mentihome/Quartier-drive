@@ -62,7 +62,8 @@ func setup(life:Node) -> void:
 	for entry in [["Garage · Trikots",-2,-72],["Schuppen",-9,-48]]:
 		var p:Vector3=w._ground_point(entry[1],entry[2])
 		g.doors.append({"pos":p,"name":entry[0],"label":g._label3(entry[0],p+Vector3.UP*2.3)})
-	for a in [["shop","Quartierladen",-14,-34],["leaves","Laub sammeln",-40,-14],["pass","Pass",-41,0],["dribble","Dribbling",-45,0],["shoot","Schuss",-49,0],["gate1","Start",-20,-20],["gate2","Slalom",-31,-14],["gate3","Ziel",-38,-5],["tree2","Schatzsuche",-28.5,5.5],["band","Bandprobe",-34,0],["dance","Tanzfläche",-34,-6],["watch","Nachtwache",-8,-78]]:
+	# Meet in front of the stairs. The old band marker was under the left wing, behind the handrail.
+	for a in [["shop","Quartierladen",-14,-34],["leaves","Laub sammeln",-40,-14],["pass","Pass",-41,0],["dribble","Dribbling",-45,0],["shoot","Schuss",-49,0],["gate1","Start",-20,-20],["gate2","Slalom",-31,-14],["gate3","Ziel",-38,-5],["tree2","Schatzsuche",-28.5,5.5],["band","Bandprobe",-31,-4.7],["dance","Tanzfläche",-34,-6],["watch","Nachtwache",-8,-78]]:
 		var p:Vector3=w._ground_point(a[2],a[3])
 		g.destinations.append({"pos":p,"name":a[1],"id":a[0],"label":g._label3(a[1],p+Vector3.UP*1.7)})
 		if a[0] in ["leaves","pass","dribble","shoot","band","dance"]:
@@ -292,6 +293,14 @@ func refresh() -> void:
 	if stage_size=="" and state.choices.has("M12-build"):
 		stage_size=state.choices["M12-build"]
 		w.detail.stage(-31,1)
+		# M12 keeps its delivery point. Once the rails exist, operate the
+		# lights from the audience side, in direct reach of the dance floor.
+		for spot in g.destinations:
+			if spot.id != "stage": continue
+			spot.pos = w._ground_point(-29.35, -4.15)
+			spot.name = "Bühne · Lichtshow"
+			spot.label.text = spot.name
+			spot.label.position = spot.pos + Vector3.UP * 2
 		if stage_size=="Grosse Bühne":
 			for x in [-35,-27]: w._box(w._ground_point(x,1,.4),Vector3(3,.8,3.6),Color.SADDLE_BROWN)
 	for i in 4:
