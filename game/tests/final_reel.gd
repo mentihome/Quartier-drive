@@ -27,9 +27,31 @@ func view(label:String):
 		var error:=root.get_texture().get_image().save_jpg(folder.path_join(label+".jpg"),.95)
 		assert(error==OK)
 
+# For like-for-like frame comparisons, start just before the first stage
+# shot. The same camera, dialogue and pose updates then run uninterrupted.
+func record_duet():
+	assert(DisplayServer.get_name() != "headless")
+	assert(s.film.scene_id == "C16" and s.finale.lead == 0 and s.finale.partner == 2)
+	assert(not w.music.playing)
+	s.film.elapsed = 11.28
+	await ticks(4)
+	RenderingServer.render_loop_enabled = true
+	var frame := 0
+	while s.film.elapsed < 21.25:
+		await RenderingServer.frame_post_draw
+		if s.film.elapsed < 11.69: continue
+		var image := root.get_texture().get_image()
+		var error := image.save_jpg(folder.path_join("%04d.jpg" % frame), .96)
+		assert(error == OK)
+		frame += 1
+	RenderingServer.render_loop_enabled = false
+	s.film.finish()
+	print("DUET PASS ", frame)
+
 func run():
 	var before:="--before" in OS.get_cmdline_user_args()
 	var won:="--medal" not in OS.get_cmdline_user_args()
+	var duet:="--duet" in OS.get_cmdline_user_args()
 	var stills:="--stills" in OS.get_cmdline_user_args()
 	RenderingServer.render_loop_enabled=false
 	w=load("res://world/main.tscn").instantiate()
@@ -59,16 +81,20 @@ func run():
 	await ticks(24)
 	var saved:bool=g.save_progress()
 	assert(saved)
-	RenderingServer.render_loop_enabled=true
-	await ticks(6 if stills else 65)
-	await view("fest")
+	if not duet:
+		RenderingServer.render_loop_enabled=true
+		await ticks(6 if stills else 65)
+		await view("fest")
 	w._do_action()
 	assert(g.dialog_open)
-	await ticks(6 if stills else 72)
-	await view("wahl")
+	if not duet:
+		await ticks(6 if stills else 72)
+		await view("wahl")
 	var start_pos:Vector3=w.player.position
 	g.dialog_box.get_child(2).pressed.emit()
-	if before:
+	if duet:
+		await record_duet()
+	elif before:
 		assert(g.activity.active)
 		await ticks(30)
 		await view("anfang")
@@ -99,7 +125,7 @@ func run():
 	assert(g.Saves.restore().summer.ledger.size()==1 and s.state.club==255)
 	assert(w.player.position.distance_to(start_pos)<.08)
 	await ticks(4 if stills else 24)
-	await view("heim")
+	if not duet:await view("heim")
 	if stills:RenderingServer.render_loop_enabled=false
 	var origin:Vector3=w.player.position
 	w.move_touch=Vector2(.65,0)

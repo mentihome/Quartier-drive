@@ -493,14 +493,15 @@ func stage_duet(lead:=-1,second:=-2):
 	if second==-2:second=(lead+1)%6
 	var centre:=_p(-31,1)
 	var face:=centre+Vector3(0,0,-6)
-	# Stand slightly beside each microphone. Rehearsal and C08 use the
-	# same marks so neither performer jumps across the stand at the cut.
+	# Stay close enough for the shortest arm throughout the dance sway.
+	# Keep the same marks for the rehearsal and all three films.
 	var singer:=_pose("adult"+str(lead),-32.04,.85,face,1.,"Talk")
 	singer.position.y=centre.y+.63+.76*singer.scale.y
-	if second>=0:
-		var partner:=_pose("adult"+str(second),-30.25,1.03,face,.8,"Dance")
-		partner.position.y=centre.y+.63+.76*partner.scale.y
 	singer.hold_mic(world.detail.dressing.mic_base(centre,-1)+Vector3.UP*1.22)
+	if second>=0:
+		var partner:=_pose("adult"+str(second),-30.25,.875,face,.8,"Dance")
+		partner.position.y=centre.y+.63+.76*partner.scale.y
+		partner.hold_mic(world.detail.dressing.mic_base(centre,1)+Vector3.UP*1.22)
 
 func _rehearsal():
 	var centre:=_p(-31,1)

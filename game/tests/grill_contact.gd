@@ -35,18 +35,24 @@ class Hand:
 					break
 		assert(ids.size() > 100)
 
-	func nearest_axis(sk: Skeleton3D, handle: Transform3D) -> float:
+	func sample_skin(sk: Skeleton3D, handle: Transform3D) -> PackedVector3Array:
 		var to_tool := handle.affine_inverse() * sk.global_transform
 		var poses: Array[Transform3D] = []
 		for i in bones.size():
 			poses.append(to_tool * sk.get_bone_global_pose(bones[i]) * binds[i])
-		var nearest := INF
+		var points := PackedVector3Array()
 		for i in ids:
 			var p := Vector3.ZERO
 			for k in 4:
 				var j := i * 4 + k
 				if weights[j] > 0.:
 					p += (poses[joints[j]] * vertices[i]) * weights[j]
+			points.append(p)
+		return points
+
+	func nearest_axis(sk: Skeleton3D, handle: Transform3D) -> float:
+		var nearest := INF
+		for p in sample_skin(sk, handle):
 			if p.y < -.043 or p.y > .063: continue
 			# Two flared hexagonal rails, 9 mm circumradius. Reflect to
 			# the nearer side and interpolate its axis between the end caps.

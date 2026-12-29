@@ -11,9 +11,9 @@ func duet_view(camera,actor):
 	var clearance:float=nearest.distance_to(w.detail.TRAMPOLINE)-w.detail.NET_RADIUS
 	assert(clearance>.24,"Trampoline in front of singer, clearance %.2f m"%clearance)
 
-func mic_contact(actor):
+func mic_contact(actor, side:int):
 	if not actor.model or actor.skeleton.find_bone("finger3-1.R")<0:return
-	var post:Vector3=w.detail.dressing.mic_base(w._ground_point(-31,1),-1)+Vector3.UP*1.22
+	var post:Vector3=w.detail.dressing.mic_base(w._ground_point(-31,1),side)+Vector3.UP*1.22
 	assert(actor.grip.contacts.has(".R") and actor.grip.contacts[".R"].distance_to(post)<.045)
 
 # Compare the two microphone capsules with the projected face centres.
@@ -28,6 +28,7 @@ func check_performers(r):
 	for side in [-1,1]:
 		var idx:int=w.selected if side<0 else (w.selected+1)%6
 		var actor=w.npcs[idx].node
+		mic_contact(actor,side)
 		var sk:Skeleton3D=actor.skeleton
 		if not sk or sk.find_bone("head")<0:continue
 		var head:=sk.to_global(sk.get_bone_global_pose(sk.find_bone("head")).origin)
@@ -112,10 +113,10 @@ func run():
 			assert(r.answered and r.hits==r.beat+1)
 		await physics_frame
 	assert(s.film.scene_id=="C08" and s.film.camera.current)
+	print("PROBE VIEW ",w.selected," poses ",poses," face ",face_margin," ankle ",foot_margin)
 	if public_duet:
 		assert(poses>=240 and face_margin>=1.3 and is_finite(face_margin))
 		assert(foot_margin>=20. and is_finite(foot_margin))
-	print("PROBE VIEW ",w.selected," poses ",poses," face ",face_margin," ankle ",foot_margin)
 	assert(r.hits==8 and g.activity.Setlist.count(s)==2)
 	var save=g.Saves.restore()
 	assert(save.summer.step==33)
@@ -123,7 +124,8 @@ func run():
 		await process_frame
 		if s.film.scene_id=="C08" and s.film.elapsed>1. and s.film.elapsed<12.:
 			duet_view(s.film.camera,s.film.actors["adult"+str(w.selected)])
-			mic_contact(s.film.actors["adult"+str(w.selected)])
+			mic_contact(s.film.actors["adult"+str(w.selected)],-1)
+			mic_contact(s.film.actors["adult"+str((w.selected+1)%6)],1)
 			if s.film.elapsed<4.8 or s.film.elapsed>=9.:
 				duet_view(s.film.camera,s.film.actors["adult"+str((w.selected+1)%6)])
 	assert(w.camera.current and w.is_physics_processing() and g.Saves.restore()==save)

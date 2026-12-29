@@ -162,6 +162,7 @@ func stage_pose(clip:String) -> void:
 		grip.weight=0.
 		grip.squat=0.
 		grip.rings.clear()
+		grip.mic_post=Vector3.INF
 		grip.crate_transfer=false
 	if not clip.is_empty():pace=0.
 	if motion and clip.is_empty():
@@ -285,9 +286,9 @@ func shake_hand(target:Vector3,amount:float) -> void:
 
 func hold_mic(post:Vector3):
 	if not model or controlled:return
-	# The other hand stays free for the authored Talk gestures.
-	shake_hand(post+Vector3(-.025,0,.018),1.)
-	grip.rings[".R"]=post
+	# Keep the free arm on its Talk or Dance clip.
+	shake_hand(post+Vector3(.043,0,.011),1.)
+	grip.mic_post=post
 
 func hold_trophy(cup,reach:float,lift:float):
 	if not model or controlled:return

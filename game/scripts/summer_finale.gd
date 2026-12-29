@@ -106,6 +106,46 @@ func _award(f,won:bool):
 		medal.position=base+Vector3(0,0,.11)
 		f._shot(base+Vector3(-.22+.28*t,.58,.48-.11*t),base+Vector3(0,0,.051),40)
 
+# Keep the same speaker on the same side of the cut. The two voice
+# roles can be performing together, split between stage and lawn, or both
+# in the audience. Never replace a local recording with a different actor.
+const SPEAKERS := [2, 4]
+const LAWN := [Vector2(-31.09, -4), Vector2(-29.61, -4)]
+
+func _on_stage(role:int) -> bool:
+	return role == lead or role == partner
+
+func _aside(f, reply:bool):
+	var centre:Vector3 = f._p(-31, 1)
+	var pair:Vector3 = f._p(-30.35, -4)
+	var split := _on_stage(2) != _on_stage(4)
+	f.stage_duet(lead, partner)
+	for i in SPEAKERS.size():
+		var role:int = SPEAKERS[i]
+		var clip := "Talk" if i == int(reply) else "Idle"
+		if _on_stage(role):
+			# Preserve the microphone grip and mark set by stage_duet.
+			f.actors["adult"+str(role)].staged_clip = clip
+		else:
+			f._pose("adult"+str(role), LAWN[i].x, LAWN[i].y, centre if split else pair, .35, clip)
+	var host = f.actors.adult2
+	var guest = f.actors.adult4
+	host.staged_partner = guest.skeleton
+	guest.staged_partner = host.skeleton
+	var speaker = guest if reply else host
+	if _on_stage(SPEAKERS[int(reply)]):
+		# Approach from the open side of the stand, clear of the capsule.
+		var focus:Vector3 = speaker.position + Vector3.UP * .58
+		f._shot(focus + Vector3(-.66, .22, -1.65), focus, 36)
+	elif split:
+		var focus:Vector3 = speaker.position + Vector3.UP * .61
+		f._shot(focus + Vector3(.47, .31, 1.55), focus, 36)
+	elif reply:
+		f._shot(pair+Vector3(-.82,1.56,1.04),pair+Vector3(.64,1.43,0),35)
+	else:
+		f._shot(pair+Vector3(1.52,1.51,1.82),pair+Vector3(-.59,1.37,0),37)
+	return speaker
+
 func _dance(f):
 	var centre:Vector3=f._p(-31,1)
 	f.stage_duet(lead,partner)
@@ -118,7 +158,11 @@ func _dance(f):
 		f._pose("child"+str(i),p.x,p.y,centre,0. if seated else .8,"Gesture" if i==0 else ("Idle" if seated else "Dance"))
 	var n:=0
 	for i in 6:
-		if i==lead or i==partner:continue
+		if _on_stage(i):continue
+		if i in SPEAKERS:
+			var mark:Vector2 = LAWN[SPEAKERS.find(i)]
+			f._pose("adult"+str(i),mark.x,mark.y,centre,.8,"Dance")
+			continue
 		f._pose("adult"+str(i),-30.82+n*1.16,-4.96+.21*(n%2),centre,.8,"Dance" if n%2==0 else "Gesture")
 		n+=1
 
@@ -153,19 +197,13 @@ func sample(f):
 		f.caption.text=s.stage_size+" · "+Songs.program(s)
 	elif at<20.3:
 		var reply:=at>=18.9
-		var pair:Vector3=f._p(-30.35,-4)
-		var host=f._pose("adult2",-31.09,-4,pair,.5,"Idle" if reply else "Talk")
-		var guest=f._pose("adult4",-29.61,-4,pair,.15,"Talk" if reply else "Idle")
-		host.staged_partner=guest.skeleton
-		guest.staged_partner=host.skeleton
-		if reply:f._shot(pair+Vector3(-.82,1.56,1.04),pair+Vector3(.64,1.43,0),35)
-		else:f._shot(pair+Vector3(1.52,1.51,1.82),pair+Vector3(-.59,1.37,0),37)
+		var speaker = _aside(f,reply)
 		var key:="C16.no" if reply else "C16.space"
 		var line:String=lines.no if reply else lines.space
 		var voice=f.world.speech
 		if spoken!=key:
 			spoken=key
-			voice.show_line(key,guest if reply else host,f.caption,line)
+			voice.show_line(key,speaker,f.caption,line)
 		else:
 			f.caption.text=voice.subtitle if voice.cue==key else line
 	else:

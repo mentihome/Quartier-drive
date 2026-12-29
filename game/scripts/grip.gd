@@ -4,6 +4,7 @@ extends SkeletonModifier3D
 var targets := {}
 var contacts := {}
 var rings := {}
+var mic_post := Vector3.INF
 var motion: AnimationPlayer
 var grate_y := -INF
 var steer := 0.
@@ -106,10 +107,13 @@ func _process_modification() -> void:
 		# Approach the box from outside the knees. At both ends the arc
 		# vanishes so we keep the authored rest pose and the exact grip.
 		var wrist_basis := sk.get_bone_global_pose(wrist).basis
-		var orient_wrist := crate_transfer or grilling
+		var mic: bool = mic_post.is_finite() and side == ".R"
+		var orient_wrist := crate_transfer or grilling or mic
 		if orient_wrist:
 			var desired: Basis
-			if grilling:
+			if mic:
+				desired = Basis.looking_at(sk.global_basis.inverse() * Vector3(-.1, .08, -1.), Vector3.UP)
+			elif grilling:
 				# Diagonal power grip keeps the wrist in line with the arm.
 				var lean := tong * Basis(Vector3.BACK, -.60)
 				desired = Basis.looking_at(lean.x, lean.y)
@@ -179,7 +183,9 @@ func _process_modification() -> void:
 			var pose := sk.get_bone_global_pose(wrist)
 			pose.basis = wrist_basis
 			sk.set_bone_global_pose(wrist, pose)
-			if grilling:
+			if mic:
+				_wrap_mic(sk)
+			elif grilling:
 				_wrap_tongs(sk, tong, sk.get_bone_global_pose(sk.find_bone("Tongs")).origin)
 			else:
 				_curl_fingers(sk, side, outward)
@@ -191,6 +197,28 @@ func _process_modification() -> void:
 				_close_hand(sk,side,handle.origin,handle.basis)
 			else:
 				_close_hand(sk,side,handle)
+
+# World-space joint guides in metres for the 16 mm radius stage post
+# (tools/model_show.py). Fingers close on the audience side, thumb behind.
+const MIC_THUMB := [Vector3(.012, .04, .049), Vector3(-.019, .048, .028), Vector3(-.034, .043, .005)]
+const MIC_ARC := [Vector2(.019, -.031), Vector2(-.022, -.028), Vector2(-.038, -.012)]
+
+func _wrap_mic(sk: Skeleton3D) -> void:
+	var local := sk.global_basis.inverse()
+	for digit in range(1, 6):
+		for part in range(1, 4):
+			var bone := sk.find_bone("finger%d-%d.R" % [digit, part])
+			if bone < 0: break
+			var pose := sk.get_bone_global_pose(bone)
+			var point := sk.to_global(pose.origin) - mic_post
+			var aim: Vector3 = MIC_THUMB[part-1]
+			if digit > 1:
+				var arc: Vector2 = MIC_ARC[part-1]
+				if digit == 5: arc.y -= .008
+				aim = Vector3(arc.x, point.y, arc.y)
+			var target := local * (aim - point)
+			if target.length_squared() > .000001:
+				_aim(sk, bone, pose.basis.y, target)
 
 # Frame fixed to the long axis of the tongs. The two rails exchange
 # sides when the food turns. Do not flip the wrist with them.

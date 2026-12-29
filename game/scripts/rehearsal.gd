@@ -230,7 +230,8 @@ func frame_stage():
 		w.camera.look_at(centre+Vector3(0,.23,0))
 		w.camera.fov=49.
 		return
-	w.camera.position=centre+Vector3(-1.84+.22*t,2.22,-3.84+.26*t)
+	# View both faces past the posts while staying inside the trampoline sight line.
+	w.camera.position=centre+Vector3(-2.40+.22*t,2.22,-3.84+.26*t)
 	w.camera.look_at(centre+Vector3(0,1.23,0))
 	w.camera.fov=47.
 
