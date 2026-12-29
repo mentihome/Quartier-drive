@@ -118,6 +118,25 @@ grep -q 'MARKET FIRST PASS' "$logs/orchard-market.log"
 grep -q 'MARKET LAST PASS' "$logs/orchard-finish.log"
 grep -q 'SECOND GARDEN PASS' "$logs/orchard-second.log"
 grep -q 'ORCHARD RESTORE PASS' "$logs/orchard-restore.log"
+# A separate campaign profile for traffic and one for the interrupted wash.
+for phase in traffic first finish check; do
+    if [[ "$phase" == traffic || "$phase" == first ]]; then
+        wash_home=$(mktemp -d)
+        mkdir -p "$wash_home/godot/app_userdata/NEIGHBORS"
+        touch "$wash_home/godot/app_userdata/NEIGHBORS/ice-test"
+    fi
+    task=wash_walk
+    marker="CAR WASH PASS $phase"
+    if [[ "$phase" == traffic ]]; then
+        task=wash_traffic
+        marker="WASH TRAFFIC PASS"
+    fi
+    log="$logs/wash-$phase.log"
+    XDG_DATA_HOME="$wash_home" WASH_STAGE="$phase" timeout 160 "${GODOT:-godot}" --headless --path game \
+        --fixed-fps 15 -s "tests/$task.gd" --quit-after 1600 2>&1 | tee "$log"
+    if grep -Eq 'SCRIPT ERROR|ERROR:|Assertion failed|leaked at exit' "$log"; then exit 1; fi
+    grep -q "$marker" "$log"
+done
 # Cart journey, interrupted handoff, second role and next business day.
 ice_home=$(mktemp -d)
 mkdir -p "$ice_home/godot/app_userdata/NEIGHBORS"

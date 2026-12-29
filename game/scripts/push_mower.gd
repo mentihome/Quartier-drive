@@ -130,7 +130,7 @@ func near_handle()->bool:
 	return pushing or survey>0. or (machine and available() and body().distance_to(approach())<1.18)
 
 func available()->bool:
-	return Job.active(g) and Job.owner_for(g) and w.playing and g.zone=="outside" and g.can_move() and not g.football.active and g.held<0 and not g.basket_busy() and not g.vending() and not g.greetings.partner and g.summer.film.scene_id==""
+	return Job.active(g) and Job.owner_for(g) and w.playing and g.zone=="outside" and g.can_move() and not g.football.active and g.held<0 and not g.basket_busy() and not g.vending() and not g.washing() and not g.greetings.partner and g.summer.film.scene_id==""
 
 func clear_path(from:Vector2,to:Vector2)->bool:
 	if not Job.PAD.has_point(to):return false

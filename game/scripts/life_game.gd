@@ -28,6 +28,7 @@ var doors: Array[Dictionary] = []
 var destinations: Array[Dictionary] = []
 var care
 var ice
+var wash
 var orchard
 var held := -1
 var crate_approach:=preload("res://scripts/crate_approach.gd").new()
@@ -85,6 +86,9 @@ func setup(w: Node3D) -> void:
 		ice=preload("res://scripts/ice_cart.gd").new()
 		world.add_child(ice)
 		ice.setup(self)
+		wash=preload("res://scripts/car_wash.gd").new()
+		world.add_child(wash)
+		wash.setup(self)
 	_apply_progress()
 	summer.refresh()
 	_refresh()
@@ -525,7 +529,13 @@ func basket_busy()->bool:
 func vending()->bool:
 	return ice!=null and ice.busy()
 
+func washing()->bool:
+	return wash!=null and wash.holding
+
 func interact() -> void:
+	if washing():
+		wash.release()
+		return
 	if vending():
 		ice.pause()
 		return
@@ -870,6 +880,10 @@ func tick(delta:float) -> void:
 			hint.text="Zur Getränkekiste · E bricht ab"
 		_update_objective_marker()
 		hud.field(delta,c)
+		if washing():
+			world.action_button.hide()
+			journal_button.hide()
+			hint.text=notice if notice_time>0. else "Gedrückt halten und ziehen · %d von %d sauber"%[wash.progress(),wash.Order.CELLS]
 		if vending():
 			world.action_button.hide()
 			hint.text="Vorwärts schieben · T zum Loslassen" if ice.rolling else "Glace überreichen"

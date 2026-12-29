@@ -54,7 +54,7 @@ func dismiss():
 
 func walk(delta:float,queue:=false):
 	if not actor:return
-	if departing:
+	if departing and purchase:
 		var hand:=palm()
 		actor.shake_hand(hand,1.)
 		purchase.global_position=hand
@@ -81,7 +81,7 @@ func walk(delta:float,queue:=false):
 		actor.rotation.y=lerp_angle(actor.rotation.y,atan2(-facing.x,-facing.y),1.-exp(-10.*delta))
 	actor.position=ground(next)
 	actor.animate(delta,point.distance_to(next)/maxf(.001,delta))
-	if departing:
+	if departing and purchase:
 		actor.shake_hand(palm(),1.)
 		purchase.global_position=palm()
 	if not queue and next.distance_to(goal)<.012 and (departing or stop!=ORDER_STOP):

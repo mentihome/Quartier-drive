@@ -57,6 +57,11 @@ func _draw() -> void:
 		var stop:=point(pin.x,pin.y)
 		draw_circle(stop,5.,Color("#430e34"))
 		draw_circle(stop,3.5,Color("#ff8293"))
+	if life.wash and (life.wash.Order.due(life) or life.wash.Order.assigned(life)):
+		var bay:Vector2=life.wash.goal()
+		var hose:=point(bay.x,bay.y)
+		draw_circle(hose,5.,Color("#093545"))
+		draw_circle(hose,3.5,life.wash.COLOUR)
 	if life.tips.target>=0:
 		var loc:Vector3=world.npcs[life.tips.target].node.position
 		var tip:=point(loc.x,loc.z).clamp(Vector2.ONE*10.,size-Vector2.ONE*10.)

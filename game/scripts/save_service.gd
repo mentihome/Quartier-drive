@@ -119,6 +119,7 @@ static func _position(d:Variant, length:int, carried:bool=false) -> bool:
 	if d[0]=="outside": return abs(d[1])<=250 and abs(d[3])<=250 and abs(d[2])<150
 	return abs(d[1]+90)<=5 and abs(d[3])<=6 and abs(d[2]-180)<=5
 
+const Wash=preload("res://scripts/wash_order.gd")
 const Ice=preload("res://scripts/ice_till.gd")
 const Care=preload("res://scripts/reel_care.gd")
 const Trade=preload("res://scripts/orchard_orders.gd")
@@ -182,7 +183,7 @@ static func valid(v:Dictionary) -> bool:
 	if not v.get("summer") is Dictionary or not _summer(v.summer): return false
 	if not _integer(v.get("selected"),0,5) or not _integer(v.get("held"),-1,ITEMS.size()-1): return false
 	if not _position(v.get("location"),4) or not v.get("objects") is Dictionary: return false
-	if not Ice.valid(v.summer):return false
+	if not Ice.valid(v.summer) or not Wash.valid(v.summer):return false
 	if not _orchard(v) or not Care.valid(v.summer.get("care",{}),int(v.summer.day)):return false
 	for i in ITEMS.size():
 		var id:String=ITEMS[i]

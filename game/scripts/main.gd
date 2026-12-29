@@ -421,6 +421,7 @@ func _make_hud() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not playing:
 		return
+	if life and life.washing() and life.wash.spray_input(event):return
 	if life and life.activity.grill.running:
 		if event is InputEventKey and event.pressed and not event.echo:
 			var lane:int=life.activity.grill.KEYS.find(event.keycode)
@@ -529,6 +530,7 @@ func _physics_process(delta: float) -> void:
 	if roaming:
 		planar=stride(Vector2(player.velocity.x,player.velocity.z),planar,delta)
 		planar=life.summer.approach_speaker(planar,delta)
+		if life.washing():planar=Vector2.ZERO
 		if life.mowing():planar=life.care.drive(Vector2(local.x,local.z),delta)
 		if life.vending():
 			planar=life.ice.drive(direction,delta) if life.ice.rolling else Vector2.ZERO
@@ -559,6 +561,7 @@ func _physics_process(delta: float) -> void:
 			action_label.text=""
 	if life: life.tick(delta)
 	_update_camera(delta)
+	if playing and life and life.wash:life.wash.camera(delta)
 	if playing and life:life._size_world_labels()
 
 func _advance_residents(delta: float) -> void:
@@ -874,6 +877,7 @@ func _open_menu() -> void:
 		if life.orchard:life.orchard.pause()
 		if life.care:life.care.release()
 		if life.ice:life.ice.pause()
+		if life.washing():life.wash.release()
 		life.crate_approach.cancel()
 		life.close_dialog()
 		menu.save_failed=not life.save_progress()
