@@ -55,7 +55,8 @@ def verify(binary, revision, renderer=None, estate=False):
         raise ValueError("Supply the full game revision")
     cases = [("close_control", "CLOSE CONTROL PASS"), ("wing_derby", "WING DERBY PASS"),
              ("pass_preview", "PASS PREVIEW PASS"), ("shot_step", "SHOT STEP PASS"),
-             ("shot_feet", "SHOT FEET PASS")]
+             ("shot_feet", "SHOT FEET PASS"),
+             ("garden_view", "GARDEN CAMERA PASS")]
     flags = ["--headless", "--fixed-fps", "30", "--quit-after", "960"]
     if estate:
         cases = [("estate", "ESTATE PASS")]
@@ -80,9 +81,9 @@ def verify(binary, revision, renderer=None, estate=False):
                     or re.search(r"ERROR:|leaked at exit|Assertion failed", log)):
                 print(log[-1600:])
                 raise SystemExit(1)
-            if renderer or test == "shot_feet":
+            if renderer or test in {"shot_feet", "garden_view"}:
                 for line in log.splitlines():
-                    if line.startswith(("MEASURE ", "RECEPTION PASS", "SHOT FEET PASS")):
+                    if line.startswith(("MEASURE ", "RECEPTION PASS", "SHOT FEET PASS", "GARDEN CAMERA PASS ·")):
                         print(line)
             print(binary.name, test, revision, marker, flush=True)
 

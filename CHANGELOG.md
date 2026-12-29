@@ -1,5 +1,7 @@
 # Changelog
 
+- **0.5.0 · PR #21** – In der [Spurensuche](docs/review/gartenblick-050/README.md) hebt sich die Kamera über das Gestell des Hängesessels. Die Figurenwahl lässt den Schliessen-Knopf frei. Beim Verlassen der Porträtpose blendet die Taschenform auch direkt ins Gehen, Rennen oder Tragen über.
+
 - **0.5.0 · PR #21** – Nach dem Heimderby beginnt die Spielfigur den [Dialog](docs/review/derby-dialog-050/README.md). Der freie Arm der Kapitänin bleibt beim Handschlag unten.
 
 - **0.5.0 · PR #21** – Bei einem [schnellen Rückpraller](docs/review/rueckpraller-050/README.md) weicht der Schuh während der Annahme aus.

@@ -2,6 +2,8 @@
 
 ## Aktueller Kandidat [#21](https://github.com/mentihome/Quartier-drive/pull/21)
 
+- **[Gartenkamera und Figurenwahl](docs/review/gartenblick-050/README.md)** – Beide Korrekturen aus #31 übernommen. Zwölf Kamerawinkel in M07 mit drei simulierten Bildraten geprüft. Taschenform nur am Testmodell geprüft. Die endgültigen Modelle aus #9 und der übrige Weltabschnitt aus #10 bleiben offen.
+
 - **[Dialog nach dem Derby](docs/review/derby-dialog-050/README.md)** – Die Spielfigur begrüsst die Kapitänin. Der neue Kameratest erkennt die alte Verdeckung bei 3,4 Sekunden. Sechs Rollen mit drei simulierten Bildraten und Rückkehr zu M07 geprüft. Die Fingerstellung und die endgültigen Figuren bleiben offen.
 
 - **[Ballannahme](docs/review/rueckpraller-050/README.md) · eeb4cf2** – Der Test umfasst jetzt den Zeitraum vor und nach dem Schuss. Drei Durchläufe mit 54 Abschlüssen und 1’278 Messzeitpunkten. Restliche Überschneidungen, Schienbein und Kleidung weiter prüfen.

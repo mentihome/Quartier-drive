@@ -696,6 +696,8 @@ func _update_camera(delta: float) -> void:
 	orbit.x*=1.-maxf(_cart_focus,_counter_focus)
 	if lower:orbit.x=.44
 	orbit=orbit.rotated(Vector3.UP,yaw)
+	if outside:
+		orbit.y+=detail.seat_camera_lift(player.global_position-Vector3.UP*.85,target+orbit)
 	# Sweep a sphere around the near plane. Retract immediately, ease out after a wall.
 	_camera_sweep.transform=Transform3D(Basis.IDENTITY,target)
 	_camera_sweep.motion=orbit

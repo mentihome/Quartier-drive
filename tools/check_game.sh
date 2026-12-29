@@ -21,6 +21,8 @@ for test in save_integrity recovery grill_contact stride equipment cup_60 smoke 
 done
 grep -q "LANDING TALK PASS" "$logs/world_corridor.log"
 grep -q "WORLD CORRIDOR PASS" "$logs/world_corridor.log"
+check_game garden_view --fixed-fps 30 -s tests/garden_view.gd --quit-after 880
+grep -q 'GARDEN CAMERA PASS' "$logs/garden_view.log"
 check_game conversation --fixed-fps 15 -s tests/conversation.gd --quit-after 1200
 grep -q "CONVERSATION PASS" "$logs/conversation.log"
 check_game dialogue_reel --fixed-fps 15 -s tests/dialogue_reel.gd --quit-after 1200

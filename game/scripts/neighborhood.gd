@@ -25,6 +25,8 @@ var arena_visuals
 var score:Label3D
 var _shrub:TriangleMesh
 var _hedges:Array[Transform3D]=[]
+var seat_mount:=Transform3D.IDENTITY
+var _seat_top:=Vector3.INF
 
 func setup(w: Node3D) -> void:
 	world=w
@@ -76,12 +78,36 @@ func setup(w: Node3D) -> void:
 	# describe the leaves, and reading MultiMeshes on a phone can stall rendering.
 	_shrub=kit.meshes.shrub.generate_triangle_mesh()
 	for group in kit.groups_pending.values():
+		if group[1]=="SeatIron":
+			seat_mount=kit.global_transform*group[3][0][0]
+			var bounds:AABB=kit.meshes.SeatIron.get_aabb()
+			_seat_top=seat_mount.origin
+			_seat_top.y=(seat_mount*bounds).end.y
 		if group[1]!="shrub": continue
 		for item in group[3]: _hedges.append(kit.global_transform * item[0])
 	kit.flush()
 	market.bind_cart(chassis,dressing.cart_sign,dressing.cart_light)
 	world.add_child(weather)
 	weather.setup(w,kit)
+
+# The swing frame extends above its walk collider. Raise the view only
+# where the line from the shoes to the camera grazes the top of the frame.
+func seat_camera_lift(feet:Vector3,eye:Vector3)->float:
+	var offset:=_seat_top-feet
+	if offset.length_squared()>36.:return 0.
+	var span:=eye-feet
+	var floor_span:=Vector2(span.x,span.z)
+	var to_seat:=Vector2(offset.x,offset.z)
+	var t:=to_seat.dot(floor_span)/maxf(.001,floor_span.length_squared())
+	if t<=.18 or t>=1.32:return 0.
+	var gap:=to_seat.distance_to(floor_span*t)
+	var side:=1.-smoothstep(.32,1.62,gap)
+	var depth:=smoothstep(.18,.58,t)*(1.-smoothstep(1.,1.32,t))
+	var rise:=offset.y-span.y*t
+	# Keep the soles clear as the player tilts the view. Limit the change
+	# near the player so that the original wall sweep retains priority.
+	var lift:=clampf((rise+.25)/maxf(t,.45),0.,1.16)
+	return side*depth*lift
 
 # Called once per proposed dialogue angle. Covering a face matters more
 # than crossing either of the two lower sight lines through the gestures.
