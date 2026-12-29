@@ -25,6 +25,8 @@ void fragment(){
 	float tracks = 1.-smoothstep(.04,.135,abs(abs(across)-.27+.024*(patches.r-.5)));
 	binder *= (1.-.16*tracks)*(.89+.19*patches.b);
 	chips.a *= 1.-.14*tracks;
+	float dust=smoothstep(.31,.53,abs(across)+.14*(chips.b-.5));
+	binder=mix(binder,vec3(.22,.195,.164),dust*.46);
 	vec3 gravel = mix(binder,vec3(.265,.231,.183),verge);
 	vec2 uv = (p.xz-contact_transform.xy)*contact_transform.zw;
 	float shade = 1.-.49*texture(contacts,uv).r;

@@ -33,6 +33,12 @@ func kettle(p:Vector3):
 		mat.albedo_color={"Steel":Color("#acafad"),"Enamel":Color("#334146"),"Vent":Color("#171310")}[String(part.name)]
 		mat.roughness=.31 if part.name=="Steel" else .24
 		mat.metallic=.75 if part.name=="Steel" else .22
+		if part.name=="Enamel":
+			mat.albedo_color=Color("#1e292b")
+			mat.roughness_texture=kit.DATA.lime
+			mat.roughness_texture_channel=BaseMaterial3D.TEXTURE_CHANNEL_ALPHA
+			mat.uv1_triplanar=true
+			mat.roughness=.4
 		mat.clearcoat_enabled=part.name=="Enamel"
 		mat.clearcoat=.51
 		part.material_override=mat

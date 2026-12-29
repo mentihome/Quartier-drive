@@ -42,6 +42,13 @@ func material(kind:String, color:Color = Color.WHITE) -> ShaderMaterial:
 			m.set_shader_parameter("stone_normal",preload("res://world/stone/rock023_nrm_rgh.png"))
 		materials[key]=m
 		return m
+	if kind=="garage_fir":
+		m.shader=preload("res://world/homes/boards.gdshader")
+		m.set_shader_parameter("garage",true)
+		m.set_shader_parameter("wood",preload("res://world/homes/fir_colour.png"))
+		m.set_shader_parameter("relief",preload("res://world/homes/fir_relief.png"))
+		materials[key]=m
+		return m
 	if kind=="reflective":
 		m.shader=preload("res://world/homes/reflection.gdshader")
 		materials[key]=m
@@ -142,6 +149,11 @@ func set_quality(level:int):
 		if item[2] in ["Fescue","Sedge","Privet","Salvia","Hydrangea"]:
 			item[0].lod_bias=[.22,.5,.85][level]
 			if item[2] in ["Sedge","Fescue","Privet"]: item[0].cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if item[2] in ["CartRose","CartTrim","Porch","Linen","Sage"]:
+			item[0].lod_bias=[.23,.5,.92][level]
+			item[0].visible=level>0 or item[2] in ["CartTrim","Porch"]
+			if item[2] in ["Sage","CartRose"]:item[0].cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if item[2] in ["SeatLinen","SeatOchre"]:item[0].visible=level==0
 		if item[2]=="Mophead":
 			var spray:MultiMeshInstance3D=item[0]
 			spray.multimesh.mesh=meshes.Hydrangea if level==0 else meshes.Mophead

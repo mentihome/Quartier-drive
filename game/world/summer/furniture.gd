@@ -26,6 +26,7 @@ static func place(world,kit,cart:Vector3,net:Vector2,radius:float):
 		if i%3==0: feet_ring.append(ground)
 	for point in feet_ring:
 		kit.bar(point-Vector3.UP*.025,Vector3(point.x,chair.y+.04,point.z),.079,Color("#3d3d39"),"lime",35)
+	preload("res://world/craft/studies.gd").install(world,kit,cart,chair)
 	var source:=preload("res://world/summer/Fete.glb").instantiate()
 	for piece in source.get_children():
 		var key:=String(piece.name)

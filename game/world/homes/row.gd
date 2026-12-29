@@ -93,6 +93,10 @@ func setup(world,kit):
 		joins[outline[0]]={"end":outline[5],"basis":basis,"size":size,"index":index,"floor_y":floor_y}
 		clear_deck(kit,a,along.angle())
 		place(kit,index,anchor,basis,size,false)
+		if index==3:
+			fit_porch(world,kit,anchor,basis,size)
+		if index in [1,3] and kit.meshes.has("Porch"):
+			kit.piece(anchor,size,Color.WHITE,"Craft",basis,"Porch",48)
 		# Follow the existing interaction marker to the threshold without
 		# adding a rigid stair or changing the collision height.
 		var start:Vector3=world._ground_point([-5,-6,-8,-8][index],[-54,-32,-10,12][index])
@@ -129,6 +133,24 @@ func setup(world,kit):
 		rear_sites[info.index]=bounds
 		place(kit,info.index,Vector3(a.x,info.floor_y,a.y),info.basis,info.size,true)
 
+# The violet terrace crosses a rising terrain triangle. Keep boards just above
+# the original collision plane. Only the deck gets a vertical shear.
+static func fit_porch(world,kit,anchor:Vector3,basis:Basis,size:Vector3):
+	var bounds:AABB=kit.meshes.EmmeDeck.get_aabb()
+	var ends:=[bounds.position.x,bounds.end.x]
+	var offsets:=PackedFloat32Array()
+	for x in ends:
+		var rise:float=-INF
+		for z in [bounds.position.z,bounds.end.z]:
+			var point:Vector3=anchor+basis*(size*Vector3(x,0.,z))
+			rise=maxf(rise,world._height(point.x,point.z)-anchor.y)
+		offsets.append(rise+.032-bounds.end.y)
+	var slope:float=(offsets[1]-offsets[0])/bounds.size.x
+	var frame:=basis
+	frame.x.y=slope/size.x
+	var at:Vector3=anchor+Vector3.UP*(offsets[0]-slope*ends[0])
+	kit.piece(at,size,Color("#ba8556"),"fir",frame,"EmmeDeck",95)
+
 # From the garage entrance, only the third street half and fourth uphill half rise.
 static func section_prefix(index:int,rear:bool)->String:
 	if rear: return "Upper" if index==3 else "Rear"
@@ -139,6 +161,7 @@ func place(kit,index:int,anchor:Vector3,basis:Basis,size:Vector3,rear:bool):
 	var raised:bool=prefix in ["Tall","Upper"]
 	for part in PARTS:
 		var roof:bool=part in ["Clay","Tiles"]
+		if part=="Deck" and index==3 and not rear:continue
 		if roof and prefix=="Tall": continue
 		var shape:String="Emme"+("" if roof else prefix)+part
 		if not kit.meshes.has(shape): continue
