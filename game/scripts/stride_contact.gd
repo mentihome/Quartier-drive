@@ -122,6 +122,38 @@ func _turn_steps(idle: bool) -> float:
 		side = 1 - side
 	return (legs[0].rise - legs[1].rise) * .34
 
+# A hard return can reach the swing foot before the blend from Run
+# to Football is complete. Keep the capsule, match and clip clock intact.
+# Approximate the trainer from heel to toe in its rest axes. The sole
+# must not be pushed through the pitch when the ball passes above it.
+func _clear_return(sk: Skeleton3D) -> void:
+	var match_game = avatar.world.life.football
+	if not match_game or not match_game.active or not match_game.squad: return
+	if not is_instance_valid(match_game.ball) or not match_game.ball.mesh is SphereMesh: return
+	if not match_game.squad.cushioning:
+		var velocity: Vector2 = match_game.ball_velocity
+		if velocity.length_squared() <= match_game.squad.CONTROL_SPEED ** 2: return
+		var relative: Vector3 = match_game.ball.global_position - avatar.global_position
+		if velocity.dot(Vector2(relative.x, relative.z)) >= 0.: return
+	var ball: Vector3 = match_game.ball.global_position
+	var radius: float = match_game.ball.mesh.radius
+	if ball.distance_squared_to(avatar.global_position) > 1.6: return
+	for leg in legs:
+		var shoe := sk.get_bone_global_pose(leg.ankle)
+		var ankle := sk.to_global(shoe.origin)
+		var frame := sk.global_basis * shoe.basis * leg.shoe_rest
+		var heel := ankle + frame * Vector3(0, -.032, -.046)
+		var toe := ankle + frame * Vector3(0, -.046, .143)
+		var gap := Geometry3D.get_closest_point_to_segment(ball, heel, toe) - ball
+		var reach := radius + frame.x.length() * .065
+		if gap.length_squared() >= reach * reach: continue
+		if gap.y < 0.:
+			reach = sqrt(maxf(0., reach * reach - gap.y * gap.y))
+			gap.y = 0.
+		if gap.is_zero_approx(): continue
+		var shift := gap.normalized() * minf(.13, reach - gap.length())
+		_solve(sk, leg, sk.to_local(ankle + shift), 1., false)
+
 func _process_modification() -> void:
 	var sk := get_skeleton()
 	if not sk or not _enabled_for_pose():
@@ -129,6 +161,8 @@ func _process_modification() -> void:
 		pelvis = 0.
 		sweep = 0.
 		previous_yaw = NAN
+		if sk and avatar.motion.active and avatar.world.life.zone == "football":
+			_clear_return(sk)
 		return
 	var player: AnimationPlayer = avatar.motion
 	var clip := player.current_animation
@@ -209,7 +243,7 @@ func _process_modification() -> void:
 		if leg.influence > 0.:
 			_solve(sk, leg, sk.to_local(leg.goal), leg.influence)
 
-func _solve(sk: Skeleton3D, leg: Leg, target: Vector3, weight: float) -> void:
+func _solve(sk: Skeleton3D, leg: Leg, target: Vector3, weight: float, grounded := true) -> void:
 	var thigh := sk.get_bone_global_pose(leg.hip)
 	var shin := sk.get_bone_global_pose(leg.knee)
 	var shoe := sk.get_bone_global_pose(leg.ankle)
@@ -220,9 +254,12 @@ func _solve(sk: Skeleton3D, leg: Leg, target: Vector3, weight: float) -> void:
 	var d := clampf(target.distance_to(thigh.origin), absf(a - b) + .0001, a + b - .0001)
 	var along := (a*a - b*b + d*d) / (2.*d)
 	var pole := Vector3.BACK.rotated(Vector3.UP, leg.twist * .65)
-	if knee_out > 0.:
+	if not grounded:
+		pole = shin.origin - thigh.origin
+	elif knee_out > 0.:
 		pole.x = signf(thigh.origin.x) * knee_out
 	pole = pole.slide(axis).normalized()
+	if pole.is_zero_approx(): return
 	var knee := thigh.origin + axis * along + pole * sqrt(maxf(0., a*a - along*along))
 	var aim := Quaternion((shin.origin - thigh.origin).normalized(), (knee - thigh.origin).normalized())
 	thigh.basis = Basis(aim) * thigh.basis
@@ -233,7 +270,7 @@ func _solve(sk: Skeleton3D, leg: Leg, target: Vector3, weight: float) -> void:
 	shin.basis = Basis(aim) * shin.basis
 	sk.set_bone_global_pose(leg.knee, shin)
 	foot = sk.get_bone_global_pose(leg.ankle)
-	foot.basis = _shoe_basis(sk, leg, shoe.basis, weight)
+	foot.basis = _shoe_basis(sk, leg, shoe.basis, weight) if grounded else shoe.basis
 	sk.set_bone_global_pose(leg.ankle, foot)
 
 func _shoe_basis(sk: Skeleton3D, leg: Leg, basis: Basis, weight: float) -> Basis:

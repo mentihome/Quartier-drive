@@ -26,6 +26,7 @@ var pending_shot:=Vector2.ZERO
 var foot_reach:=SHOT_REACH
 var plant:=0.
 var from_dribble:=false
+var cushioning:=false
 var supporters:Array=[]
 var cursor:MeshInstance3D
 
@@ -87,6 +88,7 @@ func cancel_play():
 	from_dribble=false
 	plant=0.
 	pending_shot=Vector2.ZERO
+	cushioning=false
 	loose_ball()
 	if game.drive:game.drive.cancel()
 	receiver=-1
@@ -247,6 +249,7 @@ func cushion_incoming(p:Vector2,dt:float):
 			return
 		game.ball_pos=contact
 	game.ball_velocity=Vector2.ZERO
+	cushioning=true
 
 # Return true only on the tick that ends with the shoe striking the ball.
 func finish_step(p:Vector2,dt:float)->bool:

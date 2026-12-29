@@ -6,6 +6,7 @@ import re
 import subprocess
 from zipfile import ZipFile
 from tempfile import TemporaryDirectory
+from textwrap import indent
 
 
 def driver(test):
@@ -18,6 +19,14 @@ def driver(test):
     route = (folder / f"{test}.gd").read_text()
     source = world[:world.index("func walk(")]
     source += actions[actions.index("func keyboard("):actions.index("func run(")]
+    if test == "shot_feet":
+        # Exported games omit res://tests. Keep the bone and mesh data in
+        # the actual package and inject the read-only sampler from this checkout.
+        sampler = (tests / "trainer_probe.gd").read_text()
+        fields = sampler[sampler.index("var stance:"):]
+        route = route.replace('class ShoeProbe extends "res://tests/trainer_probe.gd":',
+                              'class Trainer extends SkeletonModifier3D:\n' +
+                              indent(fields, "\t") + '\nclass ShoeProbe extends Trainer:')
     source += route.split("\n", 1)[1]
     return source.replace("func run():", """func run():
 	var stamp:=FileAccess.get_file_as_string("res://world/BUILD.txt").strip_edges()
@@ -45,7 +54,8 @@ def verify(binary, revision, renderer=None, estate=False):
     if not re.fullmatch("[0-9a-f]{40}", revision):
         raise ValueError("Supply the full game revision")
     cases = [("close_control", "CLOSE CONTROL PASS"), ("wing_derby", "WING DERBY PASS"),
-             ("pass_preview", "PASS PREVIEW PASS"), ("shot_step", "SHOT STEP PASS")]
+             ("pass_preview", "PASS PREVIEW PASS"), ("shot_step", "SHOT STEP PASS"),
+             ("shot_feet", "SHOT FEET PASS")]
     flags = ["--headless", "--fixed-fps", "30", "--quit-after", "960"]
     if estate:
         cases = [("estate", "ESTATE PASS")]
@@ -54,11 +64,14 @@ def verify(binary, revision, renderer=None, estate=False):
         flags = ["--rendering-method", renderer, "--resolution", "1280x720", "--audio-driver", "Dummy",
                  "--fixed-fps", "15", "--quit-after", "100"]
     for test, marker in cases:
+        options = flags
+        if test == "shot_feet":
+            options = ["--headless", "--fixed-fps", "60", "--quit-after", "2600"]
         with TemporaryDirectory() as profile:
             source = Path(profile, "route.gd")
             source.write_text(driver(test))
             command = [os.environ.get("GODOT", "godot"), "--main-pack", str(binary.resolve(strict=True)),
-                       *flags, "-s", str(source)]
+                       *options, "-s", str(source)]
             env = dict(os.environ, XDG_DATA_HOME=profile, EXPECT_COMMIT=revision, METHOD=renderer or "")
             result = subprocess.run(command, cwd=profile, env=env, capture_output=True, text=True,
                                     timeout=1250 if renderer else 180)
@@ -67,9 +80,9 @@ def verify(binary, revision, renderer=None, estate=False):
                     or re.search(r"ERROR:|leaked at exit|Assertion failed", log)):
                 print(log[-1600:])
                 raise SystemExit(1)
-            if renderer:
+            if renderer or test == "shot_feet":
                 for line in log.splitlines():
-                    if line.startswith("MEASURE "):
+                    if line.startswith(("MEASURE ", "RECEPTION PASS", "SHOT FEET PASS")):
                         print(line)
             print(binary.name, test, revision, marker, flush=True)
 

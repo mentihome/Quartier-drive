@@ -97,6 +97,7 @@ check_game shot_step --fixed-fps 30 -s tests/shot_step.gd --quit-after 960
 grep -q 'SHOT STEP PASS' "$logs/shot_step.log"
 check_game shot_feet --fixed-fps 60 -s tests/shot_feet.gd --quit-after 2600
 grep -q 'SHOT FEET PASS' "$logs/shot_feet.log"
+grep -q 'RECEPTION PASS' "$logs/shot_feet.log"
 check_game close_control --fixed-fps 30 -s tests/close_control.gd --quit-after 780
 grep -q 'CLOSE CONTROL PASS' "$logs/close_control.log"
 check_game pass_preview --fixed-fps 30 -s tests/pass_preview.gd --quit-after 1050
