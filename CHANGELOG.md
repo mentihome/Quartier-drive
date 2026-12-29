@@ -1,5 +1,7 @@
 # Changelog
 
+- **0.5.0 · PR #21** – [Am Hang](docs/GARTENWEG_050.md) lassen sich Pizza backen, Düsen einschalten, Beete giessen, Hasen füttern und Schaukeln anstossen. Neue Kollisionsflächen schützen die Beete und Zäune.
+
 - **0.5.0 · PR #21** – In [M05](docs/review/garage-cup-050/README.md) führt ein lenkbares Trottinett durch vier Tore. Das Spiel speichert Zwischenzeiten und setzt die Fahrt nach dem Figurenwechsel fort. Der bisherige Fussweg bleibt spielbar. Eine seitlich gedrehte Kamera ändert die Lenkhinweise nicht mehr. Die Zielfahne verschwindet nach der Ankunft.
 
 - **0.5.0 · PR #21** – Vier Lautstärkeregler, räumliche Geräusche, Schritte und Ballkontakte. [Spielweg mit Ton](docs/review/hoerprobe-050/README.md). Aus #32 kommen die neuen Baumteile, Terrassen, Wagendetails, Polster und Salbeipflanzen.

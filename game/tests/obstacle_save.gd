@@ -13,7 +13,12 @@ func run():
 	var wallet:Variant=s.state.wallet.duplicate()
 	var axis:=Vector2(.298,.955).normalized()
 	var bed:Vector2=preload("res://world/homes/row.gd").SITES[2]+Vector2(axis.y,-axis.x)*3.38-axis*.66
-	for point in [Vector2(-26,-5),Vector2(-35,-4),Vector2(-55,-15),Vector2(-16.7,-6),bed,Vector2(-9.38,-14.),Vector2(-6.5,-62.5)]:
+	var fixtures := [Vector2(-26,-5),Vector2(-35,-4),Vector2(-55,-15),Vector2(-16.7,-6),bed,Vector2(-9.38,-14.),Vector2(-6.5,-62.5)]
+	if "--hill" in OS.get_cmdline_user_args():
+		var gardens = w.detail.gardens
+		fixtures = [Vector2(20.66,2.5),Vector2(17.9,18.6),Vector2(16.8,9.),Vector2(14.8,9.9),
+			Vector2(10.56,9.),gardens.OVEN,gardens.PEN,gardens.SPA,gardens.SWING+Vector2(.72,0)]
+	for point in fixtures:
 		w.player.position=w._ground_point(point.x,point.y,.9)
 		var embedded:Vector3=w.player.position
 		assert(g.save_progress())

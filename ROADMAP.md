@@ -1,6 +1,6 @@
 # Roadmap NEIGHBORS
 
-Den Garage-Cup mit den nächsten Figuren aus #9 prüfen. Beim Hangweg aus #10 erst die seitlichen Kollisionen und freien Durchgänge testen. Für die Testgeräte bleiben Lenken, Kameraschwenks und das Rollgeräusch auf der Wiese zu beurteilen.
+Den Garage-Cup mit den nächsten Figuren aus #9 prüfen. Am Hangweg aus #10 die Sicht aufs Gehege, Handkontakte und das Manövrieren mit dem Rollstuhl prüfen. Für die Testgeräte bleiben Lenken, Kameraschwenks und das Rollgeräusch auf der Wiese zu beurteilen.
 
 Nach [Ballsicht](docs/BALLSICHT_050.md) und [Schussanlauf](docs/SCHUSSANLAUF_050.md) die ganze Bewegung von der Ballannahme bis zum Ausschwingen prüfen. Auf Rückpraller, Standbein, Oberkörper und Schnittpunkte von Schuh und Ball achten. Die Sicht auf beide Tore und die Mitspieler auf schmalen Bildschirmen und PC vergleichen.
 

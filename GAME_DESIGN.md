@@ -2,6 +2,8 @@
 
 ## Aktueller Spielstand in #21
 
+Die [Gärten](docs/GARTENWEG_050.md) reagieren auf die gewohnte Aktion. Die fünf neuen Orte sind frei zugänglich. Die Geschichte, das Mähspiel und der Quartierladen behalten ihre bisherigen Aufgaben und Buchungen.
+
 Im Garage-Cup wählt die Spielfigur an der Startfahne den Fussweg oder das Trottinett. Die Fahrt führt in vier Toren an der Leinwand vorbei zur Seitenlinie. Die Kamera schwenkt in die nächste Kurve. Wer selbst die Sicht dreht, übernimmt diesen Schwenk. Lenken, Beschleunigen und Bremsen bleiben beim Spieler. Ein verpasstes Tor bleibt aktiv.
 
 Beim [Abschluss im 3 gegen 3](docs/SCHUSSANLAUF_050.md) legt das Loslassen Schussrichtung und Kraft fest. Die Figur geht den letzten Schritt zum Ball. Nah am Fuss fällt dieser Schritt kürzer aus. Die Abwehr kann den Ball noch erobern. Wer einen Rückpraller verpasst, muss neu zum Ball laufen und erneut schiessen.

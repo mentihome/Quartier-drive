@@ -123,6 +123,12 @@ grep -q 'SOLIDS PASS' "$logs/obstacles.log"
 check_game stage_saves --fixed-fps 30 -s tests/stage_saves.gd --quit-after 610
 test "$(grep -c 'DRUM EXIT PASS' "$logs/stage_saves.log")" = 2
 grep -q 'STAGE SAVES PASS' "$logs/stage_saves.log"
+check_game garden_places --fixed-fps 30 -s tests/garden_places.gd --quit-after 1200
+grep -q 'GARDEN ACTIONS PASS' "$logs/garden_places.log"
+check_game hill_access --fixed-fps 30 -s tests/hill_access.gd --quit-after 4000 -- --tour-play --festival-zone
+grep -q 'HILL ACCESS PASS' "$logs/hill_access.log"
+check_game hill_save --fixed-fps 15 -s tests/obstacle_save.gd --quit-after 2400 -- --hill
+grep -q 'OBSTACLE SAVE PASS' "$logs/hill_save.log"
 check_game garden_access --fixed-fps 15 -s tests/garden_access.gd --quit-after 185 -- --tour-play --festival-zone
 grep -q 'GARDEN ACCESS PASS' "$logs/garden_access.log"
 check_game market_walk --fixed-fps 12 -s tests/market_walk.gd --quit-after 800 -- --tour-play --market-zone --tour-low
