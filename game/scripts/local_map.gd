@@ -62,6 +62,12 @@ func _draw() -> void:
 		var hose:=point(bay.x,bay.y)
 		draw_circle(hose,5.,Color("#093545"))
 		draw_circle(hose,3.5,life.wash.COLOUR)
+	if life.linen and life.linen.Order.assigned(life):
+		var laundry:Vector3=life.linen.goal()
+		var destination:=point(laundry.x,laundry.z)
+		draw_rect(Rect2(destination-Vector2(6,5),Vector2(12,10)),Color("#233849"))
+		draw_rect(Rect2(destination-Vector2(4,3),Vector2(8,6)),Color("#acf0ff"))
+		draw_line(destination+Vector2(-6,-3),destination+Vector2(6,-3),Color.WHITE,2.)
 	if life.tips.target>=0:
 		var loc:Vector3=world.npcs[life.tips.target].node.position
 		var tip:=point(loc.x,loc.z).clamp(Vector2.ONE*10.,size-Vector2.ONE*10.)

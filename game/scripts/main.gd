@@ -512,7 +512,11 @@ func _physics_process(delta: float) -> void:
 	var run_speed:=5.5 if (Input.is_physical_key_pressed(KEY_SHIFT) and not Saves.scripted()) or (life and life.sprint) else 3.5
 	if run_speed>3.5 and life and life.zone=="outside" and life.summer.wears_shoes():run_speed=6.1
 	var picking:bool=playing and life and life.crate_approach.busy()
-	if picking:
+	var pinning:bool=playing and life and life.linen and life.linen.moving>=0
+	if pinning:
+		local=life.linen.step(delta)
+		run_speed=1.
+	elif picking:
 		local=life.crate_approach.velocity(life,delta)
 		run_speed=1.
 	elif life and life.football.squad and life.football.squad.approach_left>0.:
@@ -548,7 +552,7 @@ func _physics_process(delta: float) -> void:
 		speed=Vector2(travelled.x,travelled.z).length()/delta
 		if speed>.10 and not planar.is_zero_approx() and not life.vending():
 			avatar.rotation.y=rotate_toward(avatar.rotation.y,atan2(-planar.x,-planar.y),delta*14.)
-	elif speed>.1 and not picking:
+	elif speed>.1 and not picking and not pinning:
 		avatar.rotation.y=lerp_angle(avatar.rotation.y,atan2(-local.x,-local.z),minf(delta*12,1))
 	if life and life.mowing() and roaming:life.care.move_tool(delta)
 	if roaming and life.vending():life.ice.follow(delta)
@@ -601,6 +605,7 @@ func _advance_residents(delta: float) -> void:
 var _boom:=SphereShape3D.new()
 var _camera_sweep:=PhysicsShapeQueryParameters3D.new()
 var _arm_length:=0.0
+var _line_focus:=0.
 var _yard_focus:=0.
 var _cart_focus:=0.
 var _counter_focus:=0.
@@ -660,10 +665,26 @@ func _update_camera(delta: float) -> void:
 			yaw=lerp_angle(yaw,1.93,_counter_focus)
 			angle=lerpf(angle,-.17,_counter_focus)
 			distance=lerpf(distance,1.92,_counter_focus)
+	var by_line:bool=outside and life.linen and life.linen.framing()
+	_line_focus=move_toward(_line_focus,float(by_line),delta*2.25)
+	if outside and _line_focus>0.:
+		# Offset the view so both palms and the cloth stay visible. Leave
+		# the user's look direction and the collision sweep in control.
+		yaw+=.87*_line_focus
+		target.y-=.035*_line_focus
+		angle=lerpf(angle,clampf(pitch+.12,-.65,.06),_line_focus)
+		distance=lerpf(distance,2.15,_line_focus)
+	var lower:bool=life and life.cellar
+	if lower:
+		target.y-=.33
+		distance=2.65
+		angle=clampf(angle-.08,-.37,.23)
+		yaw+=.36
 	var orbit:=Vector3.BACK.rotated(Vector3.RIGHT,angle)*distance
 	orbit.y+=1.5 if arena else .15
 	orbit.x=lerpf(.52,.61,_yard_focus) if outside else 0.
 	orbit.x*=1.-maxf(_cart_focus,_counter_focus)
+	if lower:orbit.x=.44
 	orbit=orbit.rotated(Vector3.UP,yaw)
 	# Sweep a sphere around the near plane. Retract immediately, ease out after a wall.
 	_camera_sweep.transform=Transform3D(Basis.IDENTITY,target)
@@ -878,6 +899,7 @@ func _open_menu() -> void:
 		if life.care:life.care.release()
 		if life.ice:life.ice.pause()
 		if life.washing():life.wash.release()
+		if life.linen:life.linen.cancel()
 		life.crate_approach.cancel()
 		life.close_dialog()
 		menu.save_failed=not life.save_progress()

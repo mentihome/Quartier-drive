@@ -137,6 +137,19 @@ for phase in traffic first finish check second restore; do
     if grep -Eq 'SCRIPT ERROR|ERROR:|Assertion failed|leaked at exit' "$log"; then exit 1; fi
     grep -q "$marker" "$log"
 done
+# One household, interrupted drying and delivery, then a rainy second home.
+for phase in rigs accept hang dry return restore second verify; do
+    if [[ "$phase" == rigs || "$phase" == accept ]]; then
+        linen_home=$(mktemp -d)
+        mkdir -p "$linen_home/godot/app_userdata/NEIGHBORS"
+        touch "$linen_home/godot/app_userdata/NEIGHBORS/ice-test"
+    fi
+    log="$logs/linen-$phase.log"
+    XDG_DATA_HOME="$linen_home" LINEN_STAGE="$phase" timeout 160 "${GODOT:-godot}" --headless --path game \
+        --fixed-fps 15 -s tests/linen_round.gd --quit-after 3500 2>&1 | tee "$log"
+    if grep -Eq 'SCRIPT ERROR|ERROR:|Assertion failed|leaked at exit' "$log"; then exit 1; fi
+    grep -q "LINEN PASS $phase" "$log"
+done
 # Cart journey, interrupted handoff, second role and next business day.
 ice_home=$(mktemp -d)
 mkdir -p "$ice_home/godot/app_userdata/NEIGHBORS"

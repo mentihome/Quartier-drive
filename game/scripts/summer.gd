@@ -408,7 +408,12 @@ func tick(dt:float) -> void:
 	seconds+=dt
 	if seconds>=6:
 		seconds=0
-		state.minutes=mini(1199,int(state.minutes)+1) if not dark() else mini(1439,int(state.minutes)+1)
+		var limit:=1439 if dark() else 1199
+		if state.minutes<limit:
+			state.minutes+=1
+		elif g.linen:
+			g.linen.Order.capped_minute(state)
+			g.linen.drawn=-1
 	if old_dark!=int(dark()): refresh()
 
 func clock_text() -> String:
@@ -577,6 +582,7 @@ func inventory():
 		body+="\n"+g.orchard.inventory()
 	if g.ice:body+="\n"+g.ice.inventory()
 	if g.wash:body+="\n"+g.wash.inventory()
+	if g.linen:body+="\n"+g.linen.inventory()
 	if g.care and g.care.Job.active(g):
 		body+="\n"+g.care.inventory()
 	if state.owned>=0:

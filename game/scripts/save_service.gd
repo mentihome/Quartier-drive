@@ -22,7 +22,7 @@ static func scripted()->bool:
 
 const PATH = "user://summer_v2.json"
 const LEGACY = "neighbors_story_v1.json"
-const ITEMS = ["crate","basket","decor","tool","snack","ball","kit","pot","bowl"]
+const ITEMS = ["crate","basket","decor","tool","snack","ball","kit","pot","bowl","linen"]
 
 static func _number(x:Variant) -> bool:
 	return (x is int or x is float) and is_finite(x)
@@ -119,6 +119,7 @@ static func _position(d:Variant, length:int, carried:bool=false) -> bool:
 	if d[0]=="outside": return abs(d[1])<=250 and abs(d[3])<=250 and abs(d[2])<150
 	return abs(d[1]+90)<=5 and abs(d[3])<=6 and abs(d[2]-180)<=5
 
+const Linen=preload("res://scripts/linen_order.gd")
 const Wash=preload("res://scripts/wash_order.gd")
 const Ice=preload("res://scripts/ice_till.gd")
 const Care=preload("res://scripts/reel_care.gd")
@@ -183,16 +184,27 @@ static func valid(v:Dictionary) -> bool:
 	if not v.get("summer") is Dictionary or not _summer(v.summer): return false
 	if not _integer(v.get("selected"),0,5) or not _integer(v.get("held"),-1,ITEMS.size()-1): return false
 	if not _position(v.get("location"),4) or not v.get("objects") is Dictionary: return false
+	if not Linen.valid(v):return false
+	if v.has("cellar"):
+		if not v.cellar is bool or not v.cellar or not v.location[0] in ["room0","room1","room2","room3"]:return false
+		if int(v.held) not in [-1,Linen.SLOT]:return false
 	if not Ice.valid(v.summer) or not Wash.valid(v.summer):return false
 	if not _orchard(v) or not Care.valid(v.summer.get("care",{}),int(v.summer.day)):return false
 	for i in ITEMS.size():
 		var id:String=ITEMS[i]
 		var d:Variant=v.objects.get(id)
+		if id=="linen" and not v.objects.has(id) and not v.summer.get("laundry",{}).has("load"):continue
 		if id=="bowl" and v.summer.owned==-1:
 			if i==v.held or not d is Array or d.size()!=6 or d[0]!="stock": return false
 			for n in d.slice(1):
 				if not _number(n): return false
 		elif not _position(d,6,i==v.held): return false
+		if id=="linen" and v.summer.get("laundry",{}).has("load"):
+			var row:Dictionary=v.summer.laundry.load
+			if d[5]!=0:return false
+			if row.place=="line":
+				if d[0]!="outside" or absf(d[1]+.96)>.01 or absf(d[3]+12.47)>.01:return false
+			elif d[0]!="room"+str(int(row.home)):return false
 	if v.held>=0:
 		var id:String=ITEMS[int(v.held)]
 		if id in v.side_done or (v.held<3 and v.mission>v.held+1): return false

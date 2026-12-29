@@ -87,8 +87,9 @@ func field(delta:float,c:Dictionary):
 	if game.manual:game.manual.visible=not small
 	if small and not game.activity.active and game.crate_approach.index<0:
 		if game.notice_time>0.:game.hint.text=game.notice
+		elif c.get("kind")=="linen":game.hint.text=c.name
 		elif game.held>=0:game.hint.text=game.items[game.held].name
-		elif c.get("kind")=="exit":game.hint.text="Haus verlassen"
+		elif c.get("kind")=="exit":game.hint.text=c.name
 		else:game.hint.text=""
 	_common(small,false)
 

@@ -14,6 +14,7 @@ const WOOD:=Color("#90592e")
 const STEEL:=Color("#3c4748")
 const GOLD:=Color("#ffdd93")
 const WHITE:=Color("#fff6de")
+var clothes:=preload("res://world/summer/wash_line.gd").new()
 var market:=preload("res://world/market/market.gd").new()
 var solids:=preload("res://scripts/festival_solids.gd").new()
 var corridor:=preload("res://world/summer/corridor.gd").new()
@@ -65,9 +66,8 @@ func setup(w: Node3D) -> void:
 	for x in [-1.5,1.5]:
 		world._box(laundry+Vector3(x,.9,0),Vector3(.06,1.8,.06),Color("#b8bfc0"))
 	world._box(laundry+Vector3(0,1.72,0),Vector3(3,.025,.025),Color("#b8bfc0"))
-	for i in range(4):
-		world._box(laundry+Vector3(-1.1+i*.7,1.33,0),Vector3(.48,.58,.04),[Color("#f4e6cf"),Color("#a4bbcc"),Color("#e3adbb"),Color("#ede1c3")][i])
-	
+	clothes.build(world,kit)
+
 	festival(cart)
 	preload("res://world/summer/houses.gd").new().build(w,kit,lane_centers)
 	market.build(world,kit)
