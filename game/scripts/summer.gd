@@ -77,8 +77,9 @@ func setup(life:Node) -> void:
 			g.activity.names[a[0]]=a[1]
 			g.activity.instructions[a[0]]=g.football.INSTRUCTIONS.get(a[0],"Vier Einsätze treffen · Drücke bei 55 bis 80 Prozent.")
 		if a[0].begins_with("gate"):
-			g.course.flags.append(w._box(p+Vector3.UP,Vector3(.08,2,.08),Color.WHITE))
-			g.course.flags.append(w._box(p+Vector3(.38,1.8,0),Vector3(.75,.4,.05),Color.CORAL))
+			g.course.flags[a[0]]=[
+				w._box(p+Vector3.UP,Vector3(.08,2,.08),Color.WHITE),
+				w._box(p+Vector3(.38,1.8,0),Vector3(.75,.4,.05),Color.CORAL)]
 	g._make_item("ball","Trainingsball",w._ground_point(-12,-28,.135),Vector3.ONE*.25,Color.WHITE,"outside")
 	g._make_item("kit","Trikotkiste",Vector3(-90,180.3,-3),Vector3(.7,.55,.48),Color.TEAL,"room4")
 	g._make_item("pot","Blumentopf",Vector3(-90,180.3,-3),Vector3(.5,.54,.5),Color.PERU,"room5")

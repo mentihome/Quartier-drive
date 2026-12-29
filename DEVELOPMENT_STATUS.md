@@ -2,7 +2,7 @@
 
 ## Aktueller Kandidat [#21](https://github.com/mentihome/Quartier-drive/pull/21)
 
-- **[Garage-Cup in M05](docs/review/garage-cup-050/README.md)** – Vier Tore mit dem Trottinett, Zeitentafel und Rollgeräusch. Absteigen, Grenze der Wiese, Pause, Wechsel der Figur, Neustart vor dem Ziel und einmalige Auszahlung im Godot-Test geprüft. Die reine Fahrt bleibt auf den betreuten Parcours begrenzt.
+- **[Garage-Cup in M05](docs/review/garage-cup-050/README.md)** – Vier Tore mit dem Trottinett, Zeitentafel und Rollgeräusch. Absteigen, Grenze der Wiese, Pause, Wechsel der Figur, Neustart vor dem Ziel und einmalige Auszahlung im Godot-Test geprüft. Die Richtungshilfe folgt der Fahrt auch bei einem Seitenblick. Nach M05 verschwinden die zwei letzten Fahnen. Der Sammelplatz für M19 bleibt erhalten. Das Trottinett ist auf den betreuten Parcours begrenzt.
 
 - **[Hörprobe im Quartier](docs/review/hoerprobe-050/README.md)** – Geräusche und vier getrennte Regler im Spiel. Erste Frage aus M01 mit Untertiteln und gespeichertem Kontakt. Die Stimmen und Gerätetests sind offen. Sieben neue GLBs aus #32 integriert.
 

@@ -504,6 +504,7 @@ func nearest() -> Dictionary:
 					access=threshold
 			list.append({"kind":"door","index":i,"pos":access,"name":doors[i].name+" betreten"})
 		for i in range(destinations.size()):
+			if not course.active_marker(destinations[i].id): continue
 			list.append({"kind":"destination","index":i,"pos":destinations[i].pos,"name":destinations[i].name})
 	else:
 		list.append({"kind":"exit","index":0,"pos":Vector3(-90,180.7,4.5),"name":"Zurück in die Wohnung" if cellar else "Haus verlassen"})
@@ -812,7 +813,8 @@ func _refresh_visibility() -> void:
 	for i in items.size():
 		items[i].node.visible=((items[i].zone==zone and not cellar) or held==i) and not items[i].done
 	for d in doors: d.label.visible=zone=="outside"
-	for d in destinations: d.label.visible=zone=="outside"
+	course.refresh_flags()
+	for d in destinations: d.label.visible=zone=="outside" and course.active_marker(d.id)
 
 # Project after the camera sweep. Keep the label's visibility state under
 # the control of rooms, items and films. The HUD uses logical canvas units.

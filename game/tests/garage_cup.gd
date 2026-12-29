@@ -20,6 +20,38 @@ func begin():
 	await physics_frame
 	assert(game.course.riding and game.course.index == 1 and summer.state.step == 18)
 
+func check_orientation():
+	var c = game.course
+	var heading: float = w.heading
+	var yaw: float = c.yaw
+	for i in 12:
+		w.heading = heading + i * TAU / 12.
+		assert(c.direction_hint() == "Zum goldenen Tor")
+		c.velocity = 4.8
+		assert(c.direction_hint() == "Kurs halten")
+		c.velocity = 0.
+		c.yaw = yaw + PI
+		assert(c.direction_hint() == "Wenden")
+		c.yaw = yaw + .62
+		assert(c.direction_hint() == "Rechts lenken")
+		c.yaw = yaw - .62
+		assert(c.direction_hint() == "Links lenken")
+		c.yaw = yaw
+	w.heading = heading
+	var centre: Vector2 = c.course[1]
+	var side: Vector2 = c._gate_axis(1).orthogonal()
+	for sign in [-1., 1.]:
+		assert(c.in_gate(centre + side * sign * .98))
+		assert(not c.in_gate(centre + side * sign * 1.08))
+
+func check_finish():
+	for id in ["gate1", "gate2", "gate3"]:
+		for part in game.course.flags[id]:
+			assert(part.visible == (id == "gate1"))
+	for d in game.destinations:
+		if d.id in ["gate2", "gate3"]: assert(not d.label.visible)
+	assert(game.nearest().get("name") != "Ziel")
+
 func measure():
 	if not game.course.riding: return
 	var grip = w.avatar.grip
@@ -66,6 +98,7 @@ func run():
 	await start()
 	assert(not game.course.riding and summer.state.step == 18 and summer.state.clock > 0.)
 	await begin()
+	check_orientation()
 	await drive_to(2)
 	w._open_menu()
 	assert(not game.course.riding)
@@ -88,6 +121,7 @@ func run():
 	for i in 260: await physics_frame
 	var balance: int = summer.state.wallet[w.selected]
 	await drive_to(5)
+	check_finish()
 	assert(summer.state.best > game.course.PAR and summer.state.step == 20)
 	assert(summer.state.wallet[w.selected] == balance + 10)
 	assert(not summer.state.choices.has(game.course.RIDE))
@@ -101,6 +135,7 @@ func run():
 	assert(summer.state.step == 20 and not game.course.riding)
 	assert(summer.state.wallet[w.selected] == balance + 10)
 	assert(summer.state.choices["M05-times"] == board)
+	check_finish()
 	print("GARAGE CUP PASS ",samples," hands ",worst_hand," deck ",worst_foot)
 	w.queue_free()
 	await process_frame

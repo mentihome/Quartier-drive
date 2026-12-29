@@ -12,7 +12,7 @@ var g
 var w
 var s
 var riding := false
-var flags: Array[Node3D] = []
+var flags := {}
 var course: Array[Vector2] = []
 var gates: Array[Node3D] = []
 var rig: Node3D
@@ -44,6 +44,16 @@ func _xz(point: Vector3) -> Vector2:
 func goal() -> Vector3:
 	var p := course[index]
 	return w._ground_point(p.x, p.y)
+
+# Keep the meeting point for M19. Retire the two walking markers after
+# M05 so no post spawns through the rider at the finish or on reload.
+func active_marker(id: String) -> bool:
+	return (id != "gate2" and id != "gate3") or s.state.step < 20
+
+func refresh_flags():
+	for id in flags:
+		for part in flags[id]:
+			part.visible = not riding and active_marker(id)
 
 func _ready_to_ride() -> bool:
 	return w.playing and g.zone == "outside" and not s.dark() and g.held < 0 \
@@ -120,7 +130,6 @@ func resume():
 	rollers.max_distance = 20.
 	ray.collision_mask = 1
 	ray.exclude = [w.player.get_rid()]
-	for flag in flags: flag.hide()
 	for i in range(1, course.size()): _add_gate(i)
 	_highlight()
 	yaw = Vector2.UP.angle_to((course[index] - pos).normalized()) * -1.
@@ -135,6 +144,7 @@ func resume():
 	time = 0.
 	warning = 0.
 	riding = true
+	refresh_flags()
 	rig.hide() # Place on the two contact rays during the next physics step.
 
 func _clear_ticket():
@@ -153,7 +163,7 @@ func park():
 	rig.queue_free()
 	for gate in gates: gate.queue_free()
 	gates.clear()
-	for flag in flags: flag.show()
+	refresh_flags()
 	w.player.velocity = Vector3.ZERO
 	g.sprint = false
 
@@ -235,13 +245,36 @@ func ankle(left: bool, clearance: float) -> Vector3:
 	var z := phase * 2.4 - .165 if phase < .19 else lerpf(.291, -.165, smoothstep(0., 1., recovery))
 	return rig.to_global(Vector3(.185, clearance + .151 * sin(PI * recovery) * push, z * push))
 
+func _gate_axis(i: int) -> Vector2:
+	return (course[mini(i + 1, course.size() - 1)] - course[i - 1]).normalized()
+
+func in_gate(point: Vector2) -> bool:
+	var offset := point - course[index]
+	var axis := _gate_axis(index)
+	return absf(offset.dot(axis)) <= .34 and absf(offset.cross(axis)) <= RADIUS - .12
+
+# Movement remains camera-relative. Advice refers to the direction of
+# travel even when looking sideways. Project the front wheel's path
+# onto the same line as the pennants and the scoring opening.
+func direction_hint() -> String:
+	var gap := course[index] - _xz(w.player.position)
+	var forward := Vector2(-sin(yaw), -cos(yaw))
+	var axis := _gate_axis(index)
+	var along := forward.dot(axis)
+	if absf(along) > .01:
+		var distance := gap.dot(axis) / along
+		if distance >= 0. and (forward * distance - gap).length() < RADIUS - .12:
+			return "Kurs halten" if velocity > .1 else "Zum goldenen Tor"
+	var turn := forward.angle_to(gap)
+	if absf(turn) > 2.: return "Wenden"
+	return "Links lenken" if turn < 0. else "Rechts lenken"
+
 func advance(dt: float):
 	time += dt
 	warning = maxf(0., warning - dt)
 	_align(dt)
 	var incoming := (course[index] - course[index - 1]).normalized()
-	var offset := _xz(w.player.position) - course[index]
-	if absf(offset.dot(incoming)) > .34 or absf(offset.cross(incoming)) > RADIUS - .12: return
+	if not in_gate(_xz(w.player.position)): return
 	gates[index - 1].hide()
 	split_times.append(s.state.clock)
 	s.state.choices["M05-time-%d" % index] = s.state.clock
@@ -272,10 +305,7 @@ func hud():
 	g.objective.text = "M05 · Trottinett    Tor %d / 4    %.1f s    %d km/h" % [index, s.state.clock, roundi(velocity * 3.6)]
 	if warning > 0.: g.objective.text = "Am Rand der Wiese · Zurück zum goldenen Tor"
 	var gap := course[index] - _xz(w.player.position)
-	var angle := Vector2.UP.angle_to(gap.rotated(w.heading))
-	var steer := "Links" if angle < -.34 else ("Rechts" if angle > .34 else "Geradeaus")
-	if absf(angle) > 2.: steer = "Wenden"
-	g.hint.text = "%s  ·  %.1f m zum Tor  ·  Loslassen bremst" % [steer, gap.length()]
+	g.hint.text = "%s  ·  %.1f m zum Tor  ·  Loslassen bremst" % [direction_hint(), gap.length()]
 	if g.notice_time > 0.:
 		g.hint.text = g.notice
 	g.objective.show()
@@ -288,8 +318,7 @@ func _add_gate(i: int):
 	w.add_child(gate)
 	gates.append(gate)
 	gate.visible = i >= index
-	var tangent := course[mini(i + 1, course.size() - 1)] - course[i - 1]
-	var side := tangent.normalized().orthogonal()
+	var side := _gate_axis(i).orthogonal()
 	for sign in [-1, 1]:
 		var pos: Vector2 = course[i] + side * sign * RADIUS
 		var base: Vector3 = w._ground_point(pos.x, pos.y)

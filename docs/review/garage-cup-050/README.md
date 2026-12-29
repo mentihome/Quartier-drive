@@ -10,9 +10,11 @@ Fahnen. Auf dem Trottinett zählt die Durchfahrt durch das jeweils goldene Tor.
 Die Strecke führt auf der Wiese hinter der Leinwand zum Rand des Fussballfelds.
 
 Links ziehen oder WASD zum Lenken. Loslassen bremst, Sprint erhöht das Tempo.
-Die Kamera folgt den Kurven, bis man die Sicht selbst dreht. Die Richtungshilfe
-bezieht sich auf den Bildschirm. Beim seitlichen Blick kann deshalb «Wenden»
-erscheinen, obwohl die Figur zum Tor fährt. Absteigen mit E oder der Aktionstaste
+Die Kamera folgt den Kurven, bis man die Sicht selbst dreht. Im abgebildeten Stand db18224
+konnte bei einem Seitenblick «Wenden» erscheinen, obwohl die Figur zum Tor
+fuhr. Die anschliessende Korrektur prüft, ob die Fahrtrichtung durch die
+markierte Toröffnung führt. Der Test dreht die Kamera in zwölf Schritten
+und prüft jeden Blickwinkel mit vier verschiedenen Lenkrichtungen. Absteigen mit E oder der Aktionstaste
 setzt die Mission zu Fuss fort. Über das Menü lässt sich die Fahrt mit einer
 anderen erwachsenen Figur fortsetzen.
 
