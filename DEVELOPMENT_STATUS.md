@@ -2,6 +2,8 @@
 
 ## Aktueller Kandidat [#21](https://github.com/mentihome/Quartier-drive/pull/21)
 
+- **[Nach dem Handschlag](docs/DERBY_RUECKKEHR_050.md)** · M06 bis M07 bei drei simulierten Bildraten und Rückkehr aus dem Freundschaftsspiel mit sechs Rollen geprüft. Der zusätzliche Durchlauf mit 30 Bildern und 15 Physikschritten pro Sekunde gehört jetzt zur Testsuite. Geräteprüfung und private Installation offen.
+
 - **[Passziel und Schussabbruch](docs/PASSZIEL_050.md) · e30799a** – Der Pfeil zeigt den gewählten Mitspieler. Die Tests decken beide Flügel, Abfangen, Touch, Maus und Tab ab. Alle drei Pakete liefen mit den neuen Eingabefällen im Linux-Editor. Reale Geräte und Leistungsziele bleiben offen.
 
 - **[Ballsicht im 3 gegen 3](docs/BALLSICHT_050.md) · 4da3110** – Bei verdecktem Ball erscheint eine Kontur. Bei freier Sicht bleiben die Ballfelder im Bildtest identisch. M06, C04, M07 und das Turnier wurden geprüft. Abnahme auf PC-Grafikhardware und Android-Geräten offen.
