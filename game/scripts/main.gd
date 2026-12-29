@@ -35,6 +35,7 @@ var task_label: Label
 var music_label: Label
 var music: AudioStreamPlayer
 var ambience: AudioStreamPlayer
+var sound := preload("res://scripts/quarter_sound.gd").new()
 var speech := preload("res://scripts/speech.gd").new()
 var playing := false
 var started := false
@@ -559,6 +560,7 @@ func _physics_process(delta: float) -> void:
 	if life and life.mowing() and roaming:life.care.move_tool(delta)
 	if roaming and life.vending():life.ice.follow(delta)
 	avatar.animate(delta,speed)
+	if playing:sound.stride(player.get_position_delta(),delta)
 	if roaming and life.blowing():life.leaves.move_tool(delta)
 	_advance_residents(delta)
 	if action_timer>0:
@@ -818,16 +820,21 @@ func _make_npcs() -> void:
 	
 func _make_audio() -> void:
 	ambience=AudioStreamPlayer.new()
+	ambience.bus=&"Umgebung"
+	speech.bus=&"Stimmen"
 	add_child(ambience)
 	add_child(speech)
 	if ResourceLoader.exists("res://audio/neighborhood.ogg"):
 		ambience.stream=load("res://audio/neighborhood.ogg")
 		ambience.stream.loop=true
-		ambience.volume_db=-12
+		ambience.volume_db=6
 		if DisplayServer.get_name()!="headless": ambience.play()
 	music=AudioStreamPlayer.new()
+	music.bus=&"Musik"
 	add_child(music)
 	music.volume_db=-15
+	add_child(sound)
+	sound.setup(self)
 	if Saves.benchmark:return
 	for path in ["res://audio/neighbors.ogg","user://neighbors.ogg","user://neighbors.mp3"]:
 		if path.begins_with("res://") and ResourceLoader.exists(path):
@@ -919,6 +926,7 @@ func _open_menu() -> void:
 		if life.football.active: life.football.abandon()
 		life.activity.cancel()
 	playing=false
+	sound.stop_world()
 	move_touch=Vector2.ZERO
 	move_id=-1
 	look_id=-1

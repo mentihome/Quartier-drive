@@ -16,7 +16,7 @@ const PREFS:="user://summer_options.cfg"
 var screen:=Control.new()
 var panel
 var progress:Label
-var volumes:=[100,100]
+var volumes:=[100,100,100,100]
 var profile:=-1
 var resume:=false
 var save_failed:=false
@@ -164,7 +164,7 @@ func _load_options():
 	if Saves.benchmark or not FileAccess.file_exists(PREFS):return
 	var config:=ConfigFile.new()
 	if config.load(PREFS)!=OK:return
-	for i in 2:
+	for i in volumes.size():
 		var value:Variant=config.get_value("volume",str(i),100)
 		if value is int:set_volume(i,clampi(value,0,100))
 	var captions:Variant=config.get_value("speech","captions",0)
@@ -180,14 +180,12 @@ func _load_options():
 
 func set_volume(index:int,percent:int):
 	volumes[index]=percent
-	var channel:AudioStreamPlayer=[world.ambience,world.music][index]
-	channel.volume_linear=db_to_linear([-12.,-15.][index])*percent*.01
-	if index==1 and world.life:world.life.activity.audio.player.volume_db=channel.volume_db
+	world.sound.set_level(index,percent)
 
 func save_options()->bool:
 	if Saves.benchmark:return false
 	var config:=ConfigFile.new()
-	for i in 2:config.set_value("volume",str(i),volumes[i])
+	for i in volumes.size():config.set_value("volume",str(i),volumes[i])
 	config.set_value("display","quality",profile)
 	config.set_value("display","compact",world.compact_hud)
 	config.set_value("speech","captions",world.speech.mode)

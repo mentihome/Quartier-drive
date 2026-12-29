@@ -48,10 +48,12 @@ func setup(game):
 	spot.hide()
 	w.add_child(guest)
 	w.add_child(following)
+	castors.bus=&"Effekte"
 	w.add_child(castors)
 	castors.stream=wheel_noise()
 	castors.unit_size=2.5
 	castors.max_distance=16.
+	tap.bus=&"Effekte"
 	w.add_child(tap)
 	tap.stream=g.orchard.rustle()
 	tap.unit_size=2.

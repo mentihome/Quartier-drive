@@ -77,6 +77,7 @@ static func pcm(bytes:PackedByteArray) -> AudioStreamWAV:
 
 func recording(key:String) -> AudioStreamWAV:
 	if not enabled or not lines.has(key) or preload("res://scripts/save_service.gd").benchmark: return null
+	if AudioServer.is_bus_mute(AudioServer.get_bus_index(&"Stimmen")):return null
 	var file := FileAccess.open(ROOT+key+".wav",FileAccess.READ)
 	if not file or file.get_length() > 1200000: return null
 	return pcm(file.get_buffer(file.get_length()))

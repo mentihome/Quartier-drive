@@ -216,9 +216,13 @@ func kick(hold_seconds:=0.) -> void:
 		squad.cancel_play()
 	strike(launch)
 
+func contact_sound(carry:=false):
+	world.sound.touch(CENTER+Vector3(ball_pos.x,.22,ball_pos.y),ball_velocity.length(),carry)
+
 func strike(launch:Vector2):
 	struck=true
 	ball_velocity=launch
+	contact_sound()
 	world.action_timer=.5
 	cooldown=.45
 	ai_cooldown=maxf(ai_cooldown,.45)
@@ -257,11 +261,13 @@ func tick(delta:float) -> void:
 	if drill=="dribble" and p.distance_to(ball_pos)<.95:
 		var speed:=Vector2(world.player.velocity.x,world.player.velocity.z)
 		ball_velocity=speed+(p+speed.normalized()*.58-ball_pos)*5.0
+		contact_sound(true)
 	# Keep the legacy single-opponent nudge separate from team play.
 	if squad:
 		squad.dribble(p,delta)
 	elif drill=="" and p.distance_to(ball_pos)<.78 and cooldown<=0 and touch_cooldown<=0 and Vector2(world.player.velocity.x,world.player.velocity.z).length()>.5:
 		ball_velocity=Vector2(world.player.velocity.x,world.player.velocity.z)*.75
+		contact_sound(true)
 		# A soft touch must not swallow a deliberate shot or pass.
 		touch_cooldown=.12
 	if drill!="":
@@ -285,6 +291,7 @@ func tick(delta:float) -> void:
 		if squad:squad.cancel_play()
 		var aim:=Vector2(sin(Time.get_ticks_msec()*.002)*1.6,HALF_LENGTH+.5)
 		ball_velocity=(aim-ball_pos).normalized()*(7.5+round_index*.8)
+		contact_sound()
 		ai_cooldown=1.15
 	var previous:=ball_pos
 	# The final step has just reached the ball. The impulse belongs to

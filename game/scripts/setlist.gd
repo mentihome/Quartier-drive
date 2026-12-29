@@ -103,6 +103,7 @@ var cues:Array=[]
 
 func setup(w):
 	world=w
+	player.bus=&"Musik"
 	w.add_child(player)
 	player.volume_db=world.music.volume_db
 	player.finished.connect(next_track)
