@@ -1,5 +1,7 @@
 # Changelog
 
+- **0.5.0 · PR #21** – [Passziel](docs/PASSZIEL_050.md) mit Warnung vor einem Gegner an der Passlinie. Die Schusstaste lässt sich durch Loslassen ausserhalb abbrechen. Tab wechselt nach der Touch-Bedienung die Spielfigur.
+
 - **0.5.0 · PR #21** – Im Heimderby und im Turnier zeigt eine [Kontur](docs/BALLSICHT_050.md), wo der verdeckte Ball liegt. Trainingsübungen und Filme behalten die bisherige Darstellung.
 
 - **0.5.0 · PR #21** – [Ballführung im 3 gegen 3](docs/FLUEGELSPIEL_050.md) mit Richtungswechsel, Sprintpass und Annahme am vorderen Fuss. Auch beim ersten Heimanstoss wartet der Gegner bis zum Anlaufen oder höchstens 2,5 Sekunden.

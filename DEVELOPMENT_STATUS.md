@@ -2,6 +2,8 @@
 
 ## Aktueller Kandidat [#21](https://github.com/mentihome/Quartier-drive/pull/21)
 
+- **[Passziel und Schussabbruch](docs/PASSZIEL_050.md) · e30799a** – Der Pfeil zeigt den gewählten Mitspieler. Die Tests decken beide Flügel, Abfangen, Touch, Maus und Tab ab. Alle drei Pakete liefen mit den neuen Eingabefällen im Linux-Editor. Reale Geräte und Leistungsziele bleiben offen.
+
 - **[Ballsicht im 3 gegen 3](docs/BALLSICHT_050.md) · 4da3110** – Bei verdecktem Ball erscheint eine Kontur. Bei freier Sicht bleiben die Ballfelder im Bildtest identisch. M06, C04, M07 und das Turnier wurden geprüft. Abnahme auf PC-Grafikhardware und Android-Geräten offen.
 
 - **[Dribbling im Heimderby](docs/FLUEGELSPIEL_050.md) · bc8db1c** – Die Figur behält den Ball bei der getesteten Rechtskurve am Fuss. Am gedeckten Flügel und beim Warten kann sie ihn verlieren. Sieben Spielsituationen bei drei simulierten Bildraten, C04 bis M07, beide Kampagnenwege, N03 und die korrigierte Proberunde bestanden. Die Annahme folgt einer berechneten Kurve. Schuhkontakt und Kameraverdeckung bei freiem Spiel weiter prüfen.
