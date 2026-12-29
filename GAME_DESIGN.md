@@ -2,6 +2,8 @@
 
 ## Aktueller Spielstand in #21
 
+Beim [Abschlussfest](docs/review/finale-050/README.md) bestimmt die gesteuerte Figur die Besetzung. Vertrauen, Freundschaft und die gemeinsame Mannschaft bestimmen die Reihenfolge der Vorschläge. Verletzte Nachbarn brauchen Abstand. Steht niemand für ein Duett bereit, bleibt der Soloauftritt offen.
+
 **Freiwillige Nachtwache** · [N02 am Baum](STORY.md#n02--wache-am-baum) verwendet die normalen Wege, die Gesprächskamera und den vorhandenen Figurenbestand. Ein Erwachsener bleibt am Baum, während der Spieler die gewählte Laterne untersucht. Die Streifen sind als Geometrie erkennbar. Die Aufgabe hat kein Zeitlimit. Eine Textmeldung bestätigt die grüne Markierung auch ohne Farberkennung. Die Rückmeldung stärkt den Zusammenhalt. Die Auszahlung für die Garage gehört weiterhin nur N03.
 
 Die [Gärten](docs/GARTENWEG_050.md) reagieren auf die gewohnte Aktion. Die fünf neuen Orte sind frei zugänglich. Die Geschichte, das Mähspiel und der Quartierladen behalten ihre bisherigen Aufgaben und Buchungen.

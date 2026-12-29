@@ -2,6 +2,8 @@
 
 ## Aktueller Kandidat [#21](https://github.com/mentihome/Quartier-drive/pull/21)
 
+- **[M27 und C16](docs/review/finale-050/README.md)** – Beide Kampagnenwege auf 861a10d lokal bis zum freien Spiel und N03 bestanden. Automatisierte Eingaben und isolierte Spielstände. Die Webprüfung zu #33 verwendet den öffentlich verfügbaren Ersatzkader. Echte Geräte und der vollständige visuelle Abgleich stehen aus.
+
 - **[N03 · Rückgabe der Clubtasche](docs/review/nachtwache-050/garage.md)** – Gutschrift nach Figurenwechsel, Schreibfehler und Kompatibilität mit alten Meldungen lokal in Godot geprüft. Der Test mit sechs Rollen nutzte den geänderten Code im gemeinsamen Spiel. Die lokale Prüfung lief unter Linux.
 
 - **[N02 · Wache am Baum](docs/review/nachtwache-050/README.md)** – Beide Wege in M15 in Godot getestet, mit falscher Antwort, Wechsel der Spielfigur, Speichern, Laden, Tageswechsel und blockierten Schreibvorgängen. Der Weg über die Startfahne führte anschliessend über den Tageswechsel zur Meldung in N03. Ein Punkt Zusammenhalt für N02, unverändert 45 QF für N03. [Test](game/tests/night_watch.gd) mit fiktiven Figuren. Tests auf dem Telefon und mit privater Besetzung fehlen.

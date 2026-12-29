@@ -10,6 +10,8 @@ In C09 steht die Kasse hinter der Bühne, in C10 fehlt sie. Erst die Menschen in
 
 ## Bandprobe, Fest und Turnier in #21
 
+**M27 · Eine Bühne für alle.** Am Festplatz kann die Figur einen freigeschalteten lokalen Song und die zweite Stimme wählen. Im [29-sekündigen Schlussfilm](docs/review/finale-050/README.md) führen Preis, Grill, Kasse und Duett zum letzten Wortwechsel. «Jetz wär no Platz für e zweiti Bühne…» – «Nei.» Danach kann man direkt weiterspielen. Dot kann die Zeilen in [M27/1](docs/dot.example.json) ändern. Geänderte Texte haben Vorrang vor alten Sprachaufnahmen.
+
 Die Probe in M14 eröffnet die Setlist. Das erste erfolgreiche Karaoke-Duell in M15 speichert den Fortschritt vor dem 14-sekündigen Duett C08. Nach dem Film übernimmt man wieder dieselbe Figur für das Buffet in M16. Am [Glacewagen auf dem Markt](docs/GLACEMARKT_050.md) fragt ein Festgast nach seiner Lieblingssorte. Die Einladung ist auch nach einem ausverkauften Markttag möglich. Steht der Wagen am Haus, portioniert die Figur dort weiter mit der Aktionstaste. Danach führt M17 zur Tanzfläche. Wiederholungen an der Bühne können das Programm vor dem Fest in M27 erweitern. Das Überspringen des Films erzeugt keine Belohnung.
 
 In M24 spielt der Quartier-FC gegen drei Teams. Zwei Gruppensiege öffnen das Finale in M25. Sonst geht es um die Platzierung. Eine Niederlage lässt den Rückweg zu M26 und M27 offen. Gruppenstand, Kontakte, Ergebnis, Medaille oder Pokal und die Auszahlung bleiben gespeichert. [Aktueller Spielablauf und Grenzen](docs/review/season-050/README.md)

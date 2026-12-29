@@ -1,5 +1,7 @@
 # Changelog
 
+- **0.5.0 · #8** – Am Festplatz schliesst die Wahl der Bühnenbesetzung die Kampagne ab. [C16](docs/review/finale-050/README.md) zeigt den Turnierpreis und die Folgen des Kassenentscheids. Der Schlussfilm kann ohne weitere Auszahlung wiederholt werden. Haus, Ziel und Einladung nutzen eine eingebettete Schrift für die bisher fehlenden Symbole.
+
 - **0.5.0 · #8** – [N03 an der Garage](docs/review/nachtwache-050/garage.md) merkt sich die meldende Figur. Der Tag, die Anfahrt und die Belohnung wechseln erst nach erfolgreichem Speichern. Eine unterbrochene Rückgabe lässt sich im Auftragsbuch wiederholen.
 
 - **0.5.0 · #8** – N02 am Festbaum hat zwei Wege, eine Nahaufnahme, eine sichtbare Markierung und eine einmalige Rückmeldung. Die Wache lässt sich nach dem Laden und mit einer anderen Figur fortsetzen. N03 bleibt direkt spielbar.

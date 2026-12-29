@@ -1,5 +1,7 @@
 # Roadmap NEIGHBORS
 
+Die Sicht auf den Rollstuhl, den Abstand zu beiden Mikrofonen und die Gesichtsreaktionen in C16 mit dem nächsten Kader aus #9 abnehmen. Den Webtest auf dem vollständigen Figurenpaket aus #33 wiederholen. Für Android fehlen die Abnahme auf ARM64 und die Messung mit realer Touchbedienung.
+
 N02 und N03 auf dem Android-Gerät mit Touch und dem nächsten Kader prüfen. Für N01, N04, N05 und N06 bleiben eigene freiwillige Abläufe offen. Der Nachtwechsel soll keine laufende Hauptmission abschliessen.
 
 Den Garage-Cup mit den nächsten Figuren aus #9 prüfen. Am Hangweg aus #10 die Sicht aufs Gehege, Handkontakte und das Manövrieren mit dem Rollstuhl prüfen. Für die Testgeräte bleiben Lenken, Kameraschwenks und das Rollgeräusch auf der Wiese zu beurteilen.
