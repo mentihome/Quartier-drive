@@ -142,6 +142,12 @@ func set_quality(level:int):
 		if item[2] in ["Fescue","Sedge","Privet","Salvia","Hydrangea"]:
 			item[0].lod_bias=[.22,.5,.85][level]
 			if item[2] in ["Sedge","Fescue","Privet"]: item[0].cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if item[2]=="Mophead":
+			var spray:MultiMeshInstance3D=item[0]
+			spray.multimesh.mesh=meshes.Hydrangea if level==0 else meshes.Mophead
+			spray.material_override=material("leaf") if level==0 else tree_materials.Mophead
+			spray.lod_bias=[.22,.45,.8][level]
+			spray.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		if item[2]=="bough": reach=minf(reach,[17.,32.,54.][level])
 		if item[2]=="bloom": reach=minf(reach,[12.,25.,44.][level])
 		item[0].visibility_range_end = reach
