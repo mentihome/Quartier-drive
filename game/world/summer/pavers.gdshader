@@ -45,6 +45,14 @@ void fragment(){
 		shade*=.67+.33*smoothstep(.54,1.2,length(d*vec2(1.,1.64)));
 	}
 	vec3 base=stone*value*shade*(.52+.79*grit.b)*(1.-.39*wet);
+	if(stand_origin.z<.5){
+		float fringe=1.-smoothstep(.01,.85,COLOR.r+.41*(grit.b-.5));
+		float moss=fringe*(.37+.62*joint)*(.5+grit.g);
+		base=mix(base,vec3(.072,.073,.028)*shade,clamp(moss,0.,.88));
+		base*=.75-.19*fringe;
+		float lichen=smoothstep(.46,.68,texture(aggregate,p.xz*.32).b);
+		base=mix(base,vec3(.055,.067,.024)*shade,.48*joint*lichen);
+	}
 	ALBEDO=OUTPUT_IS_SRGB?sqrt(base):base;
 	ROUGHNESS=mix(.43+.5*relief.a,.27,wet);
 	SPECULAR=.17;

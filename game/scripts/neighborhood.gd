@@ -47,6 +47,9 @@ func setup(w: Node3D) -> void:
 	corridor.setup(world,kit)
 	solids.install(world)
 	preload("res://world/summer/landscape.gd").new().build(w,kit,corridor)
+	var border:=preload("res://world/summer/dusk.gd")
+	border.prepare(kit)
+	border.margin(kit,world,corridor)
 	dressing.tables(corridor.PICNIC)
 	grill(-28,-13)
 	screen(-30,-18)
@@ -154,18 +157,14 @@ func stage(x:float,z:float) -> void:
 	kit.piece(p,Vector3.ONE,Color("#a48562"),"timber",Basis.IDENTITY,"StageOak",155)
 	kit.piece(p,Vector3.ONE,Color("#434640"),"lime",Basis.IDENTITY,"StageIron",78)
 	for i in 19:
-		kit.piece(p+Vector3(0,.608,i*.19-1.71),Vector3(5,.04,.18),WOOD,"timber")
+		kit.piece(p+Vector3(0,.608,i*.19-1.71),Vector3(5,.04,.18),WOOD,"ShowDeck")
 	stage_stairs = Steps.new()
 	stage_stairs.install(world, p)
 	for i in Steps.COUNT:
 		var centre := Vector3(0, (i + .5) * Steps.RISE, Steps.FIRST + i * Steps.RUN)
-		kit.piece(p + centre, Vector3(Steps.WIDTH, Steps.RISE, Steps.RUN + .02), WOOD, "timber")
+		kit.piece(p + centre, Vector3(Steps.WIDTH, Steps.RISE, Steps.RUN + .02), WOOD, "ShowDeck")
+	preload("res://world/summer/show.gd").backline(kit,p,LEFT_SPEAKER,SPEAKER_SIZE)
 	for side in [-1,1]:
-		# The front left corner belongs to the ramp. Keep the speaker
-		# behind the turning area, clear of the rear post.
-		var speaker := p + (LEFT_SPEAKER if side < 0 else Vector3(1.97, 1.083, -1.37))
-		kit.piece(speaker, SPEAKER_SIZE, STEEL)
-		kit.piece(speaker + Vector3.FORWARD * .27, Vector3(.42,.42,.085),Color("#1d2626"),"lime",Basis.IDENTITY,"round")
 		# Hold both strings above the concert sight line, even at the sag.
 		var mast:=p+Vector3(side*2.35,3.9,-1.6)
 		kit.bar(mast-Vector3.UP*.75,mast,.085,WOOD)
@@ -244,11 +243,13 @@ func garland(a:Vector3,b:Vector3,sag:=.55):
 	for i in range(1,n+1):
 		var t:=float(i)/n
 		var q:=a.lerp(b,t)-Vector3.UP*sin(t*PI)*sag
-		kit.bar(last,q,.022,STEEL)
+		kit.bar(last,q,.013,STEEL)
 		kit.piece(q-Vector3.UP*.08,Vector3(.088,.121,.088),GOLD,"bulb",Basis.IDENTITY,"round")
-		if i%2==0:
-			var tone:Color=[Color("#ec6755"),Color("#70b7a7"),GOLD][i%3]
-			kit.piece(q-Vector3.UP*.24,Vector3(.21,.245,.05),tone,"lime",Basis(Vector3.RIGHT,PI),"pine")
+		var dye:Color=[Color("#d8735e"),Color("#6daea0"),Color("#ffda99"),Color("#d595ad"),Color("#ffefce")][i%5]
+		var axis:Vector3=(q-last).normalized()
+		var normal:Vector3=axis.cross(Vector3.UP).normalized()
+		var orientation:=Basis(axis,normal.cross(axis),normal)
+		kit.piece((q+last)*.5,Vector3(.265,.305,.31),dye,"DuskCloth",orientation,"DuskCloth",48)
 		last=q
 
 const PATH_LIGHTS:=12
@@ -304,18 +305,17 @@ func pitch():
 	if is_instance_valid(field_score): return
 	var center:Vector2=world.terrace.CENTER
 	var half:Vector2=world.terrace.HALF
-	var goal:float=world.terrace.GOAL
+	assert(is_equal_approx(world.terrace.GOAL,2.25))
 	var origin:Vector3=world._ground_point(center.x,center.y)
 	for side in [-1,1]:
 		var z:float=side*half.y
 		line(center+Vector2(-half.x,z),center+Vector2(half.x,z),.085,WHITE,.026)
 		line(center+Vector2(side*half.x,-half.y),center+Vector2(side*half.x,half.y),.085,WHITE,.026)
-		goal_frame(kit,origin,z,side,goal)
+		preload("res://world/summer/show.gd").goal(kit,origin+Vector3.BACK*z,side)
 		for edge in [-1,1]:
 			var mast:=origin+Vector3(edge*8.6,0,z)
 			kit.bar(mast,mast+Vector3.UP*5,.13,STEEL)
-			kit.piece(mast+Vector3.UP*5,Vector3(1.2,.54,.24),WHITE,"bulb")
-			kit.light(mast+Vector3.UP*4.9,14,Color("#eff6ff"))
+			preload("res://world/summer/dusk.gd").flood(kit,mast+Vector3.UP*5,origin+Vector3(edge*2,0,side*4))
 			line(center+Vector2(edge*4,z),center+Vector2(edge*4,z-side*3),.065,WHITE,.024)
 		line(center+Vector2(-4,z-side*3),center+Vector2(4,z-side*3),.065,WHITE,.024)
 		var seat:=center+near_bench_offset(side)

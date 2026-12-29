@@ -30,6 +30,6 @@ Alle Längen in Metern. Die gemeinsame Szene bleibt `res://world/main.tscn`. Üb
 | Apple, Stem, Leaf | Ausgeformte Stielmulde und kelchseitige Rippen, Stiel und Blatt. Eigener Shader fruit.gdshader und vorhandene Feinstruktur lime.png. |
 | Willow, Crate, Joinery | Geflochtene Weide, formgebende Griffe, Latten, Tragleisten und abgeschrägte Holzkanten. Vorhandene eigene Holzoberflächen aus tools/cedar_maps.py und tools/world_surfaces.py. |
 | Canvas, Stripe, Alloy, Hose, Pail | Gestreifte Markise mit gewellter Kante, Metallgestell, Schlauchtrommel, Düse und Eimer. Vorhandene Struktur- und Rauheitskarten. |
-| Externe Projektressourcen | Glacewagen aus dem bestehenden Fete.glb, unveränderte Fahrzeuge aus arrival.gd und Pflaster aus [den vorhandenen Steinkarten](../stone/). Keine privaten Fotos oder zusätzlichen Kaufassets. |
+| Externe Projektressourcen | Glacewagen aus dem bestehenden Fete.glb, [Fahrzeuge aus Valley.glb](../../../docs/review/estate/README.md) mit Materialien aus arrival.gd und Pflaster aus [den vorhandenen Steinkarten](../stone/). Keine privaten Fotos oder zusätzlichen Kaufassets. |
 
 Die Szeneninstanzen teilen die importierten Meshes. Automatische Mesh-LODs sind im GLB-Import aktiviert. Der bestehende Kit-Batcher fasst Bäume und Marktobjekte zusammen. Separate MultiMeshes schalten Baumfrüchte und Korbinhalt je Haushalt. Blatt und Stiel enden bei 12 m, Korb bei 24 m und Früchte bei 28 m.

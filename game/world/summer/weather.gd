@@ -122,16 +122,23 @@ func update_sky(minutes:int,number:int):
 	sky.set_shader_parameter("evening",evening)
 	sky.set_shader_parameter("storm",cloud)
 	sun.look_at(sun.global_position-direction if direction.y>0 else sun.global_position+direction)
-	sun.light_color=Color("#9eb7ff").lerp(Color("#fff0d6").lerp(Color("#ffbf88"),evening),day)
-	energy=lerpf(.15,.73+evening*.30,day)*(1.-cloud)
+	sun.light_color=Color("#9eb7ff").lerp(Color("#fff0d6").lerp(Color("#ffb376"),evening),day)
+	# The directional source reverses below the horizon. Cross zero before
+	# switching sides so neither direct light nor long shadows snap across the path.
+	var horizon:=smoothstep(0.,.05,absf(direction.y))
+	# The night fill stays diffuse. Avoid two full shadow cascades for moonlight.
+	sun.shadow_enabled=preset>0 and direction.y>0.
+	sun.shadow_opacity=horizon if direction.y>0. else 0.
+	energy=lerpf(.15,.73+evening*.30,day)*(1.-cloud)*horizon
 	sun.light_energy=energy
-	env.ambient_light_color=Color("#93abef").lerp(Color("#cad8eb").lerp(Color("#e2dddf"),evening),day)
+	env.ambient_light_color=Color("#93abef").lerp(Color("#cad8eb").lerp(Color("#ebdcd5"),evening),day)
 	env.ambient_light_energy=lerpf(.34,.64-evening*.05,day)-cloud*.11
-	env.fog_light_color=Color("#15254a").lerp(Color("#bccddc").lerp(Color("#bca798"),evening),day)
-	env.fog_density=(.00096 if RenderingServer.get_current_rendering_method()=="forward_plus" else .00121)+cloud*.003
+	env.fog_light_color=Color("#15254a").lerp(Color("#bccddc").lerp(Color("#c4a59b"),evening),day)
+	env.fog_density=(.00096 if RenderingServer.get_current_rendering_method()=="forward_plus" else .00121)+cloud*.003+evening*.00038
+	preload("res://world/summer/dusk.gd").light_level(kit,clampf(1.-day+evening*.74,0.,1.))
 	for lamp in kit.lights:
-		lamp.light_energy=((1.-day)*3.4+evening*2.4)*float(lamp.get_meta("diffuser",1.))
-		if lamp.position.distance_to(Vector3(-1,lamp.position.y,10))<9.:
+		lamp.light_energy=((1.-day)*3.4+evening*2.02)*float(lamp.get_meta("diffuser",1.))
+		if lamp is OmniLight3D and lamp.position.distance_to(Vector3(-1,lamp.position.y,10))<9.:
 			# Protect the wood highlights and avoid lighting behind the counter.
 			lamp.light_energy*=.56
 			lamp.omni_attenuation=1.24

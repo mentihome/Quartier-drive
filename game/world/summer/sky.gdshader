@@ -24,13 +24,18 @@ void sky(){
 	low = mix(low,vec3(1.,.55,.25),evening*(.4+.6*facing));
 	vec3 high = mix(vec3(.026,.042,.10),mix(vec3(.13,.32,.59),vec3(.125,.18,.39),evening),day);
 	vec3 col = mix(low,high,smoothstep(.012,.375,y));
+	// Keep a luminous apricot horizon under a cooler bank of high cloud.
+	float haze=evening*day*(1.-storm)*(.25+.75*facing);
+	col=mix(col,vec3(1.,.685,.486),haze*.57*(1.-smoothstep(.03,.20,y)));
+	col+=vec3(.16,.042,.07)*haze*smoothstep(.08,.18,y)*(1.-smoothstep(.18,.41,y));
 	vec2 uv = ray.xz/(y+.09)*.055+vec2(TIME*.0006,0.);
-	vec2 q=uv*vec2(17.,36.);
+	vec2 q=uv*vec2(15.,42.);
 	float cloud=.5*vapor(q)+.26*vapor(q*2.17)+.14*vapor(q*4.57)+.07*vapor(q*9.3)+.03*vapor(q*18.);
 	float cover = smoothstep(.38-storm*.22,.625,cloud)*smoothstep(.008,.115,y);
-	vec3 dusk = mix(vec3(1.,.64,.39),vec3(.37,.34,.49),smoothstep(.48,.645,cloud));
+	vec3 dusk = mix(vec3(1.,.69,.51),vec3(.33,.33,.51),smoothstep(.48,.645,cloud));
 	col = mix(col,mix(vec3(.12,.14,.23),mix(vec3(.94,.94,.98),dusk,evening),day),cover*.88);
-	col += (pow(facing,16.)*.12+pow(facing,230.)*.48+smoothstep(.99978,.99992,facing))*vec3(1.,.7,.37)*day;
+	col+=vec3(.23,.095,.04)*haze*pow(facing,70.)*(1.-cover*.58);
+	col += (pow(facing,16.)*.09+pow(facing,230.)*.39+smoothstep(.99978,.99992,facing))*vec3(1.,.7,.37)*day;
 	vec3 sky_color = mix(col,col*.48+vec3(.19,.2,.22),storm);
 	// The linear renderers need linear radiance, including the sun core.
 	COLOR = !linear_output ? sky_color : pow(max(sky_color,vec3(0.)),vec3(2.2));

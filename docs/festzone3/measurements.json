@@ -1,0 +1,138 @@
+{
+  "GL high before": {
+    "views": {
+      "bench": {
+        "draw_calls": 503,
+        "primitives": 777505
+      },
+      "dinner": {
+        "draw_calls": 496,
+        "primitives": 997206
+      },
+      "courtyard": {
+        "draw_calls": 650,
+        "primitives": 1361560
+      },
+      "grove": {
+        "draw_calls": 644,
+        "primitives": 1086813
+      },
+      "stage": {
+        "draw_calls": 442,
+        "primitives": 763269
+      }
+    }
+  },
+  "GL high after": {
+    "views": {
+      "bench": {
+        "draw_calls": 536,
+        "primitives": 853889
+      },
+      "dinner": {
+        "draw_calls": 523,
+        "primitives": 1007852
+      },
+      "basket": {
+        "draw_calls": 414,
+        "primitives": 765392
+      },
+      "courtyard": {
+        "draw_calls": 681,
+        "primitives": 1401712
+      },
+      "grove": {
+        "draw_calls": 670,
+        "primitives": 1105369
+      },
+      "stage": {
+        "draw_calls": 473,
+        "primitives": 792395
+      }
+    }
+  },
+  "GL low": {
+    "views": {
+      "bench": {
+        "draw_calls": 274,
+        "primitives": 277994
+      },
+      "dinner": {
+        "draw_calls": 276,
+        "primitives": 344540
+      },
+      "basket": {
+        "draw_calls": 176,
+        "primitives": 212640
+      },
+      "courtyard": {
+        "draw_calls": 333,
+        "primitives": 460268
+      },
+      "grove": {
+        "draw_calls": 303,
+        "primitives": 333073
+      },
+      "stage": {
+        "draw_calls": 253,
+        "primitives": 263577
+      }
+    },
+    "stage_frame_ms_llvmpipe_concurrent": [
+      905.267,
+      949.499,
+      1082.475,
+      1100.526,
+      1122.415,
+      1203.789,
+      1267.137,
+      1276.689,
+      1404.387,
+      1525.904,
+      1529.867,
+      1964.547
+    ]
+  },
+  "Forward+ high": {
+    "views": {
+      "bench": {
+        "draw_calls": 536,
+        "primitives": 853889
+      },
+      "dinner": {
+        "draw_calls": 523,
+        "primitives": 1007852
+      },
+      "basket": {
+        "draw_calls": 414,
+        "primitives": 765392
+      },
+      "courtyard": {
+        "draw_calls": 681,
+        "primitives": 1401712
+      },
+      "grove": {
+        "draw_calls": 670,
+        "primitives": 1105369
+      },
+      "stage": {
+        "draw_calls": 473,
+        "primitives": 792395
+      }
+    },
+    "stage_frame_ms_llvmpipe_concurrent": [
+      1840.614,
+      1958.392,
+      2042.026,
+      2180.172,
+      2422.238,
+      2895.731,
+      3015.606,
+      3074.253,
+      3175.659,
+      3180.02,
+      3426.129,
+      3832.938
+    ]
+  }
+}

@@ -102,7 +102,7 @@ func flush():
 		var node := MultiMeshInstance3D.new()
 		node.multimesh = mm
 		node.material_override = tree_materials[group[0]] if tree_materials.has(group[0]) else material(group[0])
-		if group[0] in ["grass","bulb","webbing","porch_glass","CartGlass","FireCoal"] or group[1] in ["bloom","pantiles","EmmeTiles","EmmeUpperSlats"] or group[2]>300:
+		if group[0] in ["grass","bulb","webbing","porch_glass","CartGlass","FireCoal"] or group[1] in ["DuskVerge","DuskOxeye","DuskPane","DuskFlame","Flush","ShowNet","bloom","pantiles","EmmeTiles","EmmeUpperSlats"] or group[2]>300:
 			node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(node)
 		batches.append([node,group[2],group[1]])
@@ -123,9 +123,9 @@ func set_quality(level:int):
 		# Shadow the row with its solid shell, never with thousands of individual tiles.
 		if item[2] in ["EmmeClay","EmmeRender","EmmeRearRender","EmmeTallPanel","EmmeTallRender","EmmeTallTrim","EmmeUpperMasonry","EmmeCedar","EmmeRearCedar","EmmeTallCedar","EmmeUpperCedar"]:
 			item[0].cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED if level>0 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		if item[2] in ["Trunk0","Trunk1","Sprays0","Sprays1","parkOak","parkBark","laneOak","laneBark"]:
+		if item[2] in ["ShowNet","ShowChrome","ShowRubber","Limbs","Flush","Trunk0","Trunk1","Sprays0","Sprays1","parkOak","parkBark","laneOak","laneBark"]:
 			item[0].lod_bias=[.25,.65,1.][level]
-		if item[2] in ["pantiles","EmmeTiles","EmmeUpperSlats","SeatWeave","JumpMark","CartFlute","PendantCane","Rivet"]: item[0].visible=level>0
+		if item[2] in ["DuskPane","Flush","pantiles","EmmeTiles","EmmeUpperSlats","SeatWeave","JumpMark","CartFlute","PendantCane","Rivet"]: item[0].visible=level>0
 		var reach:float=item[1]*[.55,1.,1.5][level] if item[1]<400 else item[1]
 		# Keep the solid hedge behind the expensive leaf sprays.
 		if item[2] in ["Fescue","Sedge","Privet","Salvia","Hydrangea"]:
@@ -135,7 +135,7 @@ func set_quality(level:int):
 		if item[2]=="bloom": reach=minf(reach,[12.,25.,44.][level])
 		item[0].visibility_range_end = reach
 		item[0].visibility_range_end_margin = 2.
-		if item[2] in ["tuft","bough","bloom","Fescue"]:
+		if item[2] in ["DuskOxeye","DuskVerge","tuft","bough","bloom","Fescue"]:
 			# The solid shrub directly behind each moving leaf spray already
 			# casts the hedge silhouette. Keep the individual leaves visible.
 			if item[2]=="bough": item[0].cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

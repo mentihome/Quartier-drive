@@ -93,26 +93,33 @@ func mic_base(p:Vector3,side:int)->Vector3:
 
 func platform(p:Vector3,large:bool):
 	install_ramp(p)
-	if not large: apron(p)
+	preload("res://world/summer/dusk.gd").stage(kit,p)
+	apron(p,large)
 	# The story creates its two solid wing blocks. Cap them at their local elevations.
 	if large:
 		for side in [-1,1]:
 			var wing:Vector3=world._ground_point(p.x+side*4,p.z)
 			for j in 18:
-				kit.piece(wing+Vector3(0,.81,(j-8.5)*.2),Vector3(3,.045,.19),OAK,"timber")
+				kit.piece(wing+Vector3(0,.81,(j-8.5)*.2),Vector3(3,.045,.19),OAK,"ShowDeck")
+			# Skirt all four edges, including the small step up from the main deck.
+			for edge in [-1,1]:
+				for i in 15:
+					kit.piece(wing+Vector3((i-7)*.2,.39,edge*1.811),Vector3(.198,.84,.032),OAK,"ShowDeck")
+				for i in 18:
+					kit.piece(wing+Vector3(edge*1.511,.39,(i-8.5)*.2),Vector3(.032,.84,.198),OAK,"ShowDeck")
 			kit.piece(wing+Vector3(0,3.18,0),Vector3(3,.17,4.05),OAK,"timber")
 			for z in [-1.6,1.6]:
 				kit.piece(wing+Vector3(side*1.39,1.9,z),Vector3(.14,2.52,.14),OAK,"timber")
-	for i in 23:
-		var x:=(i-11)*.205
-		if i%2==0:
-			kit.piece(p+Vector3(x,2.89,-1.84),Vector3(.13,.19,.13),LIGHT,"bulb",Basis.IDENTITY,"round")
-	for side in [-1,1]:
-		var mic:=mic_base(p,side)
-		kit.piece(mic,Vector3(.4,.065,.4),IRON,"lime",Basis.IDENTITY,"drum",42)
-		kit.bar(mic,mic+Vector3.UP*1.5,.035,IRON)
-		kit.bar(mic+Vector3.UP*1.5,mic+Vector3(0,1.56,.22),.052,IRON)
-		kit.piece(mic+Vector3(0,1.56,.23),Vector3(.073,.073,.098),Color("#788687"),"lime",Basis.IDENTITY,"round")
+	# A festoon sags between the load-bearing posts. Keep the singers visible.
+	var last:=p+Vector3(-2.35,3.04,-1.84)
+	for i in range(1,17):
+		var t:=float(i)/16.
+		var q:=p+Vector3(4.7*t-2.35,3.04-.22*sin(t*PI),-1.84)
+		kit.bar(last,q,.014,IRON,"lime",31)
+		if i<16:
+			kit.bar(q,q-Vector3.UP*.068,.038,IRON,"lime",31)
+			kit.piece(q-Vector3.UP*.104,Vector3(.078,.098,.078),LIGHT,"bulb",Basis.IDENTITY,"round")
+		last=q
 	# Match the skirt to the deck along the exposed side behind the rail.
 	for side in [-1,1]:
 		for i in 17:
@@ -155,7 +162,7 @@ func install_ramp(p:Vector3):
 	world.add_child(ramp)
 	for i in 24:
 		var q:=start.lerp(end,(i+.5)/24.)
-		kit.piece(q,Vector3(1.15,.085,start.distance_to(end)/24.-.006),OAK.lightened(.035*(i%4)),"timber",rot)
+		kit.piece(q,Vector3(1.15,.085,start.distance_to(end)/24.-.006),OAK.lightened(.035*(i%4)),"ShowDeck",rot)
 	for side in [-1,1]:
 		var offset:=Vector3(side*.56,.8,0)
 		kit.bar(start+offset,end+offset,.06,OAK)
@@ -172,12 +179,10 @@ func install_ramp(p:Vector3):
 			kit.bar(q,world._ground_point(q.x,q.z,-.07),.068,OAK)
 			kit.piece(q+Vector3.UP*.06,Vector3(.09,.12,.09),LIGHT,"bulb",Basis.IDENTITY,"round")
 
-func apron(p:Vector3):
+func apron(p:Vector3,large:bool):
 	for i in 23:
-		kit.piece(p+Vector3((i-11)*.215,.295,-1.83),Vector3(.208,.59,.064),OAK.darkened(.045*(i%4)),"timber")
-	for i in 3:
-		for j in 7:
-			kit.piece(p+Vector3((j-3)*.272,.143+i*.2,-2.79+i*.34),Vector3(.082,.053,.05),LIGHT,"bulb")
+		kit.piece(p+Vector3((i-11)*.215,.295,-1.83),Vector3(.208,.59,.064),OAK.darkened(.045*(i%4)),"ShowDeck")
+	if large:return
 	for side in [-1,1]:
 		for z in [-1.58,1.55]:
 			var edge:=p+Vector3(side*2.35,2.18,z)
@@ -238,7 +243,7 @@ func tables(points:Array):
 		var p:Vector3=world._ground_point(point.x,point.y)
 		var lamp:OmniLight3D=kit.light(p+Vector3(.49,1.03,.09),1.35)
 		lamp.omni_attenuation=.74
-		lamp.set_meta("diffuser",.38)
+		lamp.set_meta("diffuser",.19)
 		# Adjustable lower tubes follow the local slope without tilting the dishes.
 		for x in [-.8,.8]:
 			for z in [-.82,-.39,.39,.82]:

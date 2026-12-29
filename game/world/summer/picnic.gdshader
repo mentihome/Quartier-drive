@@ -23,7 +23,8 @@ void fragment(){
 	vec3 wood=texture(boards,uv).rgb*(OUTPUT_IS_SRGB ? vec3(.9,.97,.94) : vec3(1.49,1.66,1.45));
 	float edge=smoothstep(.38,.49,abs(crossgrain));
 	ALBEDO=wood*(1.+.15*edge);
-	ROUGHNESS=clamp(detail.a-.13,.35,.78);
+	ROUGHNESS=clamp(detail.a+.04,.57,.9);
+	SPECULAR=.16;
 	vec2 fibre=detail.xy-.5;
 	NORMAL=normalize(NORMAL+mat3(VIEW_MATRIX)*vec3(fibre.y,0.,fibre.x)*.38*abs(face.y));
 }
