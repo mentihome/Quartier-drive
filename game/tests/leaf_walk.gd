@@ -81,6 +81,9 @@ func take():
 	else:tap(service.button)
 	await wait_for(.86,PI)
 	assert(g.blowing() and not g.sprint_button.visible)
+	# Walks in 01a, 04a and both back gardens leave the normal action radius.
+	g.hud.field(0.,{})
+	assert(w.action_button.is_visible_in_tree())
 	var gap:float=w.avatar.grip.contacts[".R"].distance_to(patch.tool.position)
 	print("TOOL GAP ",gap)
 	assert(gap<.025)

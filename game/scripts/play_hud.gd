@@ -83,7 +83,9 @@ func field(delta:float,c:Dictionary):
 		coach_left=maxf(0.,coach_left-delta)
 		game.objective.visible=not small or goal_left>0. or game.activity.active
 		w.status.visible=not small
-		w.action_button.visible=not small or not c.is_empty() or game.activity.active or game.held>=0 or game.crate_approach.busy()
+		# The motor stays reachable even where there is no other world action.
+		w.action_button.visible=(not small or not c.is_empty() or game.activity.active
+			or game.held>=0 or game.blowing() or game.crate_approach.busy())
 	if game.manual:game.manual.visible=not small
 	if small and not game.activity.active and game.crate_approach.index<0:
 		if game.notice_time>0.:game.hint.text=game.notice
