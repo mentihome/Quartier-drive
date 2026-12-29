@@ -23,6 +23,7 @@ static func prepare(k):
 				var shader:=ShaderMaterial.new()
 				shader.shader=preload("res://world/summer/border.gdshader")
 				shader.set_shader_parameter("wood",key=="DuskCedar")
+				shader.set_shader_parameter("grass",key=="DuskVerge")
 				shader.set_shader_parameter("boards",preload("res://world/homes/fir_colour.png"))
 				shader.set_shader_parameter("relief",preload("res://world/homes/fir_relief.png"))
 				k.tree_materials[key]=shader
@@ -100,7 +101,7 @@ static func margin(k,w,route):
 					var start:Vector3=w._ground_point(m.x,m.y,.031)
 					var end:Vector3=w._ground_point(n.x,n.y,.031)
 					k.bar(start.lerp(end,.014),start.lerp(end,.986),.046,Color("#978b76"),"gravel")
-					var patch:=.5+.5*sin(m.x*1.85+m.y*1.15)
+					var patch:=.5+.32*sin(m.x*1.85+m.y*1.15)+.18*cos(m.y*3.3-m.x*.75)
 					for t in (2 if patch>.61 else 1):
 						var q:Vector2=m.lerp(n,rng.randf())+outwards*rng.randf_range(.09,.26+t*.23)
 						if route.edge_distance(q)<.061 or (absf(q.x+32.69)<.8 and q.y> -4.8):continue
@@ -108,10 +109,25 @@ static func margin(k,w,route):
 						var scale:=rng.randf_range(.44,.85)+.28*patch
 						var pos:Vector3=w._ground_point(q.x,q.y,-.008)
 						var spin:=Basis(Vector3.UP,rng.randf()*TAU)
-						var size:=Vector3(scale,scale,scale)
+						var size:=Vector3(scale*(1.1+.26*patch),scale*(.81+.68*patch),scale)
 						k.piece(pos,size,Color.WHITE,"DuskVerge",spin,"DuskVerge",18)
 						if patch>.45 and rng.randf()<.26:
 							k.piece(pos,size,Color.WHITE,"DuskOxeye",spin,"DuskOxeye",16)
+
+	# Discontinuous tussocks between the buttress roots. Keep the crown's
+	# interaction radius open and use the same instanced grass as the path.
+	var tree:Vector2=preload("res://world/summer/terrace.gd").TREE
+	for i in 11:
+		var angle:=i*2.4+rng.randf_range(-.19,.19)
+		var radius:=rng.randf_range(.64,1.19)
+		for j in rng.randi_range(4,9):
+			var direction:=Vector2.from_angle(angle+rng.randf_range(-.21,.21))
+			var q:=tree+direction*(radius+rng.randf_range(-.16,.16))
+			if route.edge_distance(q)<.22:continue
+			var height:=rng.randf_range(.76,1.58)
+			var size:=Vector3(rng.randf_range(.83,1.45),height,1.1)
+			var pos:Vector3=w._ground_point(q.x,q.y,-.012)
+			k.piece(pos,size,Color.WHITE,"DuskVerge",Basis(Vector3.UP,rng.randf()*TAU),"DuskVerge",18)
 
 static func flood(k,head:Vector3,focus:Vector3):
 	var beam:=(focus-head).normalized()

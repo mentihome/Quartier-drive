@@ -11,9 +11,15 @@ func build(world,kit):
 	var border:=preload("res://world/oak/Borders.glb").instantiate()
 	for part in border.get_children(): k.meshes[String(part.name)]=part.mesh
 	border.free()
+	var mophead:=preload("res://world/oak/Mophead.glb").instantiate()
+	k.meshes["Mophead"]=mophead.get_node("Mophead").mesh
+	mophead.free()
+	var petals:=ShaderMaterial.new()
+	petals.shader=preload("res://world/oak/mophead.gdshader")
 	k.meshes["bough"]=spray(11)
 	k.meshes["bloom"]=flower()
 	preload("res://world/oak/trees.gd").prepare(k)
+	k.tree_materials["Mophead"]=petals
 	k.meshes["shrub"]=preload("res://world/summer/foliage.gd").cluster(718,25)
 	for center in [Vector2(-25,-10),Vector2(-27,5),Vector2(-56,4),Vector2(-21,-18),Vector2(-48,6),Vector2(-16,-17),Vector2(-54,-61),Vector2(-58,-39),Vector2(-17,18)]:
 		if center!=w.detail.corridor.TRUNK:w.detail.solids.post(center,.21,2.75)
@@ -161,7 +167,13 @@ func plant(p:Vector3,h:float,index:int):
 				var angle:=j*2.4+p.z
 				var flower_type:="Hydrangea" if index%3 else "Salvia"
 				var tilt:=Basis(Vector3.UP,angle)*Basis(Vector3.RIGHT,.38*sin(angle))
-				k.piece(q+offset*.41+Vector3.UP*.021,Vector3.ONE*size*5.7,color,"leaf",tilt,flower_type,27)
+				var head:=q+offset*.41+Vector3.UP*.021
+				if flower_type=="Hydrangea" and p.x< -16.:
+					# Retain the light mesh for the lowest preset.
+					var petal:Color=[Color("#c56c87"),Color("#efdcc2"),Color("#ad5379"),Color("#9883bd")][(index/7)%4]
+					k.piece(head,Vector3.ONE*size*5.7,petal,"Mophead",tilt,"Mophead",27)
+				else:
+					k.piece(head,Vector3.ONE*size*5.7,color,"leaf",tilt,flower_type,27)
 			else:
 				k.piece(q+offset*.46+Vector3.UP*.17,Vector3.ONE*size,color,"leaf",Basis(Vector3.UP,j),"bloom",36)
 

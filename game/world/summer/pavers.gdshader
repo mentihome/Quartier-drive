@@ -24,15 +24,18 @@ void fragment(){
 	float seed=fract(sin(dot(floor(course),vec2(17.17,41.31)))*989.);
 	vec2 uv=fract(course)-.5;
 	vec2 dist=(.5-abs(uv))*vec2(.34,.194);
-	float gap=min(dist.x,dist.y);
+	// Rounded corners with slightly different edge wear on each unit.
+	float radius=.009+.009*seed;
+	float gap=max(min(dist.x,dist.y)-radius,0.)+radius-length(max(vec2(radius)-dist,vec2(0.)));
 	float detail=1.-smoothstep(.022,.093,width);
 	float joint=1.-smoothstep(.003,.006+width*.55,gap);
-	float value=mix(.88,(.84+.32*seed)*(1.-.59*joint),detail);
+	float value=mix(.88,(.946+.108*seed)*(1.-.48*joint),detail);
 	vec3 stone=mix(vec3(.205,.182,.166),vec3(.39,.323,.245),texture(aggregate,p.xz*.18).b);
 	// Rock023 albedo, tangent-space XY and roughness at a 1.6 m repeat.
 	vec4 mineral=texture(stone_color,q*.625);
 	vec4 relief=texture(stone_normal,q*.625);
-	stone=mix(stone,mineral.rgb*.96,.39);
+	stone=mix(stone,mineral.rgb*.96,.51);
+	stone*=mix(vec3(.96,.98,1.02),vec3(1.04,1.,.96),seed*detail+.5*(1.-detail));
 	grit.rg=mix(grit.rg,relief.rg,.6);
 	float shade=1.-.52*texture(contacts,(p.xz-contact_transform.xy)*contact_transform.zw).r;
 	// Soft local occlusion for both wheel radii, below the contact atlas resolution.
@@ -44,7 +47,7 @@ void fragment(){
 		shade*=.29+.71*smoothstep(.08,1.,min(wheel,caster));
 		shade*=.67+.33*smoothstep(.54,1.2,length(d*vec2(1.,1.64)));
 	}
-	vec3 base=stone*value*shade*(.52+.79*grit.b)*(1.-.39*wet);
+	vec3 base=stone*value*shade*(.64+.55*grit.b)*(1.-.39*wet);
 	if(stand_origin.z<.5){
 		float fringe=1.-smoothstep(.01,.85,COLOR.r+.41*(grit.b-.5));
 		float moss=fringe*(.37+.62*joint)*(.5+grit.g);

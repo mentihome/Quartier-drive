@@ -128,7 +128,9 @@ func run():
 	for name in ["ShowEnamel","ShowNet","ShowCollar"]:assert(counts[name]==2)
 	var net:AABB=kit.meshes.ShowNet.get_aabb()
 	assert(absf(net.size.x-2.*w.terrace.GOAL)<.02 and net.position.z>-.01 and net.end.z<1.12)
-	assert(kit.meshes.Flush.get_aabb().position.y>2.7)
+	var canopy:AABB=kit.meshes.Flush.get_aabb()
+	assert(canopy.position.y>2.7 and canopy.position.y<3.6 and canopy.end.y>7.)
+	assert(kit.meshes.Limbs.get_aabb().end.y>7.)
 	assert(kit.get_node("Backline").get_child_count()==3)
 	assert(kit.tree_materials.ShowDeck.get_shader_parameter("origin").is_equal_approx(detail.stage_stairs.base))
 	await physics_frame
@@ -280,11 +282,35 @@ func check_dusk(w):
 	weather.update_sky(1140,1)
 	assert(flame.emission_energy_multiplier>0. and kit.tree_materials.DuskLens.emission_energy_multiplier>0.)
 	assert(kit.tree_materials.ShowDeck.get_shader_parameter("dusk")>0.)
+	var head:Mesh=kit.meshes.Mophead
+	assert(head.get_surface_count()==1 and head.get_aabb().size.y>.28)
+	var bands:PackedVector2Array=head.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]
+	var regions:={}
+	for uv in bands:regions[roundi((uv.x-.5)/2.)]=true
+	assert(regions.size()==3)
 	for level in [0,2]:
 		weather.set_quality(level)
+		var blooms:=0
+		var roots:=0
+		# Dummy rendering returns zero origins for all MultiMesh transforms.
+		var read_positions:=DisplayServer.get_name()!="headless"
 		for batch in kit.batches:
+			if batch[2]=="Mophead":
+				var plant:MultiMeshInstance3D=batch[0]
+				blooms+=plant.multimesh.instance_count
+				assert(plant.multimesh.mesh==(kit.meshes.Hydrangea if level==0 else head))
+				assert(plant.material_override==(kit.material("leaf") if level==0 else kit.tree_materials.Mophead))
 			if batch[2]=="DuskPane":assert(batch[0].visible==(level>0))
 			if batch[2]=="DuskVerge":
 				var mm:MultiMesh=batch[0].multimesh
 				assert(mm.visible_instance_count==ceili(mm.instance_count*(.44 if level==0 else 1.)))
+				if not read_positions:continue
+				for index in mm.visible_instance_count:
+					var p:=mm.get_instance_transform(index).origin
+					if Vector2(p.x,p.z).distance_to(w.terrace.TREE)<1.4:roots+=1
+		assert(blooms>0)
+		print("FLOWERS ",level," ",blooms)
+		if read_positions:
+			print("ROOTS ",level," ",roots)
+			assert(roots>=8)
 	print("DUSK PASS ",counts)
