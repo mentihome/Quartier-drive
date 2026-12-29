@@ -16,6 +16,7 @@ func build(w,k):
 		frame.z.y=(b.y-a.y)/(b-a).slide(Vector3.UP).length()
 		var h:=.41*smoothstep(0.,4.,minf(z+56,25-z))
 		if h>.0:
+			w.detail.solids.box(Vector2(mid.x,mid.z),Vector3(.46,h+.05,1.02),frame.get_euler().y)
 			k.piece(mid+Vector3.UP*(h*.5-.08),Vector3(.45,h+.16,1.019),Color.WHITE,"masonry",frame,"box",95)
 			# Taper the grassy cap back into the rising bank.
 			var shoulder:=frame
@@ -28,17 +29,19 @@ func build(w,k):
 		if z%2==0:
 			k.piece(w._ground_point(trail(z)-1.09,z),Vector3(.68,.52,.68),Color("#969937"),"grass",Basis(Vector3.UP,z),"Sedge",26)
 	# Open ends face the lane. Leave the grass path and all doors clear.
-	for offset in [Vector2(0,0),Vector2(3.8,-23.5)]:
+	for offset in [Vector2(0,0),Vector2(2.55,-23.5)]:
 		var corner:Vector2=Vector2(16.8,12)+offset
 		for delta in [Vector2(-7,0),Vector2(0,-7)]:
 			fence(w,k,corner,corner+delta,rng)
 		var bed:=corner-Vector2(2,2.1)
+		w.detail.solids.box(bed,Vector3(2.14,1.,1.25))
 		var pos:Vector3=w._ground_point(bed.x,bed.y,.03)
 		var tilt:=Basis(Vector3.BACK,atan((w._height(bed.x+1,bed.y)-w._height(bed.x-1,bed.y))*.5))
 		k.piece(pos,Vector3.ONE,Color("#577471"),"lime",tilt,"EmmeBedRail",55)
 		k.piece(pos,Vector3.ONE,Color.WHITE,"porch_glass",tilt,"EmmeBedPane",43)
 		for j in 3:
 			var x:=corner.x-4.1-j*1.07
+			w.detail.solids.box(Vector2(x,corner.y-3),Vector3(.94,.35,4.12))
 			var p:Vector3=w._ground_point(x,corner.y-3,.07)
 			k.piece(p,Vector3(.84,.18,4.1),Color("#926445"),"gravel",tilt,"box",51)
 			for sign_x in [-1,1]:
@@ -50,6 +53,7 @@ func build(w,k):
 	k.tree_materials["trellis"]=wire
 	var mesh:=QuadMesh.new()
 	k.meshes["GardenWire"]=mesh
+	w.detail.solids.rail(Vector2(17.9,14),Vector2(17.9,26),.062,1.)
 	var previous:Vector3
 	for i in 7:
 		var foot:Vector3=w._ground_point(17.9,14.+i*2)
@@ -71,6 +75,7 @@ func build(w,k):
 			k.piece(w._ground_point(x,z),Vector3(1.1,1.15+r,1.1),Color("#889953"),"leaf",Basis(Vector3.UP,z),"Privet",38)
 
 func fence(w,k,a:Vector2,b:Vector2,rng:RandomNumberGenerator):
+	w.detail.solids.rail(a,b,.12,.99)
 	var dir:=(b-a).normalized()
 	var rot:=Basis(Vector3.UP,-dir.angle())
 	var wood:=Color("#bfaa8c")

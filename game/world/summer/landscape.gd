@@ -15,7 +15,8 @@ func build(world,kit,corridor):
 	var stone:Vector2=w.terrace.TREE+Vector2(-.28,-1.41)
 	k.piece(w._ground_point(stone.x,stone.y,-.06),Vector3(.88,.53,.76),Color("#d9d6b0"),"fieldstone",Basis(Vector3.UP,.48),"RockB",80)
 	w.detail.solids.post(stone,.42,.69)
-	for v in [Vector2(25,-42),Vector2(25,-20),Vector2(22,5),Vector2(23,26)]:
+	for v in [Vector2(28,-42),Vector2(25,-20),Vector2(22,5),Vector2(23,26)]:
+		w.detail.solids.post(v,.19,2.45)
 		preload("res://world/oak/trees.gd").plant(k,v,w._ground_point(v.x,v.y),rng.randf_range(5.4,7.3))
 	for i in 460:
 		var v:=Vector2(rng.randf_range(38,145),rng.randf_range(-59,110))

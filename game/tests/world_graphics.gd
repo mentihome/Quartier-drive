@@ -345,7 +345,7 @@ func check_studies(w):
 		if key.begins_with("Cart"):
 			assert(item in market.cart_parts)
 			movable.append([item,item.transform])
-	assert(totals=={"Sage":24,"CartRose":1,"CartTrim":1,"Linen":1,"Porch":2})
+	assert(totals=={"Sage":44,"CartRose":1,"CartTrim":1,"Linen":1,"Porch":2})
 	market.dock_cart(not at_market)
 	for entry in movable:assert(not entry[0].transform.is_equal_approx(entry[1]))
 	market.dock_cart(at_market)

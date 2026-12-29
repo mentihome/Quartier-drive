@@ -18,6 +18,7 @@ var clothes:=preload("res://world/summer/wash_line.gd").new()
 var market:=preload("res://world/market/market.gd").new()
 var solids:=preload("res://scripts/festival_solids.gd").new()
 var corridor:=preload("res://world/summer/corridor.gd").new()
+var gardens:=preload("res://world/homes/gardens.gd").new()
 var dressing:=preload("res://world/summer/festival.gd").new()
 var lane_centers:Dictionary={}
 var workshop_threshold:=Vector3.INF
@@ -76,6 +77,8 @@ func setup(w: Node3D) -> void:
 	festival(cart)
 	preload("res://world/summer/houses.gd").new().build(w,kit,lane_centers)
 	market.build(world,kit)
+	world.add_child(gardens)
+	gardens.build(world,kit)
 	preload("res://world/summer/ground_shade.gd").new().bake(w,kit)
 	# Keep just the transforms before batching. The dense rails alone cannot
 	# describe the leaves, and reading MultiMeshes on a phone can stall rendering.
