@@ -11,6 +11,8 @@ check_game() {
 }
 check_game import --editor --import --quit
 check_game start --quit-after 120
+check_game stride_phase -s tests/stride_phase.gd --quit-after 30
+grep -q "STRIDE PHASE PASS" "$logs/stride_phase.log"
 for test in save_integrity recovery grill_contact stride equipment cup_60 smoke story_registry story_film chapter_one summer route training derby derby_reel field_story characters eye_contact public_cast route_stats cast_quality lighting world_graphics world_corridor; do
     echo "Testing $test"
     check_game "$test" --fixed-fps 60 -s "tests/$test.gd"
