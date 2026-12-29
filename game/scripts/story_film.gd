@@ -376,7 +376,10 @@ func _morning() -> void:
 		caption.text="Grümpelturnier z Trubschache   ·   No eini Wuche bis zum Wanderpokal!"
 	else:
 		var focus: Vector3=world.player.position+Vector3.UP*.8
-		_shot(focus+Vector3(3,5,-9),focus,58)
+		# Descend above the playable shoulder view. The former wide angle
+		# crossed the tree at the entrance and hid the figure behind leaves.
+		var lift:=lerpf(2.15,1.12,_beat(25.,3.))
+		_shot(return_view.origin+Vector3.UP*lift,focus,58)
 		world.avatar.show()
 		caption.text="Gah zum grosse Boum und lies dr Turnierbrief."
 

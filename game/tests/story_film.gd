@@ -54,6 +54,21 @@ func run():
 	assert(film.actors.child0.position.distance_to(w._ground_point(-21,0))<1.5)
 	for wheel in film.actors.child0.wheel: assert(wheel.transform.is_finite())
 	assert(w.player.position==start and not w.is_processing_unhandled_input())
+	# The last C00 shot stays above the live camera and returns to its
+	# exact transform without bringing the player back under control early.
+	var last_y:=INF
+	for i in 31:
+		film.elapsed=25.+i/6.
+		film._sample()
+		var eye:Vector3=film.camera.global_position
+		assert((eye-film.return_view.origin).slide(Vector3.UP).length()<.001)
+		assert(eye.y<=last_y+.001 and eye.y>=film.return_view.origin.y-.001)
+		assert(w.avatar.visible and film.camera.current and not w.is_physics_processing())
+		last_y=eye.y
+	assert(film.camera.global_transform.is_equal_approx(film.return_view))
+	assert(is_equal_approx(film.camera.fov,w.camera.fov))
+	film.elapsed=28.
+	film._sample()
 	var event:=InputEventKey.new()
 	event.keycode=KEY_ESCAPE
 	event.pressed=true
