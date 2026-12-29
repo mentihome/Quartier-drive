@@ -176,6 +176,18 @@ func _process_modification() -> void:
 		var ankle := legs[0].ankle
 		var reference := sk.get_bone_global_pose(ankle) if clip == "Idle" else sk.get_bone_global_rest(ankle)
 		clearance = clampf(sk.to_global(reference.origin).y - origin.y, .055, .16)
+	var course = avatar.world.life.course
+	if course.riding and course.rig.visible:
+		last_clip = ""
+		pelvis = 0.
+		knee_out = 0.
+		previous_yaw = NAN
+		for leg in legs:
+			leg.planted = false
+			leg.goal = course.ankle(leg.offset > 0., clearance)
+			leg.normal = course.rig.global_basis.y
+			_solve(sk, leg, sk.to_local(leg.goal), 1.)
+		return
 	# Grip already moved the pelvis before the leg solve. Leave space for
 	# the box by guiding the knees out, without shifting the pelvis twice.
 	knee_out = 0.

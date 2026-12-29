@@ -77,8 +77,8 @@ func setup(life:Node) -> void:
 			g.activity.names[a[0]]=a[1]
 			g.activity.instructions[a[0]]=g.football.INSTRUCTIONS.get(a[0],"Vier Einsätze treffen · Drücke bei 55 bis 80 Prozent.")
 		if a[0].begins_with("gate"):
-			w._box(p+Vector3.UP,Vector3(.08,2,.08),Color.WHITE)
-			w._box(p+Vector3(.38,1.8,0),Vector3(.75,.4,.05),Color.CORAL)
+			g.course.flags.append(w._box(p+Vector3.UP,Vector3(.08,2,.08),Color.WHITE))
+			g.course.flags.append(w._box(p+Vector3(.38,1.8,0),Vector3(.75,.4,.05),Color.CORAL))
 	g._make_item("ball","Trainingsball",w._ground_point(-12,-28,.135),Vector3.ONE*.25,Color.WHITE,"outside")
 	g._make_item("kit","Trikotkiste",Vector3(-90,180.3,-3),Vector3(.7,.55,.48),Color.TEAL,"room4")
 	g._make_item("pot","Blumentopf",Vector3(-90,180.3,-3),Vector3(.5,.54,.5),Color.PERU,"room5")
@@ -205,6 +205,7 @@ func objective_id()->String:
 	return current()[2]
 
 func target() -> Vector3:
+	if g.course.riding:return g.course.goal()
 	if dark(): return destination("watch")
 	if current()[1]=="bring" and g.held<0:
 		for it in g.items:
@@ -528,6 +529,11 @@ func interact(id:String) -> bool:
 	var buttons:Array=[]
 	for opt in entry.choices: buttons.append([entry.choices[opt],choose.bind(a,opt)])
 	var body:String=entry.get("dialog",prompt())
+	if a[0]=="M05" and id=="gate1":
+		buttons[0][0]="Zu Fuss starten"
+		buttons.append(["Trottinett starten",g.course.start])
+		g._open_dialog("M05 · Garage-Cup","Zu Fuss den Fahnen folgen oder mit dem Trottinett durch vier goldene Tore fahren. Lenken mit WASD oder links ziehen. Loslassen bremst. Richtzeit 8 Sekunden.",buttons)
+		return true
 	if a[1]=="council":
 		body+="\n"+("Die Spiel-Polizei hat die Kasse gefunden. +30 QF für den FC." if state.choices.get("M20-report")=="Belege" else "Wir starten mit einer Ersatzkasse.")
 		body+="\nArbeit stärkt den Zusammenhalt. Das Benefizfest bringt %d QF. Eine Entschuldigung gibt 5 Ruf."%(10+2*g.activity.Setlist.count(self))

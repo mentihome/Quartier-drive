@@ -1,5 +1,7 @@
 # Changelog
 
+- **0.5.0 · PR #21** – In M05 führt ein lenkbares Trottinett durch vier Tore. Das Spiel speichert Zwischenzeiten und setzt die Fahrt nach dem Figurenwechsel fort. Der bisherige Fussweg bleibt spielbar.
+
 - **0.5.0 · PR #21** – Vier Lautstärkeregler, räumliche Geräusche, Schritte und Ballkontakte. [Spielweg mit Ton](docs/review/hoerprobe-050/README.md). Aus #32 kommen die neuen Baumteile, Terrassen, Wagendetails, Polster und Salbeipflanzen.
 
 - **0.5.0 · PR #21** – Der [Festplatz](docs/review/festplatz-050/README.md) hat Instrumente, Holzstufen, Beleuchtung und bepflanzte Wege. Die Heimtore tragen durchhängende Netze. Der Speichertest prüft die Wege auf beiden Seiten des neuen Schlagzeugs.

@@ -1,5 +1,9 @@
 # NEIGHBORS – Der Sommer, der alles verändert
 
+## M05 · Garage-Cup
+
+Nach dem Training steht der Parcours auf der Wiese offen. Zu Fuss die drei Fahnen bestätigen oder mit dem Trottinett durch vier Tore fahren. Das nächste Tor ist goldgelb. Die Zeitentafel im Vereinslog zeigt nach der Fahrt alle vier Zwischenzeiten. Wer die Richtzeit von acht Sekunden verpasst, kommt trotzdem zum Derby. Beim ersten Abschluss gibt es 10 QF für die aktive Figur, 5 QF für den FC und 10 Ruf.
+
 ## Der verschwundene Festumsatz
 
 In C09 steht die Kasse hinter der Bühne, in C10 fehlt sie. Erst die Menschen in Sicherheit bringen, dann die Aussagen prüfen. Eine Zeugin, Band Nummer 17 und der Fuchs auf dem Lieferschein entlasten die Kapitänin. Wer die Spiel-Polizei übernehmen lässt, kann das Fest mit einer Ersatzkasse fortsetzen. [Wege und Konsequenzen in M17–M21](docs/FESTIVAL_050.md)

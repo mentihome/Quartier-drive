@@ -154,7 +154,7 @@ func _material(color: Color) -> StandardMaterial3D:
 	m.roughness = 1.0
 	return m
 
-func _box(pos: Vector3, size: Vector3, color: Color, solid := false, angle := 0.0) -> void:
+func _box(pos: Vector3, size: Vector3, color: Color, solid := false, angle := 0.0) -> MeshInstance3D:
 	var mesh := MeshInstance3D.new()
 	var b := BoxMesh.new()
 	b.size = size
@@ -173,6 +173,7 @@ func _box(pos: Vector3, size: Vector3, color: Color, solid := false, angle := 0.
 		collision.shape = shape
 		body.add_child(collision)
 		add_child(body)
+	return mesh
 
 func _load_map() -> void:
 	map_data = {}
@@ -509,7 +510,8 @@ func _physics_process(delta: float) -> void:
 		float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),
 		float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W)))
 	if Saves.scripted():keyboard=Vector2.ZERO
-	var direction := (keyboard+move_touch).limit_length(1.0) if playing and (not life or life.can_move()) else Vector2.ZERO
+	var driving:bool=playing and life and life.course.riding
+	var direction := (keyboard+move_touch).limit_length(1.0) if playing and (driving or not life or life.can_move()) else Vector2.ZERO
 	var local := Vector3(direction.x,0,direction.y).rotated(Vector3.UP,heading)
 	var run_speed:=5.5 if (Input.is_physical_key_pressed(KEY_SHIFT) and not Saves.scripted()) or (life and life.sprint) else 3.5
 	if run_speed>3.5 and life and life.zone=="outside" and life.summer.wears_shoes():run_speed=6.1
@@ -533,7 +535,9 @@ func _physics_process(delta: float) -> void:
 	# Football has a separate approach and release contract. Dialogues, film
 	# returns and inactive controls must not inherit momentum from the last step.
 	var roaming:bool=not picking and playing and life and life.zone=="outside" and life.can_move()
-	if roaming:
+	if driving:
+		planar=life.course.drive(Vector2(local.x,local.z),delta,run_speed>3.5)
+	elif roaming:
 		planar=stride(Vector2(player.velocity.x,player.velocity.z),planar,delta)
 		planar=life.summer.approach_speaker(planar,delta)
 		if life.washing():planar=Vector2.ZERO
@@ -555,12 +559,12 @@ func _physics_process(delta: float) -> void:
 		speed=Vector2(travelled.x,travelled.z).length()/delta
 		if speed>.10 and not planar.is_zero_approx() and not life.vending() and not life.blowing():
 			avatar.rotation.y=rotate_toward(avatar.rotation.y,atan2(-planar.x,-planar.y),delta*14.)
-	elif speed>.1 and not picking and not pinning:
+	elif speed>.1 and not picking and not pinning and not driving:
 		avatar.rotation.y=lerp_angle(avatar.rotation.y,atan2(-local.x,-local.z),minf(delta*12,1))
 	if life and life.mowing() and roaming:life.care.move_tool(delta)
 	if roaming and life.vending():life.ice.follow(delta)
 	avatar.animate(delta,speed)
-	if playing:sound.stride(player.get_position_delta(),delta)
+	if playing and not driving:sound.stride(player.get_position_delta(),delta)
 	if roaming and life.blowing():life.leaves.move_tool(delta)
 	_advance_residents(delta)
 	if action_timer>0:
@@ -665,6 +669,9 @@ func _update_camera(delta: float) -> void:
 	_cart_focus=move_toward(_cart_focus,float(pushing),delta*1.9)
 	_counter_focus=move_toward(_counter_focus,float(serving),delta*1.9)
 	var yaw:=heading
+	if outside and life.course.riding:
+		distance=3.85
+		angle=clampf(pitch+.04,-.58,-.22)
 	if outside and life.ice:
 		if _cart_focus>0.:
 			var axis:Vector2=life.ice.road.tangent
@@ -903,6 +910,8 @@ func _start_play() -> void:
 	if life.summer.current()[1]=="bring" and life.held<0: life.notify("Hol den abgelegten Gegenstand beim Zielmarker.")
 	playing=true
 	life.summer.refresh()
+	if avatar.grip:life.course.resume()
+	else:life.course.resume.call_deferred()
 	var stored:bool=life.save_progress()
 	if OS.has_feature("android") and OS.is_debug_build():
 		print("NEIGHBORS continue save ",stored)
@@ -914,6 +923,7 @@ func _open_menu() -> void:
 		return
 	if life:
 		life.greetings.clear(life)
+		life.course.park()
 		if life.orchard:life.orchard.pause()
 		if life.care:life.care.release()
 		if life.leaves:life.leaves.release()

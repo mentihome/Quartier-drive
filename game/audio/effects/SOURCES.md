@@ -10,6 +10,7 @@ Die Spielplatzatmosphäre ist ein generisches Hintergrundgeräusch ohne Dialogte
 | ball0–2 | Lederball bei Ballführung, Pass und Schuss |
 | bird0–2, leaves, play | Vögel, Blätterrauschen, Spielplatz |
 | sizzle | Grillrost, nur während des Bratens |
+| rollers | Trottinett auf der Cup-Strecke, separat erzeugtes Rollgeräusch mit überblendeter Schleife |
 
 Aus den Stereoquellen wurden einzelne Ereignisse ausgeschnitten, tieffrequentes
 Rumpeln gefiltert und die Enden ausgeblendet. Das Grillgeräusch hat eine

@@ -24,6 +24,8 @@ done
 grep -q "QUARTER SOUND PASS" "$logs/quarter_sound.log"
 grep -q "LANDING TALK PASS" "$logs/world_corridor.log"
 grep -q "WORLD CORRIDOR PASS" "$logs/world_corridor.log"
+check_game garage_cup --fixed-fps 30 -s tests/garage_cup.gd --quit-after 1300
+grep -q "GARAGE CUP PASS" "$logs/garage_cup.log"
 check_game garden_view --fixed-fps 30 -s tests/garden_view.gd --quit-after 880
 grep -q 'GARDEN CAMERA PASS' "$logs/garden_view.log"
 check_game conversation --fixed-fps 15 -s tests/conversation.gd --quit-after 1200
@@ -34,6 +36,7 @@ check_game local_speech --max-fps 60 -s tests/local_speech.gd --quit-after 10000
 grep -q "LOCAL SPEECH PASS" "$logs/local_speech.log"
 echo "Testing campaign_walk"
 check_game campaign_walk --fixed-fps 15 -s tests/campaign_walk.gd
+grep -q "TOUCH SLALOM PASS" "$logs/campaign_walk.log"
 echo "Testing derby_roles"
 check_game derby_roles --fixed-fps 15 -s tests/derby_roles.gd
 # At twice the replay physics rate, C04 can return between two physics ticks.

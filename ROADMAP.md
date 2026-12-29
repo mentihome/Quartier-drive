@@ -1,5 +1,7 @@
 # Roadmap NEIGHBORS
 
+Den Garage-Cup mit den nächsten Figuren aus #9 prüfen. Beim Hangweg aus #10 erst die seitlichen Kollisionen und freien Durchgänge testen. Für die Testgeräte bleiben Lenken, Kameraschwenks und das Rollgeräusch auf der Wiese zu beurteilen.
+
 Nach [Ballsicht](docs/BALLSICHT_050.md) und [Schussanlauf](docs/SCHUSSANLAUF_050.md) die ganze Bewegung von der Ballannahme bis zum Ausschwingen prüfen. Auf Rückpraller, Standbein, Oberkörper und Schnittpunkte von Schuh und Ball achten. Die Sicht auf beide Tore und die Mitspieler auf schmalen Bildschirmen und PC vergleichen.
 
 Die nächste Abnahme für #8 ist der Hardwarevergleich mit der [PC-Strecke](docs/PC_TEST.md) und der im Spiel verfügbaren Messung. Für Android stehen ein Update mit einer gesicherten synthetischen Installation auf ARM64 und ein Lauf bei Betriebstemperatur aus. Der [Integrationsbericht](docs/review/season-050/README.md) beschreibt den Stand von Figuren, Kamera, Turnier, Shop und Setlist.

@@ -5,6 +5,7 @@ const Football = preload("res://scripts/football.gd")
 const Activities = preload("res://scripts/activities.gd")
 const LocalMap = preload("res://scripts/local_map.gd")
 const Saves=preload("res://scripts/save_service.gd")
+var course:=preload("res://scripts/garage_cup.gd").new()
 var summer=preload("res://scripts/summer.gd").new()
 var world: Node3D
 var ui: CanvasLayer
@@ -74,6 +75,7 @@ func setup(w: Node3D) -> void:
 	activity.setup(self,world)
 	conversation.speech = world.speech
 	add_child(summer)
+	course.setup(self)
 	summer.setup(self)
 	var contact=preload("res://scripts/walk_shade.gd").new()
 	world.add_child(contact)
@@ -321,7 +323,7 @@ func _button(parent:Control,text_value:String,fn:Callable) -> Button:
 	return b
 
 func can_move() -> bool:
-	return (not linen or linen.moving<0) and not crate_approach.busy() and not dialog_open and (not activity or not activity.active)
+	return not course.riding and (not linen or linen.moving<0) and not crate_approach.busy() and not dialog_open and (not activity or not activity.active)
 
 func _speak(i:int,body:String,choices:Array) -> void:
 	_open_dialog(world.npcs[i].name,body,choices,world.npcs[i].node)
@@ -437,6 +439,7 @@ func ledger() -> void:
 	_open_dialog("Buchungen", "\n".join(summer.state.ledger.slice(-7)) if summer.state.ledger else "Noch keine Buchungen.",buttons)
 
 func journal() -> void:
+	if course.riding:return
 	if not world.playing or football.active or activity.active:
 		return
 	var choices:Array=[["Kasse und Buchungen",ledger],["Nebenaufträge",func(): _open_dialog("Sommerfest",_legacy_text()+"\nLaden bei der zweiten Querstrasse · Grill, Wäsche und Picknick",[])]]
@@ -453,6 +456,8 @@ func club_log():
 	var details:="Quartier-FC · "+str(summer.state.club)+" QF"
 	if summer.state.step>=31:details+="\n"+activity.Setlist.program(summer)
 	if summer.state.has("best"): details+="\nGarage-Cup · %.1f s" % summer.state.best
+	if summer.state.choices.get("M05-times") is String:
+		details+="\nTore 1–4 · "+summer.state.choices["M05-times"]
 	if summer.state.choices.has("derby_result"): details+="\nDerby · "+str(summer.state.choices.derby_result)
 	var report:String=summer.Cup.summary(summer)
 	if not report.is_empty():details+="\n"+report
@@ -552,6 +557,9 @@ func washing()->bool:
 	return wash!=null and wash.holding
 
 func interact() -> void:
+	if course.riding:
+		course.leave()
+		return
 	if blowing():
 		leaves.power()
 		return
@@ -620,6 +628,7 @@ func pick(i:int) -> void:
 	notify(str(items[i].name)+" aufgenommen.")
 
 func drop_or_shoot() -> void:
+	if course.riding:return
 	if dialog_open or not world.playing:
 		return
 	if football.active:
@@ -821,6 +830,9 @@ func _size_world_labels() -> void:
 	var used:Array[Rect2]=[]
 	for label in world_labels:
 		if not label.is_visible_in_tree():continue
+		if course.riding and label!=marker:
+			label.scale=Vector3.ONE*.001
+			continue
 		if world.compact_hud and label!=hud.focus and (label!=marker or _distance(marker.position-Vector3.UP*3)<3.2):
 			label.scale=Vector3.ONE*.001
 			continue
@@ -866,6 +878,7 @@ func tick(delta:float) -> void:
 	ui.show()
 	if conversation.speaker: conversation.elapsed+=delta
 	summer.tick(delta)
+	if course.riding:course.advance(delta)
 	if linen:linen.tick(delta)
 	activity.leave_stage()
 	_refresh_controls()
@@ -917,6 +930,11 @@ func _refresh_controls():
 
 func _field_hud(delta:float):
 	objective.size.x=770
+	if course.riding:
+		_update_objective_marker()
+		course.hud()
+		notice_time=maxf(0.,notice_time-delta)
+		return
 	objective.text=_mission_text()
 	var c:=nearest()
 	hint.text=("Aktion / E: "+str(c.name)) if not c.is_empty() else "Entdecke das Quartier"

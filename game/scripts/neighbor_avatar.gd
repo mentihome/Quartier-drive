@@ -382,6 +382,7 @@ func _gait() -> String:
 	return "Run" if pace>threshold-(.22 if motion.current_animation=="Run" else 0.) else "Walk"
 
 func _player_clip(dt:float, life) -> String:
+	if life.course.riding:return "Idle"
 	remaining=maxf(0,remaining-dt)
 	if life.zone!=previous_zone:
 		var doorway:bool=life.zone!="football" and previous_zone!="football"

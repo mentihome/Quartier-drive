@@ -23,7 +23,11 @@ func run():
 	# Cross the checkpoint course and play the first derby.
 	await walk(Vector2(-37,-6))
 	await walk(Vector2(-30,-15))
-	for i in 3: await action()
+	if placement_path:
+		for i in 3: await action()
+	else:
+		await action(1)
+		await ride_slalom()
 	assert(s.current()[0]=="M06")
 	await action()
 	await play_derby()
@@ -36,6 +40,26 @@ func run():
 	w.queue_free()
 	await process_frame
 	quit()
+
+func ride_slalom():
+	assert(g.course.riding)
+	var touch := InputEventScreenTouch.new()
+	touch.position = Vector2(150,350)
+	touch.pressed = true
+	w._unhandled_input(touch)
+	var drag := InputEventScreenDrag.new()
+	var seen := {}
+	for frame in 260:
+		if not g.course.riding: break
+		seen[g.course.index] = true
+		var gap: Vector3 = s.target() - w.player.position
+		drag.position = touch.position + Vector2(gap.x,gap.z).normalized().rotated(w.heading) * 90.
+		w._unhandled_input(drag)
+		await physics_frame
+	touch.pressed = false
+	w._unhandled_input(touch)
+	assert(seen.size() == 4 and not g.course.riding and s.state.rewarded.has("M05-Garage-Cup"))
+	print("TOUCH SLALOM PASS ",s.state.best)
 
 func play_derby():
 	var f=g.football
