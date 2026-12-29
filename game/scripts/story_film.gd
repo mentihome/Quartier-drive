@@ -421,7 +421,10 @@ func _result():
 func _derby():
 	var result:String=story.state.choices.get("derby_result","")
 	var t:=_beat(.25,2.7)
-	_handshake(t,_beat(2.74,.61)*(1.-_beat(4.85,.56)),elapsed>=7.7)
+	# The player faces the camera for "Guet gspielt!". Let the captain
+	# answer on the reverse shot, once her free arm has cleared the clasp.
+	var player_speaks:=elapsed<5.4 or elapsed>=7.7
+	_handshake(t,_beat(2.74,.61)*(1.-_beat(4.85,.56)),player_speaks)
 	var centre:=_p(-45,-10,1.08)
 	if elapsed<3.:
 		_shot(_p(-45,-3-3*t,3.8-t*2.),_p(-45,-10,1.),51)

@@ -59,11 +59,27 @@ func face(camera:Camera3D,actor:Node3D)->Vector2:
 	var sk:Skeleton3D=actor.skeleton
 	return framed(camera,sk.to_global(sk.get_bone_global_pose(sk.find_bone("head")).origin))
 
+# Project the nearer, free forearm and fingers into the actual C04 shot.
+# The clasp must be visible even when both grip targets are correct in 3D.
+func free_arm_clearance(camera:Camera3D,sk:Skeleton3D,clasp:Vector3)->float:
+	var centre:=camera.unproject_position(clasp)
+	var previous:=Vector2.ZERO
+	var shortest:=INF
+	for joint in ["lowerarm01.L","wrist.L","finger3-1.L","finger3-2.L","finger3-3.L"]:
+		var idx:=sk.find_bone(joint)
+		assert(idx>=0,joint)
+		var point:=camera.unproject_position(sk.to_global(sk.get_bone_global_pose(idx).origin))
+		if joint!="lowerarm01.L":
+			var closest:=Geometry2D.get_closest_point_to_segment(centre,previous,point)
+			shortest=minf(shortest,closest.distance_to(centre))
+		previous=point
+	return shortest/root.get_visible_rect().size.y
+
 func check_derby_camera(selected:int):
 	var film=s.film
 	var player=film.actors["adult"+str(selected)]
 	var captain=film.actors.captain
-	for moment in [2.4,3.55,4.7,6.6,8.5,11.4]:
+	for moment in [2.4,3.4,3.55,4.7,6.6,8.5,11.4]:
 		while film.elapsed<moment: await process_frame
 		assert(film.camera.current and film.title.text.is_empty())
 		if moment>11.:
@@ -84,6 +100,9 @@ func check_derby_camera(selected:int):
 			framed(film.camera,a)
 			framed(film.camera,b)
 			assert(a.distance_to(b)<.09,str(a.distance_to(b)))
+			var clear:=free_arm_clearance(film.camera,captain.skeleton,a.lerp(b,.5))
+			assert(clear>.03,"Free arm covers the handshake at %s, gap %s"%[moment,clear])
+			assert(player.staged_clip=="Talk" and captain.staged_clip=="Smile")
 		else:
 			var speaker=player if moment>7.7 else captain
 			assert(speaker.staged_clip=="Talk")

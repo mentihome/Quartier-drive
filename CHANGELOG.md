@@ -1,5 +1,7 @@
 # Changelog
 
+- **0.5.0 · PR #21** – Nach dem Heimderby beginnt die Spielfigur den [Dialog](docs/review/derby-dialog-050/README.md). Der freie Arm der Kapitänin bleibt beim Handschlag unten.
+
 - **0.5.0 · PR #21** – Bei einem [schnellen Rückpraller](docs/review/rueckpraller-050/README.md) weicht der Schuh während der Annahme aus.
 
 - **0.5.0 · PR #21** – Am [Bühnenrand](docs/review/buehnenrand-050/README.md) stoppt die Spielfigur vor den Brettern. Ein Kind läuft jetzt seitlich vorbei.
