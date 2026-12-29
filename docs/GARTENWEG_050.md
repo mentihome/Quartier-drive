@@ -23,6 +23,8 @@ fehlen die Handkontakte. Auf der Schaukel sitzen und im Fass baden bleiben offen
 
 ## Am Beet
 
+[Vorher und nachher aus der Spielkamera](review/giessen-050/README.md)
+
 E oder die Aktionstaste startet den Weg zur Kanne. Dieselbe Eingabe bricht
 den Anlauf ab. Die Figur folgt der normalen Kollisionsbewegung, dreht sich
 zum Beet und greift den oberen und den seitlichen Bügel. Erst danach hebt
