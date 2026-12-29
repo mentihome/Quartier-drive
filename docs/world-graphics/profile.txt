@@ -1,0 +1,10 @@
+20ba4e2
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+preset=0 size=(800, 450) calls=1033 primitives=362109 static_bytes=109094999
+preset=1 size=(800, 450) calls=1412 primitives=1180434 static_bytes=109353410
+preset=2 size=(800, 450) calls=1504 primitives=1220260 static_bytes=109633038
+da79ca2
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+preset=0 size=(800, 450) calls=650 primitives=362161 static_bytes=103216734
+preset=1 size=(800, 450) calls=1023 primitives=1180474 static_bytes=103540537
+preset=2 size=(800, 450) calls=1073 primitives=1220216 static_bytes=103814173

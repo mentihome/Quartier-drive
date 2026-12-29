@@ -35,6 +35,9 @@ func run() -> void:
 	# Pick up and drop crate at actual destination.
 	w.player.position=g.items[0].node.position+Vector3.UP*.7
 	g.interact()
+	for tick in 180:
+		if g.crate_approach.index<0:break
+		await physics_frame
 	assert(g.held==0)
 	w.player.position=g.destinations[0].pos+Vector3.UP*.8
 	g.drop_or_shoot()
@@ -80,6 +83,12 @@ func run() -> void:
 			f.tick(.016)
 		g.close_dialog()
 	assert(g.mission==6 and g.trophies==1)
+	# The shared tree gives priority to the active campaign interaction.
+	g.destination(0)
+	assert(g.mission==6 and g.dialog_open)
+	g.dialog_box.get_child(2).pressed.emit()
+	g.close_dialog()
+	assert(g.summer.state.step==1)
 	g.destination(0)
 	assert(g.mission==7)
 	g.close_dialog()

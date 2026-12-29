@@ -1,0 +1,202 @@
+{
+  "schema": 1,
+  "purpose": "Dokumentation der bestehenden logischen IDs; keine neue Karte oder Runtime-Datei. Keine Privatadresse.",
+  "source": "c507e74",
+  "destinations": [
+    {
+      "id": "fest",
+      "label": "Baum/Festplatz",
+      "status": "baseline_interaction"
+    },
+    {
+      "id": "laundry",
+      "label": "Wäscheplatz",
+      "status": "baseline_interaction"
+    },
+    {
+      "id": "stage",
+      "label": "Bühne",
+      "status": "baseline_interaction"
+    },
+    {
+      "id": "pitch",
+      "label": "Spielfeld",
+      "status": "baseline_interaction"
+    },
+    {
+      "id": "bus",
+      "label": "Turniertreffpunkt",
+      "status": "baseline_interaction"
+    },
+    {
+      "id": "work",
+      "label": "Werkbank",
+      "status": "baseline_interaction"
+    },
+    {
+      "id": "picnic",
+      "label": "Picknick",
+      "status": "baseline_interaction"
+    },
+    {
+      "id": "grill",
+      "label": "Grill",
+      "status": "baseline_interaction"
+    },
+    {
+      "id": "wash",
+      "label": "Wäsche",
+      "status": "baseline_interaction"
+    },
+    {
+      "id": "garden",
+      "label": "Wiese",
+      "status": "baseline_interaction"
+    },
+    {
+      "id": "gelato",
+      "label": "Glace",
+      "status": "baseline_interaction"
+    },
+    {
+      "id": "cake",
+      "label": "Kuchen",
+      "status": "baseline_interaction"
+    },
+    {
+      "id": "party",
+      "label": "Dekoration",
+      "status": "baseline_interaction"
+    },
+    {
+      "id": "shop",
+      "label": "Laden",
+      "status": "baseline_interaction"
+    },
+    {
+      "id": "leaves",
+      "label": "Laub",
+      "status": "baseline_interaction"
+    },
+    {
+      "id": "pass",
+      "label": "Pass",
+      "status": "baseline_interaction"
+    },
+    {
+      "id": "dribble",
+      "label": "Dribbling",
+      "status": "baseline_interaction"
+    },
+    {
+      "id": "shoot",
+      "label": "Schuss",
+      "status": "baseline_interaction"
+    },
+    {
+      "id": "gate1",
+      "label": "Start",
+      "status": "baseline_interaction"
+    },
+    {
+      "id": "gate2",
+      "label": "Zwischenziel",
+      "status": "baseline_interaction"
+    },
+    {
+      "id": "gate3",
+      "label": "Ziel",
+      "status": "baseline_interaction"
+    },
+    {
+      "id": "tree2",
+      "label": "Schatzsuche",
+      "status": "baseline_interaction"
+    },
+    {
+      "id": "band",
+      "label": "Bandprobe",
+      "status": "baseline_interaction"
+    },
+    {
+      "id": "dance",
+      "label": "Tanzfläche",
+      "status": "baseline_interaction"
+    },
+    {
+      "id": "watch",
+      "label": "Nachtwache",
+      "status": "baseline_interaction"
+    }
+  ],
+  "items": [
+    {
+      "id": "crate",
+      "status": "baseline"
+    },
+    {
+      "id": "basket",
+      "status": "baseline"
+    },
+    {
+      "id": "decor",
+      "status": "baseline"
+    },
+    {
+      "id": "tool",
+      "status": "baseline"
+    },
+    {
+      "id": "snack",
+      "status": "baseline"
+    },
+    {
+      "id": "ball",
+      "status": "baseline"
+    },
+    {
+      "id": "kit",
+      "status": "baseline"
+    },
+    {
+      "id": "pot",
+      "status": "baseline"
+    },
+    {
+      "id": "bowl",
+      "status": "baseline"
+    }
+  ],
+  "doors": {
+    "current": "legacy numerical indices 0–5; room0–room5; no renaming without save migration",
+    "future": [
+      "door0",
+      "door1",
+      "door2",
+      "door3",
+      "garage",
+      "shed"
+    ]
+  },
+  "future": [
+    {
+      "id": "trampoline",
+      "status": "planned"
+    },
+    {
+      "id": "ilfis",
+      "status": "requires approved map"
+    },
+    {
+      "id": "tournament_detailed",
+      "status": "planned"
+    }
+  ],
+  "map": {
+    "source": "500m approved baseline",
+    "credits": [
+      "OpenStreetMap contributors, ODbL",
+      "swisstopo swissALTI3D"
+    ]
+  }
+}

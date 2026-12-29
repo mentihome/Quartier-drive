@@ -1,0 +1,177 @@
+{
+  "schema": 1,
+  "purpose": "Asset- und Datenschutzvertrag; keine privaten Dateinamen/Links.",
+  "assets": [
+    {
+      "id": "garden_hand_mower",
+      "path": "game/world/market/HandMower.glb",
+      "source": "tools/hand_mower.py",
+      "author": "NEIGHBORS",
+      "license": "Project original, no external assets",
+      "status": "integrated",
+      "lod": "Godot LOD, separate wheels and reel, first lawn request",
+      "sha256": "ad7c0467777c8c245469741d5836e9fc9a7053e9ea58b2b590529a2b331d4cc7"
+    },
+    {
+      "id": "festival_hamper",
+      "path": "game/world/summer/Hamper.glb",
+      "source": "tools/model_hamper.py",
+      "author": "NEIGHBORS",
+      "license": "Project original, no external assets",
+      "status": "integrated",
+      "lod": "Godot LOD, one surface, 37 m",
+      "sha256": "e71085a9b4e711a7588568480206334f1435ca25ab100dda7b1a5eb8d52223bb"
+    },
+    {
+      "id": "festival_tables",
+      "path": "game/world/summer/Picnic.glb",
+      "source": "tools/model_picnic.py",
+      "author": "NEIGHBORS",
+      "license": "Project original, no external assets",
+      "status": "integrated",
+      "lod": "Godot LOD, grouped meshes, low preset drops rivets",
+      "sha256": "80bbd504314b8cb700764f074b228cfd7cc9cf4eb85274b90bb4d1db4e74e3de"
+    },
+    {
+      "id": "festival_oak",
+      "path": "game/world/oak/oak.glb",
+      "author": "EZ Tree, Poly Haven, NEIGHBORS (see SOURCES.md)",
+      "status": "integrated",
+      "source": "tools/trees/prepare.mjs + tools/trees/bake.py --hero",
+      "license": "EZ Tree 1.1.0, MIT (game/world/oak/EZ-Tree-LICENSE.txt)",
+      "sha256": "e4cbebdd32b0059590f67312db39010e3bdf57718db88a9d77ffd953e5dc190f"
+    },
+    {
+      "id": "festival_borders",
+      "path": "game/world/oak/Borders.glb",
+      "author": "NEIGHBORS",
+      "status": "integrated",
+      "source": "tools/model_beds.py",
+      "license": "Project original, no external geometry",
+      "sha256": "35220df48550f5bc1a394c1a9cf760d050745146fda2487545220147da801596"
+    },
+    {
+      "id": "festival_bark_ao",
+      "path": "game/world/oak/oak_ao_1k.jpg",
+      "author": "EZ Tree, Poly Haven, NEIGHBORS (see SOURCES.md)",
+      "status": "integrated",
+      "source": "EZ Tree 1.1.0 assets/bark, https://polyhaven.com/a/bark_brown_02",
+      "license": "CC0-1.0, EZ Tree MIT",
+      "sha256": "5b5e7b1f44fdf0b636f1271e6f1a41dfbfdff591320a4c067f20545ba1e17ff6"
+    },
+    {
+      "id": "festival_fir",
+      "path": "game/world/homes/fir_colour.png",
+      "author": "NEIGHBORS",
+      "status": "integrated",
+      "source": "tools/cedar_maps.py",
+      "license": "Project original",
+      "sha256": "bd23684684bd2f0f4f6a633318a1f71000fad4d4ad0c2b68df6ae14a35d99f37"
+    },
+    {
+      "id": "festival_fir_relief",
+      "path": "game/world/homes/fir_relief.png",
+      "author": "NEIGHBORS",
+      "status": "integrated",
+      "source": "tools/cedar_maps.py",
+      "license": "Project original",
+      "sha256": "8de986ba8822ba833224218fce3eee117613e4a5fbe3ec4dc935fd5ae89ef428"
+    },
+    {
+      "id": "festival_furniture",
+      "author": "NEIGHBORS",
+      "source": "tools/model_fete.py",
+      "path": "game/world/summer/Fete.glb",
+      "license": "Project original, no external assets",
+      "status": "integrated",
+      "lod": "Godot LOD, 32–155 m detail groups, low preset omits inner weave, pendant cane, cabinet flutes and mat stripe",
+      "sha256": "bcb51fcfee1d8aeeba61e9aa03e09b5a30ce020e823b3f8b4d20f610c980c0c2"
+    },
+    {
+      "id": "emme_row",
+      "path": "game/world/homes/Emme.glb",
+      "author": "NEIGHBORS",
+      "status": "integrated",
+      "source": "tools/model_home.py",
+      "license": "Project original, no external geometry",
+      "lod": "Godot mesh LOD, slats and tile rows hidden on low profile",
+      "sha256": "b0f187ddeaf5d43726b773175fe34edcaeb88ad7e7f2d3bc68097316708408b3"
+    },
+    {
+      "id": "hill_pines",
+      "author": "Daniel Greenheck (EZ Tree), NEIGHBORS (variants)",
+      "source": "https://www.npmjs.com/package/@dgreenheck/ez-tree/v/1.1.0",
+      "license": "MIT (game/world/oak/EZ-Tree-LICENSE.txt)",
+      "status": "integrated",
+      "path": "game/world/oak/pine_view.png",
+      "variant": "game/world/oak/spire_view.png",
+      "lod": "Distant trees only, 6 triangles, Cycles 512px S3TC/ETC2, MultiMesh cells 128m",
+      "inputs_sha256": {
+        "presets/pine_large.json": "5819358e4f2155eaa488b0b2a277ca98eb8c3040e1cb8cbc88f7cfeab50aea58",
+        "assets/leaves/pine_color.png": "88be36a2387554ac4b7c7d1549eae454a37ad896e8e33a7d6ae5956bd169ab08",
+        "assets/bark/pine_color_1k.jpg": "01389d2297e901a583d3d3f824c829689fce8afcffcb0eaabcb666688a781e70"
+      },
+      "sha256": "1f700d360ef61640956a1d5dee622674b912ce58aa8eddded5cf1a99372d83ba",
+      "variant_sha256": "4041165a2d061e2605c3973eb92356d61017cd1c15fbcc8a2de0bf08fd7de0c0"
+    },
+    {
+      "id": "lane_stone",
+      "path": "game/world/stone/Fieldstones.glb",
+      "status": "integrated",
+      "author": "Terrain3D contributors (models), ambientCG (Rock023)",
+      "source": "https://github.com/TokisanGames/Terrain3D/tree/2d1bf6272afee3fc11f05051eb8289544d6cf922/project/demo/assets",
+      "license": "MIT (models, see game/world/oak/SOURCES.md), CC0-1.0 (https://ambientcg.com/view?id=Rock023)",
+      "lod": "Godot import LOD, MultiMesh 32 m cells, 1K S3TC/ETC2",
+      "inputs_sha256": {
+        "models/RockA.glb": "215fa6380049a8b4959c959ac9c2760ffa1353493dbdd022ad761054c06a6dbe",
+        "models/RockB.glb": "53a673e3c49fb0b214c93a35e4c838c24133d089b837aa57922f18ffca2e7514",
+        "models/RockC.glb": "12c975b16ec6a355f3224ea4e182536bf446fdb956c4c49d84967d6782a3c5ec",
+        "textures/rock023_alb_ht.png": "ad598379cd27e113e78c869b743a77f8d8b442824dbf3fc43dcc03925bb91832",
+        "textures/rock023_nrm_rgh.png": "e9a0e4175d6cf569f85143b740c91b860c409b3c7203c0aad410314b3d3ab5ff"
+      },
+      "sha256": "049f91fb863b5a8b6bd194d901bc73a7b2ccfc395082d6a0af9878860a5dd1d3"
+    },
+    {
+      "id": "map",
+      "path": "game/world/quartier.json",
+      "status": "baseline",
+      "source": "OSM + swisstopo, attribution retained"
+    },
+    {
+      "id": "ambient_sound",
+      "path": "game/audio/neighborhood.ogg",
+      "status": "baseline",
+      "note": "verify actual provenance and public-use rights before release"
+    },
+    {
+      "id": "generic_avatar",
+      "path": "game/scripts/neighbor_avatar.gd",
+      "status": "baseline"
+    },
+    {
+      "id": "character_pipeline",
+      "status": "PR #14 pending; generic modules only"
+    },
+    {
+      "id": "private_models",
+      "status": "local_only",
+      "public_export": false
+    },
+    {
+      "id": "local_music",
+      "status": "local_only; authorized Frescoflow audio",
+      "public_export": false
+    },
+    {
+      "id": "private_reference_images",
+      "status": "local_only",
+      "public_export": false
+    },
+    {
+      "id": "local_saves",
+      "status": "local_only",
+      "public_export": false
+    }
+  ],
+  "build_policy": "Public artifact from clean checkout; exclude private data and verify contents. No protected soundtrack downloads; no third-party game assets."
+}

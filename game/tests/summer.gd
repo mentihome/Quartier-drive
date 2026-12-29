@@ -33,6 +33,7 @@ func run():
 		assert(w.selected==(i+1)%6)
 	w._select(2)
 	for j in 85:
+		if s.film.scene_id!="": s.film.finish()
 		var a=s.current()
 		print(j," ",s.prompt()," ",g.zone)
 		if a[1]=="free": break
@@ -48,10 +49,26 @@ func run():
 			print(g.nearest().get("name"))
 			w._do_action()
 			if g.dialog_open: press()
-			if g.activity.active:
+			if g.activity.grill.running:
+				var grill=g.activity.grill
+				for turn in 750:
+					for lane in 3:
+						if grill.phase[lane]==grill.WAITING or grill.ready(lane):
+							grill.pads[lane].pressed.emit()
+					await physics_frame
+					if not grill.running:break
+				assert(s.current()[0]=="M12" and g.dialog_open)
+				g.close_dialog()
+			elif g.activity.rehearsal.running:
+				var r=g.activity.rehearsal
+				while r.running:
+					if r.in_window() and not r.answered:r.pads[r.sequence[r.beat]].pressed.emit()
+					await physics_frame
+			elif g.activity.active:
 				for hit in 4:
 					g.activity.phase=.65
 					w._do_action()
+			if g.football.active and g.football.drill!="": await preload("res://tests/drill_input.gd").play(w,self)
 			if g.football.active:
 				for goal in 3:
 					g.football.ball_pos=Vector2(0,11.1)

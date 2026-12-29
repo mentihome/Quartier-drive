@@ -1,0 +1,342 @@
+084b641bcfe91c87e52d806b0929c0bdbef3e341
+test_expressions_loop (test_character_engine.CharacterEngine.test_expressions_loop) ... ok
+test_minimal_description (test_character_engine.CharacterEngine.test_minimal_description) ... ok
+test_mobility (test_character_engine.CharacterEngine.test_mobility) ... ok
+test_private_data_is_not_copied (test_character_engine.CharacterEngine.test_private_data_is_not_copied) ... ok
+test_registered_landmarks (test_character_engine.CharacterEngine.test_registered_landmarks) ... ok
+test_synthetic_roster (test_character_engine.CharacterEngine.test_synthetic_roster) ... ok
+test_area (test_map.MapTest.test_area) ... ok
+test_attribution (test_map.MapTest.test_attribution) ... ok
+test_content (test_map.MapTest.test_content) ... ok
+test_terrain (test_map.MapTest.test_terrain) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.447s
+
+OK
+Godot import, startup and regression. Temporary folder and ANSI formatting omitted.
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+[   0% ] first_scan_filesystem | Started Project initialization (5 steps)
+[   0% ] first_scan_filesystem | Scanning file structure...
+[  16% ] first_scan_filesystem | Loading global class names...
+[  33% ] first_scan_filesystem | Verifying GDExtensions...
+[  50% ] first_scan_filesystem | Creating autoload scripts...
+[  66% ] first_scan_filesystem | Initializing plugins...
+[  83% ] first_scan_filesystem | Starting file scan...
+[ DONE ] first_scan_filesystem
+
+[   0% ] update_scripts_classes | Started Registering global classes... (8 steps)
+[   0% ] update_scripts_classes |
+[  11% ] update_scripts_classes |
+[  22% ] update_scripts_classes |
+[  33% ] update_scripts_classes |
+[  44% ] update_scripts_classes |
+[  55% ] update_scripts_classes |
+[  66% ] update_scripts_classes |
+[  77% ] update_scripts_classes |
+[ DONE ] update_scripts_classes
+
+[   0% ] loading_editor_layout | Started Loading editor (5 steps)
+[   0% ] loading_editor_layout | Loading editor layout...
+[  16% ] loading_editor_layout | Loading docks...
+[ DONE ] loading_editor_layout
+
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Testing save_integrity
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+SAVE INTEGRITY PASS
+Testing recovery
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+MIGRATION, BACKUP, INSUFFICIENT FUNDS, TOUCH PASS
+Testing smoke
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+NEIGHBORS STORY SMOKE PASS: dialogue, carry/drop, interior, goals, tournament, save
+Testing story_registry
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+STORY REGISTRY PASS
+Testing story_film
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+FILM PASS · C00 pause, ESC, input, menu, restore, no rewards
+Testing chapter_one
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+0 read destination outside
+1 meet npc outside
+1.0 meet npc outside
+2.0 pick item outside
+4.0 pick door outside
+4.0 pick item room4
+5.0 bring exit room4
+6.0 plan npc outside
+7.0 invite npc outside
+7.0 invite npc outside
+7.0 invite npc outside
+8.0 strip destination outside
+9.0 badge destination outside
+10.0 help destination outside
+11.0 game destination outside
+12.0 game destination outside
+13.0 goals destination outside
+14.0 game destination outside
+8.0 strip destination outside
+9.0 badge destination outside
+10.0 help destination outside
+11.0 game destination outside
+12.0 game destination outside
+13.0 goals destination outside
+14.0 game destination outside
+CHAPTER ONE PASS · both paths, duplicate rewards blocked
+Testing summer
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+0 M01 · Gah zum grosse Boum und lies dr Brief vom Turnier. outside
+Grosser Baum · Festplatz
+1 M01 · Red mit zwöi verschiedene Erwachsene über dr Brief. 0/2 outside
+Mit Grillmeister reden
+2 M01 · Red mit zwöi verschiedene Erwachsene über dr Brief. 1/2 outside
+Mit Haushaltsprofi reden
+3 M01 · Hol dr Trainingsball bi dr Quartierstrass. outside
+Trainingsball nehmen
+4 M01 · Bring dr Ball zum Boum und leg ne ab. outside
+5 M01 · Gah i d Garage am Iigang und hol d Trikotchischte. outside
+Garage · Trikots betreten
+6 M01 · Gah i d Garage am Iigang und hol d Trikotchischte. room4
+Trikotkiste nehmen
+7 M01 · Stell d Trikotchischte bim Boum ab. room4
+8 M02 · Frag Teenager, wie mir am beste spiele. outside
+Mit Teenager reden
+9 M02 · Frag drü Erwachsene, öb si bi üsem FC mitmache. 0/3 outside
+Mit Grillmeister reden
+10 M02 · Frag drü Erwachsene, öb si bi üsem FC mitmache. 1/3 outside
+Mit Haushaltsprofi reden
+11 M02 · Frag drü Erwachsene, öb si bi üsem FC mitmache. 2/3 outside
+Mit Partyplanerin reden
+12 M02 · Suech mit em Team d Trikotfarb us. outside
+Grosser Baum · Festplatz
+13 M02 · Wähl bim Boum ds Vereinswappe. outside
+Grosser Baum · Festplatz
+14 M03 · Entscheid uf dr Wise, wär mit apackt. outside
+Garten · Rasenmähen
+15 M03 · Mähe vier Bahne uf dr Wise. outside
+Garten · Rasenmähen
+16 M03 · Ruum ds Loub am Spiufäudrand wäg. outside
+Laub sammeln
+17 M03 · Stell d Tore uf – jetzt cha s Training afah. outside
+Fussballplatz · Spielen
+18 M04 · Trainiere gezielte Pässe. outside
+Pass
+19 M04 · Übe den Richtungswechsel am Kegel. outside
+Dribbling
+20 M04 · Schiesse den Ball ins Tor. outside
+Schuss
+21 M05 · Garage-Cup · Starte den Lauf auf der Wiese. outside
+Start
+22 M05 · Garage-Cup · Erreiche die zweite Fahne. outside
+Slalom
+23 M05 · Garage-Cup · Durchs Ziel! outside
+Ziel
+24 M06 · Spiele dein erstes Derby. Jede Teilnahme zählt. outside
+Fussballplatz · Spielen
+25 M07 · Untersuche den leeren Pokalsockel. outside
+Grosser Baum · Festplatz
+26 M08 · Sortiere die Wäsche und suche den Festwimpel. outside
+Wäsche sortieren
+27 M08 · Frag Kind 1 nach dem Stoffstreifen. outside
+Mit Kind 1 reden
+28 M08 · Vergleiche den Wimpel mit dem Hinweis von Teenager. outside
+Mit Teenager reden
+29 M09 · Klopf am Schuppen an und bitte um Einlass. outside
+Schuppen betreten
+30 M09 · Untersuche den vermeintlichen Pokal im Schuppen. room5
+Blumentopf nehmen
+31 M10 · Folge dem Pfeil zum Versteck der Rivalin. room5
+Schatzsuche
+32 M11 · Lade beide Teams zum Grillabend ein. outside
+Grill · Flügeli
+33 M12 · Bestimme die Grösse der Bühne. outside
+Bühne · Dekoration abstellen
+34 M13 · Bring die Lichter an. outside
+Festdekoration
+35 M14 · Probiert die Einsätze der Band. outside
+Bandprobe
+36 M15 · Karaoke-Duell · Triff die Rhythmusmarken. outside
+Tanzfläche
+37 M16 · Bereite das Festbuffet vor. outside
+Tortenstation
+38 M16 · Bediene den Glacestand. outside
+Glacestand
+39 M17 · Bring das Quartier zum Tanzen. outside
+Tanzfläche
+40 M18 · Wähle die Lichtshow. outside
+Bühne · Dekoration abstellen
+41 M19 · Rauch am Festplatz! Ruf die Spiel-Feuerwehr. outside
+Grosser Baum · Festplatz
+42 M19 · Halte den Sammelplatz frei und bestätige die Ankunft. outside
+Start
+43 M20 · Entscheidet beim Baum, wie es weitergeht. outside
+Grosser Baum · Festplatz
+44 M21 · Räumt gemeinsam den Festplatz auf. outside
+Laub sammeln
+45 M22 · Spiele die letzte Trainingspartie. outside
+Fussballplatz · Spielen
+46 M23 · Bestätige die Mannschaft beim Treffpunkt. outside
+Treffpunkt · Trubschachen
+47 M24 · Spiele drei Turnierpartien in Trubschachen. 0/3 outside
+Treffpunkt · Trubschachen
+48 M24 · Spiele drei Turnierpartien in Trubschachen. 1/3 outside
+Treffpunkt · Trubschachen
+49 M24 · Spiele drei Turnierpartien in Trubschachen. 2/3 outside
+Treffpunkt · Trubschachen
+50 M25 · Spiele das Finale oder das Platzierungsspiel. outside
+Treffpunkt · Trubschachen
+51 M26 · Zeige dem Quartier eure Auszeichnung. outside
+Grosser Baum · Festplatz
+52 M27 · Eröffne das Sommerfest für alle. outside
+Festdekoration
+53 Frei · Sommerfest · Freies Spiel und weitere Turniere outside
+SUMMER PASS
+Testing route
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+(-12.0, 1.0) (-11.97192, 0.598058, 0.039069) true
+(-24.0, 4.0) (-23.06014, -0.161767, 3.690305) true
+(-12.0, 1.0) (-12.95481, 0.552218, 1.232399) true
+(-10.0, -69.0) (-10.05216, 0.414482, -68.05202) true
+(-2.0, -72.0) (-2.877422, 0.990189, -71.57006) true
+Testing training
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+Completed pass
+Completed dribble
+Completed shoot
+TRAINING PASS
+Testing derby
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+DERBY PASS
+Testing characters
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+CHARACTERS PASS, full roster = false
+Testing cast_quality
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+CAST QUALITY PASS fixtures=false
+Testing world_graphics
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+WORLD GRAPHICS PASS
+Testing world_corridor
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+StoryFilm C00 at 540 minutes, shared camera returned
+StoryFilm C00 at 1280 minutes, shared camera returned
+Original road segments retained: 989 expected=989 batches=84
+reached (-9.0, -69.0) in outside held=-1
+reached (-2.0, -72.0) in outside held=-1
+reached (-92.0, 2.0) in room4 held=-1
+reached (-92.0, -1.7) in room4 held=-1
+reached (-90.0, -3.0) in room4 held=-1
+reached (-92.0, -1.6) in room4 held=6
+reached (-92.0, 2.0) in room4 held=6
+reached (-90.0, 4.0) in room4 held=6
+reached (-9.0, -69.0) in outside held=6
+reached (-12.9, 4.0) in outside held=6
+reached (-23.7, 4.0) in outside held=6
+reached (-18.0, 4.0) in outside held=-1
+reached (-21.0, 7.0) in outside held=-1
+reached (-23.5, 13.0) in outside held=-1
+reached (-24.4, 18.3) in outside held=-1
+reached (-30.0, 20.5) in outside held=-1
+reached (-34.0, 22.0) in outside held=-1
+StoryFilm C03 at 540 minutes, shared camera returned
+StoryFilm C03 at 1280 minutes, shared camera returned
+reached (-30.0, 20.5) in outside held=-1
+reached (-24.4, 18.3) in outside held=-1
+reached (-28.0, 12.25) in outside held=-1
+reached (-30.0, 12.25) in outside held=-1
+child0 route (-23.5, 13.0) to (-22.58156, 15.21731)
+Camera sweeps and child0 wheel clearance pass
+WORLD CORRIDOR PASS
+Blender fixtures
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+CHARACTERS PASS, full roster = true
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+
+CAST QUALITY PASS fixtures=true
+X11
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+shot 01-street
+shot 02-morning
+shot 03-ball
+0 read destination outside
+1 meet npc outside
+shot 04-dialog
+1.0 meet npc outside
+2.0 pick item outside
+4.0 pick door outside
+4.0 pick item room4
+shot 05-kit
+5.0 bring exit room4
+shot 06-outside
+6.0 plan npc outside
+7.0 invite npc outside
+7.0 invite npc outside
+7.0 invite npc outside
+8.0 strip destination outside
+9.0 badge destination outside
+10.0 help destination outside
+11.0 game destination outside
+12.0 game destination outside
+13.0 goals destination outside
+shot 07-goals
+14.0 game destination outside
+shot 08-pass
+8.0 strip destination outside
+9.0 badge destination outside
+10.0 help destination outside
+11.0 game destination outside
+12.0 game destination outside
+13.0 goals destination outside
+14.0 game destination outside
+CHAPTER ONE PASS · both paths, duplicate rewards blocked
+Godot Engine v4.8.stable.official.6b1d9928d - https://godotengine.org
+WARNING: Could not set V-Sync mode, as changing V-Sync mode is not supported by the graphics driver.
+     at: set_use_vsync (platform/linuxbsd/x11/gl_manager_x11.cpp:372)
+OpenGL API 4.5 (Core Profile) Mesa 25.0.7-2+deb13u1 - Compatibility - Using Device: Mesa - llvmpipe (LLVM 19.1.7, 256 bits)
+
+Completed pass
+Completed dribble
+Completed shoot
+TRAINING PASS
+APK
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+Verified using v4 scheme (APK Signature Scheme v4): false
+Verified for SourceStamp: false
+Number of signers: 1
+package: name='ch.mentihome.quartierdrive' versionCode='5' versionName='0.5.0' platformBuildVersionName='16' platformBuildVersionCode='36' compileSdkVersion='36' compileSdkVersionCodename='16'
+Matching debug certificate and package, versionCode 4 -> 5
+fdd7390ebbcc212a636c08fcd934ea44f33e67c31a9bfe55d58baab15649ec7c  NEIGHBORS.apk
+[STREAM]
+codec_name=h264
+width=960
+height=540
+duration=19.866667
+nb_frames=298
+[/STREAM]

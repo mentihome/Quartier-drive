@@ -1,0 +1,228 @@
+{
+  "schema": 1,
+  "texts": {
+    "M01/1": {
+      "prompt": "Gah zum grosse Boum und lies dr Brief vom Turnier.",
+      "dialog": "Lueg mau! Es Grümpelturnier z Trubschache. Mir hei e Wise, e Grill und sechs Meinige – aber no ke FC. Bringe mir das hi?",
+      "choices": {
+        "Brief einstecken": "Dr Brief chunnt mit."
+      }
+    },
+    "M01/2": {
+      "prompt": "Red mit zwöi verschiedene Erwachsene über dr Brief.",
+      "question": "Hesch dr Turnierbrief scho gseh?",
+      "reply": "{line}",
+      "speakers": {
+        "adult0": "Für d Flügeli bini parat. Aber fürs Goal müesse mir no trainiere.",
+        "adult1": "I ha e Chischte Trikots ide Garage gseh. Hol sie doch!",
+        "adult2": "I ha nume chli wöue mähe. Itz bruuche mir wohl e Sportplatz.",
+        "adult3": "Wenn mir schon es Team hei, denn mit Wimpel und ere richtige Feier!",
+        "adult4": "Gmüetlech. Mir fange doch mit eim Ball a.",
+        "adult5": "Zersch ds Loub wäg, när d Tore uufstelle. Und de git's Torte."
+      }
+    },
+    "M01/3": {
+      "prompt": "Hol dr Trainingsball bi dr Quartierstrass."
+    },
+    "M01/4": {
+      "prompt": "Bring dr Ball zum Boum und leg ne ab."
+    },
+    "M01/5": {
+      "prompt": "Gah i d Garage am Iigang und hol d Trikotchischte."
+    },
+    "M01/6": {
+      "prompt": "Stell d Trikotchischte bim Boum ab."
+    },
+    "M02/1": {
+      "prompt": "Frag {npc}, wie mir am beste spiele.",
+      "dialog": "I ha e Idee: Mir spiele über d Syte. I cha öich d freie Rüüm zeige. Fraget drü Erwachsene, öb si mitmache!"
+    },
+    "M02/2": {
+      "prompt": "Frag drü Erwachsene, öb si bi üsem FC mitmache.",
+      "question": "Bisch bi üsem FC derbi?",
+      "reply": "I bi derbi! {line}",
+      "speakers": {
+        "adult0": "Nach em Match git's garantiert öppis vom Grill.",
+        "adult1": "I luege, dass mir aui Trikots hei.",
+        "adult2": "I baue ds Tor. Versproche – nid grad es Stadion.",
+        "adult3": "I mach d Mannschaftsfahne und organisiere d Lüüt.",
+        "adult4": "Mir trainiere, aber ohni Stress.",
+        "adult5": "I bringe Farbe is Spiel. U vielleicht e Torte."
+      }
+    },
+    "M02/3": {
+      "prompt": "Suech mit em Team d Trikotfarb us.",
+      "dialog": "Gold wie dr Summer oder Blau wie dr Abighimu? Was passt zu üsem FC?",
+      "choices": {
+        "Gold": "Gold – richtig sommerlech.",
+        "Blau": "Blau – schön ruhig."
+      }
+    },
+    "M02/4": {
+      "prompt": "Wähl bim Boum ds Vereinswappe.",
+      "dialog": "Es Wappe muess nid gross sii. Me muess es nume wiedererkenne.",
+      "choices": {
+        "★ Stern": "Dr Stern.",
+        "◆ Raute": "D Raute."
+      }
+    },
+    "M03/1": {
+      "prompt": "Entscheid uf dr Wise, wär mit apackt.",
+      "dialog": "D Wise isch gross, dr Tag churz. Zäme hei mir meh Zyt fürs Spiue. Alleini chasch dis Handwärk üebe.",
+      "choices": {
+        "Zusammen": "Mir packe zäme a.",
+        "Alleine": "I probiere's sälber."
+      }
+    },
+    "M03/2": {
+      "prompt": "Mähe vier Bahne uf dr Wise."
+    },
+    "M03/3": {
+      "prompt": "Ruum ds Loub am Spiufäudrand wäg."
+    },
+    "M03/4": {
+      "prompt": "Stell d Tore uf – jetzt cha s Training afah.",
+      "choices": {
+        "Tore aufstellen": "Itz stöh d Tore!"
+      }
+    },
+    "M04/1": {
+      "prompt": "Üeb dini Päss."
+    },
+    "M04/2": {
+      "prompt": "Üeb dr Richtungswächsel am Chegu."
+    },
+    "M04/3": {
+      "prompt": "Triff ds richtige Zytfänschter bim Schuss."
+    },
+    "M05/1": {
+      "prompt": "Garage-Cup: Gah zum Start uf dr Wise."
+    },
+    "M05/2": {
+      "prompt": "Erreich d zwöiti Fahne."
+    },
+    "M05/3": {
+      "prompt": "Dur ds Ziel!"
+    },
+    "M06/1": {
+      "prompt": "Spiu ds erschte Derby. Mitmache zellt."
+    },
+    "M07/1": {
+      "prompt": "Lueg bim Boum: Dr Pokal isch furt!",
+      "dialog": "Dr Pokal isch verschwunde! Am Socku hängt e blaue Stoffpfiil. Das isch doch nid eifach dr Wind gsi.",
+      "choices": {
+        "Pfeil untersuchen": "Luege, wohäre dr Pfiil zeigt."
+      }
+    },
+    "M08/1": {
+      "prompt": "Sortier d Wösch und suech dr Feschtwimpel."
+    },
+    "M08/2": {
+      "prompt": "Frag {npc} nach em blaue Stoff.",
+      "dialog": "Dä blau Stoff kenne-n-i! Dä isch vom Wimpel."
+    },
+    "M08/3": {
+      "prompt": "Vergliich d Spur mit em Hiwiis vo {npc}.",
+      "dialog": "I ha gseh, dass dr Pfiil zum Schopf bi de Garagene zeigt. Lueget doch dert."
+    },
+    "M09/1": {
+      "prompt": "Chlopf bim Schopf a und frag, öb du dörfsch ine."
+    },
+    "M09/2": {
+      "prompt": "Lueg dr vermeintlich Pokal im Schopf a."
+    },
+    "M10/1": {
+      "prompt": "Folg em Pfiil zum Versteck.",
+      "dialog": "D Kapitänin vo de Tal-Kicker grinst: «Es isch nume e Schatzsuechi gsi. Dä Pokal ghört öich!» Wie antworte mir?",
+      "choices": {
+        "Versöhnen": "Chum, mir grille zäme.",
+        "Rätselduell": "Es Rätselduell – abgmacht?",
+        "Gegenstreich": "Mir denke üs e harmlose Gägestreich us."
+      }
+    },
+    "M11/1": {
+      "prompt": "Lad beidi Teams zum Grillabe i."
+    },
+    "M12/1": {
+      "prompt": "Entscheid, wie gross üsi Bühne wird.",
+      "choices": {
+        "Kleine Bühne": "E chliini Bühne längt.",
+        "Grosse Bühne": "Mir plane gross – aber mit Budget."
+      }
+    },
+    "M13/1": {
+      "prompt": "Bring d Feschtbeleuchtig a."
+    },
+    "M14/1": {
+      "prompt": "Üeb d Iisätz mit dr Band."
+    },
+    "M15/1": {
+      "prompt": "Karaoke: Triff d Rhythmusmarke."
+    },
+    "M16/1": {
+      "prompt": "Mach ds Feschtbuffet parat."
+    },
+    "M16/2": {
+      "prompt": "Bedien dr Glacestand."
+    },
+    "M17/1": {
+      "prompt": "Bring ds Quartier zum Tanze."
+    },
+    "M18/1": {
+      "prompt": "Wähl d Farb vo dr Spiel-Liechtshow.",
+      "choices": {
+        "Violett": "Violett wie e Discó.",
+        "Türkis": "Türkis wie dr Summer."
+      }
+    },
+    "M19/1": {
+      "prompt": "Rouch am Fescht! Ruf d Spiel-Füürwehr.",
+      "choices": {
+        "Feuerwehr rufen": "Spiel-Füürwehr rüefe."
+      }
+    },
+    "M19/2": {
+      "prompt": "Gah zum Sammelplatz und bestätig d Hilf.",
+      "dialog": "D Spiel-Füürwehr isch da. Alli si am Sammelplatz. Jetzt luege mir zäme, was no ganz isch.",
+      "choices": {
+        "Sammelplatz freigeben": "Dr Sammelplatz isch frei."
+      }
+    },
+    "M20/1": {
+      "prompt": "Träffet öich bim Boum und entscheidet zäme.",
+      "choices": {
+        "Arbeitseinsatz": "Mir ruume zäme uf.",
+        "Benefizfest": "Es chliises Benefizfescht.",
+        "Entschuldigung": "Mir rede zersch mitenand."
+      }
+    },
+    "M21/1": {
+      "prompt": "Ruumet dr Feschtplatz zäme uf."
+    },
+    "M22/1": {
+      "prompt": "Spiu s letschte Trainingsmatch."
+    },
+    "M23/1": {
+      "prompt": "Bestätig d Mannschaft bim Träffpunkt."
+    },
+    "M24/1": {
+      "prompt": "Spiu drü Turnierrunde z Trubschache."
+    },
+    "M25/1": {
+      "prompt": "Spiu ds Final oder ds Platzierigsspiu."
+    },
+    "M26/1": {
+      "prompt": "Zeig em Quartier öii Uszeichnig."
+    },
+    "M27/1": {
+      "prompt": "Eröffne ds Sommerfescht für alli."
+    },
+    "N03": {
+      "title": "Schatte bi de Garagene",
+      "prompt": "Meld d offeni Garage bim Iigang.",
+      "dialog": "E frömdi Spiufygur het d Clubtasche mitgnoh. D Garage steit offe.",
+      "choice": "Dr Spiel-Polizei dr Standort mälde.",
+      "outro": "D Clubtasche isch zrügg! +45 QF · +5 Ruf"
+    }
+  }
+}

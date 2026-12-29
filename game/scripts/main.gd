@@ -9,8 +9,12 @@ var touch_start := Vector2.ZERO
 var move_id := -1
 var look_id := -1
 var status: Label
+var credit:Label
+var compact_hud:=true
+var movement_hints:Array[Label]=[]
 var map_data: Dictionary
 var avatar: Node3D
+const Saves=preload("res://scripts/save_service.gd")
 const Avatar = preload("res://scripts/neighbor_avatar.gd")
 const Detail = preload("res://scripts/neighborhood.gd")
 const Life = preload("res://scripts/life_game.gd")
@@ -31,7 +35,12 @@ var task_label: Label
 var music_label: Label
 var music: AudioStreamPlayer
 var ambience: AudioStreamPlayer
+var sound := preload("res://scripts/quarter_sound.gd").new()
+var speech := preload("res://scripts/speech.gd").new()
 var playing := false
+var started := false
+var quitting := false
+var session_slot := -1
 var npcs: Array[Dictionary] = []
 var action_label: Label
 var action_timer := 0.0
@@ -63,9 +72,81 @@ func _ready() -> void:
 	_make_npcs()
 	_make_audio()
 	_make_menu()
+	get_tree().quit_on_go_back=false
+	get_tree().auto_accept_quit=Saves.benchmark
+	session_slot=Saves.active_slot()
 	life=Life.new()
 	add_child(life)
 	life.setup(self)
+	menu.sync()
+	if OS.has_feature("android") and OS.is_debug_build():
+		RenderingServer.frame_post_draw.connect(_report_android_frame, CONNECT_ONE_SHOT)
+	if Saves.tour!="":
+		var festival=preload("res://scripts/festival_route.gd").new()
+		add_child(festival)
+		festival.run.call_deferred(self)
+	elif Saves.benchmark:
+		var route=preload("res://scripts/pc_route.gd").new()
+		add_child(route)
+		route.run.call_deferred(self)
+
+func _notification(what:int):
+	if not life or quitting or not is_inside_tree():return
+	if what==NOTIFICATION_WM_CLOSE_REQUEST and not Saves.benchmark:
+		if life.summer.film.scene_id!="":life.summer.film.finish()
+		if playing:_open_menu()
+		if not menu.panel:menu.open("exit")
+		return
+	if what!=NOTIFICATION_WM_GO_BACK_REQUEST:return
+	if life.summer.film.scene_id!="":life.summer.film.finish()
+	elif playing:
+		var back:=InputEventKey.new()
+		back.keycode=KEY_ESCAPE
+		back.pressed=true
+		_unhandled_input(back)
+	elif menu.panel:menu.close_panel()
+	else:menu.open("exit")
+
+# A launch without entering the world must leave even a legacy slot alone.
+func exit_game():
+	if quitting or playing or Saves.benchmark or not menu.panel:return
+	if started and (session_slot<0 or session_slot!=Saves.active_slot() or not life.save_progress(true)):
+		menu.panel.note.text="Speichern fehlgeschlagen. Das Spiel bleibt geöffnet. Bitte Speicherplatz und Spielstand prüfen."
+		return
+	quitting=true
+	var tree:=get_tree()
+	menu.panel.note.text="Gespeichert. Bis zum nächsten Mal!" if started else "Bis zum nächsten Mal!"
+	menu.panel.back.disabled=true
+	move_touch=Vector2.ZERO
+	move_id=-1
+	look_id=-1
+	player.velocity=Vector3.ZERO
+	life.sprint=false
+	life.activity.audio.stop()
+	speech.cancel()
+	for kind in ["AudioStreamPlayer","AudioStreamPlayer3D"]:
+		for channel in find_children("*",kind,true,false):
+			channel.stop()
+			channel.stream=null
+	process_mode=Node.PROCESS_MODE_DISABLED
+	# Give the mixer time to release Vorbis playback, even under fixed FPS.
+	var until:=Time.get_ticks_msec()+650
+	while Time.get_ticks_msec()<until:
+		OS.delay_msec(5)
+		await tree.process_frame
+	print("EXIT PASS · shutdown complete")
+	tree.quit()
+
+func continue_point()->Vector2:
+	return get_viewport().get_final_transform()*menu.enter.get_global_rect().get_center()
+
+func _report_android_frame() -> void:
+	# Report the live control in window pixels after letterboxing. Do not
+	# log any of the profile, save location or selected character.
+	var target:=continue_point()
+	print("NEIGHBORS menu target ",roundi(target.x)," ",roundi(target.y))
+	print("NEIGHBORS menu frame ", RenderingServer.get_current_rendering_method(),
+			" lights ", ProjectSettings.get_setting_with_override("rendering/limits/opengl/max_lights_per_object"))
 
 func _material(color: Color) -> StandardMaterial3D:
 	var m := StandardMaterial3D.new()
@@ -73,7 +154,7 @@ func _material(color: Color) -> StandardMaterial3D:
 	m.roughness = 1.0
 	return m
 
-func _box(pos: Vector3, size: Vector3, color: Color, solid := false, angle := 0.0) -> void:
+func _box(pos: Vector3, size: Vector3, color: Color, solid := false, angle := 0.0) -> MeshInstance3D:
 	var mesh := MeshInstance3D.new()
 	var b := BoxMesh.new()
 	b.size = size
@@ -92,6 +173,7 @@ func _box(pos: Vector3, size: Vector3, color: Color, solid := false, angle := 0.
 		collision.shape = shape
 		body.add_child(collision)
 		add_child(body)
+	return mesh
 
 func _load_map() -> void:
 	map_data = {}
@@ -100,6 +182,8 @@ func _load_map() -> void:
 		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(path))
 		if parsed is Dictionary:
 			map_data = parsed
+	preload("res://world/summer/layout.gd").apply(map_data)
+	terrace.build(_source_height)
 	_make_terrain()
 	for road in map_data.get("roads", []):
 		for i in range(road.points.size() - 1):
@@ -275,20 +359,45 @@ func _make_player() -> void:
 	camera = Camera3D.new()
 	camera.current = true
 	camera.fov = 70
+	camera.near=.08
+	_boom.radius=.19
+	_camera_sweep.shape=_boom
+	_camera_sweep.exclude=[player.get_rid()]
 	add_child(camera)
 	_update_camera(1.0)
+
+func hud_panel(tint:Color,accent:=false) -> StyleBoxFlat:
+	var panel:=StyleBoxFlat.new()
+	panel.bg_color=tint
+	panel.set_corner_radius_all(10)
+	panel.content_margin_left=15
+	panel.content_margin_right=15
+	panel.content_margin_top=8
+	panel.content_margin_bottom=8
+	if accent:
+		panel.border_width_left=4
+		panel.border_color=Color("#efc76f")
+	return panel
+
+func style_action(button:Button):
+	button.add_theme_stylebox_override("normal",hud_panel(Color("#102a2dee")))
+	button.add_theme_stylebox_override("hover",hud_panel(Color("#265554")))
+	button.add_theme_stylebox_override("pressed",hud_panel(Color("#14786e")))
+	button.add_theme_color_override("font_pressed_color",Color("#fff0b0"))
 
 func _make_hud() -> void:
 	var layer := CanvasLayer.new()
 	add_child(layer)
 	status = Label.new()
-	status.position = Vector2(24,20)
+	status.position = Vector2(24,14)
+	status.add_theme_stylebox_override("normal",hud_panel(Color("#102a2dec")))
 	status.text = "NEIGHBORS  •  " + str(map_data.get("name","Testwelt"))
-	status.add_theme_font_size_override("font_size",24)
+	status.add_theme_font_size_override("font_size",19)
 	layer.add_child(status)
-	var credit := Label.new()
+	credit = Label.new()
 	credit.text = "© OpenStreetMap contributors • © swisstopo" if map_data.has("sources") else "Fiktive Testkarte"
-	credit.position = Vector2(24,54)
+	credit.position = Vector2(28,57)
+	credit.add_theme_constant_override("outline_size",5)
 	credit.add_theme_font_size_override("font_size",14)
 	layer.add_child(credit)
 	var left := Label.new()
@@ -297,6 +406,7 @@ func _make_hud() -> void:
 	left.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
 	left.offset_left = 28
 	left.offset_top = -90
+	left.add_theme_constant_override("outline_size",5)
 	layer.add_child(left)
 	var right := Label.new()
 	right.mouse_filter=Control.MOUSE_FILTER_IGNORE
@@ -306,19 +416,52 @@ func _make_hud() -> void:
 	right.offset_left = -210
 	right.offset_right = -28
 	right.offset_top = -90
+	right.add_theme_constant_override("outline_size",5)
 	layer.add_child(right)
+	movement_hints.assign([left,right])
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not playing:
+		return
+	if life and life.blowing() and event is InputEventKey and event.keycode==KEY_E and event.echo:return
+	if life and life.washing() and life.wash.spray_input(event):return
+	if life and life.activity.grill.running:
+		if event is InputEventKey and event.pressed and not event.echo:
+			var lane:int=life.activity.grill.KEYS.find(event.keycode)
+			if lane>=0:life.activity.grill.press(lane)
+			elif event.keycode==KEY_ESCAPE:life.activity.cancel()
 		return
 	if event is InputEventKey and event.pressed and event.keycode == KEY_ESCAPE:
 		if life and life.dialog_open: life.close_dialog()
 		else: _open_menu()
 		return
+	if life and (life.conversation.speaker or life.conversation.detail):
+		if event is InputEventKey and event.pressed and not event.echo:
+			var choice:=int(event.keycode)-KEY_1
+			if choice>=0 and choice<life.dialog_box.get_child_count()-3:
+				life.dialog_box.get_child(2+choice).pressed.emit()
+		return
+	if life and life.activity.rehearsal.running:
+		if event is InputEventKey and event.pressed and not event.echo and event.keycode in [KEY_A,KEY_D,KEY_LEFT,KEY_RIGHT]:
+			life.activity.rehearsal.press(int(event.keycode in [KEY_D,KEY_RIGHT]))
+		return
+	if event is InputEventKey and event.keycode==KEY_E and life and life.football.drive:
+		var meter=life.football.drive
+		if not event.echo:
+			if event.pressed:meter.press(meter.Source.KEY)
+			else:meter.release(meter.Source.KEY)
+		return
 	if event is InputEventKey and event.pressed and event.keycode == KEY_E:
+		if life and event.echo and (life.crate_approach.busy() or life.watering()):return
 		_do_action()
 		return
 	if life and event is InputEventKey and event.pressed:
+		if life.football.squad and not event.echo:
+			if event.keycode==KEY_Q: life.pass_ball(); return
+			if event.keycode==KEY_TAB: life.swap_control(); return
+		if event.keycode==KEY_G and not event.echo:
+			life.greetings.greet(life)
+			return
 		if event.keycode == KEY_F:
 			life.drop_or_shoot()
 			return
@@ -342,7 +485,9 @@ func _unhandled_input(event: InputEvent) -> void:
 				look_id = -1
 	elif event is InputEventScreenDrag:
 		if event.index == move_id:
-			move_touch = ((event.position-touch_start)/85.0).limit_length(1.0)
+			var stick:Vector2=((event.position-touch_start)/85.0).limit_length(1.0)
+			# Let a resting thumb drift a few pixels without sliding the feet.
+			move_touch=stick.normalized()*clampf((stick.length()-.08)/.92,0.,1.)
 		elif event.index == look_id:
 			heading -= event.relative.x*0.004
 			pitch = clampf(pitch-event.relative.y*0.004,-0.75,0.15)
@@ -350,32 +495,82 @@ func _unhandled_input(event: InputEvent) -> void:
 		heading -= event.relative.x*0.004
 		pitch = clampf(pitch-event.relative.y*0.004,-0.75,0.15)
 
+# Change ground speed over several physics ticks, independently of rendering.
+# A reversal plants the trailing foot before picking up speed in the new direction.
+static func stride(current:Vector2,desired:Vector2,dt:float)->Vector2:
+	if current.dot(desired)<0.:
+		var stop:=current.length()/42.
+		if dt<=stop:return current.move_toward(Vector2.ZERO,dt*42.)
+		return Vector2.ZERO.move_toward(desired,32.*(dt-stop))
+	var rate:=38. if desired.length_squared()<current.length_squared() else 32.
+	return current.move_toward(desired,rate*dt)
+
 func _physics_process(delta: float) -> void:
 	var keyboard := Vector2(
 		float(Input.is_physical_key_pressed(KEY_D))-float(Input.is_physical_key_pressed(KEY_A)),
 		float(Input.is_physical_key_pressed(KEY_S))-float(Input.is_physical_key_pressed(KEY_W)))
-	var direction := (keyboard+move_touch).limit_length(1.0) if playing and (not life or life.can_move()) else Vector2.ZERO
+	if Saves.scripted():keyboard=Vector2.ZERO
+	var driving:bool=playing and life and life.course.riding
+	var direction := (keyboard+move_touch).limit_length(1.0) if playing and (driving or not life or life.can_move()) else Vector2.ZERO
 	var local := Vector3(direction.x,0,direction.y).rotated(Vector3.UP,heading)
-	var run_speed:=5.5 if Input.is_physical_key_pressed(KEY_SHIFT) or (life and life.sprint) else 3.5
-	player.velocity.x = local.x*run_speed
-	player.velocity.z = local.z*run_speed
+	var run_speed:=5.5 if (Input.is_physical_key_pressed(KEY_SHIFT) and not Saves.scripted()) or (life and life.sprint) else 3.5
+	if run_speed>3.5 and life and life.zone=="outside" and life.summer.wears_shoes():run_speed=6.1
+	var picking:bool=playing and life and life.crate_approach.busy()
+	var pinning:bool=playing and life and life.linen and life.linen.moving>=0
+	var watering:bool=playing and life and life.watering()
+	if watering:
+		local=detail.gardens.pour.walk(detail.gardens,delta)
+		run_speed=1.
+	elif pinning:
+		local=life.linen.step(delta)
+		run_speed=1.
+	elif picking:
+		local=life.crate_approach.velocity(life,delta)
+		run_speed=1.
+	elif life and life.football.squad and life.football.squad.approach_left>0.:
+		local=life.football.squad.approach_velocity(delta)
+		run_speed=1.
+	elif playing and life and life.activity.kettle_walk>0.:
+		local=life.activity.walk_to_grill(delta)
+		run_speed=1.
+	if life and life.football.drive:
+		run_speed=life.football.drive.movement(delta,run_speed,not direction.is_zero_approx() and not picking)
+	var planar:=Vector2(local.x,local.z)*run_speed
+	# Football has a separate approach and release contract. Dialogues, film
+	# returns and inactive controls must not inherit momentum from the last step.
+	var roaming:bool=not picking and playing and life and life.zone=="outside" and life.can_move()
+	if driving:
+		planar=life.course.drive(Vector2(local.x,local.z),delta,run_speed>3.5)
+	elif roaming:
+		planar=stride(Vector2(player.velocity.x,player.velocity.z),planar,delta)
+		planar=life.summer.approach_speaker(planar,delta)
+		if life.washing():planar=Vector2.ZERO
+		if life.blowing():planar=life.leaves.drive(Vector2(local.x,local.z),delta)
+		if life.mowing():planar=life.care.drive(Vector2(local.x,local.z),delta)
+		if life.vending():
+			planar=life.ice.drive(direction,delta) if life.ice.rolling else Vector2.ZERO
+	player.velocity.x=planar.x
+	player.velocity.z=planar.y
 	if not player.is_on_floor():
 		player.velocity.y -= 19*delta
 	else:
 		player.velocity.y = -0.1
 	player.move_and_slide()
 	var speed := Vector2(player.velocity.x,player.velocity.z).length()
-	if speed>.1:
+	if roaming:
+		# Measure the displacement after sliding. A wall must not play a run cycle.
+		var travelled:=player.get_position_delta()
+		speed=Vector2(travelled.x,travelled.z).length()/delta
+		if speed>.10 and not planar.is_zero_approx() and not life.vending() and not life.blowing():
+			avatar.rotation.y=rotate_toward(avatar.rotation.y,atan2(-planar.x,-planar.y),delta*14.)
+	elif speed>.1 and not picking and not pinning and not watering and not driving:
 		avatar.rotation.y=lerp_angle(avatar.rotation.y,atan2(-local.x,-local.z),minf(delta*12,1))
+	if life and life.mowing() and roaming:life.care.move_tool(delta)
+	if roaming and life.vending():life.ice.follow(delta)
 	avatar.animate(delta,speed)
-	for n in npcs:
-		if life and life.dialog_open: continue
-		var t := float(n.phase)+Time.get_ticks_msec()*.00055
-		var radius:=.19 if n.get("id","")=="child2" else (.65 if n.get("id","") in ["child4","child5"] else 1.3)
-		var p:Vector2=n.base+Vector2(sin(t),cos(t))*radius
-		n.node.position=_ground_point(p.x,p.y,.76*n.node.scale.y)
-		n.node.rotation.y=atan2(-cos(t),sin(t))
-		n.node.animate(delta,1.1)
+	if playing and not driving:sound.stride(player.get_position_delta(),delta)
+	if roaming and life.blowing():life.leaves.move_tool(delta)
+	_advance_residents(delta)
 	if action_timer>0:
 		avatar.gesture(action_timer)
 		action_timer-=delta
@@ -383,22 +578,180 @@ func _physics_process(delta: float) -> void:
 			action_label.text=""
 	if life: life.tick(delta)
 	_update_camera(delta)
+	if playing and life and life.wash:life.wash.camera(delta)
+	if playing and life:life._size_world_labels()
+
+func _advance_residents(delta: float) -> void:
+	var witness=life.summer.approach_actor() if life and playing else null
+	if witness and (witness.global_position-player.global_position).slide(Vector3.UP).length()>1.3:
+		witness=null
+	for n in npcs:
+		if life and (life.dialog_open or (life.football.squad and life.football.tournament)): continue
+		if life and n.node in life.activity.rehearsal.actors:continue
+		if life and life.summer.patrol.guard==n.node:
+			n.node.animate(delta,0.)
+			continue
+		if life and life.greetings.partner==n.node:
+			n.node.pace=0.
+			continue
+		# A moving witness can close the gap after the player has stopped.
+		# Pause the route without replacing the actor's position or phase.
+		if witness==n.node:
+			witness.pace=0.
+			continue
+		# Advance each route only while its owner is free to walk. Rendering
+		# time and minutes spent in a dialogue must not add any distance.
+		var t := fposmod(float(n.phase) + delta * 0.55, TAU)
+		n.phase = t
+		var radius:float=n.get("radius",1.3) if n.base==n.home else 1.3
+		var p:Vector2=n.base+Vector2(sin(t),cos(t))*radius
+		if life and life.ice and life.ice.road.progress>0. and not life.ice.road.stopped:
+			var chassis:Vector3=life.ice.road.station.pos
+			p=life.ice.road.Route.pass_by(p,Vector2(chassis.x,chassis.z))
+		n.node.position=_ground_point(p.x,p.y,.76*n.node.scale.y)
+		var facing:=atan2(-cos(t),sin(t))
+		if n.node.returning_from_talk:
+			n.node.rotation.y=rotate_toward(n.node.rotation.y,facing,delta*4.)
+			n.node.returning_from_talk=absf(angle_difference(n.node.rotation.y,facing))>.001
+		else:
+			n.node.rotation.y=facing
+		n.node.animate(delta,1.1)
+
+# One camera for walking, rooms and football. StoryFilm suspends the physics loop.
+var _boom:=SphereShape3D.new()
+var _camera_sweep:=PhysicsShapeQueryParameters3D.new()
+var _arm_length:=0.0
+var _line_focus:=0.
+var _water_focus:=0.
+var _water_orbit:=0.
+var _yard_focus:=0.
+var _leaf_focus:=0.
+var _cart_focus:=0.
+var _counter_focus:=0.
 
 func _update_camera(delta: float) -> void:
-	var target := player.global_position+Vector3.UP*0.8
-	var offset := Vector3(0,0,6).rotated(Vector3.RIGHT,pitch).rotated(Vector3.UP,heading)
-	offset.y += 1.5
-	var desired := target+offset
-	var query := PhysicsRayQueryParameters3D.create(target,desired)
-	query.exclude = [player.get_rid()]
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	if not hit.is_empty():
-		desired = hit.position+(target-hit.position).normalized()*0.25
-	camera.global_position = camera.global_position.lerp(desired,minf(delta*12,1))
-	if camera.global_position.distance_to(target)>0.01:
-		camera.look_at(target)
+	if life and life.activity.grill.running:return
+	if life and life.activity.rehearsal.running:
+		life.activity.rehearsal.frame_stage()
+		return
+	if life and life.conversation.frame(self):return
+	var outside:bool=life!=null and life.zone=="outside"
+	var arena:bool=life!=null and life.zone=="football"
+	if arena and (not life.football.tournament or life.football.squad!=null):
+		# Keep both ball and controlled player in shot during passes.
+		var focus:Vector3=player.position.lerp(life.football.ball.global_position,.42)
+		focus.y=life.football.CENTER.y+.48
+		var elevated:=Vector3(0,7.8,8.7).rotated(Vector3.RIGHT,pitch+.38).rotated(Vector3.UP,heading)
+		elevated.y=maxf(elevated.y,4.)
+		camera.position=focus+elevated
+		# Keep the line of sight on the pitch even beside the stand roof.
+		if life.football.tournament:
+			var x:float=life.football.CENTER.x
+			camera.position.x=clampf(camera.position.x,x-9.1,x+9.1)
+		camera.fov=65.
+		camera.look_at(focus)
+		return
+	var target:=player.global_position+Vector3.UP*(.55 if outside else .8)
+	var distance:=3.65 if outside else (6. if arena else 3.15)
+	var speed:=Vector2(player.velocity.x,player.velocity.z).length()
+	var fov:=58.0+smoothstep(3.5,5.5,speed)*4.0 if outside else 70.0
+	camera.fov=lerpf(camera.fov,fov,1.-exp(-delta*7.))
+	var tending:bool=outside and life.care and life.care.near_handle()
+	_yard_focus=move_toward(_yard_focus,1. if tending else 0.,delta*2.6)
+	var angle:=pitch
+	if _yard_focus>0. and outside and life.care:
+		# Frame the hands and the grass in front of the player. Keep normal
+		# orbit input and the same wall, near-plane and foliage probes.
+		var focus:Vector3=life.care.machine.global_position
+		var garden_centre:=target.lerp(focus,.53)
+		target=target.lerp(garden_centre,_yard_focus)
+		angle=lerpf(pitch,clampf(pitch-.50,-1.28,-.54),_yard_focus)
+		distance=lerpf(distance,3.1,_yard_focus)
+	var aiming:bool=outside and life.leaves and (life.blowing() or life.leaves.survey>0.)
+	_leaf_focus=move_toward(_leaf_focus,float(aiming),delta*2.6)
+	if outside and _leaf_focus>0.:
+		target+=Vector3(.15,-.62,-1.15).rotated(Vector3.UP,heading)*_leaf_focus
+		angle=lerpf(angle,clampf(pitch-.62,-1.21,-.61),_leaf_focus)
+		distance=lerpf(distance,3.12,_leaf_focus)
+	var pushing:bool=outside and life.ice and life.ice.rolling
+	var serving:bool=outside and life.ice and life.ice.in_line()
+	_cart_focus=move_toward(_cart_focus,float(pushing),delta*1.9)
+	_counter_focus=move_toward(_counter_focus,float(serving),delta*1.9)
+	var yaw:=heading
+	if outside and life.course.riding:
+		distance=3.85
+		angle=clampf(pitch+.04,-.58,-.22)
+	if outside and life.ice:
+		if _cart_focus>0.:
+			var axis:Vector2=life.ice.road.tangent
+			target+=Vector3(axis.x,-.13,axis.y)*(.89*_cart_focus)
+			yaw-=.68*_cart_focus
+			distance+=.35*_cart_focus
+			angle=lerpf(angle,clampf(pitch-.1,-.7,-.12),_cart_focus)
+		if _counter_focus>0.:
+			target=target.lerp(life.ice.counter_view(),_counter_focus)
+			yaw=lerp_angle(yaw,1.93,_counter_focus)
+			angle=lerpf(angle,-.17,_counter_focus)
+			distance=lerpf(distance,1.92,_counter_focus)
+	# Choose the nearer side once, then keep orbit input live during the pour.
+	var at_bed:bool=outside and life.watering() and detail.gardens.pour.approach<=0.
+	if at_bed and _water_focus==0.:
+		var side:=1. if sin(heading)>=0. else -1.
+		_water_orbit=angle_difference(heading,1.16*side)
+	_water_focus=move_toward(_water_focus,float(at_bed),delta*1.45)
+	if outside and _water_focus>0.:
+		var close:=smoothstep(0.,1.,_water_focus)
+		yaw+=_water_orbit*close
+		target+=Vector3(0.,-.42,.41)*close
+		distance=lerpf(distance,2.16,close)
+		angle=lerpf(angle,clampf(pitch,-.51,-.16),close)
+	var by_line:bool=outside and life.linen and life.linen.framing()
+	_line_focus=move_toward(_line_focus,float(by_line),delta*2.25)
+	if outside and _line_focus>0.:
+		# Offset the view so both palms and the cloth stay visible. Leave
+		# the user's look direction and the collision sweep in control.
+		yaw+=.87*_line_focus
+		target.y-=.035*_line_focus
+		angle=lerpf(angle,clampf(pitch+.12,-.65,.06),_line_focus)
+		distance=lerpf(distance,2.15,_line_focus)
+	var lower:bool=life and life.cellar
+	if lower:
+		target.y-=.33
+		distance=2.65
+		angle=clampf(angle-.08,-.37,.23)
+		yaw+=.36
+	var orbit:=Vector3.BACK.rotated(Vector3.RIGHT,angle)*distance
+	orbit.y+=1.5 if arena else .15
+	orbit.x=lerpf(.52,.61,_yard_focus) if outside else 0.
+	orbit.x*=1.-maxf(_water_focus,maxf(_cart_focus,_counter_focus))
+	if lower:orbit.x=.44
+	orbit=orbit.rotated(Vector3.UP,yaw)
+	if outside:
+		orbit.y+=detail.seat_camera_lift(player.global_position-Vector3.UP*.85,target+orbit)
+	# Sweep a sphere around the near plane. Retract immediately, ease out after a wall.
+	_camera_sweep.transform=Transform3D(Basis.IDENTITY,target)
+	_camera_sweep.motion=orbit
+	var fractions:=get_world_3d().direct_space_state.cast_motion(_camera_sweep)
+	var safe:=orbit.length()
+	if fractions.size()==2 and fractions[0]<1.:
+		safe=maxf(.04,safe*fractions[0]-.04)
+	if outside and life.orchard:
+		safe=detail.market.camera_reach(target,orbit,safe)
+	if _arm_length==0. or safe<_arm_length: _arm_length=safe
+	else: _arm_length=lerpf(_arm_length,safe,1.-exp(-delta*8.))
+	camera.global_position=target+orbit.normalized()*_arm_length
+	var shoulder:=Vector3.RIGHT.rotated(Vector3.UP,yaw)
+	var aim:=target+shoulder*orbit.dot(shoulder)*(_arm_length/orbit.length())
+	camera.look_at(aim)
+
+var terrace:=preload("res://world/summer/terrace.gd").new()
 
 func _height(x: float,z: float) -> float:
+	if terrace.contains(x,z) and not terrace.rows.is_empty():
+		return terrace.sample(x,z)
+	return _source_height(x,z)
+
+func _source_height(x: float,z: float) -> float:
 	if not map_data.has("terrain"):
 		return 0.0
 	var heights: Array = map_data.terrain.heights
@@ -424,12 +777,16 @@ func _make_terrain() -> void:
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for z in range(-250,250,10):
 		for x in range(-250,250,10):
-			var a := _ground_point(x,z)
-			var b := _ground_point(x+10,z)
-			var c := _ground_point(x,z+10)
-			var d := _ground_point(x+10,z+10)
-			for v in [a,b,c,b,d,c]:
-				surface.add_vertex(v)
+			var step:=1 if terrace.contains(x,z) else 10
+			for j in range(z,z+10,step):
+				for i in range(x,x+10,step):
+					var a := _ground_point(i,j)
+					var b := _ground_point(i+step,j)
+					var c := _ground_point(i,j+step)
+					var d := _ground_point(i+step,j+step)
+					for v in [a,b,c,b,d,c]:
+						surface.add_vertex(v)
+	surface.index()
 	surface.generate_normals()
 	var mesh := MeshInstance3D.new()
 	mesh.mesh = surface.commit()
@@ -460,6 +817,7 @@ func _road_segment(a: Vector2,b: Vector2,width: float) -> void:
 	add_child(mesh)
 
 func _load_profiles() -> void:
+	if Saves.benchmark:return
 	var path := "res://world/private_profiles.json"
 	if FileAccess.file_exists(path):
 		var names: Variant=JSON.parse_string(FileAccess.get_file_as_string(path))
@@ -468,7 +826,7 @@ func _load_profiles() -> void:
 				profiles[i].name=str(names[i])
 
 func _make_npcs() -> void:
-	var coords := [Vector2(-21,9),Vector2(-11,-25),Vector2(-10,-40),Vector2(-26,5),Vector2(-11,-8),Vector2(-11,14)]
+	var coords := [Vector2(-21,-5),Vector2(-11,-25),Vector2(-10,-40),Vector2(-26,-9),Vector2(-12.45,-8.15),Vector2(-11,14)]
 	for i in profiles.size():
 		var a := Avatar.new()
 		a.setup(profiles[i])
@@ -486,19 +844,26 @@ func _make_npcs() -> void:
 		var a := Avatar.new()
 		a.setup(kids[i])
 		add_child(a)
-		npcs.append({"node":a,"base":Vector2(-23.5-i%3*3.3,13+i*2.2),"phase":i*1.9})
+		npcs.append({"node":a,"base":Vector2(-23.5-i%3*3.3,-1+i*2.2),"phase":i*1.9})
 	
 func _make_audio() -> void:
 	ambience=AudioStreamPlayer.new()
+	ambience.bus=&"Umgebung"
+	speech.bus=&"Stimmen"
 	add_child(ambience)
+	add_child(speech)
 	if ResourceLoader.exists("res://audio/neighborhood.ogg"):
 		ambience.stream=load("res://audio/neighborhood.ogg")
 		ambience.stream.loop=true
-		ambience.volume_db=-12
+		ambience.volume_db=6
 		if DisplayServer.get_name()!="headless": ambience.play()
 	music=AudioStreamPlayer.new()
+	music.bus=&"Musik"
 	add_child(music)
 	music.volume_db=-15
+	add_child(sound)
+	sound.setup(self)
+	if Saves.benchmark:return
 	for path in ["res://audio/neighbors.ogg","user://neighbors.ogg","user://neighbors.mp3"]:
 		if path.begins_with("res://") and ResourceLoader.exists(path):
 			music.stream=load(path)
@@ -530,70 +895,26 @@ func _make_menu() -> void:
 	action_label.add_theme_font_size_override("font_size",24)
 	ui.add_child(action_label)
 	var controls:=HBoxContainer.new()
+	controls.alignment=BoxContainer.ALIGNMENT_END
 	controls.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
 	controls.offset_left=-280
 	controls.offset_right=-20
 	controls.offset_top=18
 	ui.add_child(controls)
 	action_button=_button(controls,"Aktion / E",_do_action)
-	_button(controls,"Menü",_open_menu)
-	menu=Control.new()
+	style_action(action_button)
+	style_action(_button(controls,"Menü",_open_menu))
+	menu=preload("res://scripts/title_menu.gd").new()
 	ui.add_child(menu)
-	menu.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	if ResourceLoader.exists("res://world/private_menu.png"):
-		var backdrop:=TextureRect.new()
-		backdrop.texture=load("res://world/private_menu.png")
-		backdrop.expand_mode=TextureRect.EXPAND_IGNORE_SIZE
-		backdrop.stretch_mode=TextureRect.STRETCH_KEEP_ASPECT_COVERED
-		menu.add_child(backdrop)
-		backdrop.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var cover:=ColorRect.new()
-	cover.color=Color(0.07,0.12,0.11,.68)
-	menu.add_child(cover)
-	cover.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var center:=CenterContainer.new()
-	menu.add_child(center)
-	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	var box:=VBoxContainer.new()
-	box.custom_minimum_size=Vector2(480,0)
-	box.add_theme_constant_override("separation",12)
-	center.add_child(box)
-	var title:=Label.new()
-	title.text="NEIGHBORS"
-	title.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	title.add_theme_font_size_override("font_size",58)
-	title.add_theme_color_override("font_color",Color("#efc879"))
-	box.add_child(title)
-	var sub:=Label.new()
-	sub.text="UNITED BY THE FENCE  •  BÄRAU"
-	sub.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(sub)
-	menu_label=Label.new()
-	menu_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	menu_label.add_theme_font_size_override("font_size",32)
-	box.add_child(menu_label)
-	task_label=Label.new()
-	task_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	box.add_child(task_label)
-	var select_row:=HBoxContainer.new()
-	select_row.alignment=BoxContainer.ALIGNMENT_CENTER
-	box.add_child(select_row)
-	_button(select_row,"‹  Zurück",func(): _select(-1))
-	_button(select_row,"Weiter  ›",func(): _select(1))
-	_button(box,"QUARTIER BETRETEN",_start_play)
-	music_label=Label.new()
-	music_label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-	music_label.text="Frescoflow · Neighbors" + ("  •  aktiv" if music.stream else "  •  Audiodatei fehlt")
-	box.add_child(music_label)
-	_button(box,"Umgebungston ein / aus",func(): ambience.stream_paused=not ambience.stream_paused)
-	_button(box,"Musik ein / aus",func(): music.stream_paused=not music.stream_paused)
+	menu.setup(self,controls)
 	_select(0)
 
 func _select(step:int) -> void:
-	if life and life.held>=0 and step!=0:
+	if life and (life.held>=0 or life.basket_busy()) and step!=0:
 		task_label.text="Vor dem Wechsel zuerst ablegen."
 		return
 	selected=posmod(selected+step,profiles.size())
+	menu.choice()
 	menu_label.text=str(profiles[selected].name)
 	task_label.text=str(profiles[selected].task)
 	if avatar:
@@ -605,25 +926,51 @@ func _select(step:int) -> void:
 		npcs[i].node.visible=(i!=selected)
 
 func _start_play() -> void:
+	if quitting:return
+	started=true
 	if life.summer.current()[1]=="bring" and life.held<0: life.notify("Hol den abgelegten Gegenstand beim Zielmarker.")
 	playing=true
 	life.summer.refresh()
-	life.save_progress()
+	if avatar.grip:life.course.resume()
+	else:life.course.resume.call_deferred()
+	var stored:bool=life.save_progress()
+	if OS.has_feature("android") and OS.is_debug_build():
+		print("NEIGHBORS continue save ",stored)
 	menu.hide()
 
 func _open_menu() -> void:
+	if Saves.tour!="":
+		Saves.change_tour(get_tree(),"")
+		return
 	if life:
+		life.greetings.clear(life)
+		if life.watering():detail.gardens.pour.stop(detail.gardens)
+		life.course.park()
+		if life.orchard:life.orchard.pause()
+		if life.care:life.care.release()
+		if life.leaves:life.leaves.release()
+		if life.ice:life.ice.pause()
+		if life.washing():life.wash.release()
+		if life.linen:life.linen.cancel()
+		life.crate_approach.cancel()
 		life.close_dialog()
-		life.save_progress()
+		menu.save_failed=not life.save_progress()
 		if life.football.active: life.football.abandon()
-		if life.activity.active: life.activity.cancel()
+		life.activity.cancel()
 	playing=false
+	sound.stop_world()
 	move_touch=Vector2.ZERO
 	move_id=-1
 	look_id=-1
 	menu.show()
+	if OS.has_feature("android") and OS.is_debug_build():print("NEIGHBORS pause open")
 
 func _do_action() -> void:
 	if not playing:
 		return
+	if life and life.football.drive:
+		var meter=life.football.drive
+		if meter.source!=meter.Source.NONE:
+			meter.release(meter.Source.BUTTON)
+			return
 	if life: life.interact()

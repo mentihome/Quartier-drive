@@ -1,0 +1,97 @@
+{
+  "schema": 1,
+  "purpose": "Dokumentierter gemeinsamer ID-/Rollenvertrag; derzeit keine automatisch geladene Datei. Alle Profile generisch, keine realen Zuordnungen.",
+  "source": "integration/0.5.0 at c507e74, PR #21, synthetic cast 4b2841f with #9 rig timing 8af3589",
+  "characters": [
+    {
+      "id": "adult0",
+      "role": "adult",
+      "playable": true,
+      "fixture_label": "Grillmeister",
+      "movement": "walk"
+    },
+    {
+      "id": "adult1",
+      "role": "adult",
+      "playable": true,
+      "fixture_label": "Haushaltsprofi",
+      "movement": "walk"
+    },
+    {
+      "id": "adult2",
+      "role": "adult",
+      "playable": true,
+      "fixture_label": "Handwerker",
+      "movement": "walk"
+    },
+    {
+      "id": "adult3",
+      "role": "adult",
+      "playable": true,
+      "fixture_label": "Organisation",
+      "movement": "walk"
+    },
+    {
+      "id": "adult4",
+      "role": "adult",
+      "playable": true,
+      "fixture_label": "Familiencoach",
+      "movement": "walk"
+    },
+    {
+      "id": "adult5",
+      "role": "adult",
+      "playable": true,
+      "fixture_label": "Kreativprofi",
+      "movement": "walk"
+    },
+    {
+      "id": "child0",
+      "role": "child_npc",
+      "playable": false,
+      "fixture_label": "NPC 1",
+      "movement": "accessible_profile"
+    },
+    {
+      "id": "child1",
+      "role": "child_npc",
+      "playable": false,
+      "fixture_label": "NPC 2",
+      "movement": "age_appropriate_profile"
+    },
+    {
+      "id": "child2",
+      "role": "child_npc",
+      "playable": false,
+      "fixture_label": "NPC 3",
+      "movement": "age_appropriate_profile"
+    },
+    {
+      "id": "child3",
+      "role": "child_npc",
+      "playable": false,
+      "fixture_label": "NPC 4",
+      "movement": "age_appropriate_profile"
+    },
+    {
+      "id": "child4",
+      "role": "child_npc",
+      "playable": false,
+      "fixture_label": "NPC 5",
+      "movement": "age_appropriate_profile"
+    },
+    {
+      "id": "child5",
+      "role": "child_npc",
+      "playable": false,
+      "fixture_label": "NPC 6",
+      "movement": "age_appropriate_profile"
+    }
+  ],
+  "invariants": [
+    "Only adult0-adult5 may spawn/restore as player",
+    "Valid GLB without authorized role stays nonplayable",
+    "Model fallback does not change role",
+    "Private role bindings stay outside Git"
+  ]
+}

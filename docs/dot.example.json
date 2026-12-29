@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "texts": {
+    "M01/1": {
+      "dialog": "Ein Brief vom Turnier in Trubschachen! Ob wir hier im Quartier eine Mannschaft zusammenbringen?",
+      "choices": {"Brief einstecken": "Ich nehme den Brief mit."}
+    },
+    "M01/2": {
+      "dialog": "Hallo! Was ist das für ein Brief?",
+      "speakers": {"adult1": "In der Garage beim Eingang steht eine Kiste voller Trikots."}
+    },
+    "M03/1": {
+      "choices": {"Zusammen": "Wir teilen uns die Arbeit.", "Alleine": "Ich versuche es selbst."}
+    },
+    "M10/1": {
+      "replies": {"Versöhnen": "Wir teilen uns die Arbeit am Grill."}
+    },
+    "M11/1": {
+      "replies": {"Versöhnen": "Die Kapitänin wendet den ersten Spiess für dich."}
+    },
+    "M27/1": {
+      "dialog": "Mit wem teilst du die Bühne beim letzten Lied?",
+      "replies": {"work": "Zäme hei mir ds Quartier wieder i Schuss bracht."}
+    },
+    "N02": {
+      "choices": {"line": "Ich prüfe die Laterne an der Leine."},
+      "answers": {"one": "Ein breiter Streifen"},
+      "retry": "Zähl nur die Streifen auf dem Schirm."
+    },
+    "N03": {"prompt": "Melde die offene Garage am Quartiereingang."}
+  }
+}

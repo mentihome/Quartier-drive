@@ -27,17 +27,52 @@ func _draw() -> void:
 		draw_line(a+Vector2(-7,0),a+Vector2(14,-5),Color("#c9c9b8"),2.5,true)
 		draw_rect(Rect2(a+Vector2(12,-10),Vector2(15,14)),Color("#d4bca0"))
 	draw_rect(Rect2(point(0,-77)-Vector2(4,4),Vector2(12,21)),Color("#c4c6bd"))
-	draw_circle(point(-25,4),8,Color("#6fbc78"))
-	draw_rect(Rect2(point(-41,22),Vector2(17,10)),Color("#7fa773"),false,1.5)
+	draw_circle(point(-25,-10),8,Color("#6fbc78"))
+	draw_rect(Rect2(point(-52,-21),Vector2(18.9,27.5)),Color("#7fa773"),false,1.5)
 	for n in world.npcs:
 		if n.node.visible:
 			var p:Vector3=n.node.position
 			var m:=point(p.x,p.z)
 			if Rect2(Vector2(4,4),size-Vector2(8,8)).has_point(m):
 				draw_circle(m,2.4,Color("#d1c9aa"))
-	if life.marker and life.marker.visible:
+	if not world.playing and life.summer:
+		var goal:Vector3=life.summer.target()
+		draw_circle(point(goal.x,goal.z),5,Color("#ffcc49"))
+	elif life.marker and life.marker.visible:
 		var d:Vector3=life.marker.position
 		draw_circle(point(d.x,d.z),5,Color("#ffcc49"))
+	if life.orchard:
+		var goal:Vector3=life.orchard.map_goal()
+		var fruit:=point(goal.x,goal.z).clamp(Vector2.ONE*8.,size-Vector2.ONE*8.)
+		draw_circle(fruit,5.,Color("#5c281a"))
+		draw_circle(fruit,3.5,Color("#ff6a4f"))
+		draw_line(fruit+Vector2(0,-3),fruit+Vector2(3,-6),Color("#a4e555"),2.,true)
+	if life.care and life.care.Job.active(life):
+		var mower:Vector2=life.care.approach()
+		var location:=point(mower.x,mower.y)
+		draw_rect(Rect2(location-Vector2.ONE*5.,Vector2.ONE*10.),Color("#00312a"))
+		draw_rect(Rect2(location-Vector2.ONE*3.,Vector2.ONE*6.),Color("#88ef69"))
+	if life.ice:
+		var pin:Vector2=life.ice.map_goal()
+		var stop:=point(pin.x,pin.y)
+		draw_circle(stop,5.,Color("#430e34"))
+		draw_circle(stop,3.5,Color("#ff8293"))
+	if life.wash and (life.wash.Order.due(life) or life.wash.Order.assigned(life)):
+		var bay:Vector2=life.wash.goal()
+		var hose:=point(bay.x,bay.y)
+		draw_circle(hose,5.,Color("#093545"))
+		draw_circle(hose,3.5,life.wash.COLOUR)
+	if life.linen and life.linen.Order.assigned(life):
+		var laundry:Vector3=life.linen.goal()
+		var destination:=point(laundry.x,laundry.z)
+		draw_rect(Rect2(destination-Vector2(6,5),Vector2(12,10)),Color("#233849"))
+		draw_rect(Rect2(destination-Vector2(4,3),Vector2(8,6)),Color("#acf0ff"))
+		draw_line(destination+Vector2(-6,-3),destination+Vector2(6,-3),Color.WHITE,2.)
+	if life.tips.target>=0:
+		var loc:Vector3=world.npcs[life.tips.target].node.position
+		var tip:=point(loc.x,loc.z).clamp(Vector2.ONE*10.,size-Vector2.ONE*10.)
+		draw_arc(tip,8.,0.,TAU,32,Color("#092b25"),5.,true)
+		draw_arc(tip,8.,0.,TAU,32,Color("#70ffc0"),3.,true)
 	var p:Vector3=world.player.position
 	var marker:=point(p.x,p.z)
 	marker=marker.clamp(Vector2(7,7),size-Vector2(7,7))
