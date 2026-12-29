@@ -3,6 +3,7 @@ extends RefCounted
 # Extras in the existing football arena. Player input always stays on the shared body.
 const Avatar=preload("res://scripts/neighbor_avatar.gd")
 var players:Array[Node3D]=[]
+var home_markers:Array[MeshInstance3D]=[]
 var slots:Array[Vector2]=[]
 var keeper_start:=Vector2.ZERO
 var roles:Array[int]=[]
@@ -44,13 +45,17 @@ func setup(match_game):
 		if roles.size()==2:break
 		var id:=(original+i)%6
 		if id not in roles:roles.append(id)
+	# The pitch actors represent these three residents until the final whistle.
+	for id in [original,roles[0],roles[1]]:
+		game.world.npcs[id].node.hide()
 	for i in 4:
 		var actor=Avatar.new()
 		actor.setup(game.world.profiles[roles[i]] if i<2 else {"shirt":"#ff9100","pants":"#343c47"})
 		actor.field_role="adult"+str(roles[i]) if i<2 else "guest"+str(i-1)
 		actor.visiting=i>=2
 		game.arena.add_child(actor)
-		game.indicator(actor,actor.visiting)
+		var marker:MeshInstance3D=game.indicator(actor,actor.visiting)
+		if i<2:home_markers.append(marker)
 		players.append(actor)
 	cursor=game.indicator(game.arena,false)
 	cursor.material_override=game.world._material(Color("#ffed61"))
@@ -108,23 +113,34 @@ func place(i:int):
 	players[i].position=game.CENTER+Vector3(slots[i].x,.76,slots[i].y)
 
 func control(i:int):
+	# The avatar binds on the next idle tick. A second input during
+	# kick-off must not move an unbound player into the other role.
+	if players[i].role.is_empty() or game.world.avatar.role.is_empty():return
 	cancel_play()
 	var w=game.world
 	var current:int=w.selected
 	var offset:Vector3=w.player.position-game.CENTER
-	w.player.position=game.CENTER+Vector3(slots[i].x,.95,slots[i].y)
+	var target:=slots[i]
+	w.player.position=game.CENTER+Vector3(target.x,.95,target.y)
 	w.player.velocity=Vector3.ZERO
-	w._select(roles[i]-current)
+	# Keep all three rigs and their animation players alive for the whole
+	# match. Only the player capsule, marker and input ownership change.
+	var passer:Node3D=w.avatar
+	var receiver_actor:=players[i]
+	w.selected=roles[i]
 	roles[i]=current
 	slots[i]=Vector2(offset.x,offset.z)
-	var previous:=players[i]
-	players[i]=Avatar.new()
-	players[i].setup(w.profiles[current])
-	players[i].field_role="adult"+str(current)
-	game.arena.add_child(players[i])
-	game.indicator(players[i],false)
-	previous.queue_free()
+	players[i]=passer
+	w.avatar=receiver_actor
+	home_markers[i].reparent(passer,false)
+	passer.reparent(game.arena,false)
 	place(i)
+	passer.pitch_control(false)
+	receiver_actor.reparent(w.player,false)
+	receiver_actor.position=Vector3.ZERO
+	receiver_actor.rotation.y=0.
+	receiver_actor.pitch_control(true)
+	cursor.position=game.CENTER+Vector3(target.x,.074,target.y)
 	w.camera.position=w.player.position+Vector3(0,2,5)
 
 func nearest() -> int:
@@ -409,5 +425,5 @@ func restore():
 		spectator[0].transform=spectator[1]
 		spectator[2].visible=spectator[3]
 	supporters.clear()
-	if game.world.selected!=original: game.world._select(original-game.world.selected)
+	if game.world.selected!=original: control(roles.find(original))
 	game=null

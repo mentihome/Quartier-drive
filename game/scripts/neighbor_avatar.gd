@@ -222,7 +222,10 @@ func _bind() -> void:
 				break
 	if role.is_empty():return
 	last_yaw=rotation.y
-	model=Library.public_actor(role) if visiting else Library.load_id(role,not controlled)
+	# Either home teammate can receive control. Load the playable rig once
+	# at kick-off, including the shot animation and the full contact tracks.
+	var outfield:=not visiting and not field_role.is_empty() and world.life.football.squad!=null
+	model=Library.public_actor(role) if visiting else Library.load_id(role,not controlled and not outfield)
 	if not model:return
 	for part_node in get_children():
 		if part_node is Node3D and not part_node is Label3D and not (part_node is MeshInstance3D and part_node.mesh is TorusMesh):part_node.hide()
@@ -262,6 +265,19 @@ func _bind() -> void:
 			else:
 				wheels.free()
 	if controlled:
+		_bind_controls()
+
+func pitch_control(take_ball:bool) -> void:
+	controlled=take_ball
+	field_role="" if controlled else role
+	last_point=global_position
+	last_yaw=rotation.y
+	if not model:return
+	model.position.y=-.85 if controlled else -.76
+	if controlled:_bind_controls()
+
+func _bind_controls() -> void:
+	if not grip:
 		grip=Grip.new()
 		if Library.mobility(model) == "walk" and model.get_meta("profile").has("walk_cycle"):
 			var stance := preload("res://scripts/stride_contact.gd").new()
@@ -271,8 +287,8 @@ func _bind() -> void:
 			else:
 				stance.free()
 		skeleton.add_child(grip)
-		previous_zone=world.life.zone
-		last_held=world.life.held
+	previous_zone=world.life.zone
+	last_held=world.life.held
 
 func shake_hand(target:Vector3,amount:float) -> void:
 	if not model:

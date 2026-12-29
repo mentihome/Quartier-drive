@@ -1,5 +1,6 @@
 extends SceneTree
 # Exercise the real title view, player and match. Only use an empty test profile.
+const Stride=preload("res://scripts/stride_contact.gd")
 const Cast=preload("res://scripts/characters.gd")
 
 func _initialize():
@@ -63,11 +64,42 @@ func run():
 	match_game.start(false,0,"",true)
 	for i in 4:await process_frame
 	assert(match_game.active)
-	for i in 6:
-		match_game.squad.control(i%2)
+	# Match changes must preserve the three live rigs, joint poses and
+	# marker ownership. The original resident still owns the save slot.
+	var squad=match_game.squad
+	var captain=w.avatar
+	var originals:={}
+	for actor in [captain,squad.players[0],squad.players[1]]:
+		originals[actor.role]=[actor,actor.model,actor.motion,actor.skeleton]
+	for i in 7:
+		var side:=i%2
+		var passer=w.avatar
+		var receiver=squad.players[side]
+		var point:Vector3=receiver.global_position
+		var phase:float=0. if fallback else receiver.motion.current_animation_position
+		squad.control(side)
+		assert(w.avatar==receiver and receiver.controlled and receiver.get_parent()==w.player)
+		assert(squad.players[side]==passer and not passer.controlled and passer.get_parent()==match_game.arena)
+		assert(squad.home_markers[side].get_parent()==passer)
+		assert((w.avatar.global_position-point).slide(Vector3.UP).length()<.001)
+		if not fallback:
+			assert(receiver.motion.current_animation_position==phase)
+			assert(receiver.grip and receiver.grip.get_parent()==receiver.skeleton)
 		for j in 3:await process_frame
 		assert(not panel.actor and w.avatar.role==Cast.IDS[w.selected])
+		for actor in [w.avatar,squad.players[0],squad.players[1]]:
+			assert(originals[actor.role]==[actor,actor.model,actor.motion,actor.skeleton])
+			assert(not w.npcs[Cast.IDS.find(actor.role)].node.visible)
+			if not fallback:
+				var stances:=0
+				for modifier in actor.skeleton.get_children():
+					if modifier is Stride:stances+=1
+				assert(stances==int(actor.grip!=null))
+	assert(w.avatar!=captain and w.life.save_progress())
+	assert(w.life.Saves.restore().selected==squad.original)
 	w._open_menu()
+	assert(w.avatar==captain and w.avatar.controlled and w.avatar.get_parent()==w.player)
+	print("PITCH CONTROL PASS · seven swaps, three persistent actors, original save owner")
 	for i in 3:await process_frame
 	assert(not match_game.active and ui.vista.current and panel.role==w.avatar.role)
 	assert((panel.actor!=null)!=fallback)

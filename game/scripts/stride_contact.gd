@@ -55,7 +55,7 @@ func bind(owner_avatar: Node3D, rig: Skeleton3D) -> bool:
 	return true
 
 func _enabled_for_pose() -> bool:
-	return avatar.motion.active and avatar.world.life.zone == "outside" \
+	return avatar.controlled and avatar.motion.active and avatar.world.life.zone == "outside" \
 			and avatar.staged_clip.is_empty() and avatar.get_parent().is_on_floor() \
 			and avatar.motion.current_animation in ["Idle", "Walk", "Run", "Carry", "Pickup", "PutDown", "Grill"]
 
@@ -161,7 +161,7 @@ func _process_modification() -> void:
 		pelvis = 0.
 		sweep = 0.
 		previous_yaw = NAN
-		if sk and avatar.motion.active and avatar.world.life.zone == "football":
+		if sk and avatar.controlled and avatar.motion.active and avatar.world.life.zone == "football":
 			_clear_return(sk)
 		return
 	var player: AnimationPlayer = avatar.motion
