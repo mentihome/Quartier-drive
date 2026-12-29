@@ -47,6 +47,9 @@ func setup(w: Node3D) -> void:
 	corridor.setup(world,kit)
 	solids.install(world)
 	preload("res://world/summer/landscape.gd").new().build(w,kit,corridor)
+	var border:=preload("res://world/summer/dusk.gd")
+	border.prepare(kit)
+	border.margin(kit,world,corridor)
 	dressing.tables(corridor.PICNIC)
 	grill(-28,-13)
 	screen(-30,-18)
@@ -240,11 +243,13 @@ func garland(a:Vector3,b:Vector3,sag:=.55):
 	for i in range(1,n+1):
 		var t:=float(i)/n
 		var q:=a.lerp(b,t)-Vector3.UP*sin(t*PI)*sag
-		kit.bar(last,q,.022,STEEL)
+		kit.bar(last,q,.013,STEEL)
 		kit.piece(q-Vector3.UP*.08,Vector3(.088,.121,.088),GOLD,"bulb",Basis.IDENTITY,"round")
-		if i%2==0:
-			var tone:Color=[Color("#ec6755"),Color("#70b7a7"),GOLD][i%3]
-			kit.piece(q-Vector3.UP*.24,Vector3(.21,.245,.05),tone,"lime",Basis(Vector3.RIGHT,PI),"pine")
+		var dye:Color=[Color("#d8735e"),Color("#6daea0"),Color("#ffda99"),Color("#d595ad"),Color("#ffefce")][i%5]
+		var axis:Vector3=(q-last).normalized()
+		var normal:Vector3=axis.cross(Vector3.UP).normalized()
+		var orientation:=Basis(axis,normal.cross(axis),normal)
+		kit.piece((q+last)*.5,Vector3(.265,.305,.31),dye,"DuskCloth",orientation,"DuskCloth",48)
 		last=q
 
 const PATH_LIGHTS:=12
@@ -310,8 +315,7 @@ func pitch():
 		for edge in [-1,1]:
 			var mast:=origin+Vector3(edge*8.6,0,z)
 			kit.bar(mast,mast+Vector3.UP*5,.13,STEEL)
-			kit.piece(mast+Vector3.UP*5,Vector3(1.2,.54,.24),WHITE,"bulb")
-			kit.light(mast+Vector3.UP*4.9,14,Color("#eff6ff"))
+			preload("res://world/summer/dusk.gd").flood(kit,mast+Vector3.UP*5,origin+Vector3(edge*2,0,side*4))
 			line(center+Vector2(edge*4,z),center+Vector2(edge*4,z-side*3),.065,WHITE,.024)
 		line(center+Vector2(-4,z-side*3),center+Vector2(4,z-side*3),.065,WHITE,.024)
 		var seat:=center+near_bench_offset(side)

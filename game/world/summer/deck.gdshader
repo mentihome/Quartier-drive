@@ -2,6 +2,8 @@ shader_type spatial;
 uniform sampler2D fir : source_color, repeat_enable, filter_linear_mipmap_anisotropic;
 uniform sampler2D relief : repeat_enable, filter_linear_mipmap_anisotropic;
 uniform vec3 origin;
+uniform float dusk;
+varying vec2 step_face;
 varying vec3 local;
 varying vec2 grain;
 varying float shade;
@@ -13,8 +15,13 @@ void vertex(){
 	local=p;
 	board=fract(sin(dot(c.xz,vec2(78.2,66.7)))*492.3);
 	float strip=floor(board*7.99)+.5;
-	bool upright=length(MODEL_MATRIX[1].xyz)>.46;
+	// Only the three risers use the 2 m wide profile. The .60 m top
+	// step must keep the same horizontal grain as the lower two.
+	bool step_board=abs(length(MODEL_MATRIX[0].xyz)-2.)<.001;
+	bool upright=!step_board && length(MODEL_MATRIX[1].xyz)>.46;
+	step_face=vec2(step_board ? -NORMAL.z : 0.,c.y*2.-p.y);
 	float edge=upright ? (length(MODEL_MATRIX[0].xyz)>.15 ? VERTEX.x : VERTEX.z) : VERTEX.z;
+	if(step_board && abs(NORMAL.z)>.9) edge=clamp(.5-step_face.y*5.,-.5,.5);
 	grain=vec2((strip+edge*.92)/8.,(upright?p.y:p.x)/2.56+board);
 	shade=(.72+.33*board)*(.62+.38*max(NORMAL.y,0.));
 }
@@ -33,4 +40,16 @@ void fragment(){
 	NORMAL_MAP=vec3(data.y,1.-data.x,1.);
 	NORMAL_MAP_DEPTH=.58;
 	SPECULAR=.18;
+	// Recessed strip behind a narrow lip, with warm spill down the riser.
+	if(step_face.x>.9){
+		float along=abs(local.x);
+		float fall=step_face.y;
+		float d=abs(fall-.041);
+		float end=1.-smoothstep(.906,.93,along);
+		float inset=end*(1.-smoothstep(.012,.018,d));
+		ALBEDO*=1.-.76*inset;
+		float diffuser=1.-smoothstep(.005,.012,d);
+		float pool=exp(-max(0.,fall-.041)*24.)*smoothstep(.026,.049,fall);
+		EMISSION=dusk*end*(vec3(2.55,1.31,.39)*diffuser+vec3(.42,.13,.028)*pool);
+	}
 }

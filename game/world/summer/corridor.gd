@@ -17,10 +17,11 @@ func setup(w:Node3D,kit):
 	var junction:=Vector2(-18,-10)
 	var turn:=Vector2(-21,-7)
 	var approach:=Vector2(-23.5,-4)
-	pave(kit,[Vector2(-13,-10),junction,Vector2(-23.8,-10)])
-	pave(kit,[junction,turn,approach,Site.LANDING])
-	pave(kit,[Site.LANDING,STAGE_FORK,Vector2(-34,-6),Vector2(-36,-10)])
-	pave(kit,[STAGE_FORK,Vector2(-30,-2),Vector2(-32.69,-4.45)])
+	paths.append(PackedVector2Array([Vector2(-13,-10),junction,Vector2(-23.8,-10)]))
+	paths.append(PackedVector2Array([junction,turn,approach,Site.LANDING]))
+	paths.append(PackedVector2Array([Site.LANDING,STAGE_FORK,Vector2(-34,-6),Vector2(-36,-10)]))
+	paths.append(PackedVector2Array([STAGE_FORK,Vector2(-30,-2),Vector2(-32.69,-4.45)]))
+	for line in paths:pave(kit,line)
 	# Leave room for child0's turning circle, including the outside wheel.
 	var court:=Site.LANDING
 	var surface:=SurfaceTool.new()
@@ -34,6 +35,7 @@ func setup(w:Node3D,kit):
 			if j>0: ring.append_array([a*r,b*r,b*(r+1./3.)])
 			for v in ring:
 				var p:Vector2=court+v
+				surface.set_color(Color(clampf(-edge_distance(p)*2.5,0.,1.),1,1))
 				surface.add_vertex(w._ground_point(p.x,p.y,.055))
 	add_surface(kit,surface)
 	var body:=StaticBody3D.new()
@@ -67,13 +69,13 @@ func on_path(point:Vector2) -> bool:
 			if point.distance_squared_to(near_point)<1.45: return true
 	return false
 
-func pave(kit,points:Array):
-	paths.append(PackedVector2Array(points))
+func pave(kit,points:PackedVector2Array):
 	var surface:=SurfaceTool.new()
 	surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for corner in points:
 		for j in 20:
 			for v in [Vector2.ZERO,Vector2.from_angle(j*PI*.1)*.9,Vector2.from_angle((j+1)*PI*.1)*.9]:
+				surface.set_color(Color(clampf(-edge_distance(corner+v)*2.5,0.,1.),1,1))
 				surface.add_vertex(world._ground_point(corner.x+v.x,corner.y+v.y,.033))
 	for i in range(1,points.size()):
 		var a:Vector2=points[i-1]
@@ -88,13 +90,17 @@ func pave(kit,points:Array):
 				var u:=across*(strip-3)*WIDTH/6.
 				var v:=u+across*WIDTH/6.
 				for point in [p+u,p+v,q+u,q+u,p+v,q+v]:
+					surface.set_color(Color(clampf(-edge_distance(point)*2.5,0.,1.),1,1))
 					surface.add_vertex(world._ground_point(point.x,point.y,.038+.002*i))
-			for side in [-1,1]:
-				var offset:Vector2=across*WIDTH*.5*side
-				var m:=p+offset
-				var n:=q+offset
-				kit.bar(world._ground_point(m.x,m.y,.041),world._ground_point(n.x,n.y,.041),.066,Color("#978672"),"gravel")
 	add_surface(kit,surface)
+
+func edge_distance(point:Vector2)->float:
+	var d:=point.distance_to(Site.LANDING)-2.
+	for line in paths:
+		for i in range(1,line.size()):
+			var p:=Geometry2D.get_closest_point_to_segment(point,line[i-1],line[i])
+			d=minf(d,point.distance_to(p)-WIDTH*.5)
+	return d
 
 func track(id:String,points:Array):
 	var path:=Path3D.new()
