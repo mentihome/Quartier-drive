@@ -165,9 +165,9 @@ func reset_positions() -> void:
 	world.avatar.rotation.y=0.
 	world.player.velocity=Vector3.ZERO
 	cooldown=.5
-	# After a goal, give both sides the same bounded restart as on arrival
-	# at the tournament. The first step starts play immediately.
-	kickoff_left=KICKOFF_WAIT if squad and (not fixture.is_empty() or goals+cpu_goals>0) else 0.
+	# Give every 3v3 kick-off the same short reading time. Otherwise the
+	# home side can already lose possession while reading the controls.
+	kickoff_left=KICKOFF_WAIT if squad else 0.
 	if kickoff_left>0:
 		opponent.position=CENTER+Vector3(cpu_pos.x,.76,cpu_pos.y)
 		opponent.rotation.y=PI

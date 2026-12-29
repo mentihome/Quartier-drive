@@ -10,11 +10,10 @@ func run():
 	var f=game.football
 	var original:int=w.selected
 	for attack in 3:
-		if attack>0:
-			var seconds:float=f.timer
-			var opponent:Vector2=f.cpu_pos
-			await wait_ticks(38 if attack==1 else 68)
-			assert(f.kickoff_left>0. and f.timer==seconds and f.cpu_pos==opponent)
+		var seconds:float=f.timer
+		var opponent:Vector2=f.cpu_pos
+		await wait_ticks([55,38,68][attack])
+		assert(f.kickoff_left>0. and f.timer==seconds and f.cpu_pos==opponent)
 		if attack==1:
 			w.move_touch=Vector2.UP
 			await wait_ticks(30)
