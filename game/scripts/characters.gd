@@ -162,5 +162,14 @@ static func prepare_actor(model:Node3D,path:String,data:Dictionary) -> Node3D:
 
 static func animate(model: Node3D, clip: String, blend := 0.0) -> void:
 	var player: AnimationPlayer = model.get_meta(&"motion_player")
-	if player.has_animation(clip) and player.current_animation != clip:
-		player.play(clip, blend)
+	if player.current_animation == clip or not player.has_animation(clip):
+		return
+	# Both gaits put right support at phase zero and left support at half a
+	# cycle. Keep the supporting leg even when the two clips differ in length.
+	var phase := 0.
+	if blend > 0. and clip in ["Walk", "Run"] and player.current_animation in ["Walk", "Run"] \
+			and mobility(model) == "walk" and player.current_animation_length > 0.:
+		phase = fposmod(player.current_animation_position / player.current_animation_length, 1.)
+	player.play(clip, blend)
+	if phase > 0.:
+		player.seek(phase * player.current_animation_length)
