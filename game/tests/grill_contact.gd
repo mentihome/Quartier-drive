@@ -59,12 +59,16 @@ func _initialize():
 
 func check():
 	var lib=load("res://scripts/characters.gd")
-	for i in 6:
-		var actor=lib.public_actor("adult"+str(i))
-		assert(actor)
-		var sk=actor.find_children("*","Skeleton3D",true,false)[0]
-		assert(sk.find_bone("Tongs")>=0 and sk.find_bone("Wing")>=0)
-		check_actor(actor)
+	var residents:="--residents" in OS.get_cmdline_user_args()
+	for tier in ([2,1,0] if residents else [lib.quality]):
+		lib.quality=tier
+		for i in 6:
+			var actor=lib.public_actor("adult"+str(i))
+			assert(actor)
+			if residents:assert(actor.has_meta("resident"))
+			var sk=actor.find_children("*","Skeleton3D",true,false)[0]
+			assert(sk.find_bone("Tongs")>=0 and sk.find_bone("Wing")>=0)
+			check_actor(actor)
 	print("PASS sampled grill contact")
 	quit()
 
@@ -74,7 +78,7 @@ func check_actor(actor:Node3D):
 	var sk=actor.find_children("*","Skeleton3D",true,false)[0]
 	player.play("Grill")
 	player.advance(0)
-	var hand := Hand.new(sk, actor.find_child("Henley", true, false))
+	var hand := Hand.new(sk, actor.find_child("Resident" if actor.has_meta("resident") else "Henley", true, false))
 	var closest := INF
 	var furthest := 0.
 	var worst_angle := 0.

@@ -45,7 +45,7 @@ func setup(w,k):
 	drop.size=Vector3(.011,.25,.011)
 	drop.material=kit.material("lime",Color("#afc6cd"))
 	rain.mesh=drop
-	set_quality(0 if OS.has_feature("mobile") else (2 if RenderingServer.get_current_rendering_method()=="forward_plus" else 1))
+	set_quality(0 if OS.has_feature("mobile") or OS.has_feature("web") else (2 if RenderingServer.get_current_rendering_method()=="forward_plus" else 1))
 
 func set_quality(level:int):
 	preset=clampi(level,0,2)

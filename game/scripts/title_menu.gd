@@ -102,7 +102,7 @@ func setup(owner_world:Node3D,buttons:Control):
 	progress.clip_text=true
 	progress.size.x=474
 	progress.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
-	enter=_action(screen,"Quartier betreten    →",Vector2(0,389),Vector2(474,66),world._start_play,25,true)
+	enter=_action(screen,_entry_caption(false),Vector2(0,389),Vector2(474,66),world._start_play,25,true)
 	for i in 4:
 		var titles:=["Neues Spiel","Spielstände","Aufträge & Karte","Musikbibliothek"]
 		_action(screen,titles[i],Vector2((i%2)*242,463+floori(i/2.)*55),Vector2(232,47),open.bind(["new","saves","guide","songs"][i]),18)
@@ -116,6 +116,10 @@ func setup(owner_world:Node3D,buttons:Control):
 	var source:="© OpenStreetMap contributors  ·  © swisstopo" if world.map_data.has("sources") else "Fiktive Testkarte"
 	_text(screen,source,644,14,SOFT)
 	visibility_changed.connect(sync)
+
+func _entry_caption(saved:bool) -> String:
+	# The built-in Web typeface has no right arrow on a clean browser.
+	return ("Weiterspielen" if saved else "Quartier betreten")+("" if OS.has_feature("web") else "    →")
 
 func _text(parent:Control,words:String,y:float,pt:int,ink:Color,bold:=false) -> Label:
 	var label:=Label.new()
@@ -254,7 +258,7 @@ func sync():
 			if not panel:leave.move_to_front()
 			leave.text="Speichern & Beenden" if world.started else "Spiel beenden"
 			var saved:=not Saves.restore().is_empty() or not Saves.legacy().is_empty()
-			enter.text="Weiterspielen    →" if saved else "Quartier betreten    →"
+			enter.text=_entry_caption(saved)
 			enter.disabled=Saves.active_slot()<0
 			progress.text=world.life.summer.prompt() if saved else "Dein Sommer beginnt mit einem Brief am Zaun."
 			if enter.disabled:progress.text="Bitte wähle einen Spielstand aus."

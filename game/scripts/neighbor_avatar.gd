@@ -468,10 +468,33 @@ func sync_kit(life):
 		var tint:=Color("#e4b342") if life.summer.state.strip=="Gold" else Color("#267bd3")
 		model.get_meta("jersey").set_shader_parameter("team_tint",tint if uniform_on else Color.TRANSPARENT)
 
+# Only thin out pose sampling. Navigation, interactions, speech, field
+# actors and the player keep their usual update cadence.
+var pose_delta:=0.
+var sparse_pose:=false
+
+func _sample_bystander(dt:float):
+	if controlled or visiting or not field_role.is_empty() or not model.has_meta("resident"):return
+	var eye:=get_viewport().get_camera_3d()
+	var far:bool=eye and eye==world.camera and not world.life.dialog_open and staged_clip.is_empty() \
+			and global_position.distance_squared_to(eye.global_position)>(196. if sparse_pose else 289.)
+	if far!=sparse_pose:
+		sparse_pose=far
+		if not far and pose_delta>0.:
+			motion.advance(pose_delta)
+			pose_delta=0.
+		motion.callback_mode_process=AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_MANUAL if far else AnimationMixer.ANIMATION_CALLBACK_MODE_PROCESS_IDLE
+	if far:
+		pose_delta+=dt
+		if pose_delta>=1./12.:
+			motion.advance(pose_delta)
+			pose_delta=0.
+
 func _process(delta:float) -> void:
 	if not model or not is_instance_valid(world.life):return
 	motion.active=is_visible_in_tree() and world.playing
 	if not motion.active:return
+	_sample_bystander(delta)
 	_update_shadows()
 	var life=world.life
 	sync_kit(life)

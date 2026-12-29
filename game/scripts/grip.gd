@@ -6,6 +6,8 @@ var contacts := {}
 var rings := {}
 var motion: AnimationPlayer
 var grate_y := -INF
+## Fitted palm clearance in the tong frame, metres along X and Z.
+var tong_adjust:=Vector2.ZERO
 var steer := 0.
 var steering := 0.
 var sweep := 0.
@@ -73,7 +75,7 @@ func _process_modification() -> void:
 				# The palm sits outside both rails. Follow the narrower
 				# cross section by 3 mm as the tool turns.
 				var turn := tool.basis.x.normalized().x
-				anchor += tong * Vector3(.023, .009, .047 + .003 * turn * turn)
+				anchor += tong * Vector3(.023+tong_adjust.x, .009, .047 + tong_adjust.y + .003 * turn * turn)
 			targets={".R":sk.to_global(anchor)}
 			weight=smoothstep(.85,1.,tool.basis.get_scale().y)
 			var wing:=sk.find_bone("Wing")

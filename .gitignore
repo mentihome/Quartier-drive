@@ -17,3 +17,7 @@ game/private/
 *.aab
 *.blend
 *.glb
+
+# Locally baked fictional cast profiles
+game/cast/population/
+/tools/characters/population/node_modules/
