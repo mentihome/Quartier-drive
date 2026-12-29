@@ -20,7 +20,7 @@ with ZipFile(argv[1]) as apk:
     paths = {PurePosixPath(name.lower()) for name in apk.namelist() if name.startswith("assets/")}
     roster = {f"assets/cast/{role}{i}.res" for role, count in
               [("adult", 6), ("child", 6), ("guest", 3)] for i in range(count)}
-    if {str(path) for path in paths if path.parent == PurePosixPath("assets/cast")} != roster:
+    if {str(path) for path in paths if PurePosixPath("assets/cast") in path.parents} != roster:
         raise SystemExit("Missing or unexpected cast resource")
     public = {"assets/world/mission_registry.json", "assets/world/quartier.json", "assets/world/dialogue.json"}
     if {str(path) for path in paths if path.suffix==".json"} != public:
@@ -29,7 +29,7 @@ with ZipFile(argv[1]) as apk:
         if any(part.startswith(("private", "neighbors.", "summer_v2.")) or
                part in {"atelier", "tests", "references", "speech"} for part in path.parts):
             raise SystemExit("Local or test data in APK")
-        if path.name.startswith(("m01.", "c10.")) and ".wav" in path.name:
+        if path.name.startswith(("m01.", "c10.", "c16.")) and ".wav" in path.name:
             raise SystemExit("Unexpected dialogue recording in APK")
         if path.suffix in {".keystore", ".jks", ".pem", ".key", ".blend", ".glb"}:
             raise SystemExit("Unexpected key or model in APK")

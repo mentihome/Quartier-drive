@@ -10,9 +10,9 @@ import sys
 from zipfile import ZipFile
 
 if __package__:
-    from .stamp_export import RESOURCE, revision
+    from .stamp_export import PUBLIC_CAST, RESOURCE, revision, verify_public_cast
 else:
-    from stamp_export import RESOURCE, revision
+    from stamp_export import PUBLIC_CAST, RESOURCE, revision, verify_public_cast
 
 
 NOTICES = ("world/DATA-LICENSE.md", "world/oak/EZ-Tree-LICENSE.txt", "world/oak/SOURCES.md")
@@ -48,7 +48,8 @@ def verify_stamp(apk, desktop, content):
 
 
 def manifest(apk, desktop):
-    verify_resources(apk, desktop, NOTICES + PUBLIC_DATA)
+    verify_public_cast()
+    verify_resources(apk, desktop, NOTICES + PUBLIC_DATA + PUBLIC_CAST)
     sdk = Path(os.environ["ANDROID_HOME"]) / "build-tools/36.1.0"
     package = output(sdk / "aapt", "dump", "badging", apk).splitlines()[0]
     identity = dict(re.findall(r"\b(name|versionCode|versionName)='([^']+)'", package))
