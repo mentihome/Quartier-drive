@@ -2,7 +2,7 @@
 
 ## Aktueller Kandidat [#21](https://github.com/mentihome/Quartier-drive/pull/21)
 
-- **[Gärten und Hangweg](docs/GARTENWEG_050.md)** – Neun GLBs aus #32, aktualisierte Häuser und fünf Aktionen. 20 zusätzliche Anläufe, schmaler Grasweg in beide Richtungen, neun alte Speicherpositionen und die Gartenrunde auf zwei Breiten geprüft. Gartenaktionen bleiben sitzungsgebunden. Griffanimationen und die Abnahme auf realen Geräten sind offen.
+- **[Gärten und Hangweg](docs/GARTENWEG_050.md)** – Neun GLBs aus #32, aktualisierte Häuser und fünf Aktionen. 20 zusätzliche Anläufe, schmaler Grasweg in beide Richtungen, neun alte Speicherpositionen und die Gartenrunde auf zwei Breiten geprüft. Gartenaktionen bleiben sitzungsgebunden. Die Sohlenhöhe am Garagenhof berücksichtigt jetzt die sichtbare Fläche. 20 Messpunkte und der Gang zu den Toren wurden in Godot geprüft. Griffanimationen und die Abnahme auf realen Geräten sind offen.
 
 - **[Garage-Cup in M05](docs/review/garage-cup-050/README.md)** – Vier Tore mit dem Trottinett, Zeitentafel und Rollgeräusch. Absteigen, Grenze der Wiese, Pause, Wechsel der Figur, Neustart vor dem Ziel und einmalige Auszahlung im Godot-Test geprüft. Die Richtungshilfe folgt der Fahrt auch bei einem Seitenblick. Nach M05 verschwinden die zwei letzten Fahnen. Der Sammelplatz für M19 bleibt erhalten. Das Trottinett ist auf den betreuten Parcours begrenzt.
 

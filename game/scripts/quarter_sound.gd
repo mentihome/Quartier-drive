@@ -138,7 +138,7 @@ func surface(position:Vector3)->String:
 		if absf(d.x)<=2.5 and absf(d.z)<=1.8:return "planks"
 		if absf(d.x)<=steps.WIDTH*.5 and d.z>=steps.FIRST-steps.RUN*.5 and d.z< -1.8:return "planks"
 	var p:=Vector2(position.x,position.z)
-	if world.detail.corridor.on_path(p):return "asphalt"
+	if world.detail.corridor.on_path(p) or is_finite(world.detail.arrival.surface_y(position)):return "asphalt"
 	for road in world.map_data.get("roads",[]):
 		for i in range(1,road.points.size()):
 			var a=road.points[i-1]

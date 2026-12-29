@@ -20,6 +20,7 @@ var solids:=preload("res://scripts/festival_solids.gd").new()
 var corridor:=preload("res://world/summer/corridor.gd").new()
 var gardens:=preload("res://world/homes/gardens.gd").new()
 var dressing:=preload("res://world/summer/festival.gd").new()
+var arrival:=preload("res://world/summer/arrival.gd").new()
 var lane_centers:Dictionary={}
 var workshop_threshold:=Vector3.INF
 var arena_visuals
@@ -228,7 +229,7 @@ func forecourt(y:float):
 	label.rotation.y=-PI/2
 	label.font_size=142
 	kit.add_child(label)
-	preload("res://world/summer/arrival.gd").new().build(world,kit,y)
+	arrival.build(world,kit,y)
 	for i in 5:
 		var z:float=-84.2+i*3.55
 		var a:=Vector3(-.64,y,z)

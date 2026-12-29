@@ -5,6 +5,17 @@ var k
 var hinges:Dictionary={}
 const ALLOY:=Color("#afb1ad")
 
+# A single copy of the drawn apron and curved junction serves shoes, shadows
+# and footfalls. These surfaces sit above the original terrain collider.
+var asphalt:TriangleMesh
+var bounds:AABB
+
+func surface_y(p:Vector3)->float:
+	if not asphalt or p.x<bounds.position.x or p.x>bounds.end.x or p.z<bounds.position.z or p.z>bounds.end.z:
+		return -INF
+	var hit:=asphalt.intersect_segment(Vector3(p.x,bounds.end.y+.1,p.z),Vector3(p.x,bounds.position.y-.1,p.z))
+	return -INF if hit.is_empty() else hit.position.y
+
 func build(world,kit,level:float):
 	w=world
 	k=kit
@@ -46,6 +57,8 @@ func build(world,kit,level:float):
 	paving.generate_normals()
 	var pad:=MeshInstance3D.new()
 	pad.mesh=paving.commit()
+	bounds=pad.mesh.get_aabb()
+	asphalt=pad.mesh.generate_triangle_mesh()
 	pad.material_override=k.material("gravel",Color("#686562"))
 	pad.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	k.add_child(pad)

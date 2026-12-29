@@ -2,13 +2,16 @@ extends RefCounted
 # The 0.4 street surface has no collision and spans two triangles per segment.
 # Only move the visual mesh, leaving the shared physics and save positions alone.
 const CELL := 10.
+const Arrival = preload("res://world/summer/arrival.gd")
 var cells := {}
+var arrival: Arrival
 var paving: TriangleMesh
 var paving_bounds: Rect2
 
 func _init(world) -> void:
 	# The gravel and landing are above the terrain collider. Share one
 	# acceleration structure over their rendered triangles across the cast.
+	arrival = world.detail.arrival
 	var faces := PackedVector3Array()
 	for path in world.detail.corridor.footpaths:
 		faces.append_array(path.global_transform * path.mesh.get_faces())
@@ -44,7 +47,7 @@ func _key(point:Vector2) -> Vector2i:
 
 func lift(position:Vector3,foot:float) -> float:
 	var point:=Vector2(position.x,position.z)
-	var top:=foot
+	var top:=maxf(foot,arrival.surface_y(position))
 	for segment in cells.get(_key(point),[]):
 		var offset:Vector2=point-segment[0]
 		var u:=offset.dot(segment[1])

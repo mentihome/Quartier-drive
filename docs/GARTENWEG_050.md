@@ -40,6 +40,22 @@ baden sind noch offen.
   Die breitere Kapsel ersetzt keine Prüfung von Gefälle und Wendekreis mit
   dem steuerbaren Rollstuhl.
 
+## Bodenkontakt am Garagenhof
+
+Auf der Rückansicht in 5756a6d verschwanden die Schuhe im sichtbaren
+Asphalt. Vor dem letzten Tor liegen zwischen dem Gelände und dem Belag
+16,8 cm. Für den Belag fehlte die Abfrage in der Höhenberechnung der Figuren.
+
+Jetzt nutzen Figuren, Sohlen und Kontaktschatten die Dreiecke aus dem
+sichtbaren Garagenhof samt Strassenkurve. Wo sich Flächen überlappen, gilt
+die höhere. Auf dem Belag greift das vorhandene Schrittgeräusch für Asphalt.
+Die Physik des Spielers und die gespeicherten Koordinaten bleiben unverändert.
+
+[garage_floor.gd](../game/tests/garage_floor.gd) prüft 20 Punkte, die
+Überlappung mit der bisherigen Strasse, die Wiese daneben und den Weg
+auf die Tore zu. Der Test erfasst die Höhe des Modells und der Spielerkapsel.
+Einzelne Zehenspitzen während des gesamten Schritts sind damit nicht vermessen.
+
 ## Wiederholen
 
 Unter Linux mit Godot 4.8 im Projektstamm. Die reguläre Prüfreihe verwendet
