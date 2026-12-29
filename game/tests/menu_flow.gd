@@ -58,6 +58,16 @@ func run():
 	await menu_ready()
 	assert(w.music.stream==null and w.selected==0 and w.menu.visible and not w.playing)
 	assert(w.menu.enter.text.begins_with("Quartier betreten"))
+	# Before the first pause the cast viewport used to intercept this click.
+	if folder.is_empty():
+		assert(w.menu.has_node("CastPreview") and not w.menu.panel)
+		click(w.menu.leave)
+		await wait_frames(2)
+		assert(w.menu.panel and w.menu.panel.confirm_exit.is_visible_in_tree() and not w.quitting)
+		click(w.menu.panel.back)
+		await wait_frames(2)
+		assert(not w.menu.panel and not w.playing and not w.started)
+		print("FIRST EXIT BUTTON PASS")
 	assert(w.menu.identify("NEIGHBORS@"+"ab".repeat(20)+"\n").ends_with("abababab"))
 	for invalid in ["", "NEIGHBORS@oops", "NEIGHBORS@-"+"a".repeat(39), "a".repeat(40), "NEIGHBORS@"+"p".repeat(40)]:
 		assert(w.menu.identify(invalid).ends_with("lokal"))

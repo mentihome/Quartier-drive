@@ -21,6 +21,7 @@ var profile:=-1
 var resume:=false
 var save_failed:=false
 var leave:Button
+var pointer_exit:=false
 var gameplay_lod:=1.
 var label_layers:Dictionary={}
 var shortcuts:Control
@@ -193,6 +194,12 @@ func save_options()->bool:
 	config.set_value("speech","enabled",world.speech.enabled)
 	return config.save(PREFS)==OK
 
+# Characters bind after the first menu layout. Keep their draggable
+# viewport below the exit button and any panel that is already open.
+func attach_preview(preview:Control):
+	add_child(preview)
+	move_child(preview,leave.get_index())
+
 func open(section:String):
 	if panel or Saves.benchmark or world.quitting:return
 	if save_failed and section in ["new","saves"]:
@@ -201,6 +208,10 @@ func open(section:String):
 	panel=Panels.new()
 	add_child(panel)
 	panel.setup(self,section)
+	# A click gives the button focus before opening the panel. Do not turn
+	# the next Enter into another exit request after a pointer cancellation.
+	if section=="exit" and pointer_exit and panel.previous==leave:panel.previous=null
+	pointer_exit=false
 
 func close_panel():
 	if not panel:return
@@ -216,7 +227,11 @@ func back():
 	elif resume and not enter.disabled:enter.pressed.emit()
 
 func _input(event:InputEvent):
-	if not is_visible_in_tree() or not event is InputEventKey or not event.pressed or event.echo:return
+	if not is_visible_in_tree():return
+	if not panel and (event is InputEventMouseButton or event is InputEventScreenTouch) and event.pressed:
+		pointer_exit=leave.get_global_rect().has_point(event.position)
+	if not event is InputEventKey or not event.pressed or event.echo:return
+	pointer_exit=false
 	if event.keycode==KEY_ESCAPE:
 		back()
 		get_viewport().set_input_as_handled()

@@ -207,7 +207,7 @@ func _bind() -> void:
 		if not panel:
 			panel=Preview.new()
 			panel.world=world
-			world.menu.add_child(panel)
+			world.menu.attach_preview(panel)
 		panel.select(role)
 	else:
 		for npc in world.npcs:
