@@ -12,8 +12,12 @@ func run():
 	assert(prefs.save("user://summer_options.cfg")==OK)
 	await start()
 	await process_frame
-	if not w.ambience.playing:w.ambience.play()
+	await process_frame
 	var mix=w.sound
+	# Test the same driver policy as main.gd. Starting an Ogg stream by hand on
+	# a dummy driver can leave a playback pending when fixed-step tests quit.
+	var bed:bool=DisplayServer.get_name()!="headless"
+	assert(w.ambience.playing==bed)
 	assert(mix.levels==[65,32,100,100] and w.menu.volumes==mix.levels)
 	assert(AudioServer.get_bus_effect(0,0) is AudioEffectHardLimiter)
 	assert(w.music.bus==&"Musik" and game.activity.audio.player.bus==w.music.bus)
@@ -91,13 +95,19 @@ func run():
 	assert(not mix.sizzling and not mix.kettle.playing)
 	w._open_menu()
 	for source in mix.get_children():assert(not source.playing)
-	assert(not mix.live and w.ambience.stream_paused)
+	assert(not mix.live)
+	if bed:assert(w.ambience.stream_paused)
+	else:assert(not w.ambience.playing)
 	w._start_play()
 	await process_frame
 	await process_frame
-	assert(mix.live and not w.ambience.stream_paused)
+	assert(mix.live and w.ambience.playing==bed and not w.ambience.stream_paused)
 	print("QUARTER SOUND PASS · buses, legacy prefs, day/night, steps, 3v3, grill, resume ",events)
-	w.ambience.stop()
+	if bed:
+		w.ambience.stop()
+		w._open_menu()
+		var until:=Time.get_ticks_msec()+250
+		while Time.get_ticks_msec()<until:await process_frame
 	w.queue_free()
 	await process_frame
 	quit()

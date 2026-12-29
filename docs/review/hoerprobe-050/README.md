@@ -50,3 +50,25 @@ Die zweite Runde stellt die Terrasse, den Glacewagen, den Hängesessel und den
 Salbei in der bestehenden Welt dar. Der Integrationstest fand beide Terrassen,
 die zwei Wagenteile, das Polster und 24 Salbeigruppen. Die alten Kollisionen,
 Figuren-IDs, Speicherformate und Missionsschritte bleiben erhalten.
+
+## Vergleich der exportierten Welten
+
+[Vorher · aba053b](https://github.com/mentihome/Quartier-drive/commit/aba053bf3dc583c1b36cfcf530a6fb79e34f0ea4) und [nachher · a199986](https://github.com/mentihome/Quartier-drive/commit/a199986617243c5c455c3348dabc2fe0370d7e33). Jeweils alle Spieldateien aus dem Verzeichnis `assets` der lokal geprüften APK, byteweise abgeglichen und über Godot 4.8 unter Linux geladen. M15 um 19 Uhr mit aufgebauter Bühne, 960 × 540, GL Compatibility auf llvmpipe. Die 13 Kameratransformationen aus [material_views.gd](../../../tools/material_views.gd) stimmen paarweise überein. Die Bilder sind unveränderte Godot-JPEGs. Für den Vergleich sind die Kameras fest, die Welt läuft weiter. Der Treiber konvertierte ETC2-Texturen für die Anzeige in RGBA8. Diese Bilder prüfen die Geometrie und die Einbindung, die Laufzeit auf dem Telefon bleibt offen.
+
+| Ansicht | Profil | aba053b | a199986 | Zeichenaufrufe vorher → nachher | Primitive vorher → nachher |
+| --- | --- | --- | --- | --- | --- |
+| Glacewagen | Hoch | [Vorher](aba053b/glace2.jpg) | [Nachher](a199986/glace2.jpg) | 815 → 823 | 1339420 → 1359088 |
+| Festbaum | Hoch | [Vorher](aba053b/baum2.jpg) | [Nachher](a199986/baum2.jpg) | 772 → 774 | 1765259 → 1798791 |
+| Hängesessel | Hoch | [Vorher](aba053b/sitz2.jpg) | [Nachher](a199986/sitz2.jpg) | 670 → 660 | 1013196 → 1030724 |
+| Salbeibeet | Hoch | [Vorher](aba053b/garten2.jpg) | [Nachher](a199986/garten2.jpg) | 571 → 561 | 818522 → 836658 |
+| Terrasse | Hoch | [Vorher](aba053b/haus2.jpg) | [Nachher](a199986/haus2.jpg) | 366 → 369 | 292587 → 296955 |
+| Garage | Hoch | [Vorher](aba053b/garage2.jpg) | [Nachher](a199986/garage2.jpg) | 728 → 729 | 1166442 → 1166734 |
+| Grill | Hoch | [Vorher](aba053b/grill2.jpg) | [Nachher](a199986/grill2.jpg) | 801 → 798 | 1775783 → 1807987 |
+| Bühne | Hoch | [Vorher](aba053b/buehne2.jpg) | [Nachher](a199986/buehne2.jpg) | 553 → 545 | 802599 → 812079 |
+| Heimtor | Hoch | [Vorher](aba053b/tor2.jpg) | [Nachher](a199986/tor2.jpg) | 932 → 931 | 1428555 → 1433527 |
+| Glacewagen | Mobil | [Vorher](aba053b/glace0.jpg) | [Nachher](a199986/glace0.jpg) | 347 → 349 | 376796 → 379204 |
+| Hängesessel | Mobil | [Vorher](aba053b/sitz0.jpg) | [Nachher](a199986/sitz0.jpg) | 331 → 332 | 309017 → 309337 |
+| Salbeibeet | Mobil | [Vorher](aba053b/garten0.jpg) | [Nachher](a199986/garten0.jpg) | 202 → 204 | 189475 → 189971 |
+| Terrasse | Mobil | [Vorher](aba053b/haus0.jpg) | [Nachher](a199986/haus0.jpg) | 230 → 232 | 89920 → 91608 |
+
+Die zusätzlichen Details kosten Geometrie. Sichtweite und Detailstufe sind besonders am Glacewagen und im Garten auf echter Hardware zu prüfen. Die Zähler sind Momentwerte je Ansicht.
