@@ -1,0 +1,54 @@
+extends "res://tests/world_corridor.gd"
+
+# Compare only public fixtures in the running M15 world.
+func run():
+	var path:=OS.get_environment("MODEL_VIEWS")
+	assert(DirAccess.dir_exists_absolute(path) and not FileAccess.file_exists("res://world/private_profiles.json"))
+	assert(not OS.get_environment("XDG_DATA_HOME").is_empty())
+	RenderingServer.render_loop_enabled=false
+	await start()
+	summer.film.finish()
+	w.ambience.stop()
+	summer.state.step=32
+	summer.state.minutes=1140
+	summer.state.choices["M12-build"]="Grosse Bühne"
+	summer.state.choices["M14-game"]="band"
+	summer.refresh()
+	w.detail.weather.mode=1
+	w.detail.market.dock_cart(false)
+	for layer in w.find_children("*","CanvasLayer",true,false):layer.hide()
+	for label in w.find_children("*","Label3D",true,false):
+		if not w.detail.kit.is_ancestor_of(label):label.hide()
+	var cam:=Camera3D.new()
+	w.add_child(cam)
+	cam.current=true
+	cam.fov=49.
+	var poses:=[
+		["haus",Vector3(-2.4,1.83,12.2),Vector3(-2.05,1.98,19.2)],
+		["glace",w._ground_point(-2.45,12.65,1.54),w._ground_point(-1,10,1.22)],
+		["sitz",w._ground_point(-26.65,-8.1,1.43),w._ground_point(-29.25,-8.75,1.09)],
+		["garten",w._ground_point(-28.18,-6.51,1.22),w._ground_point(-29.28,-8.01,.59)],
+		["baum",w._ground_point(-30.4,-13.2,1.39),w._ground_point(-25,-10,2.5)],
+		["grill",w._ground_point(-30.25,-13.67,1.65),w._ground_point(-28,-12,.77)],
+		["buehne",w._ground_point(-27,-5.5,1.56),w._ground_point(-31,1,1.55)],
+		["tor",w._ground_point(-49,1,1.6),w._ground_point(-45,-10,.91)],
+		["garage",Vector3(-17,4,-70),Vector3(-4,2,-79)]]
+	for level in [2,0]:
+		w.detail.weather.set_quality(level)
+		for pose in poses:
+			if "pc-study" in OS.get_cmdline_user_args() and (level==0 or pose[0] not in ["haus","glace","sitz","garten"]):continue
+			if level==0 and pose[0] not in ["glace","garten","haus","sitz"]:continue
+			summer.state.minutes=1140
+			summer.seconds=0
+			w.detail.weather.update_sky(1140,summer.state.day)
+			cam.position=pose[1]
+			cam.look_at(pose[2])
+			RenderingServer.render_loop_enabled=true
+			for i in 2:await RenderingServer.frame_post_draw
+			print("VIEW ",pose[0],level," ",cam.global_transform," cost ",RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)," ",RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME))
+			assert(root.get_texture().get_image().save_jpg(path.path_join(pose[0]+str(level)+".jpg"),.96)==OK)
+			RenderingServer.render_loop_enabled=false
+	w.queue_free()
+	for i in 3:await process_frame
+	print("MODEL VIEWS PASS")
+	quit()

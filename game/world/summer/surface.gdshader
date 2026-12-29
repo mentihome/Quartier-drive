@@ -61,6 +61,13 @@ void fragment(){
 		float verge = smoothstep(32.,65.,length(p.xz+vec2(9.,20.)));
 		float stripe = smoothstep(-.22,.22,sin((p.z+p.x*.3)*2.55));
 		base *= mix(.88+stripe*.12,1.,verge) * (.61+.54*patch);
+		// Short directional mowing bands and blended wear at the home goal mouths.
+		vec2 field_pos=abs(p.xz-vec2(-45.,-10.));
+		float pitch=1.-smoothstep(-.1,.6,max(field_pos.x-7.,field_pos.y-11.));
+		float goal=1.-smoothstep(.4,3.2,length((field_pos-vec2(0.,10.5))*vec2(.7,1.2)));
+		float worn=goal*smoothstep(.28,.72,soil.r+.32*grain.g);
+		base*=1.+pitch*.09*sin(p.z*1.72+.16*patch);
+		base=mix(base,vec3(.33,.23,.11),pitch*worn*.62);
 		float tree = length(p.xz-vec2(-25.,-10.));
 		base *= mix(.48,1.,smoothstep(.35,2.4,tree));
 		base *= mix(1.,.96,smoothstep(32.,110.,length(p.xz)));

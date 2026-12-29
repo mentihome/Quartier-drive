@@ -116,6 +116,7 @@ func run():
 		if batch[2]=="StageOak": trusses+=batch[0].multimesh.instance_count
 	assert(trusses==1)
 	check_dusk(w)
+	check_studies(w)
 	var counts:={}
 	for batch in kit.batches:
 		var part:String=batch[2]
@@ -314,3 +315,35 @@ func check_dusk(w):
 			print("ROOTS ",level," ",roots)
 			assert(roots>=8)
 	print("DUSK PASS ",counts)
+
+func check_studies(w):
+	var kit=w.detail.kit
+	var market=w.detail.market
+	var previous:int=kit.quality
+	var at_market:bool=market.cart_at_market
+	var totals:={}
+	var movable:=[]
+	for batch in kit.batches:
+		var key:String=batch[2]
+		if key not in ["Sage","CartTrim","CartRose","Linen","Porch"]:continue
+		var item:MultiMeshInstance3D=batch[0]
+		var mesh:=item.multimesh.mesh
+		assert(mesh.get_surface_count()==1)
+		var arrays:=mesh.surface_get_arrays(0)
+		assert(arrays[Mesh.ARRAY_TEX_UV]!=null and arrays[Mesh.ARRAY_COLOR]!=null)
+		totals[key]=totals.get(key,0)+item.multimesh.instance_count
+		if key.begins_with("Cart"):
+			assert(item in market.cart_parts)
+			movable.append([item,item.transform])
+	assert(totals=={"Sage":24,"CartRose":1,"CartTrim":1,"Linen":1,"Porch":2})
+	market.dock_cart(not at_market)
+	for entry in movable:assert(not entry[0].transform.is_equal_approx(entry[1]))
+	market.dock_cart(at_market)
+	for entry in movable:assert(entry[0].transform.origin.distance_to(entry[1].origin)<.001)
+	for quality in [2,0,1]:
+		kit.set_quality(quality)
+		for batch in kit.batches:
+			if batch[2] in ["SeatOchre","SeatLinen"]:assert(batch[0].visible==(quality==0))
+			if batch[2] in ["Linen","Sage","CartRose"]:assert(batch[0].visible==(quality>0))
+	kit.set_quality(previous)
+	print("CRAFT PASS ",totals)

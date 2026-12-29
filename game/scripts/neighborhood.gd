@@ -238,7 +238,7 @@ func forecourt(y:float):
 		kit.piece(mid,Vector3(.092,2.2,3.26),STEEL)
 		for j in 18:
 			var board:=mid+Vector3(-.064,0,(j-8.5)*.174)
-			kit.piece(board,Vector3(.055,2.09,.168),stain.darkened(.12*absf(sin(j*27.+i))),"timber")
+			kit.piece(board,Vector3(.055,2.09,.168),stain.darkened(.12*absf(sin(j*27.+i))),"garage_fir")
 		kit.piece(mid+Vector3(-.035,1.17,0),Vector3(.20,.21,3.35),Color("#bab4a6"),"lime")
 		kit.piece(a+Vector3(.11,-.15,1.78),Vector3(.28,.42,3.61),STEEL)
 		for side in [-1,1]:

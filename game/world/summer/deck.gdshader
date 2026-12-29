@@ -37,7 +37,7 @@ void fragment(){
 	}
 	ALBEDO=timber*shade*ao*(OUTPUT_IS_SRGB?vec3(.93,1.,1.04):vec3(1.36,1.54,1.65));
 	// Polished fibres on exposed treads, darker and rougher in the seams.
-	float wear=smoothstep(.25,.64,timber.r)*max(NORMAL.y,0.);
+	float wear=smoothstep(.25,.64,timber.r)*max((INV_VIEW_MATRIX*vec4(NORMAL,0.)).y,0.);
 	float seam=smoothstep(.37,.46,abs(fract(grain.x*8.)-.5));
 	ALBEDO*=1.-.29*seam+.08*wear;
 	ROUGHNESS=clamp(data.a+.09*seam-.07*wear,.42,.9);
