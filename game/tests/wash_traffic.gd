@@ -1,4 +1,4 @@
-extends "res://tests/ice_walk.gd"
+extends "res://tests/wash_walk.gd"
 ## Stage the obstruction, then use the regular PC and touch driver against
 ## the actual parking space. No extra physics world or duplicated car.
 func run():
@@ -9,7 +9,7 @@ func run():
 	g=w.life
 	practice=g.orchard
 	if g.summer.film.scene_id!="":g.summer.film.finish()
-	var job=g.wash
+	job=g.wash
 	var car=job.car
 	var bay:Vector3=w.detail.market.anchors["market/wash/car"].global_position
 	var slot:int=w.session_slot
@@ -73,6 +73,4 @@ func run():
 		assert(not g.Saves.valid(corrupt))
 	assert(g.Saves.valid(before))
 	print("WASH TRAFFIC PASS · four impacts, sign, second garage, N03, switch, interrupted wash, invalid receipts")
-	w.queue_free()
-	for i in 8:await process_frame
-	quit()
+	await finish_wash()

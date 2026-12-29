@@ -164,6 +164,19 @@ func run():
 			quit(2)
 			return
 	print("CAR WASH PASS ",car_test," ",data.car_wash," ",data.wallet," ",Engine.get_process_frames())
+	await finish_wash()
+
+func finish_wash():
+	# Like the ice cart, the water and tyre loops use a real-time mixer.
+	# Even 24 fixed-rate frames can finish before the next mix on CI.
+	var wash=w.life.wash
+	var channels:=[w.ambience,wash.car.tyres]
+	if wash.lance:channels.append(wash.lance.sound)
+	for sound in channels:
+		sound.stop()
+		sound.stream=null
 	w.queue_free()
-	for i in 24:await process_frame
+	for frame in 24:
+		await process_frame
+		OS.delay_msec(10)
 	quit()
