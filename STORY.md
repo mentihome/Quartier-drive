@@ -1,6 +1,6 @@
 # NEIGHBORS – Der Sommer, der alles verändert
 
-## M05 · Garage-Cup
+## M05 · [Garage-Cup](docs/review/garage-cup-050/README.md)
 
 Nach dem Training steht der Parcours auf der Wiese offen. Zu Fuss die drei Fahnen bestätigen oder mit dem Trottinett durch vier Tore fahren. Das nächste Tor ist goldgelb. Die Zeitentafel im Vereinslog zeigt nach der Fahrt alle vier Zwischenzeiten. Wer die Richtzeit von acht Sekunden verpasst, kommt trotzdem zum Derby. Beim ersten Abschluss gibt es 10 QF für die aktive Figur, 5 QF für den FC und 10 Ruf.
 
