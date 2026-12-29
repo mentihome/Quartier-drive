@@ -27,6 +27,7 @@ var exchange:=0.
 var meeting:=false
 var centre:=Vector3.ZERO
 var restoring:=false
+var sign_cut:=0.
 
 func setup(game):
 	g=game
@@ -58,9 +59,11 @@ func setup(game):
 	control.pressed.connect(action)
 	control.hide()
 	exposure.resize(Order.CELLS)
-	var row:=Order.read(g)
-	car.display(false)
-	restoring=not row.is_empty()
+	# Keep both original parking obstacles even before the first order.
+	# Wait for clear ground when an interrupted drive saved someone in the bay.
+	restoring=w.player.position.distance_to(car.destination)<3.1
+	car.display(not restoring)
+	car.coat(Order.read(g).get("clean",Order.CLEAN))
 
 func position2()->Vector2:
 	return Vector2(w.player.position.x,w.player.position.z)
@@ -153,6 +156,9 @@ func start_drive():
 		return
 	if not Order.accept(g):return
 	if guest.actor:guest.dismiss()
+	# Frame the sign if the player was looking at the bay when booking.
+	# The replacement car enters from the road outside the shot.
+	sign_cut=.94 if w.camera.is_position_in_frustum(car.position) else 0.
 	car.left=car.LANE
 	car.transform=car.pose_at(car.left)
 	car.display(true)
@@ -174,7 +180,6 @@ func _physics_process(dt:float):
 		# A player may have saved in the still empty bay during the approach.
 		if not car.clear_at(car.pose_at(0.)):return
 		car.display(true)
-		car.coat(Order.read(g).clean)
 		restoring=false
 	if collecting:start_drive()
 	if not w.playing or g.dialog_open:return
@@ -279,6 +284,13 @@ func aim(dt:float):
 		g.notify("Sauber! Hol deinen Lohn am blauen Punkt beim Schild ab.")
 
 func camera(dt:float):
+	if sign_cut>0.:
+		sign_cut=maxf(0.,sign_cut-dt)
+		if free_hands() and position2().distance_to(BOARD)<2.:
+			var sign:Vector3=m.ground(Vector2(-15.6,-79.3),1.32)
+			w.camera.position=sign+Vector3(2.37,.26,1.07+.18*sign_cut)
+			w.camera.look_at(sign)
+			return
 	var nearby:=position2().distance_to(BOARD)<2.
 	var watching:=intro>0. and free_hands() and nearby
 	var talking:=at_counter() or (nearby and guest.actor!=null and exchange>0.)

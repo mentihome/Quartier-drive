@@ -101,7 +101,7 @@ func run():
 	var data:Dictionary=s.state
 	match car_test:
 		"first":
-			assert(job.Order.read(g).is_empty() and not vehicle.visible)
+			assert(job.Order.read(g).is_empty() and vehicle.visible and vehicle.collision_layer==1)
 			await visit(Vector2(-10.4,-74.7),.4)
 			await visit(job.BOARD,.55)
 			await wait_for(.4,1.7)

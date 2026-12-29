@@ -18,7 +18,7 @@ func run():
 	w.session_slot=-1
 	press(KEY_V)
 	await wait_for(.2,1.)
-	assert(not car.visible and not job.arriving and job.Order.read(g).is_empty())
+	assert(car.visible and car.position.is_equal_approx(bay) and not job.arriving and job.Order.read(g).is_empty())
 	w.session_slot=slot
 	tap(job.control)
 	await wait_for(.25,1.)
