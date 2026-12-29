@@ -1,5 +1,7 @@
 # Changelog
 
+- **0.5.0 · PR #21** – Am [Bühnenrand](docs/review/buehnenrand-050/README.md) stoppt die Spielfigur vor den Brettern. Ein Kind läuft jetzt seitlich vorbei.
+
 - **0.5.0 · PR #21** – Die Schritte laufen beim [Wechsel zwischen Gehen und Rennen](docs/characters/review/stride-phase.md) weiter. Vor einem [Schuss](docs/SCHUSSANLAUF_050.md) rückt die Figur zum Ball auf. Abgefangene Schüsse und ein Rollenwechsel brechen den Anlauf ab.
 
 - **0.5.0 · PR #21** – Der [Kombi aus #10](docs/KOMBI_050.md) steht in den Parkbuchten und am Waschplatz. Eine auf dem alten Auto begonnene Wäsche kann am neuen Fahrzeug beendet werden.
