@@ -4,6 +4,7 @@ extends RefCounted
 const Avatar=preload("res://scripts/neighbor_avatar.gd")
 var players:Array[Node3D]=[]
 var slots:Array[Vector2]=[]
+var keeper_start:=Vector2.ZERO
 var roles:Array[int]=[]
 var original:int
 var receiver:=-1
@@ -99,6 +100,8 @@ func cancel_play():
 func reset():
 	cancel_play()
 	slots=[Vector2(-3,0),Vector2(3,1),Vector2(-3,-5),Vector2(0,-9.8)]
+	keeper_start=slots[3]
+	players[3].rotation.y=PI
 	for i in 4: place(i)
 
 func place(i:int):
@@ -299,6 +302,7 @@ func release_pass():
 	game.world.action_timer=.45
 
 func tick(dt:float)->bool:
+	keeper_start=slots[3]
 	if not supporters.is_empty():watch()
 	var offset:Vector3=game.world.player.position-game.CENTER
 	cursor.position=game.CENTER+Vector3(offset.x,.074,offset.z)
@@ -359,19 +363,36 @@ func tick(dt:float)->bool:
 		var distance:=target-slots[i]
 		var speed:=2.8 if i<2 else (1.25 if i==3 else 2.2)
 		slots[i]=slots[i].move_toward(target,speed*dt)
-		if distance.length()>.05: players[i].rotation.y=atan2(-distance.x,-distance.y)
+		# The keeper shuffles across the line facing the pitch.
+		if i!=3 and distance.length()>.05: players[i].rotation.y=atan2(-distance.x,-distance.y)
 		players[i].animate(dt,speed if distance.length()>.05 else 0.)
 		place(i)
 	return shot_now
 
-# Test the whole swept segment, including low physics rates on mobile.
+# Ball-centre contact envelope at y=.23 for the two grounded trainers.
+# Sweep relative to the keeper so a fast shot cannot skip a toe in one tick.
+const TOE := Vector2(.15,.16)
+const TOE_REACH := .196
+
+func block_point(previous: Vector2, current: Vector2) -> Vector2:
+	var start := previous - keeper_start
+	var end := current - slots[3]
+	if minf(start.y,end.y) > TOE.y + TOE_REACH: return Vector2.INF
+	var first := INF
+	for toe in [TOE, Vector2(-TOE.x, TOE.y)]:
+		if start.distance_squared_to(toe) <= TOE_REACH * TOE_REACH: return previous
+		if start.is_equal_approx(end): continue
+		var t := Geometry2D.segment_intersects_circle(start, end, toe, TOE_REACH)
+		if t >= 0.: first = minf(first, t)
+	return previous.lerp(current, first) if is_finite(first) else Vector2.INF
+
 func defend(previous:Vector2) -> void:
 	var keeper:=slots[3]
-	var near:=Geometry2D.get_closest_point_to_segment(keeper,previous,game.ball_pos)
-	if keeper.distance_to(near)>.74: return
+	var hit:=block_point(previous,game.ball_pos)
+	if not hit.is_finite():return
 	if game.ball_velocity.y<0.:
-		var side:=1. if near.x>=keeper.x else -1.
-		game.ball_pos=near+Vector2.DOWN*.21
+		var side:=1. if hit.x>=keeper.x else -1.
+		game.ball_pos=hit
 		game.ball_velocity=Vector2(side*3.4,6.8)
 		game.contact_sound()
 		game.ai_cooldown=.48

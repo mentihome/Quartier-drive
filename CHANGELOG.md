@@ -1,5 +1,7 @@
 # Changelog
 
+- **0.5.0 · #8** – Der Torwart schaut beim Anstoss ins Feld. Beim zentralen Flachschuss erreicht der Ball den [Schuh vor dem Abpraller](docs/review/parade-050/README.md).
+
 - **0.5.0 · #8 #9** – Beide Figuren greifen in Probe und Auftritt ihr [Mikrofon](docs/review/mikrofon-050/README.md). Beim letzten Dialog behalten die Sprecher ihren Platz. Zusätzliche lokale Testfiguren stoppen den öffentlichen Export vor dem Packen.
 
 - **0.5.0 · #8** – Am Festplatz schliesst die Wahl der Bühnenbesetzung die Kampagne ab. [C16](docs/review/finale-050/README.md) zeigt den Turnierpreis und die Folgen des Kassenentscheids. Der Schlussfilm kann ohne weitere Auszahlung wiederholt werden. Haus, Ziel und Einladung nutzen eine eingebettete Schrift für die bisher fehlenden Symbole.

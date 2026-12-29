@@ -2,6 +2,8 @@
 
 ## Aktueller Kandidat [#21](https://github.com/mentihome/Quartier-drive/pull/21)
 
+- **[Torwart im Heimderby](docs/review/parade-050/README.md)** – Zentraler Schuss mit maximal 1,1 mm Abweichung beim Abpraller in drei lokalen Tests. Beide Kampagnenwege, Training, Turnier und Flügelspiel geprüft. Eigene Abwehranimation und Zielgeräte offen.
+
 - **[Bühnenprobe und Abschlussduett](docs/review/mikrofon-050/README.md)** – Beide Griffe, sechs Proben und 36 Besetzungen in Godot geprüft. Der öffentliche Export kontrolliert alle 15 Rollen. Erneute Abnahme mit den angekündigten Modellen und auf Geräten offen.
 
 - **[M27 und C16](docs/review/finale-050/README.md)** – Beide Kampagnenwege auf 861a10d lokal bis zum freien Spiel und N03 bestanden. Automatisierte Eingaben und isolierte Spielstände. Die Webprüfung zu #33 verwendet den öffentlich verfügbaren Ersatzkader. Echte Geräte und der vollständige visuelle Abgleich stehen aus.

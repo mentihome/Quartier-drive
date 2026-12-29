@@ -117,6 +117,10 @@ check_game approach_space --fixed-fps 15 -s tests/approach_space.gd --quit-after
 grep -q 'PERSONAL SPACE PASS' "$logs/approach_space.log"
 check_game workshop_entry --fixed-fps 30 -s tests/workshop_entry.gd --quit-after 2500
 grep -q "WORKSHOP PASS" "$logs/workshop_entry.log"
+for hz in 15 30 60; do
+    check_game "keeper_$hz" --fixed-fps "$hz" -s tests/keeper_contact.gd --quit-after 320 -- "$hz"
+    grep -q "KEEPER PASS $hz " "$logs/keeper_$hz.log"
+done
 check_game shot_step --fixed-fps 30 -s tests/shot_step.gd --quit-after 960
 grep -q 'SHOT STEP PASS' "$logs/shot_step.log"
 check_game shot_feet --fixed-fps 60 -s tests/shot_feet.gd --quit-after 2600
