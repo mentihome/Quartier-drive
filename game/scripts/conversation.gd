@@ -3,6 +3,7 @@ extends RefCounted
 # A two-shot uses the existing camera and both live actors. No scene doubles
 # and no changes to the player's orbit, routes or saved transform.
 var speaker: Node3D
+var detail: Node3D
 var speech
 var _hidden: Array[Control] = []
 var _viewport := Vector2.ZERO
@@ -22,16 +23,17 @@ func speaking(controlled:bool) -> bool:
 		return (speech.actor != speaker) == controlled
 	return elapsed < .5 if controlled else elapsed >= .5 and elapsed < _reply_end
 
-func begin(game, actor:Node3D, body:String) -> void:
+func begin(game, actor:Node3D, body:String, subject:Node3D=null) -> void:
 	elapsed = 0.
 	_reply_end = .5 + clampf(body.length() * .043, 1.1, 3.5)
-	if actor == speaker: return
+	if actor == speaker and subject == detail: return
 	end(game)
-	if not actor: return
+	if not actor and not subject: return
+	detail = subject
 	speaker = actor
 	var w = game.world
 	# A standing greeting can cross a seated partner's face at arm's length.
-	var separation:Vector3 = speaker.global_position - w.avatar.global_position
+	var separation:Vector3 = actor.global_position - w.avatar.global_position if actor else Vector3.ZERO
 	_room_for_gestures = separation.slide(Vector3.UP).length_squared() >= .85 * .85
 	for item in [w.status, w.action_button.get_parent(), w.action_label, game.objective,
 			game.journal_button.get_parent(), game.map_view, game.score_label] + w.movement_hints:
@@ -40,7 +42,8 @@ func begin(game, actor:Node3D, body:String) -> void:
 			item.hide()
 
 func end(game) -> void:
-	if not speaker: return
+	if not speaker and not detail: return
+	detail = null
 	for item in _hidden: item.show()
 	_hidden.clear()
 	speaker = null
@@ -75,7 +78,32 @@ func _clear(w, at:Vector3, faces:Array) -> bool:
 		if space.cast_motion(sweep)[0] < 1.: return false
 	return true
 
+# Frame a visible clue beside its choices. Hold the camera steady while
+# the object swings. Reuse the dialogue orbit, obstruction and resize rules.
+func _insert(w) -> bool:
+	var camera:Camera3D=w.camera
+	var size:=camera.get_viewport().get_visible_rect().size
+	if size==_viewport and _framed:return true
+	_restore(camera)
+	_viewport=size
+	var centre:=detail.global_position
+	var side:=1. if w.player.position.x<centre.x else -1.
+	for shift:float in [side,-side,0.]:
+		var eye:=centre+Vector3(1.06*shift,.12,1.32)
+		if not _clear(w,eye,[centre]):continue
+		_orbit=camera.global_transform
+		_fov=camera.fov
+		camera.global_position=eye
+		camera.look_at(centre)
+		camera.fov=45.
+		var offset:float=(size.x-w.life.dialog.position.x)*.5
+		camera.look_at(centre+camera.global_basis.x*(offset/size.y*2.*tan(deg_to_rad(22.5))*eye.distance_to(centre)))
+		_framed=true
+		return true
+	return false
+
 func frame(w) -> bool:
+	if detail and w.camera.current:return _insert(w)
 	if not speaker or not w.camera.current or not speaker.is_visible_in_tree(): return false
 	var camera:Camera3D = w.camera
 	var view := camera.get_viewport().get_visible_rect().size

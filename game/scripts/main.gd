@@ -435,7 +435,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if life and life.dialog_open: life.close_dialog()
 		else: _open_menu()
 		return
-	if life and life.conversation.speaker:
+	if life and (life.conversation.speaker or life.conversation.detail):
 		if event is InputEventKey and event.pressed and not event.echo:
 			var choice:=int(event.keycode)-KEY_1
 			if choice>=0 and choice<life.dialog_box.get_child_count()-3:
@@ -588,6 +588,9 @@ func _advance_residents(delta: float) -> void:
 	for n in npcs:
 		if life and (life.dialog_open or (life.football.squad and life.football.tournament)): continue
 		if life and n.node in life.activity.rehearsal.actors:continue
+		if life and life.summer.patrol.guard==n.node:
+			n.node.animate(delta,0.)
+			continue
 		if life and life.greetings.partner==n.node:
 			n.node.pace=0.
 			continue

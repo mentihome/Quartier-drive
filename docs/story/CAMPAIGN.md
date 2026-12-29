@@ -112,7 +112,7 @@ Die ursprünglichen 47 Runtime-Schritte aus #7 bleiben auf der 0.5-Basis unverä
 ## 5. Nachtwache und Nebenhandlungen
 
 N01 **Bellen:** dynamisches fiktives Hundeereignis, virtuelle Geräusch-/Lichtablenkung oder Tierdienst; kein Verletzen, Wiederholung mit eigenem Event-ID.
-N02 **Nachtwache:** freiwilliger erwachsener Wachdienst, Beobachtung, Warnmarker und Nachbarschaftshilfe. Uhr/NPC-Tagesablauf erst koordinieren.
+N02 **Nachtwache:** freiwilliger erwachsener Wachdienst, Beobachtung, Warnmarker und Nachbarschaftshilfe. [Zwei Wege in #21](../../STORY.md#n02--wache-am-baum) mit dem bestehenden Zeitwechsel ab dem Ende von M03.
 N03 **Schatten bei den Garagen:** die vorhandene Clubtaschen-Meldevariante aus 0.4 beibehalten; später alternative abstrakte Verfolgung/Polizei-Handover. Eigenständiger Event ausserhalb des Festkassen-Krimis.
 N04 **Quartierdetektiv:** Beweismarker und NPC-Hinweise, falscher Verdacht öffnet weiteren Dialog. Nur eindeutig fiktiver Täter.
 N05 **Überraschungsfalle:** spielerisches, nicht real nachbaubares Fangmodul als temporärer Cartoon-Effekt; Polizei übernimmt. Keine Verletzung, Kinder und Tiere lösen es nicht aus.

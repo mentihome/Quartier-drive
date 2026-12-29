@@ -75,6 +75,15 @@ static func _summer(s:Dictionary) -> bool:
 	if not _integer(s.get("day"),1) or not _integer(s.get("minutes"),0,1439): return false
 	if not _bonds(s.get("bonds",{}),int(s.day)):return false
 	if not s.get("night") in ["off","hint","called","done"]: return false
+	# Absent in older V2 saves. The patrol survives a morning or a change of role.
+	if s.has("patrol"):
+		var row=s.patrol
+		if not row is Dictionary or s.step<14 or s.night=="off":return false
+		if row.get("post") not in ["gate","line"] or not _integer(row.get("bands"),1,2):return false
+		if row.get("phase") not in ["seek","marked","done"]:return false
+		if row.phase=="done":
+			if row.size()!=4 or not _integer(row.get("finished"),1,int(s.day)):return false
+		elif row.size()!=3:return false
 	for key in ["club","unity","rival"]:
 		if not _integer(s.get(key)): return false
 	for key in ["strip","badge"]:

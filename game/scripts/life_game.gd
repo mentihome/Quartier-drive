@@ -331,16 +331,17 @@ func can_move() -> bool:
 func _speak(i:int,body:String,choices:Array) -> void:
 	_open_dialog(world.npcs[i].name,body,choices,world.npcs[i].node)
 
-func _open_dialog(title:String,body:String,choices:Array,actor:Node3D=null) -> void:
+func _open_dialog(title:String,body:String,choices:Array,actor:Node3D=null,subject:Node3D=null) -> void:
+	var side_panel:=actor!=null or subject!=null
 	world.speech.cancel()
 	greetings.clear(self)
-	conversation.begin(self,actor,body)
+	conversation.begin(self,actor,body,subject)
 	if watering():world.detail.gardens.pour.stop(world.detail.gardens)
 	crate_approach.cancel()
 	for c in dialog_box.get_children():
 		dialog_box.remove_child(c)
 		c.queue_free()
-	if actor:
+	if side_panel:
 		dialog.set_anchors_and_offsets_preset(Control.PRESET_CENTER_RIGHT)
 		dialog.grow_vertical=Control.GROW_DIRECTION_BOTH
 		dialog.offset_left=-470-hud.inset.z
@@ -355,7 +356,7 @@ func _open_dialog(title:String,body:String,choices:Array,actor:Node3D=null) -> v
 		dialog.offset_top=-480
 		dialog.offset_bottom=-25
 	var head:=Label.new()
-	if actor: head.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
+	if side_panel: head.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 	head.text=title
 	head.add_theme_font_size_override("font_size",27)
 	head.add_theme_color_override("font_color",Color("#edc579"))
@@ -363,13 +364,13 @@ func _open_dialog(title:String,body:String,choices:Array,actor:Node3D=null) -> v
 	var msg:=Label.new()
 	msg.text=body
 	msg.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
-	msg.custom_minimum_size=Vector2(0 if actor else 600,64 if actor else 48)
+	msg.custom_minimum_size=Vector2(0 if side_panel else 600,64 if side_panel else 48)
 	msg.add_theme_font_size_override("font_size",20)
 	dialog_box.add_child(msg)
 	for i in choices.size():
 		var c=choices[i]
 		var button:=_button(dialog_box,c[0],c[1])
-		if actor:
+		if side_panel:
 			button.autowrap_mode=TextServer.AUTOWRAP_WORD_SMART
 			button.custom_minimum_size.y=54
 			button.text="%d   %s"%[i+1,c[0]]
@@ -391,6 +392,10 @@ func close_dialog() -> void:
 	hint.show()
 
 func talk(i:int,extra:=false) -> void:
+	if i==summer.patrol.volunteer:
+		if held>=0:notify("Lege zuerst den Gegenstand ab.")
+		else:summer.patrol.interact()
+		return
 	if not extra and summer.talk(i): return
 	if i>=6:
 		_speak(i,["Ich zeichne unsere Laufwege auf.","Ich male Wimpel!","Das Baby winkt.","Ich helfe beim Schmücken.","Ich bin schneller mit dem Trotti!","Tock, tock!"][i-6],[])
@@ -490,6 +495,9 @@ func _distance(p:Vector3) -> float:
 	return world.player.global_position.distance_to(p)
 
 func nearest() -> Dictionary:
+	if summer.patrol.guard:
+		var watch:Dictionary=summer.patrol.action()
+		if not watch.is_empty():return watch
 	if linen and not football.active:
 		var special:Dictionary=linen.action()
 		if not special.is_empty():return special
@@ -604,6 +612,7 @@ func interact() -> void:
 		notify("Gehe näher zu einer Person, einem Haus oder Gegenstand.")
 		return
 	match c.kind:
+		"watch":summer.patrol.interact()
 		"garden":world.detail.gardens.act(c.index)
 		"linen":linen.act(c.index)
 		"npc": talk(c.index)
@@ -897,6 +906,7 @@ func tick(delta:float) -> void:
 		activity.grill.tick(delta)
 		return
 	ui.show()
+	if conversation.detail:return
 	if conversation.speaker: conversation.elapsed+=delta
 	summer.tick(delta)
 	if course.riding:course.advance(delta)
@@ -967,7 +977,7 @@ func _field_hud(delta:float):
 	world.action_button.visible=not activity.rehearsal.running
 	if activity.active:world.action_button.text="Treffen"
 	elif c.is_empty():world.action_button.text="Aktion"
-	elif c.kind=="garden":world.action_button.text=c.name
+	elif c.kind in ["garden","watch"]:world.action_button.text=c.name
 	elif c.kind=="linen":world.action_button.text=linen.button(c)
 	else:world.action_button.text={"npc":"Reden","item":"Nehmen","door":"Tür","exit":"Raus","destination":"Benutzen"}[c.kind]
 	if crate_approach.index>=0:

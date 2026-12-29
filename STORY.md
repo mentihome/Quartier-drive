@@ -19,7 +19,7 @@ In M24 spielt der Quartier-FC gegen drei Teams. Zwei Gruppensiege öffnen das Fi
 Nach M06 speichert das Spiel das Ergebnis vor dem zwölfsekündigen C04. Ein Sieg bringt die einmalige Derbyprämie. Auch Remis und Niederlage eröffnen den Kontakt. C05 zeigt nach dem Fund des blauen Pfeils den leeren Sockel. M08 ersetzt die bisherige Zeitmessung durch eine Auswahl an der Wäscheleine. Die falsche Antwort kann wiederholt werden. Beide Aussagen erscheinen als Hinweise im Auftragsbuch. M09 verwendet weiterhin den Schuppen und den Blumentopf. C06 zeigt den Fund bei der zweiten Baumgruppe nach der Wahl in M10. Die Kapitänin reagiert auf die Antwort und die gewählte Spielfigur. Versöhnen bringt am Grill Hilfe beim Wenden, Rätselduell eine Frage zur Spur im Schuppen und Gegenstreich eine längere Frist vor dem Anbrennen. Nach der Einladung beider Mannschaften geht es zum Bühnenbau. Die Texte der Kapitänin lassen sich in Dot über `M10/1` und `M11/1` mit `replies` pro Antwort anpassen. Die Antwortschlüssel sind fest. Die [Vorlage](docs/dot.example.json) enthält ein Beispiel. Die Filme selbst vergeben keine Punkte.
 
 
-Stand auf Basis von c507e74 für #5. Die Geschichte läuft in der Hauptszene von game/. Das [Missionsregister](game/world/MISSION_REGISTRY.json) enthält alle 47 bestehenden Schritte der 27 Hauptmissionen in der Reihenfolge von 0.4.0. M04–M27 sind vereinfachte Abläufe. Unter den sechs Nacht-IDs ist N03 als Meldevariante spielbar. N01, N02 und N04–N06 sind reserviert. Das Register übernimmt den vorhandenen Spielinhalt. Die acht Kapitel folgen dem [Drehbuch in #16](https://github.com/mentihome/Quartier-drive/blob/095fa56/docs/story/CAMPAIGN.md). Nur die ersten drei Missionen sind Gegenstand der Filmabnahme.
+Stand auf Basis von c507e74 für #5. Die Geschichte läuft in der Hauptszene von game/. Das [Missionsregister](game/world/MISSION_REGISTRY.json) enthält alle 47 bestehenden Schritte der 27 Hauptmissionen in der Reihenfolge von 0.4.0. M04–M27 sind vereinfachte Abläufe. Von den sechs Nachtmissionen sind N02 am Festbaum und N03 an der Garage spielbar. N01 und N04–N06 sind reserviert. Das Register übernimmt den vorhandenen Spielinhalt. Die acht Kapitel folgen dem [Drehbuch in #16](https://github.com/mentihome/Quartier-drive/blob/095fa56/docs/story/CAMPAIGN.md). Nur die ersten drei Missionen sind Gegenstand der Filmabnahme.
 
 ## Film und Steuerung
 
@@ -37,13 +37,30 @@ Die Schaltflächen **Pause** und **Überspringen** sind während des Films verf�
 
 Am PC bewegt WASD die Figur. E löst die Aktion aus, J öffnet das Auftragsbuch. Figurenwechsel über das Menü erfordert freie Hände. Die vorhandene Speicherung in summer_v2.json umfasst die Auswahl, Gegenstände, Kontakte, Entscheidungen und Konten. Es gibt keine zweite Kasse.
 
+## N02 · Wache am Baum
+
+Nach M03 draussen unter **Aufträge → Nachtwache starten** in den Abend wechseln.
+Während des Notfalls M19 bleibt die Zeitwahl gesperrt. Am Festbaum übernimmt eine
+andere erwachsene Figur die Aussicht. Wähle die Startfahne oder die Wäscheleine.
+Nähere dich der Laterne, richte die Kamera darauf und wähle **Prüfen**. Zähle
+die breiten dunklen Streifen auf dem Lampenschirm. Der Deckel und der untere
+Rand zählen nicht. Mit 1 oder 2 oder über die eingeblendeten Antworten melden.
+
+Eine falsche Angabe lässt die Aufgabe offen. Die richtige färbt das Licht grün.
+Erst die Rückmeldung am Baum bringt einmalig einen Punkt Zusammenhalt.
+Die Figur darf wechseln. Nach einer Unterbrechung kann die Wache in einer
+weiteren Nacht fortgesetzt werden. Beim nächsten Morgen nach dem Abschluss
+verschwindet das Warnlicht. N03 bleibt unabhängig erreichbar, auch direkt
+nach dem Zeitsprung. Während der Polizeireaktion ruht die Wache am Baum.
+
 ## Texte von Dot importieren
 
 Die Schweizerdeutsch-Texte für M01–M03 stammen aus dem [Dot-Paket aus #16](https://github.com/mentihome/Quartier-drive/blob/095fa56/docs/story/dot.de-CH.json). Das vollständige Paket übersetzt auch die späteren Schritte und N03. Die [Vorlage](docs/dot.example.json) als UTF-8 unter `user://dot.json` speichern und das Spiel neu starten. Im Godot-Editor lässt sich der Benutzerdatenordner über das Projektmenü öffnen. Lokale Inhalte bleiben ausserhalb des Repositories. Nach Entfernen der Datei gelten beim nächsten Start wieder die Originaltexte.
 
 Für M01/2 und M02/2 gibt es zusätzlich zum Dot-Paket je eine kurze Begrüssung in `dialog`. Erst die Wahl von `question` zählt als Kontakt und zeigt `reply` mit der Aussage aus `speakers`. Rückfragen und Schliessen vergeben keinen Kontakt. Die Begrüssungen lassen sich ebenfalls lokal austauschen.
 
-- Unter `texts` verweist M01/2 auf den zweiten Schritt von M01. Die Zählung beginnt pro Mission bei 1. N03 hat einen eigenen Eintrag.
+- Unter `texts` verweist M01/2 auf den zweiten Schritt von M01. Die Zählung beginnt pro Mission bei 1. N02 und N03 haben je einen eigenen Eintrag.
+- In N02 stehen unter `choices` und `replies` je zwei Texte für `gate` und `line`. Die Schlüssel unter `answers` heissen `one` und `two`. `retry` erklärt die zweite Chance, `return` den Rückweg, `debrief` die Rückfrage. Die Namen der Ziele, die Anzahl Streifen und die Vergütung kommen aus dem Spiel.
 - Nur vorhandene Textfelder überschreiben. `prompt` ist der Zieltext, `dialog` der Gesprächseinstieg. `question`, `reply` und `speakers` gehören zu den Gesprächen mit adult0 bis adult5. {npc} und {line} werden in den dafür vorgesehenen Feldern ersetzt.
 - Bei `choices` bleibt links der gespeicherte Originalwert erhalten. Rechts steht der neue sichtbare Text. Antworten innerhalb eines Dialogs müssen unterscheidbar sein.
 - Fehlende Ziele, unbekannte Schlüssel, leere Texte und unzulässige Werte verwerfen das gesamte lokale Paket. Die Konsole meldet den Fehler. Die eingebettete Fassung bleibt spielbar.

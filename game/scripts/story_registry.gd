@@ -92,6 +92,7 @@ const CHOICES := {
 var steps: Array = []
 var entries: Array = []
 var report: Dictionary
+var patrol: Dictionary
 var error := ""
 
 func _text(value: Variant) -> bool:
@@ -154,6 +155,14 @@ func validate(data: Variant) -> String:
 		var n = data.night[i]
 		if not n is Dictionary or n.get("id") != "N%02d" % (i+1):
 			return "Nacht-ID"
+		if i == 1:
+			if n.get("target") != "fest" or n.get("status") != "patrol": return "N02 · Auslöser"
+			for field in ["title","prompt","dialog","question","retry","reply","return","choice","outro","debrief"]:
+				if not _text(n.get(field)): return "N02 · "+field
+			for field in ["choices","replies"]:
+				if not _labels(n.get(field),["gate","line"]):return "N02 · "+field
+			if not _labels(n.get("answers"),["one","two"]):return "N02 · Antworten"
+			continue
 		if i != 2:
 			if n.get("status") != "pending": return "Nachtmission noch offen"
 			continue
@@ -191,13 +200,14 @@ func load_data(local_path := LOCAL) -> void:
 		for step in m.steps:
 			entries.append(step)
 			steps.append([m.id,step.action,step.target,step.prompt])
+	patrol = data.night[1]
 	report = data.night[2]
 
 # A local text pack cannot replace action IDs, rewards or save positions.
 func _overlay(data: Dictionary, patch: Variant) -> String:
 	if not patch is Dictionary or patch.size() != 2 or patch.get("schema") != 1 or not patch.get("texts") is Dictionary or patch.texts.is_empty():
 		return "Ungültige Textvorlage"
-	var targets := {"N03":data.night[2]}
+	var targets := {"N02":data.night[1],"N03":data.night[2]}
 	for m in data.missions:
 		for i in m.steps.size():
 			targets["%s/%d" % [m.id,i+1]] = m.steps[i]
@@ -207,7 +217,7 @@ func _overlay(data: Dictionary, patch: Variant) -> String:
 			return "Unbekanntes oder leeres Ziel"
 		var step: Dictionary = targets[key]
 		for field in changes:
-			if field not in ["prompt","dialog","question","reply","speakers","choices","title","choice","outro","replies"] or not step.has(field):
+			if field not in ["prompt","dialog","question","reply","speakers","choices","title","choice","outro","replies","answers","retry","return","debrief"] or not step.has(field):
 				return key+" · Textfeld nicht verfügbar"
 			if step[field] is Dictionary:
 				if not changes[field] is Dictionary or changes[field].is_empty(): return key+" · Textliste erwartet"

@@ -1,5 +1,7 @@
 # Changelog
 
+- **0.5.0 · #8** – N02 am Festbaum hat zwei Wege, eine Nahaufnahme, eine sichtbare Markierung und eine einmalige Rückmeldung. Die Wache lässt sich nach dem Laden und mit einer anderen Figur fortsetzen. N03 bleibt direkt spielbar.
+
 - **0.5.0 · #8** – [Am Beet](docs/GARTENWEG_050.md) gehen die Figuren zur Kanne, fassen beide Bügel, giessen und setzen die Kanne ab. Die Kamera lässt sich dabei drehen.
 
 - **0.5.0 · PR #21** – [Hof und Einleitung](docs/review/hof-050/README.md) zeigen den korrigierten Bodenkontakt. Abgestellte Kisten liegen auf dem Asphalt. Der Schluss der Einleitung führt über der Spielkamera zur Figur zurück.

@@ -2,6 +2,8 @@
 
 ## Aktueller Kandidat [#21](https://github.com/mentihome/Quartier-drive/pull/21)
 
+- **[N02 · Wache am Baum](STORY.md#n02--wache-am-baum)** – Beide Wege in M15 in Godot getestet, mit falscher Antwort, Wechsel der Spielfigur, Speichern, Laden, Tageswechsel und blockierten Schreibvorgängen. Der Weg über die Startfahne führte anschliessend über den Tageswechsel zur Meldung in N03. Ein Punkt Zusammenhalt für N02, unverändert 45 QF für N03. [Test](game/tests/night_watch.gd) mit fiktiven Figuren. Tests auf dem Telefon und mit privater Besetzung fehlen.
+
 - **[Giessen](docs/review/giessen-050/README.md)** – [Beide Griffe](docs/GARTENWEG_050.md) am importierten Modell geprüft. In Godot lagen bei 15, 30 und 60 festen Bildern pro Sekunde 3 550 Handpositionen der sechs Testfiguren innerhalb der 5-mm-Grenze. Beide Gartenrunden führten nach dem Abstellen bis zum Festbaum. Das neue Modell aus #10 liegt im Zweig noch nicht vor.
 
 - **[Garagenhof und Einleitung](docs/review/hof-050/README.md)** – Kistenablage für sechs Erwachsene, Laden und Kamerarückkehr lokal geprüft. Der CI-Fehler von cdcf614 ist im Bericht dokumentiert. Die Aufnahme allein belegt keine Gerätefreigabe.

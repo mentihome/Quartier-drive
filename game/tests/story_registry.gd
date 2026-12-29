@@ -27,8 +27,17 @@ func _initialize():
 	invalid = base.duplicate(true)
 	invalid.night[2].target = "unknown"
 	assert(registry.validate(invalid) != "")
+	for field in ["choices","answers","title","return","prompt","retry","question","replies","debrief"]:
+		invalid=base.duplicate(true)
+		invalid.night[1].erase(field)
+		assert(registry.validate(invalid)!="")
+	for wrong in [{"answers":{"two":"Einen Streifen melden"}},{"choices":{"skip":"Los"}},{"target":"watch"}]:
+		invalid=base.duplicate(true)
+		var modify:={"schema":1,"texts":{"N02":wrong}}
+		assert(registry._overlay(invalid,modify)!="" or registry.validate(invalid)!="")
 	registry.load_data(ProjectSettings.globalize_path("res://../docs/dot.example.json"))
 	assert(registry.error=="" and registry.entries[10].choices.Alleine=="Ich versuche es selbst.")
+	assert(registry.patrol.answers.one=="Ein breiter Streifen" and registry.patrol.choices.line.begins_with("Ich prüfe"))
 	assert(registry.entries[1].dialog=="Hallo! Was ist das für ein Brief?")
 	assert(registry.entries[1].speakers.adult1.begins_with("In der Garage"))
 	var file := "user://registry_test_%d.json" % Time.get_ticks_usec()

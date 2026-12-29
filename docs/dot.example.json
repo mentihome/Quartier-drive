@@ -18,6 +18,11 @@
     "M11/1": {
       "replies": {"Versöhnen": "Die Kapitänin wendet den ersten Spiess für dich."}
     },
+    "N02": {
+      "choices": {"line": "Ich prüfe die Laterne an der Leine."},
+      "answers": {"one": "Ein breiter Streifen"},
+      "retry": "Zähl nur die Streifen auf dem Schirm."
+    },
     "N03": {"prompt": "Melde die offene Garage am Quartiereingang."}
   }
 }

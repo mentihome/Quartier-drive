@@ -1,5 +1,7 @@
 # Roadmap NEIGHBORS
 
+N02 und N03 auf dem Android-Gerät mit Touch und dem nächsten Kader prüfen. Für N01, N04, N05 und N06 bleiben eigene freiwillige Abläufe offen. Der Nachtwechsel soll keine laufende Hauptmission abschliessen.
+
 Den Garage-Cup mit den nächsten Figuren aus #9 prüfen. Am Hangweg aus #10 die Sicht aufs Gehege, Handkontakte und das Manövrieren mit dem Rollstuhl prüfen. Für die Testgeräte bleiben Lenken, Kameraschwenks und das Rollgeräusch auf der Wiese zu beurteilen.
 
 Nach [Ballsicht](docs/BALLSICHT_050.md) und [Schussanlauf](docs/SCHUSSANLAUF_050.md) die ganze Bewegung von der Ballannahme bis zum Ausschwingen prüfen. Auf Rückpraller, Standbein, Oberkörper und Schnittpunkte von Schuh und Ball achten. Die Sicht auf beide Tore und die Mitspieler auf schmalen Bildschirmen und PC vergleichen.

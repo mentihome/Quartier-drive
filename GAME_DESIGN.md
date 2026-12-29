@@ -2,6 +2,8 @@
 
 ## Aktueller Spielstand in #21
 
+**Freiwillige Nachtwache** · [N02 am Baum](STORY.md#n02--wache-am-baum) verwendet die normalen Wege, die Gesprächskamera und den vorhandenen Figurenbestand. Ein Erwachsener bleibt am Baum, während der Spieler die gewählte Laterne untersucht. Die Streifen sind als Geometrie erkennbar. Die Aufgabe hat kein Zeitlimit. Eine Textmeldung bestätigt die grüne Markierung auch ohne Farberkennung. Die Rückmeldung stärkt den Zusammenhalt. Die Auszahlung für die Garage gehört weiterhin nur N03.
+
 Die [Gärten](docs/GARTENWEG_050.md) reagieren auf die gewohnte Aktion. Die fünf neuen Orte sind frei zugänglich. Die Geschichte, das Mähspiel und der Quartierladen behalten ihre bisherigen Aufgaben und Buchungen.
 
 Im Garage-Cup wählt die Spielfigur an der Startfahne den Fussweg oder das Trottinett. Die Fahrt führt in vier Toren an der Leinwand vorbei zur Seitenlinie. Die Kamera schwenkt in die nächste Kurve. Wer selbst die Sicht dreht, übernimmt diesen Schwenk. Lenken, Beschleunigen und Bremsen bleiben beim Spieler. Ein verpasstes Tor bleibt aktiv.

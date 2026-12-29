@@ -590,7 +590,30 @@
     },
     {
       "id": "N02",
-      "status": "pending"
+      "status": "patrol",
+      "target": "fest",
+      "title": "Wache am Baum",
+      "prompt": "Wache am Festbaum oder direkt zur Garage (N03).",
+      "dialog": "Es flackert am Weg. Ich halte hier Ausschau. Welche Laterne schaust du dir an? Zähl die dunklen Streifen, damit wir sie morgen finden.",
+      "choices": {
+        "gate": "Ich gehe zur Startfahne.",
+        "line": "Ich schaue bei der Wäscheleine nach."
+      },
+      "replies": {
+        "gate": "Prüfe die Laterne bei der Startfahne.",
+        "line": "Prüfe die Laterne an der Wäscheleine."
+      },
+      "question": "Wie viele breite, dunkle Streifen hat der leuchtende Schirm?",
+      "answers": {
+        "one": "Einen Streifen melden",
+        "two": "Zwei Streifen melden"
+      },
+      "retry": "Schau noch einmal hin. Der Deckel und der Boden zählen nicht mit.",
+      "reply": "Nur der Wind. Die Halterung ist locker. Das grüne Licht markiert die Stelle bis zum Morgen.",
+      "return": "Geh zum Festbaum und gib den Hinweis weiter.",
+      "debrief": "Was hast du gesehen?",
+      "choice": "Die lockere Laterne melden",
+      "outro": "Merci! Morgen hängen wir sie zu zweit neu auf. Für heute ist die Stelle markiert.  +1 Zusammenhalt"
     },
     {
       "id": "N03",

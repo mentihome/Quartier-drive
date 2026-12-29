@@ -8,6 +8,7 @@ var state:Dictionary={
 	"day":1,"minutes":510,"night":"off","rewarded":{},"experience":{},"friends":{},
 	"strip":"","badge":"","help":false,"unity":0,"rival":0,"choices":{},"owned":-1
 }
+var patrol := preload("res://scripts/night_watch.gd").new()
 var film := preload("res://scripts/story_film.gd").new()
 var registry := preload("res://scripts/story_registry.gd").new()
 # Existing item handling also reads STEPS when a carried object has been put down.
@@ -155,7 +156,10 @@ func dark() -> bool:
 
 func prompt() -> String:
 	if dark() and state.night=="called": return "N03 · Die Spiel-Polizei ist unterwegs."
-	if dark(): return "N03 · "+(registry.report.prompt if state.night=="hint" else "Nachtwache · Im Auftragsbuch bis morgen schlafen.")
+	if dark():
+		var clue:=patrol.prompt()
+		if not clue.is_empty():return clue
+		return "N03 · "+(registry.report.prompt if state.night=="hint" else "Nachtwache · Im Auftragsbuch bis morgen schlafen.")
 	var a:=current()
 	if Case.pending(self):return Case.prompt(self)
 	var extra:=""
@@ -182,7 +186,8 @@ func destination(id:String) -> Vector3:
 # wheelchair footrests. Only limit motion into the current speaker.
 # A sidestep or a step away remains fully controlled by the player.
 func approach_actor():
-	if dark() or g.zone!="outside":return null
+	if g.zone!="outside":return null
+	if dark():return patrol.guard
 	var id:String=current()[2]
 	if id not in ["child0","child1"]:return null
 	var actor=w.npcs[preload("res://scripts/characters.gd").IDS.find(id)].node
@@ -207,7 +212,10 @@ func objective_id()->String:
 
 func target() -> Vector3:
 	if g.course.riding:return g.course.goal()
-	if dark(): return destination("watch")
+	if dark():
+		if g.zone!="outside":return Vector3(-90,180.7,4.5)
+		var place:=patrol.target()
+		return place if place.is_finite() else destination("watch")
 	if current()[1]=="bring" and g.held<0:
 		for it in g.items:
 			if it.id==STEPS[int(state.step)-1][2]:
@@ -397,6 +405,7 @@ func refresh() -> void:
 		n.base=n.home
 		if state.help and current()[0]=="M03" and i in [2,4,5]: n.base=Vector2(-45+i,-6)
 		if i in state.team: n.label.text="FC · "+n.name
+	patrol.refresh(self)
 	g._refresh_visibility()
 
 func tick(dt:float) -> void:
@@ -405,6 +414,7 @@ func tick(dt:float) -> void:
 			if g.activity.kind=="garden": lawn[i].visible=i<g.activity.hit_count
 			if g.activity.kind=="leaves": leaves[i].visible=i>=g.activity.hit_count
 	if g.dialog_open or g.football.active or g.activity.active: return
+	if dark() and patrol.lamp and patrol.lamp.visible:patrol.lamp.advance(dt)
 	if dark() and state.night=="called":
 		police_timer+=dt
 		officer.position=w._ground_point(-7,-87+minf(10,police_timer*3),.76)
@@ -432,6 +442,7 @@ func time_jump() -> void:
 	else:
 		state.minutes=1260
 		if state.night=="off": state.night="hint"
+		if not state.has("patrol") and state.night=="hint":g.notify("N02 · "+registry.patrol.prompt)
 	refresh()
 	g.close_dialog()
 	g.save_progress()

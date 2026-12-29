@@ -46,6 +46,10 @@ check_game friendly_result --fixed-fps 15 -s tests/friendly_result.gd --quit-aft
 grep -q 'FRIENDLY PASS' "$logs/friendly_result.log"
 echo "Testing placement path"
 check_game placement --fixed-fps 15 -s tests/campaign_walk.gd -- --placement
+for post in gate line; do
+    check_game "night_$post" --fixed-fps 30 -s tests/night_watch.gd --quit-after 2800 -- "--$post"
+    grep -q "N02 PASS $post" "$logs/night_$post.log"
+done
 echo "Testing tournament"
 check_game cup_reel --fixed-fps 15 -s tests/cup_reel.gd
 check_game cup_recovery --fixed-fps 15 -s tests/cup_recovery.gd

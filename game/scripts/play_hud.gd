@@ -24,7 +24,7 @@ func layout():
 	var viewport:Viewport=w.get_viewport()
 	if OS.has_feature("mobile"):
 		inset=margins(DisplayServer.get_display_safe_area(),viewport.get_final_transform(),viewport.get_visible_rect())
-	if game.conversation.speaker:
+	if game.conversation.speaker or game.conversation.detail:
 		game.dialog.offset_left=-470-inset.z
 		game.dialog.offset_right=-30-inset.z
 	var controls:Control=w.action_button.get_parent()
