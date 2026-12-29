@@ -2,6 +2,8 @@
 
 ## Aktueller Kandidat [#21](https://github.com/mentihome/Quartier-drive/pull/21)
 
+- **[Kombi und Spielstandübernahme](docs/KOMBI_050.md)** · Fahrzeug aus #28 übernommen. Nach dem Modellwechsel stimmen Spielstand und Sicherung bytegenau mit dem Kontrolllauf überein. 384 Teststrahlen und alle 16 Waschfelder in den drei Exportpaketen geprüft. Türbedienung und Gerätebildrate offen.
+
 - **[Nach dem Handschlag](docs/DERBY_RUECKKEHR_050.md)** · M06 bis M07 bei drei simulierten Bildraten und Rückkehr aus dem Freundschaftsspiel mit sechs Rollen geprüft. Der zusätzliche Durchlauf mit 30 Bildern und 15 Physikschritten pro Sekunde gehört jetzt zur Testsuite. Geräteprüfung und private Installation offen.
 
 - **[Passziel und Schussabbruch](docs/PASSZIEL_050.md) · e30799a** – Der Pfeil zeigt den gewählten Mitspieler. Die Tests decken beide Flügel, Abfangen, Touch, Maus und Tab ab. Alle drei Pakete liefen mit den neuen Eingabefällen im Linux-Editor. Reale Geräte und Leistungsziele bleiben offen.

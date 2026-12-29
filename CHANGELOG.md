@@ -1,5 +1,7 @@
 # Changelog
 
+- **0.5.0 · PR #21** – Der [Kombi aus #10](docs/KOMBI_050.md) steht in den Parkbuchten und am Waschplatz. Eine auf dem alten Auto begonnene Wäsche kann am neuen Fahrzeug beendet werden.
+
 - **0.5.0 · PR #21** – [Rückkehr aus dem Derby](docs/DERBY_RUECKKEHR_050.md) mit Alltagskleidung, Quartiersteuerung und M07 ab dem ersten Bild.
 
 - **0.5.0 · PR #21** – [Passziel](docs/PASSZIEL_050.md) mit Warnung vor einem Gegner an der Passlinie. Die Schusstaste lässt sich durch Loslassen ausserhalb abbrechen. Tab wechselt nach der Touch-Bedienung die Spielfigur.

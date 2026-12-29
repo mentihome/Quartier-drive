@@ -1,4 +1,4 @@
-"""Drive M06 directly in an embedded Godot pack. This does not run the target OS."""
+"""Run the derby or the vehicle fixture directly in an embedded Godot pack. This does not run the target OS."""
 import argparse
 import os
 from pathlib import Path
@@ -27,7 +27,7 @@ def driver(test):
 		return""")
 
 
-def check_apk(binary, revision, renderer=None):
+def check_apk(binary, revision, renderer=None, estate=False):
     # Android puts the contents of res:// below assets/. Mount just those
     # bytes for the host editor. The APK and the player's app are untouched.
     with TemporaryDirectory() as temp:
@@ -38,16 +38,18 @@ def check_apk(binary, revision, renderer=None):
                     continue
                 name = entry.filename[len("assets/"):]
                 assets.writestr(name, apk.read(entry))
-        verify(bundle, revision, renderer)
+        verify(bundle, revision, renderer, estate)
 
 
-def verify(binary, revision, renderer=None):
+def verify(binary, revision, renderer=None, estate=False):
     if not re.fullmatch("[0-9a-f]{40}", revision):
         raise ValueError("Supply the full game revision")
     cases = [("close_control", "CLOSE CONTROL PASS"), ("wing_derby", "WING DERBY PASS"),
              ("pass_preview", "PASS PREVIEW PASS")]
     flags = ["--headless", "--fixed-fps", "30", "--quit-after", "960"]
-    if renderer:
+    if estate:
+        cases = [("estate", "ESTATE PASS")]
+    elif renderer:
         cases = [("visibility", "VISIBILITY PASS " + renderer)]
         flags = ["--rendering-method", renderer, "--resolution", "1280x720", "--audio-driver", "Dummy",
                  "--fixed-fps", "15", "--quit-after", "100"]
@@ -76,10 +78,13 @@ if __name__ == "__main__":
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("binary", type=Path)
     args.add_argument("revision")
-    args.add_argument("--renderer", choices=["gl_compatibility", "mobile", "forward_plus"],
-                      help="Run the pixel comparison in a graphical session instead of headless input tests")
+    selection = args.add_mutually_exclusive_group()
+    selection.add_argument("--estate", action="store_true",
+                           help="Check the vehicle meshes, pivots and indexed wash hits in this pack")
+    selection.add_argument("--renderer", choices=["gl_compatibility", "mobile", "forward_plus"],
+                           help="Run the pixel comparison in a graphical session instead of headless input tests")
     options = args.parse_args()
     if options.binary.suffix.lower() == ".apk":
-        check_apk(options.binary, options.revision, options.renderer)
+        check_apk(options.binary, options.revision, options.renderer, options.estate)
     else:
-        verify(options.binary, options.revision, options.renderer)
+        verify(options.binary, options.revision, options.renderer, options.estate)
