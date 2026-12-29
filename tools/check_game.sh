@@ -11,6 +11,8 @@ check_game() {
 }
 check_game import --editor --import --quit
 check_game start --quit-after 120
+check_game crowd_detail --fixed-fps 30 -s tests/crowd_detail.gd --quit-after 400
+grep -q "CROWD DETAIL PASS" "$logs/crowd_detail.log"
 check_game pocket_blend -s tests/pocket_blend.gd --quit-after 30
 grep -q "POCKET BLEND PASS" "$logs/pocket_blend.log"
 check_game stride_phase -s tests/stride_phase.gd --quit-after 30

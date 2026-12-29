@@ -150,10 +150,13 @@ var staged_clip := ""
 var staged_partner: Skeleton3D
 var shadow_parts:Array[MeshInstance3D]=[]
 var casts_nearby:=true
+const CrowdDetail=preload("res://scripts/crowd_detail.gd")
+var crowd_detail:CrowdDetail
 
 func stage_pose(clip:String) -> void:
 	# StoryFilm supplies the same beats to the prototype and the active rig.
 	staged_clip=clip
+	if crowd_detail and not clip.is_empty():crowd_detail.select_far(false)
 	staged_partner=null
 	if not controlled and grip:
 		grip.weight=0.
@@ -223,6 +226,10 @@ func _bind() -> void:
 	for part_node in get_children():
 		if part_node is Node3D and not part_node is Label3D and not (part_node is MeshInstance3D and part_node.mesh is TorusMesh):part_node.hide()
 	add_child(model)
+	if not controlled and field_role.is_empty() and not visiting and model.has_meta("cast_source"):
+		crowd_detail=CrowdDetail.new()
+		# Prepare mobile assets while the cast loads, before the first walk.
+		if world.detail.weather.preset==0:crowd_detail.prepare(model,role)
 	# Keep all portrait details visible. Tiny buttons and eyes on the
 	# bundled fixtures do not need a separate silhouette in the shadow pass.
 	for part in model.find_children("*","MeshInstance3D",true,false):
@@ -441,6 +448,7 @@ func _update_shadows():
 	if shadow_parts.is_empty():return
 	var eye:=get_viewport().get_camera_3d()
 	if not eye:return
+	if crowd_detail:crowd_detail.update(self,eye)
 	var reach:=30. if world.detail.weather.preset==2 else 22.
 	if casts_nearby:reach+=3.
 	var enabled:=not staged_clip.is_empty() or global_position.distance_squared_to(eye.global_position)<reach*reach

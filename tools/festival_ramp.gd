@@ -53,5 +53,7 @@ func run():
 	for tick in 4:await process_frame
 	quit()
 func capture():
+	print("RAMP FRAME ",frames," ",RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME),
+		" ",RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)," ",w.player.position," ",w.camera.global_transform)
 	assert(root.get_texture().get_image().save_jpg(folder.path_join("%04d.jpg"%frames),.95)==OK)
 	frames+=1
