@@ -65,8 +65,8 @@ func round_trip():
 			assert(point.distance_to(home) < .015)
 			from_home = true
 			previous_y = y
-		# The path, loudspeaker, microphone and spring mat are rendered meshes.
-		# Probe them separately from the colliders for the platform and rails.
+		# Track the visible outlines as well as checking the collision shapes.
+		# The microphone footprint includes the full base.
 		max_step = maxf(max_step, absf(previous_y - y))
 		previous_y = y
 		min_net = minf(min_net, point.distance_to(net) - w.detail.NET_RADIUS - .07)
