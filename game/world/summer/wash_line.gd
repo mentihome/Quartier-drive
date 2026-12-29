@@ -71,6 +71,7 @@ func build(world,k):
 			clip.rotation.z=side*.11
 			shape(pair,Vector3(.189*side,.012,.002),Vector3(.031,.019,.046),Color("#817667"),kit)
 		pins.append(pair)
+	sound.bus=&"Effekte"
 	add_child(sound)
 	sound.stream=snap_sound()
 	sound.unit_size=2.

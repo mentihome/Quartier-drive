@@ -103,6 +103,12 @@ func run():
 	local.dialog=saved
 	fixture(ask)
 	fixture(reply)
+	w.menu.set_volume(2,0)
+	voice.mode=Speech.Caption.OFF
+	key(KEY_E)
+	assert(not voice.playing and g.dialog_box.get_child(1).text==voice.lines[hello].gsw)
+	key(KEY_ESCAPE)
+	w.menu.set_volume(2,100)
 	voice.mode=Speech.Caption.STANDARD
 	key(KEY_E)
 	assert(voice.cue==hello and voice.playing and voice.actor==g.conversation.speaker)

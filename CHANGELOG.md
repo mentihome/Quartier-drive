@@ -1,5 +1,7 @@
 # Changelog
 
+- **0.5.0 · PR #21** – Vier Lautstärkeregler, räumliche Geräusche, Schritte und Ballkontakte. [Spielweg mit Ton](docs/review/hoerprobe-050/README.md). Aus #32 kommen die neuen Baumteile, Terrassen, Wagendetails, Polster und Salbeipflanzen.
+
 - **0.5.0 · PR #21** – Der [Festplatz](docs/review/festplatz-050/README.md) hat Instrumente, Holzstufen, Beleuchtung und bepflanzte Wege. Die Heimtore tragen durchhängende Netze. Der Speichertest prüft die Wege auf beiden Seiten des neuen Schlagzeugs.
 
 - **0.5.0 · PR #21** – In der [Spurensuche](docs/review/gartenblick-050/README.md) hebt sich die Kamera über das Gestell des Hängesessels. Die Figurenwahl lässt den Schliessen-Knopf frei. Beim Verlassen der Porträtpose blendet die Taschenform auch direkt ins Gehen, Rennen oder Tragen über.

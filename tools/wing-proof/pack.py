@@ -57,6 +57,7 @@ def verify(binary, revision, renderer=None, estate=False):
              ("pass_preview", "PASS PREVIEW PASS"), ("shot_step", "SHOT STEP PASS"),
              ("shot_feet", "SHOT FEET PASS"),
              ("crowd_detail", "CROWD DETAIL PASS"),
+             ("quarter_sound", "QUARTER SOUND PASS"),
              ("garden_view", "GARDEN CAMERA PASS")]
     flags = ["--headless", "--fixed-fps", "30", "--quit-after", "960"]
     if estate:

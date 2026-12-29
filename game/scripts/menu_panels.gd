@@ -137,13 +137,13 @@ func options():
 	for i in 3:
 		cards[i]=button(["Mobil","Ausgewogen","Hoch"][i],36+i*292,147,278,60,quality.bind(i))
 	refresh_quality()
-	for i in 2:
-		var y:=270+i*104
-		line(["Umgebung","Musik"][i],36,y,22,menu.LIGHT,190)
+	for i in menu.volumes.size():
+		var y:int=236+i*56
+		line(["Umgebung","Musik","Stimmen","Effekte"][i],36,y,22,menu.LIGHT,190)
 		var display:=line("%d %%"%menu.volumes[i],801,y,21,menu.GOLD,110)
 		var control:=HSlider.new()
 		control.position=Vector2(235,y-14)
-		control.size=Vector2(527,58)
+		control.size=Vector2(527,52)
 		control.value=menu.volumes[i]
 		control.value_changed.connect(volume.bind(i,display))
 		board.add_child(control)

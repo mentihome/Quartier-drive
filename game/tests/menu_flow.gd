@@ -123,7 +123,7 @@ func run():
 	click(control("Ausgewogen"))
 	for slider in w.menu.panel.find_children("*","HSlider",true,false):slider.value=38
 	await wait_frames(14)
-	assert(w.detail.weather.preset==1 and w.menu.volumes==[38,38])
+	assert(w.detail.weather.preset==1 and w.menu.volumes==[38,38,38,38])
 	send(KEY_ESCAPE)
 	await wait_frames(4)
 	click(control("Neues Spiel"))
@@ -159,7 +159,7 @@ func run():
 	click(control("Neuen Sommer"))
 	await attach_world()
 	assert(saves.active_slot()==1 and w.selected==0 and w.menu.visible and s.state.step==0)
-	assert(w.menu.volumes==[38,38] and w.detail.weather.preset==1)
+	assert(w.menu.volumes==[38,38,38,38] and w.detail.weather.preset==1)
 	assert(w.menu.enter.text.begins_with("Quartier betreten"))
 	click(w.menu.enter)
 	await wait_frames(3)

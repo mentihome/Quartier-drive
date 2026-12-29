@@ -33,6 +33,7 @@ func setup(world,id:String,groups:Array):
 	tool=Blower.instantiate()
 	add_child(tool)
 	dock()
+	sound.bus=&"Effekte"
 	tool.add_child(sound)
 	sound.stream=fan()
 	sound.unit_size=1.25

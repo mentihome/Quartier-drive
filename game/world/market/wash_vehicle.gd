@@ -38,6 +38,7 @@ func build(w,base,pose:Transform3D):
 	query.margin=.04
 	mud.shader=preload("res://world/market/silt.gdshader")
 	mud.set_shader_parameter("grit",Kit.DATA.gravel)
+	tyres.bus=&"Effekte"
 	add_child(tyres)
 	tyres.unit_size=4.
 	tyres.max_distance=19.

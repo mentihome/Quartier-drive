@@ -56,6 +56,7 @@ func build():
 			if part is GeometryInstance3D:part.visibility_range_end=32.
 		w.add_child(machine)
 		sound=AudioStreamPlayer3D.new()
+		sound.bus=&"Effekte"
 		machine.add_child(sound)
 		sound.stream=click_track()
 		sound.unit_size=2.

@@ -68,6 +68,7 @@ func setup(m):
 	drop.material=stream.material_override
 	mist.mesh=drop
 	mist.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	sound.bus=&"Effekte"
 	add_child(sound)
 	sound.stream=water()
 	sound.unit_size=3.

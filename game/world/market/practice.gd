@@ -33,6 +33,7 @@ func begin(world,tour:=true):
 	button.add_theme_stylebox_override("disabled",w.hud_panel(Color("#243733ee")))
 	button.add_theme_color_override("font_disabled_color",Color("#ffefc7"))
 	button.pressed.connect(activate)
+	sound.bus=&"Effekte"
 	w.add_child(sound)
 	sound.stream=rustle()
 

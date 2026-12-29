@@ -2,6 +2,8 @@
 
 ## Aktueller Kandidat [#21](https://github.com/mentihome/Quartier-drive/pull/21)
 
+- **[Hörprobe im Quartier](docs/review/hoerprobe-050/README.md)** – Geräusche und vier getrennte Regler im Spiel. Erste Frage aus M01 mit Untertiteln und gespeichertem Kontakt. Die Stimmen, Gerätetests und der Ton des Trottinetts sind offen. Sieben neue GLBs aus #32 integriert.
+
 - **[Festplatz und Heimtore](docs/review/festplatz-050/README.md)** – Sechs GLBs aus #10 übernommen. Identische Schulterkamera an vier Orten in zwei Profilen. Sechs ältere Positionen am Schlagzeug mit Figur, Guthaben und Sicherung übernommen. Der Hardwarevergleich und der weitere Ausbau der Baumkronen bleiben offen.
 
 - **[Gartenkamera und Figurenwahl](docs/review/gartenblick-050/README.md)** – Beide Korrekturen aus #31 übernommen. Zwölf Kamerawinkel in M07 mit drei simulierten Bildraten geprüft. Taschenform nur am Testmodell geprüft. Die endgültigen Modelle aus #9 und der übrige Weltabschnitt aus #10 bleiben offen.

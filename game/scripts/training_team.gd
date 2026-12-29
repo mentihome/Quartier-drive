@@ -176,6 +176,7 @@ func dribble(p:Vector2,dt:float):
 	var correction:=(ahead-rel)/interval
 	var drag:float=game.BALL_DRAG*(interval-dt)*.5
 	game.ball_velocity=(v+correction+heading*drag).limit_length(7.2)
+	game.contact_sound(true)
 	carry_direction=heading
 	stride_left=STRIDE_TIME
 
@@ -293,6 +294,7 @@ func release_pass():
 	# allow the ball to travel out of the kicker's own contact radius.
 	game.ai_cooldown=maxf(game.ai_cooldown,.10)
 	game.ball_velocity=(slots[receiver]-game.ball_pos).normalized()*12.
+	game.contact_sound()
 	game.cooldown=.35
 	game.world.action_timer=.45
 
@@ -351,6 +353,7 @@ func tick(dt:float)->bool:
 				target=Vector2(clampf(ball.x*1.1,-4.5,4.5),clampf(ball.y-4.,-8.2,-5.))
 			if slots[i].distance_to(ball)<.9 and game.ai_cooldown<=0:
 				game.ball_velocity=(Vector2(0,11)-ball).normalized()*8.
+				game.contact_sound()
 				game.ai_cooldown=1.
 				cancel_play()
 		var distance:=target-slots[i]
@@ -370,11 +373,13 @@ func defend(previous:Vector2) -> void:
 		var side:=1. if near.x>=keeper.x else -1.
 		game.ball_pos=near+Vector2.DOWN*.21
 		game.ball_velocity=Vector2(side*3.4,6.8)
+		game.contact_sound()
 		game.ai_cooldown=.48
 		cancel_play()
 		game.life.notify("Parade! Ziele in die Ecke.")
 	elif game.ball_velocity.length()<2. and game.ai_cooldown<=0.:
 		game.ball_velocity=(game.cpu_pos-game.ball_pos).normalized()*9.
+		game.contact_sound()
 		game.ai_cooldown=.6
 		cancel_play()
 
