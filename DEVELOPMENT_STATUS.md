@@ -2,6 +2,8 @@
 
 ## Aktueller Kandidat [#21](https://github.com/mentihome/Quartier-drive/pull/21)
 
+- **[Schussanlauf und Schrittwechsel](docs/SCHUSSANLAUF_050.md) · 1f15d0a** – Schrittwechsel aus #30 übernommen. Im Heimderby 18 Abschlüsse mit sechs Rollen auf Schuhkontakt geprüft. 27 Hauptmissionen und die Linux-Proberunde bis M16 automatisiert bestanden. Gerätebildrate, Kontakte zwischen den Messpunkten und die endgültigen Figuren bleiben offen.
+
 - **[Kombi und Spielstandübernahme](docs/KOMBI_050.md)** · Fahrzeug aus #28 übernommen. Nach dem Modellwechsel stimmen Spielstand und Sicherung bytegenau mit dem Kontrolllauf überein. 384 Teststrahlen und alle 16 Waschfelder in den drei Exportpaketen geprüft. Türbedienung und Gerätebildrate offen.
 
 - **[Nach dem Handschlag](docs/DERBY_RUECKKEHR_050.md)** · M06 bis M07 bei drei simulierten Bildraten und Rückkehr aus dem Freundschaftsspiel mit sechs Rollen geprüft. Der zusätzliche Durchlauf mit 30 Bildern und 15 Physikschritten pro Sekunde gehört jetzt zur Testsuite. Geräteprüfung und private Installation offen.

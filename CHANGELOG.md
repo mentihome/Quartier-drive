@@ -1,5 +1,7 @@
 # Changelog
 
+- **0.5.0 · PR #21** – Die Schritte laufen beim [Wechsel zwischen Gehen und Rennen](docs/characters/review/stride-phase.md) weiter. Vor einem [Schuss](docs/SCHUSSANLAUF_050.md) rückt die Figur zum Ball auf. Abgefangene Schüsse und ein Rollenwechsel brechen den Anlauf ab.
+
 - **0.5.0 · PR #21** – Der [Kombi aus #10](docs/KOMBI_050.md) steht in den Parkbuchten und am Waschplatz. Eine auf dem alten Auto begonnene Wäsche kann am neuen Fahrzeug beendet werden.
 
 - **0.5.0 · PR #21** – [Rückkehr aus dem Derby](docs/DERBY_RUECKKEHR_050.md) mit Alltagskleidung, Quartiersteuerung und M07 ab dem ersten Bild.

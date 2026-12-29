@@ -1,12 +1,10 @@
 # Roadmap NEIGHBORS
 
-Nach dem [Dribbeltest](docs/FLUEGELSPIEL_050.md) ist die Sicht auf den Ball bei dichtem Spiel zu prüfen. Beim Rechtslauf hielten die Mitspieler mindestens 1,66 m Abstand zur gesteuerten Figur, konnten sie im Bild aber teilweise verdecken. Vor einer Kameraänderung die Sicht auf den Ball, beide Tore und die Mitspieler auf PC und schmalen Bildschirmen vergleichen.
-
-Für das Heimderby sind die drei [Schussrichtungen](docs/LAUBHILFE_050.md) mit unveränderter Standardphysik bei drei Bildraten geprüft. Beim nächsten Abgleich der Schusshilfe die Spielzüge der älteren 15-Hz-Prüfungen auch mit 60 Physikschritten vergleichen.
+Nach [Ballsicht](docs/BALLSICHT_050.md) und [Schussanlauf](docs/SCHUSSANLAUF_050.md) die ganze Bewegung von der Ballannahme bis zum Ausschwingen prüfen. Auf Rückpraller, Standbein, Oberkörper und Schnittpunkte von Schuh und Ball achten. Die Sicht auf beide Tore und die Mitspieler auf schmalen Bildschirmen und PC vergleichen.
 
 Die nächste Abnahme für #8 ist der Hardwarevergleich mit der [PC-Strecke](docs/PC_TEST.md) und der im Spiel verfügbaren Messung. Für Android stehen ein Update mit einer gesicherten synthetischen Installation auf ARM64 und ein Lauf bei Betriebstemperatur aus. Der [Integrationsbericht](docs/review/season-050/README.md) beschreibt den Stand von Figuren, Kamera, Turnier, Shop und Setlist.
 
-Nach [Markt und M16](docs/GLACEMARKT_050.md) sowie [Autowäsche](docs/AUTOWAESCHE_050.md) ist die [Wäschehilfe](docs/WAESCHE_050.md) mit dem Kampagnenfortschritt geprüft. Die [Laubhilfe](docs/LAUBHILFE_050.md) ist in den sechs zugeordneten Gärten mit beiden Kampagnenpfaden geprüft. Für #8 folgen Strassenreinigung und Abfalltransport, die Einladungen für zwei weitere Gärten und die getrennte Pflege des Fussballfelds. Das Kompaktwagenmodell von #10 braucht den Test der vorhandenen Radanker, Fahrposen und Waschzonen.
+Nach [Markt und M16](docs/GLACEMARKT_050.md) sowie [Autowäsche](docs/AUTOWAESCHE_050.md) ist die [Wäschehilfe](docs/WAESCHE_050.md) mit dem Kampagnenfortschritt geprüft. Die [Laubhilfe](docs/LAUBHILFE_050.md) ist in den sechs zugeordneten Gärten mit beiden Kampagnenpfaden geprüft. Für #8 folgen Strassenreinigung und Abfalltransport, die Einladungen für zwei weitere Gärten und die getrennte Pflege des Fussballfelds. Nach dem [Kombitest](docs/KOMBI_050.md) bleiben das Einsteigen und die Bedienung der Türen offen.
 
 Die sechs Erwachsenen und der Pilot wurden im automatisierten Derby geprüft. Offen bleiben Fusskontakte in Kurven und bei abrupten Richtungswechseln, Griff und Mimik mit den endgültigen Modellen, Torwartbalance im manuellen Spiel, weitere Nachtgeschichten und der Vergleich mit den privaten Vorgaben.
 

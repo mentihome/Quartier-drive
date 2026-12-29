@@ -2,6 +2,8 @@
 
 ## Aktueller Spielstand in #21
 
+Beim [Abschluss im 3 gegen 3](docs/SCHUSSANLAUF_050.md) legt das Loslassen Schussrichtung und Kraft fest. Die Figur geht den letzten Schritt zum Ball. Nah am Fuss fällt dieser Schritt kürzer aus. Die Abwehr kann den Ball noch erobern. Wer einen Rückpraller verpasst, muss neu zum Ball laufen und erneut schiessen.
+
 Bei der [Laubhilfe](docs/LAUBHILFE_050.md) bestimmt die Ausrichtung der Düse, welche Blätter sich bewegen. Jeder Garten speichert die verbleibenden Gruppen getrennt. Nach der letzten Gruppe auf dem Tuch gewinnt die helfende Figur einen Sympathiepunkt. Die Laubaufgaben der Kampagne verwenden weiterhin ihre eigenen Belohnungen.
 
 Für die [Wäschehilfe](docs/WAESCHE_050.md) teilen sich vier Haushalte eine Leine. Jedes Tuch trocknet für sich. Die Figur kann den Korb dort stehen lassen, der Hauptgeschichte folgen und später zurückkommen. Wer für eine andere Familie die Wäsche zurückbringt, gewinnt einen Sympathiepunkt. Nach zwei Spieltagen kann derselbe Haushalt wieder Hilfe brauchen.
