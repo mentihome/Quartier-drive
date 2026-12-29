@@ -49,6 +49,9 @@ func trial(label:String,p:Vector2,axis:Vector2,extent:float,touch:bool,record:=f
 	var dir:=axis.normalized()
 	# Stay clear of the hedge behind the third approach.
 	var runup:=1.44 if p==Vector2(-20,-3) else 1.84
+	# The large stage leaves 1.62 m to the net. Keep the full capsule
+	# outside the wing when sprinting north from that gap.
+	if label=="trampoline" and dir.y<0:runup=1.15
 	var origin:=p-dir*(extent+runup)
 	w.player.position=w._ground_point(origin.x,origin.y,1.01)
 	w.player.velocity=Vector3.ZERO
@@ -56,6 +59,7 @@ func trial(label:String,p:Vector2,axis:Vector2,extent:float,touch:bool,record:=f
 	w.avatar.rotation.y=w.heading
 	for tick in 12:await physics_frame
 	var start:=pos()
+	if label in ["stage","trampoline"]:assert(start.distance_to(origin)<.04)
 	if record and not folder.is_empty():RenderingServer.render_loop_enabled=true
 	steer(touch,true)
 	var closest:=INF
@@ -87,12 +91,18 @@ func run():
 	w=current_scene
 	for tick in 18: await physics_frame
 	assert(Saves.benchmark and not Saves.scripted() and w.playing)
+	assert(w.life.summer.stage_size=="Grosse Bühne")
+	# The stage bodies are installed by the story, outside FestivalSolids.
+	var stage_extent:=Vector2(5.5,1.8)
 	# Check the original home circuits independently of the active mission.
 	for i in w.npcs.size():
 		var resident=w.npcs[i]
 		for j in 96:
 			var p:Vector2=resident.home+Vector2.from_angle(TAU*j/96.)*float(resident.get("radius",1.3))
-			assert(not w.detail.solids._overlaps(Vector3(p.x,0,p.y),.38 if i<6 else .265))
+			var radius:=.38 if i<6 else .265
+			assert(not w.detail.solids._overlaps(Vector3(p.x,0,p.y),radius))
+			var offset:Vector2=(p-w.terrace.STAGE).abs()-stage_extent
+			assert(offset.max(Vector2.ZERO).length()>radius)
 	print("CIRCUITS PASS · 96 samples on each of 12 home circles")
 	if not folder.is_empty():RenderingServer.frame_post_draw.connect(capture)
 	for touch in [false,true]:
@@ -124,7 +134,7 @@ func run():
 				var entry:Vector3=detail.workshop_threshold
 				door=Vector2(entry.x,entry.z)+Vector2(.298,.955)*.23
 			await trial("house"+str(i+1),door,Vector2(.298,.955),0.,touch)
-		await trial("stage",Vector2(-31,1),east,2.5,touch)
+		await trial("stage",w.terrace.STAGE,east,stage_extent.x,touch)
 	if not folder.is_empty():RenderingServer.frame_post_draw.disconnect(capture)
 	assert(not FileAccess.file_exists(Saves.PATH))
 	print("DRIVES ",results," missed ",failures," frames ",frames)

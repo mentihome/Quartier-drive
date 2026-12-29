@@ -109,6 +109,8 @@ grep -q 'TOUCH STEER PASS' "$logs/match_input.log"
 grep -q 'ENERGY PASS' "$logs/match_input.log"
 check_game obstacles --fixed-fps 30 -s tests/obstacles.gd --quit-after 3200 -- --tour-play --festival-zone
 grep -q 'SOLIDS PASS' "$logs/obstacles.log"
+check_game stage_saves --fixed-fps 30 -s tests/stage_saves.gd --quit-after 610
+grep -q 'STAGE SAVES PASS' "$logs/stage_saves.log"
 check_game garden_access --fixed-fps 15 -s tests/garden_access.gd --quit-after 185 -- --tour-play --festival-zone
 grep -q 'GARDEN ACCESS PASS' "$logs/garden_access.log"
 check_game market_walk --fixed-fps 12 -s tests/market_walk.gd --quit-after 800 -- --tour-play --market-zone --tour-low

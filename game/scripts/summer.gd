@@ -53,6 +53,10 @@ func setup(life:Node) -> void:
 	# Keep the two walking circles clear of the picnic benches and of each other.
 	w.npcs[0].home=Vector2(-22.5,-5.85)
 	w.npcs[8].home=Vector2(-20.25,-4.85)
+	# The east wing is built in M12. Leave room for it from day one so
+	# the child can finish the same walk after the stage choice.
+	w.npcs[7].home=Vector2(-24.14,2.72)
+	w.npcs[7].radius=.8
 	# Use separate sections along the 2.70 m footway at the workshop.
 	# Their phases can diverge when one adult is rehearsing on stage.
 	w.npcs[4].radius=.85
@@ -356,7 +360,7 @@ func refresh() -> void:
 			spot.label.text = spot.name
 			spot.label.position = spot.pos + Vector3.UP * 2
 		if stage_size=="Grosse Bühne":
-			for x in [-35,-27]: w._box(w._ground_point(x,1,.4),Vector3(3,.8,3.6),Color.SADDLE_BROWN)
+			for x in [-35,-27]: w._box(w._ground_point(x,1,.4),Vector3(3,.8,3.6),Color.SADDLE_BROWN,true)
 	if stage_size!="":
 		w.detail.dressing.dress_show(w._ground_point(-31,1),g.activity.Setlist.tier(self))
 		var till=w.detail.dressing.till
