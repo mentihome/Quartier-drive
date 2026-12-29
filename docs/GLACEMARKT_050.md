@@ -14,6 +14,37 @@ Godot MovieWriter hat das Spiel von `ee3765c` ohne Sprung vom ersten Schieben bi
 4. Auf die Bestellung warten und die verlangte Sorte mit **1**, **2**, **3** oder über die passende Schaltfläche wählen. Die Hand führt die Waffel zum Gast. Pro Übergabe gibt es 4 QF. Ein falscher Versuch kostet nichts. Die nächste Person wartet hinter dem ersten Gast.
 5. Nach dem dritten Gast kann der Stand frühestens am nächsten Spieltag erneut öffnen. Die Anzeige im Inventar nennt die zuständige Person und den Restbestand. Die Einkäufe und Verkäufe stehen in der persönlichen Kasse.
 
+## Drei Vergleiche in Godot 4.8
+
+Die [Auslage](review/ice-050/Auslage-394b051.mp4) wechselt nach 9,87 Sekunden von 7c32623 zu 394b051. Beide Verkäufe beginnen mit einer Portion und 105 QF und enden bei 109 QF. Früher blieben alle fünf Schalen gefüllt. Jetzt leert sich die Vitrine mit jedem Verkauf.
+
+Das [Video zu M16](review/ice-050/M16-394b051.mp4) zeigt ab 10,13 Sekunden den neuen Weg. Beide Aufnahmen beginnen mit demselben gespeicherten Fest im Regen. In der zweiten Hälfte folgt die Kamera der Übergabe. Der Club hat danach 357 statt 352 QF.
+
+| Ausgangslage | Nach der Änderung |
+| --- | --- |
+| ![Blick an der Bestellung vorbei](review/ice-050/Blick-Vorher.jpg) | ![Die Figur wendet sich dem Gast zu](review/ice-050/Blick-Nachher.jpg) |
+| ![Alle Sorten trotz leerem Vorrat](review/ice-050/Auslage-Vorher.jpg) | ![Nach dem letzten Verkauf ist der Wagen leer](review/ice-050/Auslage-Nachher.jpg) |
+| ![M16 mit Zeitleiste](review/ice-050/M16-Vorher.jpg) | ![Übergabe an den Festgast](review/ice-050/M16-Nachher.jpg) |
+
+Die erste Bildzeile stammt aus dem lokalen Kameratest vor dem Commit. Die beiden anderen Zeilen zeigen Bilder aus den verglichenen Revisionen. Die Filme laufen jeweils zuerst mit dem alten und dann mit dem neuen Spielcode, mit bytegleichen fiktiven Startdaten pro Paar. Der Godot MovieWriter zeichnete die normale Hauptszene mit automatisierter Eingabe bei festen 15 Bildern pro Sekunde auf. Die Vorschau verwendet 768 × 432 Pixel und den Spielton mit 13 dB Verstärkung. Entfernt wurden jeweils die 24 Schlussbilder beim Herunterfahren. Die Bildrate ist hier vorgegeben.
+
+## Was am zweiten Verkaufstag wechselt
+
+Der Wagen enthält fünf bereits modellierte Sorten. Pro Einkauf gibt es drei Portionen. Am ersten Verkaufstag stehen Vanille, Erdbeere und Pistazie zur Auswahl. In der zweiten Charge gibt es Schoggi, Himbeere und Vanille. An den nächsten Tagen wechseln die Schalen und Bestellungen weiter. Auch nach einem Blick ins Menü oder einem Rollenwechsel bleibt die nächste Bestellung gleich. Die Kombination ergibt sich aus der gespeicherten Charge und der Anzahl verkaufter Portionen.
+
+Sobald die Waffel sichtbar ist, verschwindet die Portion aus der Vitrine. Bei einem Abbruch oder einem fehlgeschlagenen Schreibzugriff erscheint sie wieder. Erst nach der erfolgreichen Übergabe belastet die Bestellung den gespeicherten Bestand. Der Verkauf erhöht das persönliche Guthaben um 4 QF. Die Figur wendet sich beim Warten dem ankommenden Gast zu. Sobald man losläuft, bestimmt die eigene Bewegung die Richtung.
+
+## Die Einladung am Fest in M16
+
+Nach der Torte richtet sich das Ziel nach dem Standort des Wagens.
+
+- Am Haus bleibt die bisherige Aufgabe zum Portionieren mit der Aktionstaste verfügbar.
+- Ist der Wagen bereits am Markt angedockt, führt der rosa Ring zur Bedienposition. Ein Festgast kommt auch bei leerer Auslage. Die Einladung gilt unabhängig davon, wem die angefangene Charge gehört. Bei der Bestellung die passende Sorte wählen. Der Gast nimmt die Waffel bei der Übergabe entgegen. Danach geht die Geschichte mit der Tanzfläche in M17 weiter.
+- Eine falsche Sorte lässt sich korrigieren. Nach einem Menüabbruch kommt der Gast erneut. Die Einladung kostet den Erwachsenen nichts und erwirtschaftet keinen persönlichen Umsatz. Mit Abschluss bleiben die bisherigen Belohnungen erhalten. Die Tätigkeit bringt 3 Ruf und Übung, M16 zusätzlich 10 Ruf und 5 QF für den Club.
+- Beim Wechsel zum Tagesverkauf erscheint wieder genau der persönliche Bestand von vor der Einladung. Die Tests starten sowohl mit dem ausverkauften Wagen als auch mit einer einzelnen Restportion.
+
+Die zusätzlichen Kampagnenläufe in [market_story.gd](../game/tests/market_story.gd) verwenden die Routen aus [campaign_walk.gd](../game/tests/campaign_walk.gd). Sie beginnen mit Kopien des letzten Verkaufs und seiner Sicherung. Jeder Durchlauf umfasst die falsche Antwort, Menüabbruch, Schreibfehler, Wiederholung, Laden in M17 und anschliessend den Weg durch das Fest, das Turnier und die Nachtwache.
+
 ## Vorher und nachher im Spiel
 
 | Erste Integration | Korrigierte Fahrt und Übergabe |
@@ -49,11 +80,11 @@ Auf `ee3765c` konnte das Spiel nach einem fehlgeschlagenen Schreibzugriff den Ka
 
 ## Gemeinsame Daten für #8, #9 und #10
 
-- Die Welt stellt das Fahrgestell, die Teile von `Fete.glb`, Beleuchtung und die bestehenden Anker `market/ice/home`, `market/ice/dock` und den Kundenweg. Die Reise ändert den bestehenden Standort `gelato`. Das bestehende Festziel in M16 folgt dem Wagen. Der Tagesverkauf löst die M16-Belohnung nicht aus. Die gesonderte M16-Festaufgabe nutzt weiter das bisherige Timing-Spiel.
+- Die Welt stellt das Fahrgestell, die Teile von `Fete.glb`, Beleuchtung und die bestehenden Anker `market/ice/home`, `market/ice/dock` und den Kundenweg. Die Reise ändert den bestehenden Standort `gelato`. Das bestehende Festziel in M16 folgt dem Wagen. Der Tagesverkauf löst die M16-Belohnung nicht aus. Bis ee3765c war das Portionieren an beiden Standorten gleich. Ab 394b051 bleibt die Zeitleiste nur am Haus.
 - Die beiden Ziele am Griff sind (1,12 / 1,19 / ±0,23) m relativ zum Wagengestell. Die Räder haben 0,414 m Aussenradius und eine Spurweite von 1,02 m. Das Material für die Speichen erwartet die Radgeometrie von `CartSteel`. Ersatzmodelle mit separaten Rädern benötigen eigene Drehpunkte.
 - Der optionale Eintrag `summer.ice` enthält `route` in Zehntausendsteln des Wegs, `seller` als Rollennummer oder −1, `batch` als laufende Charge, `sold` als Anzahl verkaufter Portionen und `last` als letzten Geschäftstag. Der Umsatz geht ausschliesslich ins bestehende Buch mit `ice/Charge/0` für den Einkauf und den Nummern 1 bis 3 für Verkäufe. Geprüft wird auch die Anzahl der Belege in früheren Chargen. Alte Profile ohne Glace-Daten starten mit dem Wagen am Haus.
 - Der Wagen speichert nach jeweils rund 5,3 m sowie beim Loslassen und im Menü. Bei einem erzwungenen Prozessabbruch kann das letzte Teilstück fehlen. Beim Servieren wird erst nach der Übergabe gebucht.
-- Offene Punkte sind frei gelenkte Fahrten, weitere Sorten und Kundenfolgen, animierte einzelne Finger, sichtbar abnehmende Füllstände der Auslage, dynamische Nachfrage, freigegebene Sprachaufnahmen, Test auf echter Hardware und der visuelle Vergleich mit dem privaten Zielbild. Alle hier verwendeten Personen sind fiktiv.
+- Offene Punkte sind frei gelenkte Fahrten, weitere Kundenfolgen, animierte einzelne Finger, dynamische Nachfrage, freigegebene Sprachaufnahmen, Test auf echter Hardware und der visuelle Vergleich mit dem privaten Zielbild. Alle hier verwendeten Personen sind fiktiv.
 
 ## Aufnahme wiederholen
 

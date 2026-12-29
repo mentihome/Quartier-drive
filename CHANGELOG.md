@@ -1,5 +1,7 @@
 # Changelog
 
+- **0.5.0 · PR #21** – Am angedockten Wagen lädt das Fest in M16 einen Gast ein. Der Vorrat für den Tagesverkauf bleibt erhalten. Die Auslage zeigt die übrigen Portionen. Die Bedienung wendet sich den Gästen zu. [Spielvideos und Vergleich](docs/GLACEMARKT_050.md)
+
 - **0.5.0 · PR #21** – Der [Glacewagen](docs/GLACEMARKT_050.md) lässt sich vom Haus zum Markt schieben. Eine Charge reicht für drei Gäste. Die Kasse bucht bei der Übergabe. Der Quartierladen setzt fehlgeschlagene Käufe zurück. Die Testexporte zeigen im Startmenü den zugehörigen Commit.
 
 - **0.5.0 · PR #21** – Eine Nachbarin oder ein Nachbar kann die Rasenhilfe für Garten 01a übernehmen. Der Handmäher schneidet beim Schieben. Gemähte Bahnen und der Sympathiepunkt für die fertige Fläche bleiben gespeichert. Die Tasten für Mäher und Apfelkorb stehen unter der Bedienhilfe.

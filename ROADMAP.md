@@ -2,6 +2,8 @@
 
 Die nächste Abnahme für #8 ist der Hardwarevergleich mit der [PC-Strecke](docs/PC_TEST.md) und der im Spiel verfügbaren Messung. Für Android stehen ein Update mit einer gesicherten synthetischen Installation auf ARM64 und ein Lauf bei Betriebstemperatur aus. Der [Integrationsbericht](docs/review/season-050/README.md) beschreibt den Stand von Figuren, Kamera, Turnier, Shop und Setlist.
 
+Nach dem [Markttag und M16](docs/GLACEMARKT_050.md) folgt für #8 die Autowäsche am vorhandenen Parkplatz. Fahrzeug und Zugang müssen die Garagen und den Weg der Nachtwache frei halten. Der nächste Spieltest soll die Anfahrt, gezielte Reinigung, Abnahme, Auszahlung und einen Neustart mitten im Auftrag zeigen.
+
 Die sechs Erwachsenen und der Pilot wurden im automatisierten Derby geprüft. Offen bleiben Fusskontakte in Kurven und bei abrupten Richtungswechseln, Griff und Mimik mit den endgültigen Modellen, Torwartbalance im manuellen Spiel, weitere Nachtgeschichten und der Vergleich mit den privaten Vorgaben.
 
 Ein gemeinsames Projekt game/, Godot 4.8, offline, Android/PC. Status nur nach Nachweis. Abhängigkeiten haben Vorrang vor Wunschdatum.
