@@ -87,7 +87,9 @@ func run():
 			fittings.erase(batch[2])
 	assert(fittings.is_empty())
 	assert(kit.meshes.CartEnamel.get_aabb().size.x>1.8)
-	for batch in kit.batches: assert(batch[2]!="StageOak")
+	assert(not kit.has_node("Backline"))
+	for batch in kit.batches:
+		assert(batch[2] not in ["StageOak","ShowLacquer","ShowNet"])
 	assert(get_nodes_in_group("valley_windows").size()>0)
 	var chassis:StaticBody3D=w.get_node("GlaceChassis")
 	assert(chassis.position.is_equal_approx(w._ground_point(-1,10,.55)))
@@ -112,9 +114,28 @@ func run():
 	for batch in kit.batches:
 		if batch[2]=="StageOak": trusses+=batch[0].multimesh.instance_count
 	assert(trusses==1)
+	var counts:={}
+	for batch in kit.batches:
+		var part:String=batch[2]
+		if not part.begins_with("Show") and part not in ["Limbs","Flush"]:continue
+		var mesh:Mesh=batch[0].multimesh.mesh
+		assert(mesh.get_surface_count()==1 and mesh.surface_get_arrays(0)[Mesh.ARRAY_TEX_UV]!=null)
+		counts[part]=counts.get(part,0)+batch[0].multimesh.instance_count
+	for name in ["Limbs","Flush","ShowChrome","ShowLacquer","ShowRubber","ShowBrass","ShowGraphite","ShowVellum"]:
+		assert(counts[name]==1)
+	for name in ["ShowEnamel","ShowNet","ShowCollar"]:assert(counts[name]==2)
+	var net:AABB=kit.meshes.ShowNet.get_aabb()
+	assert(absf(net.size.x-2.*w.terrace.GOAL)<.02 and net.position.z>-.01 and net.end.z<1.12)
+	assert(kit.meshes.Flush.get_aabb().position.y>2.7)
+	assert(kit.get_node("Backline").get_child_count()==3)
+	assert(kit.tree_materials.ShowDeck.get_shader_parameter("origin").is_equal_approx(detail.stage_stairs.base))
 	await physics_frame
 	await physics_frame
 	var space=w.get_world_3d().direct_space_state
+	for offset in [detail.LEFT_SPEAKER,Vector3(1.97,1.083,-1.37),Vector3(0,1.11,1.05)]:
+		var centre:Vector3=detail.stage_stairs.base+offset
+		var ray:=PhysicsRayQueryParameters3D.create(centre+Vector3.UP,centre)
+		assert(space.intersect_ray(ray).get("collider")==kit.get_node("Backline"))
 	# Collision remains on the source footprint, with a clear final approach.
 	for index in 4:
 		var corner:Vector2=preload("res://world/homes/row.gd").SITES[index]
@@ -161,7 +182,7 @@ func run():
 	assert(crown.shader==preload("res://world/oak/canopy_mobile.gdshader") and crown.get_shader_parameter("leaves")==texture)
 	assert(not weather.sun.shadow_enabled)
 	for batch in kit.batches:
-		if batch[2] in ["EmmeTiles","EmmeUpperSlats","CartFlute","PendantCane","Rivet"]: assert(not batch[0].visible)
+		if batch[2] in ["Flush","EmmeTiles","EmmeUpperSlats","CartFlute","PendantCane","Rivet"]: assert(not batch[0].visible)
 		if batch[2]=="EmmeClay": assert(batch[0].cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_OFF)
 	for item in kit.batches:
 		if item[2]=="bough": assert(item[0].visibility_range_end<=17.)
@@ -170,7 +191,7 @@ func run():
 	assert(crown.shader==preload("res://world/oak/canopy.gdshader") and crown.get_shader_parameter("leaves")==texture)
 	assert(weather.sun.shadow_enabled)
 	for batch in kit.batches:
-		if batch[2]=="Rivet": assert(batch[0].visible)
+		if batch[2] in ["Flush","Rivet"]: assert(batch[0].visible)
 		if batch[2]=="EmmeClay": assert(batch[0].cast_shadow==GeometryInstance3D.SHADOW_CASTING_SETTING_DOUBLE_SIDED)
 	weather.mode=2
 	weather.update_sky(900,1)

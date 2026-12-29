@@ -154,18 +154,14 @@ func stage(x:float,z:float) -> void:
 	kit.piece(p,Vector3.ONE,Color("#a48562"),"timber",Basis.IDENTITY,"StageOak",155)
 	kit.piece(p,Vector3.ONE,Color("#434640"),"lime",Basis.IDENTITY,"StageIron",78)
 	for i in 19:
-		kit.piece(p+Vector3(0,.608,i*.19-1.71),Vector3(5,.04,.18),WOOD,"timber")
+		kit.piece(p+Vector3(0,.608,i*.19-1.71),Vector3(5,.04,.18),WOOD,"ShowDeck")
 	stage_stairs = Steps.new()
 	stage_stairs.install(world, p)
 	for i in Steps.COUNT:
 		var centre := Vector3(0, (i + .5) * Steps.RISE, Steps.FIRST + i * Steps.RUN)
-		kit.piece(p + centre, Vector3(Steps.WIDTH, Steps.RISE, Steps.RUN + .02), WOOD, "timber")
+		kit.piece(p + centre, Vector3(Steps.WIDTH, Steps.RISE, Steps.RUN + .02), WOOD, "ShowDeck")
+	preload("res://world/summer/show.gd").backline(kit,p,LEFT_SPEAKER,SPEAKER_SIZE)
 	for side in [-1,1]:
-		# The front left corner belongs to the ramp. Keep the speaker
-		# behind the turning area, clear of the rear post.
-		var speaker := p + (LEFT_SPEAKER if side < 0 else Vector3(1.97, 1.083, -1.37))
-		kit.piece(speaker, SPEAKER_SIZE, STEEL)
-		kit.piece(speaker + Vector3.FORWARD * .27, Vector3(.42,.42,.085),Color("#1d2626"),"lime",Basis.IDENTITY,"round")
 		# Hold both strings above the concert sight line, even at the sag.
 		var mast:=p+Vector3(side*2.35,3.9,-1.6)
 		kit.bar(mast-Vector3.UP*.75,mast,.085,WOOD)
@@ -304,13 +300,13 @@ func pitch():
 	if is_instance_valid(field_score): return
 	var center:Vector2=world.terrace.CENTER
 	var half:Vector2=world.terrace.HALF
-	var goal:float=world.terrace.GOAL
+	assert(is_equal_approx(world.terrace.GOAL,2.25))
 	var origin:Vector3=world._ground_point(center.x,center.y)
 	for side in [-1,1]:
 		var z:float=side*half.y
 		line(center+Vector2(-half.x,z),center+Vector2(half.x,z),.085,WHITE,.026)
 		line(center+Vector2(side*half.x,-half.y),center+Vector2(side*half.x,half.y),.085,WHITE,.026)
-		goal_frame(kit,origin,z,side,goal)
+		preload("res://world/summer/show.gd").goal(kit,origin+Vector3.BACK*z,side)
 		for edge in [-1,1]:
 			var mast:=origin+Vector3(edge*8.6,0,z)
 			kit.bar(mast,mast+Vector3.UP*5,.13,STEEL)

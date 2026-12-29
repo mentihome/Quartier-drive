@@ -30,7 +30,18 @@ static func plant(kit,site:Vector2,ground:Vector3,height:float,copper:=false):
 	var variation:=sin(site.x*42.+site.y*13.)
 	var spin:=Basis(Vector3.UP,variation*PI)
 	var size:=Vector3(.76+.08*variation,1.,.82)*height/9.3
-	if large: size=Vector3(1.05,1.08,1.05)
+	if large:
+		size=Vector3(1.05,1.08,1.05)
+		var lower:=preload("res://world/oak/Lower.glb").instantiate()
+		var shoots:=ShaderMaterial.new()
+		shoots.shader=preload("res://world/oak/shoots.gdshader")
+		kit.tree_materials["shoots"]=shoots
+		for part in lower.get_children():
+			var limb:=String(part.name)=="Limbs"
+			var key:=String(part.name)
+			kit.meshes[key]=part.mesh
+			kit.piece(ground,Vector3.ONE,Color.WHITE,"park_rind" if limb else "shoots",Basis.IDENTITY,key,34 if limb else 24)
+		lower.free()
 	var species:="park" if large else "lane"
 	var tint:=Color("#fff6ce").lerp(Color("#bdd28d"),.37+variation*.3)
 	if copper: tint=Color("#9b675f")
