@@ -24,7 +24,7 @@ func fixture(id:String):
 func validate():
 	var data=JSON.parse_string(FileAccess.get_file_as_string(Speech.DATA))
 	var rows=Speech.catalog(data)
-	assert(rows.size()==34)
+	assert(rows.size()==36)
 	for role in preload("res://scripts/characters.gd").IDS:
 		assert(rows["hello."+role].role==role)
 	for i in 6:
@@ -154,6 +154,30 @@ func run():
 	film.skip_button.pressed.emit()
 	assert(not voice.playing and not voice.actor and w.camera.current)
 	assert(g.Saves.restore()==disk)
+	fixture("C16.space")
+	fixture("C16.no")
+	s.finale.play(s,0)
+	film.elapsed=16.
+	film._sample()
+	assert(voice.playing and voice.actor==w.npcs[2].node and film.caption.text.is_empty())
+	film.toggle_pause()
+	await wait_frames(2)
+	assert(voice.stream_paused and film.elapsed==16.)
+	film.toggle_pause()
+	voice.mode=Speech.Caption.STANDARD
+	film.elapsed=19.
+	film._sample()
+	assert(voice.playing and voice.actor==w.npcs[4].node and film.caption.text=="Nein.")
+	film.skip_button.pressed.emit()
+	assert(not voice.playing and voice.cue.is_empty() and w.camera.current)
+	var lines:Dictionary=s.registry.entries.back().replies
+	lines.space="Wo stelle mir d Bühni hi?"
+	s.finale.play(s,0)
+	film.elapsed=16.
+	film._sample()
+	assert(not voice.playing and film.caption.text==lines.space)
+	film.finish()
+	assert(g.Saves.restore()==disk)
 	voice.mode=Speech.Caption.DIALECT
 	w._open_menu()
 	w.menu.open("options")
@@ -168,5 +192,5 @@ func run():
 	w.ambience.stop()
 	w.ambience.stream=null
 	await create_timer(.4).timeout
-	print("LOCAL SPEECH PASS · M01, C10, two actors, skip, pause, Dot, captions, persisted settings")
+	print("LOCAL SPEECH PASS · M01, C10, C16, two actors, skip, pause, Dot, captions, persisted settings")
 	quit()

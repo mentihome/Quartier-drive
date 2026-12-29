@@ -200,6 +200,18 @@
       "de": "Hallo, bis nachher!"
     },
     {
+      "id": "C16.space",
+      "role": "adult2",
+      "gsw": "Jetz wär no Platz für e zweiti Bühne…",
+      "de": "Jetzt wäre noch Platz für eine zweite Bühne …"
+    },
+    {
+      "id": "C16.no",
+      "role": "adult4",
+      "gsw": "Nei.",
+      "de": "Nein."
+    },
+    {
       "id": "hello.child5",
       "role": "child5",
       "gsw": "Hoi, da bini!",

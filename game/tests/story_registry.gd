@@ -20,6 +20,13 @@ func _initialize():
 	invalid = base.duplicate(true)
 	invalid.missions[1].steps[1].speakers.erase("adult2")
 	assert(registry.validate(invalid) != "")
+	for field in ["dialog","replies"]:
+		invalid = base.duplicate(true)
+		invalid.missions.back().steps[0].erase(field)
+		assert(registry.validate(invalid) != "")
+	invalid = base.duplicate(true)
+	invalid.missions.back().steps[0].replies.erase("no")
+	assert(registry.validate(invalid) != "")
 	for index in [9,10]:
 		invalid = base.duplicate(true)
 		invalid.missions[index].steps[0].replies.erase("Rätselduell")
@@ -37,6 +44,7 @@ func _initialize():
 		assert(registry._overlay(invalid,modify)!="" or registry.validate(invalid)!="")
 	registry.load_data(ProjectSettings.globalize_path("res://../docs/dot.example.json"))
 	assert(registry.error=="" and registry.entries[10].choices.Alleine=="Ich versuche es selbst.")
+	assert(registry.entries.back().replies.work.begins_with("Zäme hei") and registry.entries.back().replies.no=="Nei.")
 	assert(registry.patrol.answers.one=="Ein breiter Streifen" and registry.patrol.choices.line.begins_with("Ich prüfe"))
 	assert(registry.entries[1].dialog=="Hallo! Was ist das für ein Brief?")
 	assert(registry.entries[1].speakers.adult1.begins_with("In der Garage"))

@@ -83,10 +83,14 @@ func program_dialog(id:String):
 		if tracks.has(i):available+=1
 	var body:=Setlist.program(s)+" · %d lokale Dateien"%available
 	var buttons:Array=[]
+	if id=="party" and s.current()[0]=="M27":
+		s.finale.offer(s,0,available>0)
+		return
 	if id=="party" and s.state.step!=30:
 		body+="\n"+instructions[id]+" Die freigespielten Plätze zählen auch ohne Ton."
 		buttons.append(["Fest starten",begin.bind(id,0)])
 		if available and s.state.step>=46:buttons.append(["Song auswählen",playlist.bind(1)])
+		if s.current()[1]=="free":buttons.append(["Schlussfilm ansehen",s.finale.replay.bind(s)])
 	elif id=="party":
 		life._open_dialog(names[id],instructions[id],[["Dekoration anbringen",begin.bind(id,0)]])
 		return
@@ -125,6 +129,9 @@ func repeat_dialog(slot:int):
 		["Nächster Platz",repeat_dialog.bind(1 if slot==count else slot+1)]])
 
 func begin(id:String,slot:int):
+	if id=="party" and life.summer.current()[0]=="M27":
+		life.summer.finale.offer(life.summer,slot,false)
+		return
 	life.close_dialog()
 	start(id,slot)
 

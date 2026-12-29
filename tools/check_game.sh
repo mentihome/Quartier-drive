@@ -34,8 +34,11 @@ check_game dialogue_reel --fixed-fps 15 -s tests/dialogue_reel.gd --quit-after 1
 grep -q "DIALOGUE REEL PASS" "$logs/dialogue_reel.log"
 check_game local_speech --max-fps 60 -s tests/local_speech.gd --quit-after 10000
 grep -q "LOCAL SPEECH PASS" "$logs/local_speech.log"
+check_game finale --fixed-fps 15 -s tests/finale.gd --quit-after 1200
+grep -q "M27 FINALE PASS" "$logs/finale.log"
 echo "Testing campaign_walk"
 check_game campaign_walk --fixed-fps 15 -s tests/campaign_walk.gd
+grep -q "C16 FREE PLAY PASS" "$logs/campaign_walk.log"
 grep -q "TOUCH SLALOM PASS" "$logs/campaign_walk.log"
 echo "Testing derby_roles"
 check_game derby_roles --fixed-fps 15 -s tests/derby_roles.gd
@@ -46,6 +49,7 @@ check_game friendly_result --fixed-fps 15 -s tests/friendly_result.gd --quit-aft
 grep -q 'FRIENDLY PASS' "$logs/friendly_result.log"
 echo "Testing placement path"
 check_game placement --fixed-fps 15 -s tests/campaign_walk.gd -- --placement
+grep -q "C16 FREE PLAY PASS" "$logs/placement.log"
 for post in gate line; do
     check_game "night_$post" --fixed-fps 30 -s tests/night_watch.gd --quit-after 2800 -- "--$post"
     grep -q "N02 PASS $post" "$logs/night_$post.log"

@@ -264,6 +264,11 @@ func festival():
 	await walk(Vector2(-23.5,-2.8))
 	await walk(Vector2(-28,-3))
 	await action()
+	assert(s.film.scene_id=="C16" and g.Saves.restore().summer.step==47)
+	assert(s.cup.visible!=placement_path and is_instance_valid(s.finale.medal)==placement_path)
+	while s.film.scene_id!="":await process_frame
+	assert(w.camera.current and w.is_physics_processing() and w.is_processing_unhandled_input())
+	print("C16 FREE PLAY PASS ",s.state.choices["M27-duet"])
 	await restart()
 	assert(s.current()[1]=="free" and s.state.rewarded.has("M27"))
 	for i in range(1,28):

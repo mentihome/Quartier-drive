@@ -578,7 +578,21 @@
         {
           "action": "game",
           "target": "party",
-          "prompt": "Eröffne das Sommerfest für alle."
+          "prompt": "Wähle am Festplatz dein Duett für den Schlussauftritt.",
+          "dialog": "Wer singt mit dir das letzte Lied des Sommers?",
+          "replies": {
+            "champion": "Hüt blibt dr Wanderpokal bi üs im Quartier!",
+            "medal": "Ke Pokal. Aber die Medaille hei mir zäme gwunne.",
+            "grill": "I ha für alli grilliert. Wär übernimmt morn dr Abwasch?",
+            "help": "Zäme hei mir gmäht. Itz chasch du abwäsche!",
+            "cash": "D Feschtkasse isch wieder da.",
+            "spare": "Mir hei mit ere Ersatzkasse neu agfange.",
+            "benefit": "Üses Benefizfescht het ghulfe.",
+            "work": "Mir hei aui mitapackt.",
+            "peace": "Mir hei d Entschuldigung agnoh.",
+            "space": "Jetz wär no Platz für e zweiti Bühne…",
+            "no": "Nei."
+          }
         }
       ]
     }

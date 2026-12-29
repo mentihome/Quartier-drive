@@ -9,6 +9,7 @@ var state:Dictionary={
 	"strip":"","badge":"","help":false,"unity":0,"rival":0,"choices":{},"owned":-1
 }
 var patrol := preload("res://scripts/night_watch.gd").new()
+var finale := preload("res://scripts/summer_finale.gd").new()
 var film := preload("res://scripts/story_film.gd").new()
 var registry := preload("res://scripts/story_registry.gd").new()
 # Existing item handling also reads STEPS when a carried object has been put down.
@@ -254,7 +255,7 @@ func book(id:String,amount:int,account:int,label:="") -> bool:
 
 func event(action:String,value:Variant=null,fixture:Dictionary={},score:=Vector2i.ZERO) -> void:
 	var a:=current()
-	if dark() or action!=a[1] or action=="free": return
+	if dark() or action!=a[1] or action=="free" or a[0]=="M27": return
 	var entry:Dictionary=registry.entries[int(state.step)]
 	if entry.has("choices") and not entry.choices.has(value): return
 	if action in ["game","pick"] and value!=a[2]: return

@@ -1,7 +1,7 @@
 extends CanvasLayer
 
 # Cutscenes and the friendly match result. No changes to the save schema, rewards or item ownership.
-const DURATIONS := {"C00":30.0,"C03":10.0,"C04":12.0,"C05":14.0,"C06":15.0,"C08":14.0,"C09":18.0,"C10":20.0}
+const DURATIONS := {"C00":30.0,"C03":10.0,"C04":12.0,"C05":14.0,"C06":15.0,"C08":14.0,"C09":18.0,"C10":20.0,"C16":29.0}
 const Songs=preload("res://scripts/setlist.gd")
 const RESULT:="friendly_result"
 var result_label:=Label.new()
@@ -150,9 +150,10 @@ func _input(event: InputEvent) -> void:
 func toggle_pause() -> void:
 	if scene_id=="": return
 	paused=not paused
-	if scene_id=="C10": world.speech.stream_paused = paused
+	if scene_id in ["C10","C16"]: world.speech.stream_paused = paused
 	pause_button.text="Weiter" if paused else "Pause"
-	if scene_id=="C09":story.g.activity.audio.player.stream_paused=paused
+	if scene_id in ["C09","C16"]:story.g.activity.audio.player.stream_paused=paused
+	if scene_id=="C16":story.finale.pause_title(self,paused)
 
 func show_result(score:Vector2i,gain:int) -> void:
 	result_label.text="Quartier-FC     %d   :   %d     Tal-Kicker       ·       "%[score.x,score.y]
@@ -205,8 +206,11 @@ func play(id: String) -> void:
 func finish() -> void:
 	if scene_id=="": return
 	var match_ended:=scene_id in ["C04",RESULT]
-	if scene_id=="C10": world.speech.cancel()
-	if scene_id in ["C09","C10"]:
+	if scene_id in ["C10","C16"]: world.speech.cancel()
+	if scene_id=="C16":
+		story.finale.pause_title(self,false)
+		story.finale.clear()
+	if scene_id in ["C09","C10","C16"]:
 		story.g.activity.audio.player.stream_paused=false
 		story.g.activity.audio.stop()
 	scene_id=""
@@ -296,14 +300,16 @@ func _sample() -> void:
 		"C08": _rehearsal()
 		"C09": _opening_night()
 		"C10": _empty_till()
-	if scene_id in ["C04","C05","C06","C08","C09","C10"] and elapsed>=duration-2.0:
+		"C16": story.finale.sample(self)
+	if scene_id in ["C04","C05","C06","C08","C09","C10","C16"] and elapsed>=duration-2.0:
 		# A flight to the touchline would travel through the cast and show
 		# the selected player twice. Change cameras under a short fade.
 		var cut:=duration-1.42
 		veil.color.a=_beat(duration-2.0,.48)*(1.-_beat(cut,.6))
 		if elapsed>=cut:
 			for actor in actors.values(): actor.hide()
-			if scene_id=="C06":story.cup.hide()
+			if scene_id in ["C06","C16"]:story.cup.hide()
+			title.text=""
 			world.avatar.show()
 			caption.text=""
 			camera.global_transform=return_view
@@ -482,14 +488,18 @@ func _found():
 
 # Both characters perform at the two actual microphones on the constructed deck.
 # Scoring has already been saved. Seeking, skipping and replaying are cosmetic.
-func stage_duet():
+func stage_duet(lead:=-1,second:=-2):
+	if lead<0:lead=world.selected
+	if second==-2:second=(lead+1)%6
 	var centre:=_p(-31,1)
 	var face:=centre+Vector3(0,0,-6)
 	# Stand slightly beside each microphone. Rehearsal and C08 use the
 	# same marks so neither performer jumps across the stand at the cut.
-	var singer:=_pose("adult"+str(world.selected),-32.04,.85,face,1.,"Talk")
-	var partner:=_pose("adult"+str((world.selected+1)%6),-30.25,1.03,face,.8,"Dance")
-	for actor in [singer,partner]:actor.position.y=centre.y+.63+.76*actor.scale.y
+	var singer:=_pose("adult"+str(lead),-32.04,.85,face,1.,"Talk")
+	singer.position.y=centre.y+.63+.76*singer.scale.y
+	if second>=0:
+		var partner:=_pose("adult"+str(second),-30.25,1.03,face,.8,"Dance")
+		partner.position.y=centre.y+.63+.76*partner.scale.y
 	singer.hold_mic(world.detail.dressing.mic_base(centre,-1)+Vector3.UP*1.22)
 
 func _rehearsal():

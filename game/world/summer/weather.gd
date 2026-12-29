@@ -103,6 +103,7 @@ func _process(dt:float):
 	last_clock=clock
 	transition=maxf(transition-dt,0.)
 	var shown:=roundi(lerpf(transition_start,clock,1.-smoothstep(0.,5.,transition))) if transition>0 else clock
+	if summer.film.scene_id=="C16" and summer.film.elapsed<27.58:shown=1135
 	if minute!=shown or day_number!=state.day or not is_equal_approx(sun.light_energy,energy):
 		update_sky(shown,state.day)
 	rain.position=world.camera.position+Vector3.UP*7

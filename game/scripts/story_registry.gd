@@ -141,6 +141,9 @@ func validate(data: Variant) -> String:
 			if step.has("dialog") or step.action in ["plan","colour","clue","read","help"]:
 				if not _text(step.get("dialog")):
 					return where+" · Dialog"
+			if id=="M27" and (not _text(step.get("dialog")) or not _labels(step.get("replies"),
+					["champion","medal","grill","help","cash","spare","benefit","work","peace","space","no"])):
+				return where+" · Schlussfilm"
 			if id in ["M10","M11"] and not _labels(step.get("replies"),CHOICES["find"]):
 				return where+" · Reaktion auf die Pokalsuche"
 			if step.action in ["meet","invite"]:

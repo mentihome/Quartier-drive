@@ -18,6 +18,10 @@
     "M11/1": {
       "replies": {"Versöhnen": "Die Kapitänin wendet den ersten Spiess für dich."}
     },
+    "M27/1": {
+      "dialog": "Mit wem teilst du die Bühne beim letzten Lied?",
+      "replies": {"work": "Zäme hei mir ds Quartier wieder i Schuss bracht."}
+    },
     "N02": {
       "choices": {"line": "Ich prüfe die Laterne an der Leine."},
       "answers": {"one": "Ein breiter Streifen"},
