@@ -36,7 +36,29 @@ func run():
 		assert(w.player.is_on_floor() and absf(w.avatar.model.global_position.y-w._height(p.x,p.z)-.168)<.017)
 	w.move_touch=Vector2.ZERO
 	assert(w.player.position.x>-4.25)
-	print("GARAGE FLOOR PASS · 20 samples, lawn, standing and walking")
+	# Load a crate dropped by a pre-fix build. Do not rewrite either slot file
+	# on menu entry. Only a subsequent save may persist the repaired height.
+	var old:Vector3=w._ground_point(-8.013,-69.066,.275)
+	var box:Dictionary=game.items[0]
+	box.node.position=old
+	box.node.rotation.y=PI*.5
+	assert(game.save_progress())
+	var path:String=game.Saves.PATH
+	var saved:=FileAccess.get_file_as_bytes(path)
+	var backup:=FileAccess.get_file_as_bytes(path+".bak")
+	assert(not saved.is_empty() and not backup.is_empty())
+	w.queue_free()
+	await process_frame
+	w=load("res://world/main.tscn").instantiate()
+	root.add_child(w)
+	for i in 24:await physics_frame
+	box=w.life.items[0]
+	var p:Vector3=box.node.position
+	assert(absf(p.x-old.x)<.001 and absf(p.z-old.z)<.001 and p.y>old.y+.12)
+	assert(absf(p.y-box.size.y*.5-w.detail.arrival.surface_y(p))<.001)
+	assert(absf(box.node.rotation.y-PI*.5)<.001 and w.life.held==-1)
+	assert(saved==FileAccess.get_file_as_bytes(path) and backup==FileAccess.get_file_as_bytes(path+".bak"))
+	print("GARAGE FLOOR PASS · 20 samples, lawn, standing, walking and saved crate")
 	w.queue_free()
 	for i in 4:await process_frame
 	quit()

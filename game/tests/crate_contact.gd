@@ -166,6 +166,9 @@ func run():
 	assert(poses.has_all(["Pickup","Carry","Walk","PutDown"]) and grasped>60)
 	assert(begin.distance_to(w.player.position)>1.5 and game.held==-1 and prop.position.is_zero_approx())
 	assert(reach<.005)
+	var pad:float=w.detail.arrival.surface_y(item.node.position)
+	if is_finite(pad):
+		assert(absf(item.node.position.y-item.size.y*.5-pad)<.002)
 	print("KNEE GAP ",probe.distance," m at ",probe.nearest," role ",w.selected," arm ",probe.arm_gap)
 	assert(is_finite(probe.distance) and probe.distance>.06)
 	assert(is_finite(probe.arm_gap) and probe.arm_gap>.135)

@@ -632,6 +632,13 @@ func pick(i:int) -> void:
 	items[i].node.get_child(1).hide()
 	notify(str(items[i].name)+" aufgenommen.")
 
+# The forecourt sits above the terrain collider. The hands follow the item
+# to rest, so its base must meet the same visible asphalt as the shoes.
+func _on_apron(p:Vector3,item:Dictionary)->Vector3:
+	var surface:float=world.detail.arrival.surface_y(p)
+	p.y=maxf(p.y,surface+item.size.y*.5)
+	return p
+
 func drop_or_shoot() -> void:
 	if course.riding:return
 	if dialog_open or not world.playing:
@@ -656,6 +663,7 @@ func drop_or_shoot() -> void:
 	if zone!="outside":
 		p.x=clampf(p.x,-94, -86)
 		p.z=clampf(p.z,-4.6,4.6)
+	else:p=_on_apron(p,it)
 	it.node.position=p
 	it.zone=zone
 	it.node.get_child(1).show()
@@ -1070,11 +1078,15 @@ func _load_progress() -> void:
 		for key in ["seen","team"]:
 			for i in summer.state[key].size(): summer.state[key][i]=int(summer.state[key][i])
 		world._select(int(v.selected)-world.selected)
-		for it in items:
+		for index in items.size():
+			var it:Dictionary=items[index]
 			if not v.objects.has(it.id): continue
 			var d:Array=v.objects[it.id]
 			it.zone=d[0]
-			it.node.position=_restore_point(v,d,it.size.y*.5)
+			var restored:=_restore_point(v,d,it.size.y*.5)
+			if it.zone=="outside" and int(v.held)!=index:
+				restored=_on_apron(restored,it)
+			it.node.position=restored
 			it.node.rotation.y=d[4]
 			it.angle=d[5]
 		held=int(v.held)
