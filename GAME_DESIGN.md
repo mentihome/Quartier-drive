@@ -2,6 +2,8 @@
 
 ## Aktueller Spielstand in #21
 
+Für die [Wäschehilfe](docs/WAESCHE_050.md) teilen sich vier Haushalte eine Leine. Jedes Tuch trocknet für sich. Die Figur kann den Korb dort stehen lassen, der Hauptgeschichte folgen und später zurückkommen. Wer für eine andere Familie die Wäsche zurückbringt, gewinnt einen Sympathiepunkt. Nach zwei Spieltagen kann derselbe Haushalt wieder Hilfe brauchen.
+
 Bei der [Autowäsche](docs/AUTOWAESCHE_050.md) zählt, wo der Strahl auf die Karosserie trifft. Der Auftrag gehört der Figur, die ihn angenommen hat. Die Kundin bezahlt am Schild nach der Abnahme. Ein Rollenwechsel oder eine Pause lässt die gereinigten Stellen bestehen.
 
 [Am Glacewagen](docs/GLACEMARKT_050.md) trennt die Kasse Einladungen von Verkäufen. Drei Portionen aus fünf wechselnden Sorten kosten zusammen 3 QF. Eine verkaufte Portion bringt 4 QF. Erst nach der Übergabe gehört das Geld der verkaufenden Figur. In M16 geht die Glace auf Kosten des Fests.

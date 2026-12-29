@@ -1,5 +1,7 @@
 # Changelog
 
+- **0.5.0 · PR #21** – [Wäschehilfe](docs/WAESCHE_050.md) in vier Kellern. Tücher einzeln aufhängen, bei Sonne oder Regen trocknen lassen und zurückbringen. Der Auftrag bleibt beim Figurenwechsel erhalten. Hilfe bei Nachbarn gibt einen Sympathiepunkt.
+
 - **0.5.0 · PR #21** – [Autowäsche am Markt](docs/AUTOWAESCHE_050.md) mit gelenkter Anfahrt, wasserlöslichem Schmutz, gespeichertem Fortschritt und 12 QF bei der Abnahme. Die erste Parkbucht bleibt vor dem Auftrag belegt. Die Figurenansicht fängt den ersten Klick auf «Spiel beenden» nicht mehr ab.
 
 - **0.5.0 · PR #21** – Am angedockten Wagen lädt das Fest in M16 einen Gast ein. Der Vorrat für den Tagesverkauf bleibt erhalten. Die Auslage zeigt die übrigen Portionen. Die Bedienung wendet sich den Gästen zu. [Spielvideos und Vergleich](docs/GLACEMARKT_050.md)

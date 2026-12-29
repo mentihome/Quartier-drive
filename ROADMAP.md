@@ -2,7 +2,7 @@
 
 Die nächste Abnahme für #8 ist der Hardwarevergleich mit der [PC-Strecke](docs/PC_TEST.md) und der im Spiel verfügbaren Messung. Für Android stehen ein Update mit einer gesicherten synthetischen Installation auf ARM64 und ein Lauf bei Betriebstemperatur aus. Der [Integrationsbericht](docs/review/season-050/README.md) beschreibt den Stand von Figuren, Kamera, Turnier, Shop und Setlist.
 
-Nach dem [Markttag und M16](docs/GLACEMARKT_050.md) ist die [Autowäsche](docs/AUTOWAESCHE_050.md) über zwei Spieltage belegt. Nächster Abschnitt für #8 ist die Wäschehilfe mit Korb, einzelnen Tüchern, Trocknungszeit und Rückgabe an den Haushalt. Die frühere Korbmission und die Spurensuche am Wäscheplatz bleiben zugänglich. Danach folgen Laub, Strasse und Abfall.
+Nach [Markt und M16](docs/GLACEMARKT_050.md) sowie [Autowäsche](docs/AUTOWAESCHE_050.md) ist die [Wäschehilfe](docs/WAESCHE_050.md) mit dem Kampagnenfortschritt geprüft. Für #8 folgen die gerichtete Laubarbeit mit Sammelpunkten, Strassenreinigung und Abfalltransport. Das Kompaktwagenmodell von #10 braucht den Test der vorhandenen Radanker, Fahrposen und Waschzonen.
 
 Die sechs Erwachsenen und der Pilot wurden im automatisierten Derby geprüft. Offen bleiben Fusskontakte in Kurven und bei abrupten Richtungswechseln, Griff und Mimik mit den endgültigen Modellen, Torwartbalance im manuellen Spiel, weitere Nachtgeschichten und der Vergleich mit den privaten Vorgaben.
 
