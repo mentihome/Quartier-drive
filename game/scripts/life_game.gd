@@ -868,13 +868,7 @@ func tick(delta:float) -> void:
 	summer.tick(delta)
 	if linen:linen.tick(delta)
 	activity.leave_stage()
-	drop_button.visible=held>=0 and not football.active
-	if drop_button.visible:drop_button.text="Ziel" if items[held].id=="linen" else "Ablegen"
-	journal_button.visible=not football.active
-	map_view.visible=not cellar and not conversation.speaker and not football.active and not activity.rehearsal.running
-	score_label.visible=map_view.visible and not world.compact_hud
-	pass_button.visible=football.squad!=null
-	swap_button.visible=football.squad!=null
+	_refresh_controls()
 	if held>=0:
 		var p:Vector3=world.player.global_position
 		var offset:=Vector3(0,.12,-.72)
@@ -903,39 +897,58 @@ func tick(delta:float) -> void:
 		hud.pitch(delta)
 		notice_time=maxf(0,notice_time-delta)
 	else:
-		objective.size.x=770
-		objective.text=_mission_text()
-		var c:=nearest()
-		hint.text=("Aktion / E: "+str(c.name)) if not c.is_empty() else "Entdecke das Quartier"
-		if held>=0: hint.text+="  |  Du trägst: "+str(items[held].name)
-		if notice_time>0: hint.text=notice+"  |  "+hint.text
-		notice_time=maxf(0,notice_time-delta)
-		score_label.text=summer.clock_text()+"  ·  Ruf "+str(reputation)+"  •  Pokale "+str(trophies)+"  •  Spiele "+str(matches)
-		if activity.active: activity.tick(delta)
-		world.action_button.visible=not activity.rehearsal.running
-		if activity.active:world.action_button.text="Treffen"
-		elif c.is_empty():world.action_button.text="Aktion"
-		elif c.kind=="linen":world.action_button.text=linen.button(c)
-		else:world.action_button.text={"npc":"Reden","item":"Nehmen","door":"Tür","exit":"Raus","destination":"Benutzen"}[c.kind]
-		if crate_approach.index>=0:
-			world.action_button.text="Abbrechen"
-			hint.text="Zur Getränkekiste · E bricht ab"
-		_update_objective_marker()
-		hud.field(delta,c)
-		if washing():
-			world.action_button.hide()
-			journal_button.hide()
-			hint.text=notice if notice_time>0. else "Gedrückt halten und ziehen · %d von %d sauber"%[wash.progress(),wash.Order.CELLS]
-		if vending():
-			world.action_button.hide()
-			hint.text="Vorwärts schieben · T zum Loslassen" if ice.rolling else "Glace überreichen"
-		if blowing():
-			world.action_button.text="Aus · E" if leaves.running else "Blasen · E"
-			journal_button.hide()
-			hint.text=notice if notice_time>0. else "Mit der Kamera zielen · Laub aufs grüne Tuch blasen"
-		if mowing():
-			world.action_button.hide()
-			hint.text=notice if notice_time>0. else "Vorwärts mähen · Zurückziehen · Seitlich lenken"
+		_field_hud(delta)
+
+# Film playback suspends physics. Rebuild the controls for the very
+# first frame back on the street, without advancing the game clock.
+func return_from_match():
+	_refresh_controls()
+	_field_hud(0.)
+	_size_world_labels()
+
+func _refresh_controls():
+	drop_button.visible=held>=0 and not football.active
+	if drop_button.visible:drop_button.text="Ziel" if items[held].id=="linen" else "Ablegen"
+	journal_button.visible=not football.active
+	map_view.visible=not cellar and not conversation.speaker and not football.active and not activity.rehearsal.running
+	score_label.visible=map_view.visible and not world.compact_hud
+	pass_button.visible=football.squad!=null
+	swap_button.visible=football.squad!=null
+
+func _field_hud(delta:float):
+	objective.size.x=770
+	objective.text=_mission_text()
+	var c:=nearest()
+	hint.text=("Aktion / E: "+str(c.name)) if not c.is_empty() else "Entdecke das Quartier"
+	if held>=0: hint.text+="  |  Du trägst: "+str(items[held].name)
+	if notice_time>0: hint.text=notice+"  |  "+hint.text
+	notice_time=maxf(0,notice_time-delta)
+	score_label.text=summer.clock_text()+"  ·  Ruf "+str(reputation)+"  •  Pokale "+str(trophies)+"  •  Spiele "+str(matches)
+	if activity.active and delta>0.: activity.tick(delta)
+	world.action_button.visible=not activity.rehearsal.running
+	if activity.active:world.action_button.text="Treffen"
+	elif c.is_empty():world.action_button.text="Aktion"
+	elif c.kind=="linen":world.action_button.text=linen.button(c)
+	else:world.action_button.text={"npc":"Reden","item":"Nehmen","door":"Tür","exit":"Raus","destination":"Benutzen"}[c.kind]
+	if crate_approach.index>=0:
+		world.action_button.text="Abbrechen"
+		hint.text="Zur Getränkekiste · E bricht ab"
+	_update_objective_marker()
+	hud.field(delta,c)
+	if washing():
+		world.action_button.hide()
+		journal_button.hide()
+		hint.text=notice if notice_time>0. else "Gedrückt halten und ziehen · %d von %d sauber"%[wash.progress(),wash.Order.CELLS]
+	if vending():
+		world.action_button.hide()
+		hint.text="Vorwärts schieben · T zum Loslassen" if ice.rolling else "Glace überreichen"
+	if blowing():
+		world.action_button.text="Aus · E" if leaves.running else "Blasen · E"
+		journal_button.hide()
+		hint.text=notice if notice_time>0. else "Mit der Kamera zielen · Laub aufs grüne Tuch blasen"
+	if mowing():
+		world.action_button.hide()
+		hint.text=notice if notice_time>0. else "Vorwärts mähen · Zurückziehen · Seitlich lenken"
 
 func _update_objective_marker() -> void:
 	var p:Vector3=summer.target()

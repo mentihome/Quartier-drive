@@ -449,12 +449,8 @@ func _update_shadows():
 	for part in shadow_parts:
 		part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_ON if enabled else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
-func _process(delta:float) -> void:
-	if not model or not is_instance_valid(world.life):return
-	motion.active=is_visible_in_tree() and world.playing
-	if not motion.active:return
-	_update_shadows()
-	var life=world.life
+func sync_kit(life):
+	if not model:return
 	var at_whistle:bool=life.summer.film.scene_id in ["C04",life.summer.film.RESULT]
 	var home_player:bool=controlled or not field_role.is_empty() or (at_whistle and role=="adult"+str(world.selected))
 	var match_kit:bool=not visiting and home_player and (life.football.active or at_whistle)
@@ -462,6 +458,14 @@ func _process(delta:float) -> void:
 		uniform_on=match_kit
 		var tint:=Color("#e4b342") if life.summer.state.strip=="Gold" else Color("#267bd3")
 		model.get_meta("jersey").set_shader_parameter("team_tint",tint if uniform_on else Color.TRANSPARENT)
+
+func _process(delta:float) -> void:
+	if not model or not is_instance_valid(world.life):return
+	motion.active=is_visible_in_tree() and world.playing
+	if not motion.active:return
+	_update_shadows()
+	var life=world.life
+	sync_kit(life)
 	if not staged_clip.is_empty() and (life.summer.film.scene_id!="" or life.activity.rehearsal.running):
 		var take:=staged_clip if motion.has_animation(staged_clip) else "Idle"
 		Library.animate(model,take,.16)

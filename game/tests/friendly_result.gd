@@ -73,6 +73,9 @@ func run():
 			root.push_input(event)
 		assert(not s.film.result_label.visible)
 		assert(s.film.scene_id=="" and w.camera.current and w.is_physics_processing())
+		assert(not w.avatar.uniform_on)
+		assert(g.map_view.visible and g.journal_button.visible and not g.swap_button.visible and not g.pass_button.visible)
+		assert(w.action_button.text=="Benutzen" and w.action_button.visible)
 		assert(not g.dialog_open and g.Saves.restore()==saved and s.state.wallet==wallet and s.state.seen==seen)
 		assert(w.selected==role and origin.distance_to(w.player.position)<.15)
 		w.move_touch=Vector2.RIGHT

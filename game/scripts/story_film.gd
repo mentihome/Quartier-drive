@@ -204,6 +204,7 @@ func play(id: String) -> void:
 
 func finish() -> void:
 	if scene_id=="": return
+	var match_ended:=scene_id in ["C04",RESULT]
 	if scene_id=="C10": world.speech.cancel()
 	if scene_id in ["C09","C10"]:
 		story.g.activity.audio.player.stream_paused=false
@@ -221,6 +222,7 @@ func finish() -> void:
 			for arm in actor.arms: arm.rotation.z=0
 			actor.animate(0,0)
 			actor.stage_pose("")
+			if match_ended:actor.sync_kit(story.g)
 	poses.clear()
 	for node in hidden:
 		if is_instance_valid(node): node.show()
@@ -230,6 +232,7 @@ func finish() -> void:
 	world.set_process_unhandled_input(input_enabled)
 	if is_instance_valid(previous_focus) and previous_focus.is_visible_in_tree(): previous_focus.grab_focus()
 	story.g._refresh()
+	if match_ended and world.playing: story.g.return_from_match()
 
 func _process(delta: float) -> void:
 	if scene_id=="": return
