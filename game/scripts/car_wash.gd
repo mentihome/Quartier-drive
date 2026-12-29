@@ -159,8 +159,7 @@ func start_drive():
 	# Frame the sign if the player was looking at the bay when booking.
 	# The replacement car enters from the road outside the shot.
 	sign_cut=.94 if w.camera.is_position_in_frustum(car.position) else 0.
-	car.left=car.LANE
-	car.transform=car.pose_at(car.left)
+	car.place(car.LANE)
 	car.display(true)
 	car.coat(0)
 	arriving=true
@@ -309,7 +308,7 @@ func camera(dt:float):
 		tracking=watching
 		meeting=talking
 	if tracking:
-		eye=car.position+Vector3(-2.9,2.01,4.19*arm)
+		eye=car.position+Vector3(-2.9,2.84,4.6*arm)
 		target=car.position+Vector3(.18,.82,0.)
 	elif meeting:
 		target=centre

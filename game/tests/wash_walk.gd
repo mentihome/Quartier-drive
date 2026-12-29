@@ -55,17 +55,18 @@ func drag(where:Vector2,touch:bool):
 		root.push_input(event,true)
 	held_point=where
 
-func rinse_row(row:int,touch:bool):
+func rinse_row(row:int,touch:bool,reverse:=false):
 	stream(true,Vector2(32,290),touch)
 	await wait_for(.27,0.)
-	assert(job.progress()==8*row)
+	var start:=8*(1-row if reverse else row)
+	assert(job.progress()==start)
 	for col in 8:
-		var index:=row*8+col
+		var index:=row*8+(7-col if reverse else col)
 		var cell:=pick_cell(index)
 		drag(cell,touch)
 		await wait_for(.4,0.)
 		print("WASH CELL ",index," ",cell," ",job.progress())
-		assert(job.progress()==index+1)
+		assert(job.progress()==start+col+1 and (int(job.Order.read(g).clean)&(1<<index))!=0)
 		if job.holding:
 			assert(w.avatar.grip.contacts.has(".R"))
 			var hand:Vector3=w.avatar.grip.contacts[".R"]
@@ -160,6 +161,40 @@ func run():
 			assert(s.dark() and not job.Order.accept(g))
 			s.time_jump()
 			assert(job.Order.due(g) and data.wallet[0]==112)
+		"second":
+			assert(data.day==2 and data.wallet[0]==112 and data.car_wash.paid)
+			assert(data.car_wash.number==1 and data.car_wash.worker==0 and job.Order.due(g))
+			w._open_menu()
+			w._select(1)
+			w._start_play()
+			await wait_for(.75,1.7)
+			assert(w.selected==1 and job.control.visible)
+			press(KEY_V)
+			await wait_for(7.,0.)
+			assert(not job.arriving and data.car_wash.number==2 and job.progress()==0)
+			await visit(Vector2(-8.15,-79.48),-1.5)
+			await visit(job.tool(),-.83,.62)
+			await take()
+			await rinse_row(1,true,true)
+			await rinse_row(0,false,true)
+			assert(job.progress()==16 and not job.holding)
+			await visit(Vector2(-9.,-79.53),1.53)
+			await visit(job.BOARD,1.75)
+			await wait_for(1.5,2.06)
+			assert(job.control.visible and data.wallet[1]==100)
+			tap(job.control)
+			await wait_for(.7,2.1)
+			assert(data.car_wash.paid and data.wallet[0]==112 and data.wallet[1]==112)
+			assert(job.Order.valid(data))
+			print("SECOND CUSTOMER PASS ",data.wallet)
+		"restore":
+			assert(data.day==2 and data.wallet[0]==112 and data.car_wash.paid)
+			assert(data.car_wash.number==2)
+			assert(w.selected==1 and data.car_wash.worker==1 and data.wallet[1]==112)
+			assert(not job.Order.due(g) and not job.Order.settle(g,1) and not job.Order.settle(g,2))
+			assert(job.Order.valid(data))
+			for role in range(2,6):assert(data.wallet[role]==100)
+			print("SECOND COLD PASS ",data.wallet)
 		_:
 			quit(2)
 			return

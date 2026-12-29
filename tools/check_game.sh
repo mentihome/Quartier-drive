@@ -119,7 +119,7 @@ grep -q 'MARKET LAST PASS' "$logs/orchard-finish.log"
 grep -q 'SECOND GARDEN PASS' "$logs/orchard-second.log"
 grep -q 'ORCHARD RESTORE PASS' "$logs/orchard-restore.log"
 # A separate campaign profile for traffic and one for the interrupted wash.
-for phase in traffic first finish check; do
+for phase in traffic first finish check second restore; do
     if [[ "$phase" == traffic || "$phase" == first ]]; then
         wash_home=$(mktemp -d)
         mkdir -p "$wash_home/godot/app_userdata/NEIGHBORS"

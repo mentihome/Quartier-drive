@@ -72,7 +72,8 @@ func car(z:float,paint:Color,vehicle=null):
 		k=vehicle.kit
 		pose=Transform3D.IDENTITY
 		basis=Basis.IDENTITY
-		k.piece(Vector3(0,.57,0),Vector3(3.91,.54,1.66),RUBBER)
+		# Keep the liner inside the tapered bonnet and rear quarter.
+		k.piece(Vector3(0,.48,0),Vector3(3.62,.33,1.41),RUBBER)
 	else:
 		w._box(pose*Vector3(0,.57,0),Vector3(3.91,.54,1.66),RUBBER,true)
 	# Loft the rounded body and a separate tapered greenhouse along the wheelbase.

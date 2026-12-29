@@ -2,12 +2,14 @@ extends AnimatableBody3D
 ## The first car from arrival.gd keeps its original meshes and wheelbase.
 ## Its two shells are also the hit surface. No screen-space hit rectangles.
 const Kit=preload("res://world/summer/kit.gd")
-const LANE:=10.7
+const Drive=preload("res://world/market/wash_drive.gd")
+const LANE:=Drive.LANE
 const WHEEL:=.34
 var kit=Kit.new()
 var wheels:Array[Node3D]=[]
 var panels:Array[MeshInstance3D]=[]
 var faces:=PackedVector3Array()
+var shade=preload("res://scripts/ground_shade.gd").new()
 var mud:=ShaderMaterial.new()
 var destination:Vector3
 var left:=0.
@@ -55,12 +57,9 @@ func finish(base):
 		if node is MeshInstance3D:
 			panels.append(node)
 			faces.append_array(node.mesh.get_faces())
-	var shade=preload("res://scripts/ground_shade.gd").new()
 	add_child(shade)
 	shade.prepare(5)
-	shade.place(Vector3(0.,.017,0.),Basis.from_scale(Vector3(5.9,1.,3.28)),.79)
-	for wheel in wheels:
-		shade.place(Vector3(wheel.position.x,.019,wheel.position.z),Basis.from_scale(Vector3(1.,1.,.75)),.91)
+	place(0.)
 	shade.multimesh.visible_instance_count=5
 	for group in [kit]+wheels:
 		group.flush()
@@ -76,10 +75,12 @@ func display(value:bool):
 	collision_layer=1 if value else 0
 
 func pose_at(distance:float)->Transform3D:
-	var x:=destination.x-distance
-	var z:=destination.z
-	var slope:=atan2(world._height(x+2,z)-world._height(x-2,z),4.)
-	return Transform3D(Basis(Vector3.BACK,slope),world._ground_point(x,z,.18))
+	return Drive.pose(world,destination,distance)
+
+func place(distance:float):
+	transform=pose_at(distance)
+	left=distance
+	Drive.wheels(self)
 
 func clear_at(pose:Transform3D)->bool:
 	query.transform=pose.translated_local(Vector3.UP*.79)
@@ -95,14 +96,16 @@ func advance(dt:float)->bool:
 	var pace:=move_toward(speed,minf(3.4,sqrt(4.*left)),2.25*dt)
 	var remaining:=maxf(left-pace*dt,0.)
 	var next:=pose_at(remaining)
-	if not clear_at(next):
+	# Keep space in front of the turning bonnet and check the current
+	# step as well. A pedestrian may have entered the arc from the side.
+	if not clear_at(next) or (remaining>.01 and not clear_at(pose_at(maxf(0.,remaining-.58)))):
 		speed=0.
 		tyres.stop()
 		return false
 	transform=next
 	speed=pace
 	left=remaining
-	for wheel in wheels:wheel.rotation.z=left/WHEEL
+	Drive.wheels(self)
 	if left==0.:
 		speed=0.
 		tyres.stop()

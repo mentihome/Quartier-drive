@@ -3,15 +3,17 @@ render_mode cull_disabled;
 uniform sampler2D grit : repeat_enable, filter_linear_mipmap;
 uniform int clean;
 varying vec3 p;
+varying float side;
 
 void vertex(){
 	p=VERTEX;
+	side=abs(NORMAL.z);
 	VERTEX.z+=.006;
 }
 
 void fragment(){
 	// Project the band of splashes directly on the car's two lofts.
-	if(abs(p.x)>=1.92 || p.z<.5) discard;
+	if(side<.42 || abs(p.x)>=1.92 || p.z<.5) discard;
 	float arch=max(0.,1.-abs(abs(p.x)-1.34)/.52);
 	float low=.37+.31*sqrt(arch);
 	float high=.84+.39*(1.-smoothstep(.25,1.11,p.x))*(1.-smoothstep(1.41,1.89,abs(p.x)));
