@@ -111,6 +111,7 @@ func _input(event:InputEvent):
 func _notification(what:int):
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and game:
 		cancel()
+		if game.squad and game.squad.approach_left>0.:game.squad.cancel_play()
 		game.life.sprint=false
 
 func press(device:int):

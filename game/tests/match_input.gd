@@ -79,6 +79,7 @@ func run():
 		if attempt==1:touch_button(w.action_button,false)
 		else:keyboard(KEY_E,false)
 		assert(not meter.pressing())
+		await wait_for_shot(f)
 		var speed:float=f.ball_velocity.length()
 		print("STRIKE ",attempt," at ",hold," s ",speed," m/s ",f.ball_velocity)
 		assert(f.ball_velocity.y<0 and signf(f.ball_velocity.x)==signf(dir.x))

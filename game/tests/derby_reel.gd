@@ -63,6 +63,7 @@ func run():
 		await physics_frame
 		w.move_touch=Vector2.ZERO
 		w._do_action()
+		await wait_for_shot(f)
 		assert(f.ball_velocity.length()>12.)
 		for i in 45:
 			await physics_frame

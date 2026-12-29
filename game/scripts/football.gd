@@ -200,13 +200,25 @@ func kick(hold_seconds:=0.) -> void:
 	if drill=="dribble":
 		life.notify("Führe den Ball mit kurzen Schritten.")
 		return
-	struck=true
 	if drive and drive.pressing():drive.cancel()
 	var pace:=8. if drill=="pass" else 12.5
 	if squad:
-		squad.loose_ball()
 		pace+=6.*smoothstep(.1,Drive.WIND_UP,hold_seconds)
-	ball_velocity=direction(p)*pace
+	var launch:=direction(p)*pace
+	if squad:
+		var offset:=ball_pos-p
+		var fast:bool=squad.carry_direction.is_zero_approx() and ball_velocity.length()>squad.CONTROL_SPEED
+		if fast and (offset.dot(ball_velocity)>=0. or distance<squad.SHOT_REACH):
+			return
+		if fast or distance>squad.SHOT_REACH+squad.INSTEP_OFFSET:
+			squad.queue_shot(launch,offset)
+			return
+		squad.cancel_play()
+	strike(launch)
+
+func strike(launch:Vector2):
+	struck=true
+	ball_velocity=launch
 	world.action_timer=.5
 	cooldown=.45
 	ai_cooldown=maxf(ai_cooldown,.45)
@@ -255,7 +267,7 @@ func tick(delta:float) -> void:
 	if drill!="":
 		_train(p,delta)
 		return
-	if squad: squad.tick(delta)
+	var just_struck:bool=squad!=null and squad.tick(delta)
 	var target:=ball_pos
 	var to_ball:=target-cpu_pos
 	var cpu_speed:=2.45+float(round_index)*.38
@@ -270,14 +282,17 @@ func tick(delta:float) -> void:
 		opponent.rotation.y=atan2(-to_ball.x,-to_ball.y)
 	opponent.animate(delta,cpu_speed if to_ball.length()>.6 else 0.0)
 	if cpu_pos.distance_to(ball_pos)<.95 and ai_cooldown<=0:
-		if squad:squad.cancel_pass()
+		if squad:squad.cancel_play()
 		var aim:=Vector2(sin(Time.get_ticks_msec()*.002)*1.6,HALF_LENGTH+.5)
 		ball_velocity=(aim-ball_pos).normalized()*(7.5+round_index*.8)
 		ai_cooldown=1.15
 	var previous:=ball_pos
-	ball_pos+=ball_velocity*delta
-	if squad: squad.defend(previous)
-	ball_velocity=ball_velocity.move_toward(Vector2.ZERO,BALL_DRAG*delta)
+	# The final step has just reached the ball. The impulse belongs to
+	# the end of this physics tick, not to the full interval just elapsed.
+	if not just_struck:
+		ball_pos+=ball_velocity*delta
+		if squad: squad.defend(previous)
+		ball_velocity=ball_velocity.move_toward(Vector2.ZERO,BALL_DRAG*delta)
 	if absf(ball_pos.x)>HALF_WIDTH:
 		ball_pos.x=clampf(ball_pos.x,-HALF_WIDTH,HALF_WIDTH)
 		ball_velocity.x*=-.65
@@ -297,7 +312,7 @@ func tick(delta:float) -> void:
 		else:
 			ball_pos.y=HALF_LENGTH
 			ball_velocity.y=-absf(ball_velocity.y)*.65
-	_move_ball(delta)
+	_move_ball(0. if just_struck else delta)
 	if timer<=0:
 		if goals==cpu_goals and squad and life.summer.current()[0]=="M06":
 			abandon()

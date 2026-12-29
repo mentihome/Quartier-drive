@@ -62,6 +62,7 @@ func run():
 				keyboard(KEY_E,true)
 				await wait_ticks(16)
 				keyboard(KEY_E,false)
+				await wait_for_shot(f)
 				assert(f.ball_velocity.length()>13.)
 				await wait_ticks(6)
 				assert(relative().length()>1.6 and f.ball_velocity.length()>12.)

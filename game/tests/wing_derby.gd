@@ -49,6 +49,7 @@ func run():
 			print("WING PASS ",prev," to ",w.selected," sprint ",sprint)
 		w.move_touch=Vector2.ZERO
 		keyboard(KEY_E,false)
+		await wait_for_shot(f)
 		assert(f.kickoff_left==0. and f.ball_velocity.y< -12.)
 		for i in 105:
 			await physics_frame

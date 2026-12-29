@@ -93,6 +93,7 @@ func run():
 		assert(f.drive.pressing())
 		mouse_shot(false,Vector2.ZERO if inside else Vector2(-160,0))
 		await wait_ticks(6)
+		await wait_for_shot(f)
 		assert(not f.drive.pressing() and f.struck==inside)
 		assert((f.ball_velocity.length()>10.)==inside)
 		f.abandon()

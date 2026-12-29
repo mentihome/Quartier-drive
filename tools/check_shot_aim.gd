@@ -20,6 +20,7 @@ func run():
 	await wait_ticks(4)
 	w.move_touch=Vector2.ZERO
 	keyboard(KEY_E,false)
+	await wait_for_shot(f)
 	var velocity:Vector2=f.ball_velocity
 	assert(velocity.y< -12. and velocity.x>0.)
 	var actual:=""

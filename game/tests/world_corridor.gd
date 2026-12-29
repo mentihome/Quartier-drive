@@ -21,6 +21,14 @@ func start():
 	await physics_frame
 	await physics_frame
 
+# A queued kick can still be intercepted. Bound the wait, then let the
+# caller check the actual score, velocity or cancellation.
+func wait_for_shot(f):
+	for i in ceili(Engine.physics_ticks_per_second*.40):
+		if not f.squad or f.squad.pending_shot.is_zero_approx():return
+		await physics_frame
+	assert(false,"Shot approach timed out")
+
 func walk(to:Vector2):
 	for frame in 1900:
 		var delta:Vector2=to-Vector2(w.player.position.x,w.player.position.z)

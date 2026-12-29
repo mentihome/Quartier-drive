@@ -12,11 +12,20 @@ var pass_time:=0.0
 var trapping:=false
 const LANE_WARNING:=1.25
 const PASS_REACH:=.4
+# Distances in metres from the shared capsule to the ball centre.
+const SHOT_REACH:=.285
+const CONTROL_SPEED:=5.6
+const SHOT_WINDOW:=.37
+const INSTEP_OFFSET:=.045
 const TOUCH_REACH:=.80
 const STRIDE_TIME:=.16
 var carry_direction:=Vector2.ZERO
 var stride_left:=0.
 var approach_left:=0.
+var pending_shot:=Vector2.ZERO
+var foot_reach:=SHOT_REACH
+var plant:=0.
+var from_dribble:=false
 var supporters:Array=[]
 var cursor:MeshInstance3D
 
@@ -74,7 +83,10 @@ func loose_ball():
 	carry_direction=Vector2.ZERO
 	stride_left=0.
 
-func cancel_pass():
+func cancel_play():
+	from_dribble=false
+	plant=0.
+	pending_shot=Vector2.ZERO
 	loose_ball()
 	if game.drive:game.drive.cancel()
 	receiver=-1
@@ -83,7 +95,7 @@ func cancel_pass():
 	trapping=false
 
 func reset():
-	cancel_pass()
+	cancel_play()
 	slots=[Vector2(-3,0),Vector2(3,1),Vector2(-3,-5),Vector2(0,-9.8)]
 	for i in 4: place(i)
 
@@ -91,7 +103,7 @@ func place(i:int):
 	players[i].position=game.CENTER+Vector3(slots[i].x,.76,slots[i].y)
 
 func control(i:int):
-	cancel_pass()
+	cancel_play()
 	var w=game.world
 	var current:int=w.selected
 	var offset:Vector3=w.player.position-game.CENTER
@@ -115,10 +127,19 @@ func nearest() -> int:
 
 # Resolve an early press by taking the last step with the shared
 # CharacterBody. Never drag the ball into position or teleport the kicker.
+func strike_reach()->float:
+	return PASS_REACH if pending_shot.is_zero_approx() else foot_reach
+
 func approach_velocity(dt:float)->Vector3:
 	var offset:Vector3=game.world.player.position-game.CENTER
 	var to_ball:Vector2=game.ball_pos-Vector2(offset.x,offset.z)
-	var speed:=clampf((to_ball.length()-PASS_REACH)/dt,0.,5.5)
+	var pace:=5.5
+	if not pending_shot.is_zero_approx() and not from_dribble and to_ball.length()<1.1:
+		# Slow the final step on a stationary ball. When it rolls away,
+		# limit closing speed instead of slowing the runner twice.
+		var rolling:float=game.ball_velocity.dot(to_ball.normalized())
+		pace=clampf(4.5+rolling,4.5,5.5)
+	var speed:=clampf((to_ball.length()-strike_reach())/dt,0.,pace)
 	return Vector3(to_ball.x,0,to_ball.y).normalized()*speed
 
 # The shared body has already moved this tick. A touch changes velocity
@@ -140,7 +161,7 @@ func dribble(p:Vector2,dt:float):
 	var heading:=v.normalized()
 	# A complete reversal leaves the ball behind. A burst of pace cannot
 	# turn an opponent's fast clearance into a controlled touch.
-	if rel.dot(heading)<-.24 or (not carrying and game.ball_velocity.length()>5.6):
+	if rel.dot(heading)<-.24 or (not carrying and game.ball_velocity.length()>CONTROL_SPEED):
 		loose_ball()
 		return
 	stride_left=maxf(0.,stride_left-dt)
@@ -171,6 +192,7 @@ func can_pass()->bool:
 	return game.cooldown<=0. and Vector2(offset.x,offset.z).distance_to(game.ball_pos)<=1.65
 
 func pass_hint()->int:
+	if not pending_shot.is_zero_approx():return -1
 	# Keep the queued recipient during the final step and the flight.
 	if receiver>=0:return receiver
 	return pass_target() if can_pass() and not game.drive.pressing() else -1
@@ -184,16 +206,76 @@ func under_pressure(target:int)->bool:
 		if rival.distance_squared_to(nearest_point)<=LANE_WARNING*LANE_WARNING:return true
 	return false
 
+func shorten_touch(limit:=1.8):
+	# Let the runner catch up to a controlled sprint touch. Leave free
+	# balls and opposition clearances at their actual velocity.
+	if not carry_direction.is_zero_approx():
+		game.ball_velocity=game.ball_velocity.limit_length(limit)
+	loose_ball()
+
+# Freeze the requested direction and power at release. The shared body
+# still moves through collisions. Nothing reserves this ball for us.
+func queue_shot(launch:Vector2, offset:Vector2):
+	var carrying:=not carry_direction.is_zero_approx()
+	shorten_touch(.25)
+	cancel_play()
+	from_dribble=carrying
+	if (carrying or game.ball_velocity.length()>CONTROL_SPEED) and game.world.avatar.model:
+		# A dribble or a fast return leaves only a short step for the blend.
+		Avatar.Library.animate(game.world.avatar.model,"Football",.065)
+	foot_reach=SHOT_REACH+INSTEP_OFFSET*offset.normalized().cross(launch.normalized())
+	pending_shot=launch
+	approach_left=SHOT_WINDOW
+
+# A clearance can cross both feet within the duration of the plant.
+# Stop it only where its path reaches the instep. A ball that has
+# already gone past keeps rolling and cannot be kicked from behind.
+func cushion_incoming(p:Vector2,dt:float):
+	var velocity:Vector2=game.ball_velocity
+	var ball:Vector2=game.ball_pos
+	if (p-ball).dot(velocity)<=0.:
+		cancel_play()
+		return
+	if p.distance_to(ball)>foot_reach:
+		var hit:=Geometry2D.segment_intersects_circle(ball,ball+velocity*dt,p,foot_reach)
+		if hit<0.:return
+		var contact:=ball+velocity*dt*hit
+		# A goal or side-line bounce must be resolved before a touch
+		# outside the field. Leave that segment to the match integrator.
+		if absf(contact.x)>game.HALF_WIDTH or absf(contact.y)>game.HALF_LENGTH:
+			cancel_play()
+			return
+		game.ball_pos=contact
+	game.ball_velocity=Vector2.ZERO
+
+# Return true only on the tick that ends with the shoe striking the ball.
+func finish_step(p:Vector2,dt:float)->bool:
+	approach_left=maxf(0.,approach_left-dt)
+	if approach_left<=0.:
+		cancel_play()
+		return false
+	if receiver>=0:
+		if p.distance_to(game.ball_pos)<=PASS_REACH+.01:release_pass()
+		return false
+	if game.ball_velocity.length()>CONTROL_SPEED:
+		cushion_incoming(p,dt)
+		if approach_left<=0.:return false
+	if p.distance_to(game.ball_pos)>foot_reach+.01:
+		plant=0.
+		return false
+	plant+=dt
+	if plant<(.033 if from_dribble else .060):return false
+	var strike:=pending_shot
+	cancel_play()
+	game.strike(strike)
+	return true
+
 func pass_ball():
 	if approach_left>0.:return
 	if not can_pass():
 		game.life.notify("Lauf zuerst zum Ball.")
 		return
-	# Shorten the last dribble touch for the pass. Otherwise a sprint
-	# sends the ball ahead as fast as the run-up and the pass times out.
-	if not carry_direction.is_zero_approx():
-		game.ball_velocity=game.ball_velocity.limit_length(1.8)
-	loose_ball()
+	shorten_touch()
 	receiver=pass_target()
 	var p:Vector3=game.world.player.position-game.CENTER
 	if Vector2(p.x,p.z).distance_to(game.ball_pos)>PASS_REACH+.01:
@@ -211,7 +293,7 @@ func release_pass():
 	game.cooldown=.35
 	game.world.action_timer=.45
 
-func tick(dt:float):
+func tick(dt:float)->bool:
 	if not supporters.is_empty():watch()
 	var offset:Vector3=game.world.player.position-game.CENTER
 	cursor.position=game.CENTER+Vector3(offset.x,.074,offset.z)
@@ -230,12 +312,7 @@ func tick(dt:float):
 		foot.y=clampf(foot.y,-game.HALF_LENGTH+.23,game.HALF_LENGTH-.23)
 		game.ball_pos=foot
 		trapping=game.cooldown>0.
-	if approach_left>0.:
-		approach_left=maxf(0.,approach_left-dt)
-		if receiver<0 or approach_left<=0.:
-			cancel_pass()
-		elif Vector2(offset.x,offset.z).distance_to(game.ball_pos)<=PASS_REACH+.01:
-			release_pass()
+	var shot_now:=approach_left>0. and finish_step(Vector2(offset.x,offset.z),dt)
 	var ball:Vector2=game.ball_pos
 	var rival:=int(game.fixture.get("rival",-1))
 	pass_time-=dt
@@ -255,7 +332,7 @@ func tick(dt:float):
 				game.ball_velocity=Vector2.ZERO
 				game.cooldown=.12
 				game.life.notify("Pass angekommen")
-				return
+				return false
 		elif i==3:
 			# The last defender narrows the shooting angle. Stay on the feet
 			# until the attacker commits, leaving either corner reachable.
@@ -272,13 +349,14 @@ func tick(dt:float):
 			if slots[i].distance_to(ball)<.9 and game.ai_cooldown<=0:
 				game.ball_velocity=(Vector2(0,11)-ball).normalized()*8.
 				game.ai_cooldown=1.
-				cancel_pass()
+				cancel_play()
 		var distance:=target-slots[i]
 		var speed:=2.8 if i<2 else (1.25 if i==3 else 2.2)
 		slots[i]=slots[i].move_toward(target,speed*dt)
 		if distance.length()>.05: players[i].rotation.y=atan2(-distance.x,-distance.y)
 		players[i].animate(dt,speed if distance.length()>.05 else 0.)
 		place(i)
+	return shot_now
 
 # Test the whole swept segment, including low physics rates on mobile.
 func defend(previous:Vector2) -> void:
@@ -290,12 +368,12 @@ func defend(previous:Vector2) -> void:
 		game.ball_pos=near+Vector2.DOWN*.21
 		game.ball_velocity=Vector2(side*3.4,6.8)
 		game.ai_cooldown=.48
-		cancel_pass()
+		cancel_play()
 		game.life.notify("Parade! Ziele in die Ecke.")
 	elif game.ball_velocity.length()<2. and game.ai_cooldown<=0.:
 		game.ball_velocity=(game.cpu_pos-game.ball_pos).normalized()*9.
 		game.ai_cooldown=.6
-		cancel_pass()
+		cancel_play()
 
 func restore():
 	for spectator in supporters:

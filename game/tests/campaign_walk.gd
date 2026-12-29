@@ -125,6 +125,9 @@ func score_three():
 		await physics_frame
 		w.move_touch=Vector2.ZERO
 		w._do_action()
+		for step in ceili(.4*Engine.physics_ticks_per_second):
+			if not f.squad or f.squad.pending_shot.is_zero_approx():break
+			await physics_frame
 		assert(f.ball_velocity.length()>12.)
 		for i in 45:
 			await physics_frame

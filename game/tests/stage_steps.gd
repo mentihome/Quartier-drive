@@ -4,38 +4,13 @@ const Stride = preload("res://scripts/stride_contact.gd")
 
 # Sample after the solver while the modified bone transforms still exist.
 # Use the actual hard edges of the boards, independently of the blend.
-class ShoeProbe extends SkeletonModifier3D:
-	var stance: Stride
+class ShoeProbe extends "res://tests/trainer_probe.gd":
 	var base: Vector3
 	var minimum := INF
 	var samples := 0
-	var soles: Array[PackedVector3Array] = []
 	var mesh_minimum := INF
 	var contacts := 0
 	var supported := 0
-
-	# Both trainers are rigidly skinned. Convert the actual vertices to
-	# ankle space once so the measurement is independent of the IK outline.
-	func bind_trainers(rig: Skeleton3D, shoes: MeshInstance3D):
-		var surface := shoes.mesh.surface_get_arrays(0)
-		var vertices: PackedVector3Array = surface[Mesh.ARRAY_VERTEX]
-		var weights: PackedFloat32Array = surface[Mesh.ARRAY_WEIGHTS]
-		var joints: PackedInt32Array = surface[Mesh.ARRAY_BONES]
-		assert(joints.size() == vertices.size() * 4)
-		var skin := shoes.skin
-		for leg in stance.legs:
-			var points := PackedVector3Array()
-			for i in skin.get_bind_count():
-				var bone := skin.get_bind_bone(i)
-				if bone < 0: bone = rig.find_bone(skin.get_bind_name(i))
-				if bone != leg.ankle: continue
-				var bind := skin.get_bind_pose(i)
-				for j in vertices.size():
-					if joints[j * 4] != i: continue
-					assert(is_equal_approx(weights[j * 4], 1.))
-					points.append(bind * vertices[j])
-			assert(points.size() > 50)
-			soles.append(points)
 
 	func _process_modification():
 		var rig := get_skeleton()

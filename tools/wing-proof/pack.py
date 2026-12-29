@@ -45,7 +45,7 @@ def verify(binary, revision, renderer=None, estate=False):
     if not re.fullmatch("[0-9a-f]{40}", revision):
         raise ValueError("Supply the full game revision")
     cases = [("close_control", "CLOSE CONTROL PASS"), ("wing_derby", "WING DERBY PASS"),
-             ("pass_preview", "PASS PREVIEW PASS")]
+             ("pass_preview", "PASS PREVIEW PASS"), ("shot_step", "SHOT STEP PASS")]
     flags = ["--headless", "--fixed-fps", "30", "--quit-after", "960"]
     if estate:
         cases = [("estate", "ESTATE PASS")]
