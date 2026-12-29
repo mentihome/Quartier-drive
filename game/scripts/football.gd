@@ -115,6 +115,10 @@ func start(is_tournament:bool,r:int,exercise:="",teams:=false) -> void:
 					_box(Vector3(point.x+1.25*side,.36,point.y),Vector3(.16,.72,.16),Color.GOLD)
 	fixture=life.summer.Cup.fixture(life.summer) if teams and tournament else {}
 	if teams and drill=="":
+		# Only this match instance. The world and story films share its mesh.
+		var silhouette:=ShaderMaterial.new()
+		silhouette.shader=preload("res://world/summer/ball_silhouette.gdshader")
+		ball.material_overlay=silhouette
 		squad=preload("res://scripts/training_team.gd").new()
 		squad.setup(self)
 		strip=MatchStrip.new()

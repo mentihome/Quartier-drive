@@ -8,6 +8,10 @@ func run():
 	assert(Engine.physics_ticks_per_second==60)
 	await fixture()
 	var f=game.football
+	var match_ball:MeshInstance3D=f.ball
+	var film_ball:MeshInstance3D=summer.film.ball.get_child(0)
+	assert(match_ball.mesh==film_ball.mesh and film_ball.material_overlay==null)
+	assert(match_ball.material_overlay is ShaderMaterial)
 	var original:int=w.selected
 	for attack in 3:
 		var seconds:float=f.timer
@@ -58,6 +62,7 @@ func run():
 		if summer.film.scene_id=="":break
 		await physics_frame
 	assert(w.camera.current and w.is_physics_processing() and game.Saves.restore()==saved)
+	assert(not is_instance_valid(match_ball) and film_ball.material_overlay==null)
 	var entry:Vector3=w.player.position
 	w.move_touch=Vector2.RIGHT
 	await wait_ticks(33)
