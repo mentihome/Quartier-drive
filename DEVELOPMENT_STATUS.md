@@ -2,6 +2,8 @@
 
 ## Aktueller Kandidat [#21](https://github.com/mentihome/Quartier-drive/pull/21)
 
+- **[Laubhilfe](docs/LAUBHILFE_050.md) · 2c7f84c** – Sechs Figuren, sechs Gärten und drei Fensterformate mit simuliertem Touch geprüft. Gartenstand durch beide Turnierausgänge und N03 erhalten. Zehn GitHub-Prüfungen bestanden. Windows, Android und Linux exportiert. Android-Update mit Testdaten im Emulator bestanden. Echte Zielhardware, zwei private Flächen, Platzpflege und die abschliessende Grafikabnahme bleiben offen.
+
 - **[Wäschehilfe](docs/WAESCHE_050.md) · 3ffe18d** – Zwei Haushalte vollständig durchgespielt, bei zwei weiteren Annahme und Abbruch per simuliertem Touch. Beide Turnierausgänge mit den neuen Spielständen und N03 geprüft. Aufhängung nach M27 beendet. 29 Python-Tests, 110 Godot-Aufrufe und 10 GitHub-Prüfungen bestanden. Emulatormigration mit künstlichen Daten bestanden. Detailmodelle, sichtbare Windows-Prüfung und Gerätewerte bleiben offen.
 
 - **[Waschplatz und Menü](docs/AUTOWAESCHE_050.md) · bc3f35c** – Zwei Tage, zwei Rollen, je 12 QF und ein geschützter Wiederholungsversuch nach einem Schreibfehler. [Vorher und nachher](docs/review/wash-050/Anfahrt-bc3f35c.mp4) und [kompletter Auftrag mit Neustart](docs/review/wash-050/Autowaesche-bc3f35c.mp4). 29 Python-Tests, 102 Godot-Aufrufe, vier Wege bis M27 mit N03 und zehn GitHub-Prüfungen bestanden. Modell und Türanimation des Autos, die Warnung beim erzwungenen Aufnahmeabbruch sowie Messungen auf echter Zielhardware bleiben offen.

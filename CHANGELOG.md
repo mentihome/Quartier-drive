@@ -1,5 +1,7 @@
 # Changelog
 
+- **0.5.0 · PR #21** – [Laubhilfe](docs/LAUBHILFE_050.md) für sechs Haushalte mit gerichteter Luft, sichtbarem Sammelplatz, Griffkontakt und gespeicherten Gruppen. Die Motortaste bleibt beim Verlassen der normalen Aktionsreichweite bedienbar.
+
 - **0.5.0 · PR #21** – [Wäschehilfe](docs/WAESCHE_050.md) in vier Kellern. Tücher einzeln aufhängen, bei Sonne oder Regen trocknen lassen und zurückbringen. Der Auftrag bleibt beim Figurenwechsel erhalten. Hilfe bei Nachbarn gibt einen Sympathiepunkt.
 
 - **0.5.0 · PR #21** – [Autowäsche am Markt](docs/AUTOWAESCHE_050.md) mit gelenkter Anfahrt, wasserlöslichem Schmutz, gespeichertem Fortschritt und 12 QF bei der Abnahme. Die erste Parkbucht bleibt vor dem Auftrag belegt. Die Figurenansicht fängt den ersten Klick auf «Spiel beenden» nicht mehr ab.
