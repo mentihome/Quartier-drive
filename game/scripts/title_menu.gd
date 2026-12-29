@@ -103,6 +103,7 @@ func setup(owner_world:Node3D,buttons:Control):
 	progress.size.x=474
 	progress.text_overrun_behavior=TextServer.OVERRUN_TRIM_ELLIPSIS
 	enter=_action(screen,"Quartier betreten    →",Vector2(0,389),Vector2(474,66),world._start_play,25,true)
+	if OS.has_feature("web"):enter.add_theme_font_override("font",preload("res://fonts/DejaVuSans.ttf"))
 	for i in 4:
 		var titles:=["Neues Spiel","Spielstände","Aufträge & Karte","Musikbibliothek"]
 		_action(screen,titles[i],Vector2((i%2)*242,463+floori(i/2.)*55),Vector2(232,47),open.bind(["new","saves","guide","songs"][i]),18)

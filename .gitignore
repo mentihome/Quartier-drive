@@ -11,6 +11,7 @@ game/speech/
 game/audio/speech/
 game/audio/M01.*.wav*
 game/audio/C10.*.wav*
+game/audio/C16.*.wav*
 game/private/
 *.apk
 *.idsig

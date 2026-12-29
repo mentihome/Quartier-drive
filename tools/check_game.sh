@@ -34,6 +34,8 @@ check_game dialogue_reel --fixed-fps 15 -s tests/dialogue_reel.gd --quit-after 1
 grep -q "DIALOGUE REEL PASS" "$logs/dialogue_reel.log"
 check_game local_speech --max-fps 60 -s tests/local_speech.gd --quit-after 10000
 grep -q "LOCAL SPEECH PASS" "$logs/local_speech.log"
+check_game world_fonts --fixed-fps 15 -s tests/world_fonts.gd --quit-after 240
+grep -q "WORLD FONTS PASS" "$logs/world_fonts.log"
 check_game finale --fixed-fps 15 -s tests/finale.gd --quit-after 1200
 grep -q "M27 FINALE PASS" "$logs/finale.log"
 echo "Testing campaign_walk"

@@ -49,6 +49,7 @@ func _panel(face:Node3D,y:float,z:float,width:float,height:float,depth:float,ton
 
 func _print(face:Node3D,line:String,y:float,height:float,tone:Color):
 	var label:=Label3D.new()
+	if "★" in line:label.font=preload("res://fonts/DejaVuSans.ttf")
 	label.text=line
 	label.font_size=64
 	label.pixel_size=height/64.

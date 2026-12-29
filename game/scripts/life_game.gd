@@ -107,6 +107,8 @@ func setup(w: Node3D) -> void:
 
 func _label3(text_value:String,p:Vector3) -> Label3D:
 	var l:=Label3D.new()
+	# Godot's built-in Open Sans lacks both map symbols on systems without fallback fonts.
+	if "⌂" in text_value or "◆" in text_value:l.font=preload("res://fonts/DejaVuSans.ttf")
 	l.text=text_value
 	l.position=p
 	l.billboard=BaseMaterial3D.BILLBOARD_ENABLED
@@ -314,6 +316,8 @@ func _make_ui() -> void:
 
 func _button(parent:Control,text_value:String,fn:Callable) -> Button:
 	var b:=Button.new()
+	if "★" in text_value or "◆" in text_value or "→" in text_value:
+		b.add_theme_font_override("font",preload("res://fonts/DejaVuSans.ttf"))
 	b.text=text_value
 	world.style_action(b)
 	b.add_theme_font_size_override("font_size",19)
