@@ -186,7 +186,11 @@ func _process_modification() -> void:
 		contacts[side] = sk.to_global(sk.get_bone_global_pose(finger).origin.lerp(sk.get_bone_global_pose(wrist).origin, 0.23))
 
 		if rings.has(side):
-			_close_hand(sk,side,rings[side])
+			var handle = rings[side]
+			if handle is Transform3D:
+				_close_hand(sk,side,handle.origin,handle.basis)
+			else:
+				_close_hand(sk,side,handle)
 
 # Frame fixed to the long axis of the tongs. The two rails exchange
 # sides when the food turns. Do not flip the wrist with them.
@@ -264,22 +268,22 @@ func _curl_fingers(sk: Skeleton3D, side: String, outward: Vector3) -> void:
 			pose.basis = Basis(Quaternion.IDENTITY.slerp(swing, weight)) * pose.basis
 			sk.set_bone_global_pose(bone, pose)
 
-# Bend the three finger joints around the vertical outer wire. Do not
-# change joint lengths or assume the optional pilot rig has full fingers.
-func _close_hand(sk:Skeleton3D,side:String,ring:Vector3):
+# Bend the fingers around the wire's local Y axis. Existing vertical
+# handles keep the identity frame. Pilot rigs may lack individual joints.
+func _close_hand(sk:Skeleton3D,side:String,ring:Vector3,frame:=Basis.IDENTITY):
 	var outward:=1. if side==".L" else -1.
 	for digit in range(2,6):
 		var joint:=sk.find_bone("finger%d-1%s"%[digit,side])
 		if joint<0:continue
 		var start:=sk.to_global(sk.get_bone_global_pose(joint).origin)
-		var centre:=Vector3(ring.x,start.y,ring.z)
+		var centre:=ring+frame.y*(start-ring).dot(frame.y)
 		for part in [1,2,3]:
 			var bone:=sk.find_bone("finger%d-%d%s"%[digit,part,side])
 			if bone<0:break
 			var pose:=sk.get_bone_global_pose(bone)
 			var end:=pose.basis.y.normalized()
 			var arc:Vector2=[Vector2(.012,.024),Vector2(-.017,.019),Vector2(-.024,-.006)][part-1]
-			var goal:=sk.to_local(centre+Vector3(outward*arc.x,0,arc.y))-pose.origin
+			var goal:=sk.to_local(centre+frame*Vector3(outward*arc.x,0,arc.y))-pose.origin
 			if goal.length()<.002:continue
 			var rotation:=Quaternion.IDENTITY.slerp(Quaternion(end,goal.normalized()),weight)
 			pose.basis=Basis(rotation)*pose.basis

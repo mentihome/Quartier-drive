@@ -1,5 +1,7 @@
 # Changelog
 
+- **0.5.0 · #8** – [Am Beet](docs/GARTENWEG_050.md) gehen die Figuren zur Kanne, fassen beide Bügel, giessen und setzen die Kanne ab. Die Kamera lässt sich dabei drehen.
+
 - **0.5.0 · PR #21** – [Hof und Einleitung](docs/review/hof-050/README.md) zeigen den korrigierten Bodenkontakt. Abgestellte Kisten liegen auf dem Asphalt. Der Schluss der Einleitung führt über der Spielkamera zur Figur zurück.
 
 - **0.5.0 · PR #21** – [Am Hang](docs/GARTENWEG_050.md) lassen sich Pizza backen, Düsen einschalten, Beete giessen, Hasen füttern und Schaukeln anstossen. Neue Kollisionsflächen schützen die Beete und Zäune. Die Figuren stehen auf dem sichtbaren Garagenvorplatz. Auch die Schritte berücksichtigen seinen Asphalt.

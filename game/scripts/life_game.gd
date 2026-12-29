@@ -322,8 +322,11 @@ func _button(parent:Control,text_value:String,fn:Callable) -> Button:
 	parent.add_child(b)
 	return b
 
+func watering() -> bool:
+	return world.detail.gardens.pouring>0.
+
 func can_move() -> bool:
-	return not course.riding and (not linen or linen.moving<0) and not crate_approach.busy() and not dialog_open and (not activity or not activity.active)
+	return not watering() and not course.riding and (not linen or linen.moving<0) and not crate_approach.busy() and not dialog_open and (not activity or not activity.active)
 
 func _speak(i:int,body:String,choices:Array) -> void:
 	_open_dialog(world.npcs[i].name,body,choices,world.npcs[i].node)
@@ -332,6 +335,7 @@ func _open_dialog(title:String,body:String,choices:Array,actor:Node3D=null) -> v
 	world.speech.cancel()
 	greetings.clear(self)
 	conversation.begin(self,actor,body)
+	if watering():world.detail.gardens.pour.stop(world.detail.gardens)
 	crate_approach.cancel()
 	for c in dialog_box.get_children():
 		dialog_box.remove_child(c)
@@ -561,6 +565,9 @@ func washing()->bool:
 	return wash!=null and wash.holding
 
 func interact() -> void:
+	if watering():
+		if world.detail.gardens.pour.approach>0.:world.detail.gardens.pour.stop(world.detail.gardens)
+		return
 	if course.riding:
 		course.leave()
 		return
@@ -968,6 +975,11 @@ func _field_hud(delta:float):
 		hint.text="Zur Getränkekiste · E bricht ab"
 	_update_objective_marker()
 	hud.field(delta,c)
+	if watering():
+		var approaching:bool=world.detail.gardens.pour.approach>0.
+		world.action_button.visible=approaching
+		world.action_button.text="Abbrechen"
+		hint.text="Zum Beet · E bricht ab" if approaching else "Giessen"
 	if washing():
 		world.action_button.hide()
 		journal_button.hide()

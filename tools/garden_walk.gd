@@ -69,7 +69,11 @@ func run():
 				assert(not gardens.pie.visible)
 			if c.index==1:assert(gardens.jets)
 			if c.index==2:assert(gardens.feed.visible)
-			if c.index==4:assert(gardens.bloom>0.)
+			if c.index==4:
+				for tick in 300:
+					if not game.watering():break
+					await physics_frame
+				assert(not game.watering() and gardens.bloom>0.)
 	for j in 62:await physics_frame
 	if not folder.is_empty():RenderingServer.frame_post_draw.disconnect(capture)
 	assert(w.camera.current and w.playing and w.player.is_on_floor() and summer.current()[0]=="M15")

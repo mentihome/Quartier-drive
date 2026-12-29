@@ -27,6 +27,7 @@ var push:=0.
 var can:MeshInstance3D
 var spray:CPUParticles3D
 var sprout:MeshInstance3D
+var pour:=preload("res://scripts/watering.gd").new()
 var pouring:=0.
 var bloom:=0.
 
@@ -121,20 +122,20 @@ func build(world,kit):
 
 func watering():
 	can=prop("Giesskanne",BED,.19)
+	pour.rest(self)
 	sprout=MeshInstance3D.new()
 	sprout.mesh=k.meshes.Hydrangea
 	sprout.material_override=k.material("leaf",Color("#fa9874"))
-	sprout.position=ground(BED+Vector2(.6,.06),.27)
+	sprout.position=ground(BED+Vector2(.29,-.132),.22)
 	sprout.visibility_range_end=26.
 	add_child(sprout)
 	spray=CPUParticles3D.new()
 	spray.emitting=false
 	spray.amount=34
-	spray.lifetime=.41
-	spray.direction=Vector3(.6,-1.,0)
-	spray.spread=21.
-	spray.initial_velocity_min=.45
-	spray.initial_velocity_max=.85
+	spray.lifetime=.34
+	spray.spread=10.
+	spray.initial_velocity_min=.59
+	spray.initial_velocity_max=.73
 	spray.gravity=Vector3(0,-7.,0)
 	spray.visibility_range_end=22.
 	var drop:=SphereMesh.new()
@@ -247,20 +248,15 @@ func act(i:int):
 			if bloom>0.:
 				w.life.notify("Die Erde ist noch feucht.")
 			elif pouring<=0.:
-				pouring=3.2
+				pour.start()
+				pouring=pour.LENGTH
 
 func _physics_process(dt:float):
 	if not w.playing or not w.life or w.life.zone!="outside":return
 	clock+=dt
-	pouring=maxf(0.,pouring-dt)
 	bloom=maxf(0.,bloom-dt)
-	var lift:=smoothstep(0.,.62,minf(pouring,3.2-pouring))
-	can.position=ground(BED,.19+.69*lift)
-	can.rotation.z=-.96*lift
-	spray.position=can.position+can.basis*Vector3(.465,.393,0)
-	spray.emitting=lift>.88
-	if spray.emitting:bloom=55.
-	sprout.scale=Vector3.ONE*(.29+.82*smoothstep(0.,2.,3.2-pouring)*smoothstep(0.,6.,bloom))
+	if pouring>0.:pour.advance(self,dt)
+	sprout.scale=Vector3.ONE*(.29+.82*smoothstep(0.,2.,55.-bloom)*smoothstep(0.,6.,bloom))
 	if baking>0:baking=maxf(0.,baking-dt)
 	pie.position=ground(OVEN,1.104)+Vector3.BACK*(1.13 if baking==0 else .923)
 	heat.light_energy=(1.38 if baking>0 else .36)+.12*sin(clock*13.)

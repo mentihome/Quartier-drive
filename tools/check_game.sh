@@ -127,6 +127,8 @@ check_game garage_floor --fixed-fps 30 -s tests/garage_floor.gd --quit-after 180
 grep -q 'GARAGE FLOOR PASS' "$logs/garage_floor.log"
 check_game garden_places --fixed-fps 30 -s tests/garden_places.gd --quit-after 1200
 grep -q 'GARDEN ACTIONS PASS' "$logs/garden_places.log"
+check_game watering_contact --fixed-fps 30 -s tests/watering_contact.gd --quit-after 2400
+grep -q 'WATERING PASS' "$logs/watering_contact.log"
 check_game hill_access --fixed-fps 30 -s tests/hill_access.gd --quit-after 4000 -- --tour-play --festival-zone
 grep -q 'HILL ACCESS PASS' "$logs/hill_access.log"
 check_game hill_save --fixed-fps 15 -s tests/obstacle_save.gd --quit-after 2400 -- --hill

@@ -18,9 +18,43 @@ Die Schaukeln stehen auf der Festwiese und lassen sich anstossen.
 Die Aktion nutzt die bisherige Taste E und den Touch-Knopf. Auftragspersonen,
 Türen und Gegenstände in Reichweite behalten Vorrang. Die fünf Tätigkeiten
 laufen innerhalb der Sitzung. Pizza, Wasser, Futter und Schaukelbewegung
-werden nicht als Käufe oder Missionen gebucht. Hände und Körper sind noch
-nicht auf diese Tätigkeiten abgestimmt. Auf der Schaukel sitzen und im Fass
-baden sind noch offen.
+werden nicht als Käufe oder Missionen gebucht. Für Ofen, Futter und Schaukel
+fehlen die Handkontakte. Auf der Schaukel sitzen und im Fass baden bleiben offen.
+
+## Am Beet
+
+E oder die Aktionstaste startet den Weg zur Kanne. Dieselbe Eingabe bricht
+den Anlauf ab. Die Figur folgt der normalen Kollisionsbewegung, dreht sich
+zum Beet und greift den oberen und den seitlichen Bügel. Erst danach hebt
+sie die Kanne an. Die Kamera schwenkt zur näheren Seite, lässt sich weiterhin
+drehen und kehrt nach dem Abstellen zur Schulter zurück. Ein Menüwechsel
+löst den Griff. Das Beet wird erst feucht, wenn das Wasser fliesst.
+
+### Modellwechsel für #9 und #10
+
+Die Werte für [watering.gd](../game/scripts/watering.gd) stammen aus
+[model_gardens.py](../tools/model_gardens.py). Koordinaten in Metern relativ
+zur Kanne. Y zeigt nach oben. In der Ruhelage zeigt das Rohr nach +X.
+
+| Kontakt | Lokale Position (X, Y, Z) | Ausrichtung |
+| --- | --- | --- |
+| Linke Hand am oberen Bügel | (0, 0.499, 0) | Tangente längs Z |
+| Rechte Hand am Seitenbügel | (−0.25145, 0.24902, 0) | Bei 45 Grad am elliptischen Bügel |
+| Brause | (0.465, 0.393, 0) | Mitte der Kappe, Auslass 5 cm entlang (0.218, 0.242, 0) |
+
+Bei einem Austausch in #10 den Ursprung, beide Greifstellen, die Tangenten,
+die Rohrmündung und die Auflage am Boden am neuen Mesh nachmessen. Die
+Kamera und das IK-System verwenden den tatsächlichen Transform der Kanne.
+Die Handballen liegen aussen um die Bügel. Die 5-mm-Grenze gilt für die
+Abweichung vom Handziel. Sie misst keine Durchdringung einzelner Finger.
+Die Strahlprüfung verfolgt die Mittelbahn bis zur Pflanzenhöhe. Sie erfasst
+keine einzelnen Zufallstropfen.
+
+[watering_contact.gd](../game/tests/watering_contact.gd) prüft das importierte
+Mesh, sechs Erwachsene, beide Kameraseiten, E, Tastenwiederholung, Aktionsknopf,
+Abbruch, Menü und Rückkehr. Die Konten und M15 bleiben unverändert.
+Die private Besetzung und die angekündigte andere Metallkanne benötigen
+eine eigene Prüfung. Das Kontrollskript läuft ausschliesslich mit fiktiven Figuren.
 
 ## Integrationsprüfung
 

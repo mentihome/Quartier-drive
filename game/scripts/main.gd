@@ -452,7 +452,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			else:meter.release(meter.Source.KEY)
 		return
 	if event is InputEventKey and event.pressed and event.keycode == KEY_E:
-		if life and event.echo and life.crate_approach.busy():return
+		if life and event.echo and (life.crate_approach.busy() or life.watering()):return
 		_do_action()
 		return
 	if life and event is InputEventKey and event.pressed:
@@ -517,7 +517,11 @@ func _physics_process(delta: float) -> void:
 	if run_speed>3.5 and life and life.zone=="outside" and life.summer.wears_shoes():run_speed=6.1
 	var picking:bool=playing and life and life.crate_approach.busy()
 	var pinning:bool=playing and life and life.linen and life.linen.moving>=0
-	if pinning:
+	var watering:bool=playing and life and life.watering()
+	if watering:
+		local=detail.gardens.pour.walk(detail.gardens,delta)
+		run_speed=1.
+	elif pinning:
 		local=life.linen.step(delta)
 		run_speed=1.
 	elif picking:
@@ -559,7 +563,7 @@ func _physics_process(delta: float) -> void:
 		speed=Vector2(travelled.x,travelled.z).length()/delta
 		if speed>.10 and not planar.is_zero_approx() and not life.vending() and not life.blowing():
 			avatar.rotation.y=rotate_toward(avatar.rotation.y,atan2(-planar.x,-planar.y),delta*14.)
-	elif speed>.1 and not picking and not pinning and not driving:
+	elif speed>.1 and not picking and not pinning and not watering and not driving:
 		avatar.rotation.y=lerp_angle(avatar.rotation.y,atan2(-local.x,-local.z),minf(delta*12,1))
 	if life and life.mowing() and roaming:life.care.move_tool(delta)
 	if roaming and life.vending():life.ice.follow(delta)
@@ -615,6 +619,8 @@ var _boom:=SphereShape3D.new()
 var _camera_sweep:=PhysicsShapeQueryParameters3D.new()
 var _arm_length:=0.0
 var _line_focus:=0.
+var _water_focus:=0.
+var _water_orbit:=0.
 var _yard_focus:=0.
 var _leaf_focus:=0.
 var _cart_focus:=0.
@@ -684,6 +690,18 @@ func _update_camera(delta: float) -> void:
 			yaw=lerp_angle(yaw,1.93,_counter_focus)
 			angle=lerpf(angle,-.17,_counter_focus)
 			distance=lerpf(distance,1.92,_counter_focus)
+	# Choose the nearer side once, then keep orbit input live during the pour.
+	var at_bed:bool=outside and life.watering() and detail.gardens.pour.approach<=0.
+	if at_bed and _water_focus==0.:
+		var side:=1. if sin(heading)>=0. else -1.
+		_water_orbit=angle_difference(heading,1.16*side)
+	_water_focus=move_toward(_water_focus,float(at_bed),delta*1.45)
+	if outside and _water_focus>0.:
+		var close:=smoothstep(0.,1.,_water_focus)
+		yaw+=_water_orbit*close
+		target+=Vector3(0.,-.42,.41)*close
+		distance=lerpf(distance,2.16,close)
+		angle=lerpf(angle,clampf(pitch,-.51,-.16),close)
 	var by_line:bool=outside and life.linen and life.linen.framing()
 	_line_focus=move_toward(_line_focus,float(by_line),delta*2.25)
 	if outside and _line_focus>0.:
@@ -702,7 +720,7 @@ func _update_camera(delta: float) -> void:
 	var orbit:=Vector3.BACK.rotated(Vector3.RIGHT,angle)*distance
 	orbit.y+=1.5 if arena else .15
 	orbit.x=lerpf(.52,.61,_yard_focus) if outside else 0.
-	orbit.x*=1.-maxf(_cart_focus,_counter_focus)
+	orbit.x*=1.-maxf(_water_focus,maxf(_cart_focus,_counter_focus))
 	if lower:orbit.x=.44
 	orbit=orbit.rotated(Vector3.UP,yaw)
 	if outside:
@@ -923,6 +941,7 @@ func _open_menu() -> void:
 		return
 	if life:
 		life.greetings.clear(life)
+		if life.watering():detail.gardens.pour.stop(detail.gardens)
 		life.course.park()
 		if life.orchard:life.orchard.pause()
 		if life.care:life.care.release()
