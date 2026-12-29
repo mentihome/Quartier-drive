@@ -1,5 +1,7 @@
 # Changelog
 
+- **0.5.0 · #8 #9** – Beide Figuren greifen in Probe und Auftritt ihr [Mikrofon](docs/review/mikrofon-050/README.md). Beim letzten Dialog behalten die Sprecher ihren Platz. Zusätzliche lokale Testfiguren stoppen den öffentlichen Export vor dem Packen.
+
 - **0.5.0 · #8** – Am Festplatz schliesst die Wahl der Bühnenbesetzung die Kampagne ab. [C16](docs/review/finale-050/README.md) zeigt den Turnierpreis und die Folgen des Kassenentscheids. Der Schlussfilm kann ohne weitere Auszahlung wiederholt werden. Haus, Ziel und Einladung nutzen eine eingebettete Schrift für die bisher fehlenden Symbole.
 
 - **0.5.0 · #8** – [N03 an der Garage](docs/review/nachtwache-050/garage.md) merkt sich die meldende Figur. Der Tag, die Anfahrt und die Belohnung wechseln erst nach erfolgreichem Speichern. Eine unterbrochene Rückgabe lässt sich im Auftragsbuch wiederholen.

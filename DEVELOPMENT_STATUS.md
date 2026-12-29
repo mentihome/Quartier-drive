@@ -2,6 +2,8 @@
 
 ## Aktueller Kandidat [#21](https://github.com/mentihome/Quartier-drive/pull/21)
 
+- **[Bühnenprobe und Abschlussduett](docs/review/mikrofon-050/README.md)** – Beide Griffe, sechs Proben und 36 Besetzungen in Godot geprüft. Der öffentliche Export kontrolliert alle 15 Rollen. Erneute Abnahme mit den angekündigten Modellen und auf Geräten offen.
+
 - **[M27 und C16](docs/review/finale-050/README.md)** – Beide Kampagnenwege auf 861a10d lokal bis zum freien Spiel und N03 bestanden. Automatisierte Eingaben und isolierte Spielstände. Die Webprüfung zu #33 verwendet den öffentlich verfügbaren Ersatzkader. Echte Geräte und der vollständige visuelle Abgleich stehen aus.
 
 - **[N03 · Rückgabe der Clubtasche](docs/review/nachtwache-050/garage.md)** – Gutschrift nach Figurenwechsel, Schreibfehler und Kompatibilität mit alten Meldungen lokal in Godot geprüft. Der Test mit sechs Rollen nutzte den geänderten Code im gemeinsamen Spiel. Die lokale Prüfung lief unter Linux.
