@@ -60,10 +60,19 @@ def wall(start, end, windows, door=False, raised=False):
         low, high = (0, 3.18 if raised else 3.65) if not level else (3.18, 6.03)
         skin = 'Cedar' if level else ('Masonry' if raised else 'Render')
         cursor = 0
-        for center, span in windows:
+        uphill = start == (10.76,1.66)
+        openings = windows
+        if uphill:
+            openings = [(3.28,1.72)] if not raised or level else [(3.47,1.94)]
+        for center, span in openings:
             entry = door and center == 2.1 and not level
             bottom = .04 if entry or (door and not level and center==8.2) else low+.88
+            if not level and not entry and start in [(1.58,1.66),(10.76,12.06),(3.7,10.91)]:
+                bottom = 1.33
+            if uphill:
+                bottom = low + (1.38 if level else 1.84)
             top = low+2.43
+            if uphill and not level: top = 2.82
             left, right = center-span/2, center+span/2
             # Real openings. The solid returns and deep sills shadow the glazing.
             for l, r, lo, hi in [(cursor,left,low,high),(left,right,low,bottom),(left,right,top,high)]:
@@ -89,14 +98,14 @@ def wall(start, end, windows, door=False, raised=False):
             if span>1.8:
                 for sign in (-1,1):
                     panel('Frame',center+sign*span*.25,mid,.055,height,.09,-.06)
-            if level and span<1.8:
+            if raised and (level or uphill):
+                # Roller blinds sit inside the reveals, with alternating drops.
+                drop = height*.94 if uphill or center<3 else height*.42
+                for i in range(int(drop/.072)):
+                    panel('Slats',center,top-.06-i*.072,span-.06,.061,.046,.026)
                 for side in (-1,1):
-                    sx = center+side*(span/2+.23)
-                    panel('Door',sx,mid,.42,height+.055,.064,.067)
-                    for i in range(16):
-                        panel('Slats',sx,bottom+.13+i*.085,.337,.049,.039,.111)
-                    for s in (-1,1):
-                        panel('Zinc',sx,mid+s*.58,.37,.036,.05,.144)
+                    panel('Zinc',center+side*(span/2-.02),mid,.041,height,.062,.026)
+                panel('Zinc',center,top-.02,span,.085,.102,.039)
         panel(skin,(cursor+width)/2,(high+low)/2,width-cursor,high-low,.23,-.115)
     if raised: panel('Zinc',width/2,3.18,width+.04,.058,.21,.008)
 
@@ -130,21 +139,33 @@ def section(prefix, rear, raised):
     def end_point(t,h,offset=0):
         return Vector((x+normal*offset,y+ridge+t,H+h))
     skin='Cedar' if raised else 'Render'
-    for side in (-1,1):
-        outer=end_point(side*ridge,0)
-        edge=end_point(side*.56,0)
-        shoulder=end_point(side*.56,(ridge-.56)*slope)
-        sweep(skin,[outer,edge,shoulder],X*(-normal*.13))
-    sweep(skin,[end_point(-.56,1.88),end_point(.56,1.88),
-                end_point(.56,(ridge-.56)*slope),end_point(0,ridge*slope),
-                end_point(-.56,(ridge-.56)*slope)],X*(-normal*.13))
-    board(skin,end_point(0,.23,-.065),X*.13,Y*1.12,Z*.46)
-    board('Glass',end_point(0,1.17,-.09),X*.03,Y*1.12,Z*1.42)
-    for i in (-1,0,1):
-        board('Frame',end_point(i*.53,1.17,-.03),X*.15,Y*.071,Z*1.45)
-    for h in (.46,1.88):
-        board('Frame',end_point(0,h,-.03),X*.15,Y*1.19,Z*.085)
-    board('Stone',end_point(0,.411,.03),X*.29,Y*1.29,Z*.061)
+    if raised:
+        sweep(skin,[end_point(-ridge,0),end_point(ridge,0),end_point(0,ridge*slope)],-X*.13)
+        for side in (-1,1):
+            edge = Vector((10.57, y+ridge+side*(ridge+.813),H-.44))
+            elbow = edge-Y*side*.68-Z*.39
+            foot = Vector((elbow.x,elbow.y,.04))
+            pipe(edge+Z*.35,edge,.064)
+            pipe(edge,elbow,.064)
+            pipe(elbow,foot,.064)
+            for h in (1.78,3.09,4.83):
+                pipe(foot+Z*h,foot+Z*(h+.055),.077)
+    else:
+        for side in (-1,1):
+            outer=end_point(side*ridge,0)
+            edge=end_point(side*.56,0)
+            shoulder=end_point(side*.56,(ridge-.56)*slope)
+            sweep(skin,[outer,edge,shoulder],X*(-normal*.13))
+        sweep(skin,[end_point(-.56,1.88),end_point(.56,1.88),
+                    end_point(.56,(ridge-.56)*slope),end_point(0,ridge*slope),
+                    end_point(-.56,(ridge-.56)*slope)],X*(-normal*.13))
+        board(skin,end_point(0,.23,-.065),X*.13,Y*1.12,Z*.46)
+        board('Glass',end_point(0,1.17,-.09),X*.03,Y*1.12,Z*1.42)
+        for i in (-1,0,1):
+            board('Frame',end_point(i*.53,1.17,-.03),X*.15,Y*.071,Z*1.45)
+        for h in (.46,1.88):
+            board('Frame',end_point(0,h,-.03),X*.15,Y*1.19,Z*.085)
+        board('Stone',end_point(0,.411,.03),X*.29,Y*1.29,Z*.061)
     # Close the party wall where the eaves step.
     party=0 if rear else W
     sweep(skin,[Vector((party,y,H)),Vector((party,y+D,H)),Vector((party,y+ridge,H+ridge*slope))],X*(normal*.12))
@@ -337,6 +358,33 @@ def extension():
     board('Cedar',Vector((9.65,-.05,2.67)),X*3.57,Y*.11,Z*.37)
     board('Flash',Vector((10.71,-.1,1.22)),X*.46,Y*.18,Z*.3)
     board('Trim',Vector((10.71,-.198,1.28)),X*.39,Y*.02,Z*.041)
+    # Balcony outside the full-height opening. Posts land on the planter.
+    for x in (.31,4.76):
+        foot=Vector((x,-1.08,.21))
+        board('Steel',foot+Z*1.435,X*.086,Y*.086,Z*2.87)
+        board('Steel',foot,X*.215,Y*.215,Z*.042)
+        for dx in (-.078,.078):
+            for dy in (-.078,.078):
+                v=foot+X*dx+Y*dy
+                pipe(v,v+Z*.044,.017,'Steel',6)
+        for h in (3.04,3.19):
+            board('Steel',Vector((x,-.768,h)),X*.124,Y*1.45,Z*.027)
+        board('Steel',Vector((x,-.768,3.115)),X*.024,Y*1.45,Z*.14)
+    for j in range(10):
+        board('Floor',Vector((2.535,-.17-j*.142,3.25)),X*4.82,Y*.136,Z*.076)
+    for x in (.16,4.91):
+        for y in (-.14,-1.516):
+            board('Steel',Vector((x,y,3.71)),X*.063,Y*.063,Z*1.15)
+    for z in (3.19,3.38,4.26):
+        board('Steel',Vector((2.535,-1.516,z)),X*4.86,Y*.07,Z*(.15 if z<3.2 else .047))
+        for x in (.16,4.91):
+            board('Steel',Vector((x,-.82,z)),X*.07,Y*1.44,Z*.05)
+    for j in range(1,40):
+        x=.16+j*4.75/40
+        board('Bars',Vector((x,-1.516,3.82)),X*(.045 if j%10==0 else .019),Y*.025,Z*.88)
+    for x in (.16,4.91):
+        for j in range(1,12):
+            board('Bars',Vector((x,-.14-j*.114,3.82)),X*.022,Y*.019,Z*.88)
     export_parts('Tall')
 
 
@@ -367,6 +415,59 @@ def export_parts(prefix):
             bevel.width=.007
             bevel.segments=1
 
+def cold_frame():
+    """Twin-lid garden frame. Separate panes for the mobile glass pass."""
+    parts.clear()
+    for sign in (-1,1):
+        for height in (.06,.64):
+            board("Rail", Y*(sign*.61)+Z*height,X*2.12,Y*.044,Z*.044)
+            board("Rail", X*(sign*1.04)+Z*height,X*.046,Y*1.22,Z*.044)
+        for x in (-1.04,-.52,0,.52,1.04):
+            point=X*x+Y*(sign*.61)
+            board("Rail",point+Z*.32,X*.032,Y*.035,Z*.68)
+            board("Rail",X*x+Y*(sign*.305)+Z*.806,X*.034,Y*.61-Z*(sign*.332),Z*.027)
+        board("Pane",Y*(sign*.61)+Z*.35,X*2.07,Y*.009,Z*.56)
+        board("Pane",Y*(sign*.305)+Z*.806,X*2.07,Y*.61-Z*(sign*.332),Z*.009)
+        board("Pane",X*(sign*1.04)+Z*.35,X*.009,Y*1.21,Z*.56)
+        edge=X*(sign*1.04)+Z*.64
+        sweep("Pane",[edge-Y*.61,edge+Y*.61,edge+Z*.332],X*.009)
+        for x in (-.52,.52):
+            pipe(X*(x-.091)+Y*(sign*.568)+Z*.713,X*(x+.091)+Y*(sign*.568)+Z*.713,.014,"Rail")
+    board("Rail",Z*.973,X*2.16,Y*.047,Z*.041)
+    export_parts("Bed")
+
+
+def lane_details():
+    parts.clear()
+    # Garden arch, open at both ends.
+    for y in (-.25,.25):
+        loop=[Vector((-.94,y,0))]
+        loop += [Vector((-.94*cos(tau*i/48),y,1.77+.79*sin(tau*i/48))) for i in range(25)]
+        loop.append(Vector((.94,y,0)))
+        for a,b in zip(loop,loop[1:]):
+            pipe(a,b,.018,'Arch',8)
+        if y<0:
+            for v in loop[1:-1:3]:
+                pipe(v,v+Y*.5,.014,'Arch',8)
+    for x in (-.94,.94):
+        for i in range(6):
+            a=Vector((x,-.25,.08+i*.282))
+            pipe(a,a+Y*.5,.013,'Arch',8)
+            pipe(a,a+Y*.5+Z*.282,.009,'Arch',6)
+            pipe(a+Z*.282,a+Y*.5,.009,'Arch',6)
+    # Round cast-iron grate with a recessed backing.
+    pipe(-Z*.06,Z*.004,.318,'Grate',48)
+    for i in range(40):
+        a,b=[Vector((.29*cos(tau*j/40),.29*sin(tau*j/40),.008)) for j in (i,i+1)]
+        pipe(a,b,.014,'Rim',6)
+    for j in range(-7,8):
+        span=2*(.269**2-(j*.037)**2)**.5
+        board('Rim',Vector((j*.037,0,.009)),X*.016,Y*span,Z*.015)
+    export_parts('Lane')
+
+
+lane_details()
+cold_frame()
 section('',False,False)
 extension()
 section('Rear',True,False)

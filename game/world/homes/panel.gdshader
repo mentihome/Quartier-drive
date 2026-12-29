@@ -19,7 +19,7 @@ void fragment(){
 	float joint = (1.-smoothstep(.001,.006+.56*pixel,abs(fract(cell+.5)-.5)))*min(1.,.014/pixel);
 	float shade = .984+.024*cos(seam*2.7)+.055*(streak-.5)+.12*(dust.b-.5);
 	float edge = smoothstep(3.25,3.38,p.y)*(1.-smoothstep(5.94,6.14,p.y));
-	vec3 coat = side?vec3(.51,.54,.55):vec3(.435,.424,.422);
+	vec3 coat = side?vec3(.36,.39,.46):vec3(.306,.342,.415);
 	ALBEDO = (OUTPUT_IS_SRGB?coat:pow(coat,vec3(2.2)))*shade*mix(.67,1.,edge)*(1.-.24*joint);
 	ROUGHNESS = .64+.15*dust.a;
 	METALLIC = .08;

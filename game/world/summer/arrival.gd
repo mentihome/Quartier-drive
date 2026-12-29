@@ -51,14 +51,25 @@ func build(world,kit,level:float):
 	k.add_child(pad)
 	for i in 5:
 		var z:=-84.2+i*3.55
-		for j in 12:
-			var x:=-6.85+.49*j
+		# Continue the recessed jambs down to the sloping apron.
+		var toe:float=w._height(-.82,z)+.14
+		if toe<level:
+			k.piece(Vector3(-.679,(level+toe)*.5,z),Vector3(.228,level-toe+.018,.23),Color("#d1cbbf"),"lime")
+		# Short yellow end marks keep the garage apron visually open.
+		for j in 2:
+			var x:=-6.85+.22*j
 			var a:Vector3=w._ground_point(x,z,.184)
-			var b:Vector3=w._ground_point(x+.49,z,.184)
-			k.piece((a+b)*.5,Vector3(.09,.009,a.distance_to(b)),Color("#f5ebd7"),"lime",Basis.looking_at(b-a))
+			var b:Vector3=w._ground_point(x+.22,z,.184)
+			k.piece((a+b)*.5,Vector3(.09,.009,a.distance_to(b)),Color("#ffcc37"),"lime",Basis.looking_at(b-a))
+		for side in [-1,1]:
+			if (i==0 and side<0) or (i==4 and side>0):continue
+			var a:Vector3=w._ground_point(-6.83,z,.185)
+			var b:Vector3=w._ground_point(-6.83,z+.23*side,.185)
+			k.piece((a+b)*.5,Vector3(.09,.009,a.distance_to(b)),Color("#ffcc37"),"lime",Basis.looking_at(b-a))
 	for side in [-1,1]:
 		k.piece(Vector3(3,level+2.83,-77+side*7.64),Vector3(7.46,.21,.115),ALLOY)
 		k.piece(Vector3(3+side*3.67,level+2.83,-77),Vector3(.115,.21,15.37),ALLOY)
+	k.piece(Vector3(-.816,level+2.53,-77),Vector3(.122,.51,15.68),Color("#d1cbbf"),"lime",Basis.IDENTITY,"box",115)
 	var prefab:=preload("res://world/market/Valley.glb").instantiate()
 	for part in prefab.get_children():
 		if part is MeshInstance3D:

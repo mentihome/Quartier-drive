@@ -21,7 +21,9 @@ void fragment(){
 	vec3 bump=across*(grain.x*2.-1.)+vec3(0.,grain.y*2.-1.,0.);
 	NORMAL=normalize(NORMAL+mat3(VIEW_MATRIX*MODEL_MATRIX)*bump*.82);
 	if(garage){
-		ALBEDO=lumber*(.48+.44*COLOR.rgb)*(OUTPUT_IS_SRGB?1.27:1.);
+		float age=.52+.17*sin(local.z*3.2)+.15*(1.-base);
+		vec3 silver=vec3(dot(lumber,vec3(.38,.45,.17)))*vec3(.93,.98,1.);
+		ALBEDO=mix(lumber,silver,age)*(.57+.48*COLOR.rgb)*mix(.53,1.,base);
 	}
 	ROUGHNESS=grain.a;
 	SPECULAR=.17;

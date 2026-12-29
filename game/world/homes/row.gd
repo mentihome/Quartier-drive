@@ -2,14 +2,17 @@ extends RefCounted
 
 # The coordinates are the front corners of existing six-point map shells.
 const SITES := [Vector2(-1.33,-50.16),Vector2(-5.2,-26.61),Vector2(-8.99,-3.07),Vector2(-8.52,20.98)]
-const ROOFS := ["#886e60","#806962","#996750","#75665c"]
+const ROOFS := ["#645e57","#565359","#675f5e","#585457"]
 const PALETTES := [
 	{"Cedar":"#996849","Render":"#e7dbd0","Door":"#364143","Slats":"#596261"},
-	{"Cedar":"#ad7852","Render":"#fff3cf","Door":"#385947","Slats":"#4e745c"},
+	{"Cedar":"#ad7852","Render":"#ada1dd","Door":"#385947","Slats":"#4e745c"},
 	{"Render":"#f5e4c3","Door":"#523d36","Slats":"#465958"},
-	{"Cedar":"#85644e","Render":"#af9dc9","Door":"#692e2b","Slats":"#903a32"}
+	{"Cedar":"#85644e","Render":"#ffe29d","Door":"#692e2b","Slats":"#903a32"}
 ]
 const PARTS := {
+	"Steel":["powder","#485463",112],
+	"Bars":["powder","#4a5460",54],
+	"Floor":["timber","#b6815f",85],
 	"Panel":["facade_panel","#ffffff",450],
 	"Belt":["lime","#655d56",450],
 	"Trim":["lime","#343438",450],
@@ -19,7 +22,7 @@ const PARTS := {
 	"Skylight":["reflective","#374d60",115],
 	"Chimney":["lime","#dfd0b5",250],
 	"Cap":["lime","#414648",110],
-	"Masonry":["masonry","#d2c5b2",450],
+	"Masonry":["lime","#f4f2eb",450],
 	"Canopy":["lime","#596266",105],
 	"Stone":["gravel","#afa696",260],
 	"Render":["lime","#f6ead9",450],
@@ -68,6 +71,16 @@ func setup(world,kit):
 	fir.set_shader_parameter("wood",preload("res://world/homes/fir_colour.png"))
 	fir.set_shader_parameter("relief",preload("res://world/homes/fir_relief.png"))
 	kit.tree_materials["fir"]=fir
+	var steel:=StandardMaterial3D.new()
+	steel.vertex_color_use_as_albedo=true
+	steel.roughness_texture=kit.DATA.lime
+	steel.roughness_texture_channel=BaseMaterial3D.TEXTURE_CHANNEL_ALPHA
+	steel.uv1_triplanar=true
+	steel.uv1_scale=Vector3.ONE*1.75
+	steel.metallic=.44
+	steel.roughness=.73
+	steel.cull_mode=BaseMaterial3D.CULL_DISABLED
+	kit.tree_materials["powder"]=steel
 	var glass:=StandardMaterial3D.new()
 	glass.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
 	glass.albedo_color=Color(.49,.63,.69,.42)
@@ -93,7 +106,9 @@ func setup(world,kit):
 		joins[outline[0]]={"end":outline[5],"basis":basis,"size":size,"index":index,"floor_y":floor_y}
 		clear_deck(kit,a,along.angle())
 		place(kit,index,anchor,basis,size,false)
-		if index==3:
+		if index==1:
+			kit.piece(anchor+basis*Vector3(6.92,.01,-3.39),Vector3.ONE,Color("#55465a"),"powder",basis,"EmmeLaneArch",53)
+		if index in [1,3]:
 			fit_porch(world,kit,anchor,basis,size)
 		if index in [1,3] and kit.meshes.has("Porch"):
 			kit.piece(anchor,size,Color.WHITE,"Craft",basis,"Porch",48)
@@ -132,8 +147,17 @@ func setup(world,kit):
 		for v in b.points: bounds=bounds.expand(Vector2(v[0],v[1]))
 		rear_sites[info.index]=bounds
 		place(kit,info.index,Vector3(a.x,info.floor_y,a.y),info.basis,info.size,true)
+	var drain:Vector3=world._ground_point(-6.18,-75.14,.171)
+	var slope:=Basis.IDENTITY
+	slope.x.y=world._height(drain.x+.5,drain.z)-world._height(drain.x-.5,drain.z)
+	slope.z.y=world._height(drain.x,drain.z+.5)-world._height(drain.x,drain.z-.5)
+	for part in ["Grate","Rim"]:
+		var tint:=Color("#3c3938") if part=="Grate" else Color("#897970")
+		kit.piece(drain,Vector3.ONE,tint,"powder",slope,"EmmeLane"+part,43)
+	if rear_sites.size()==4:
+		preload("res://world/homes/hillside.gd").new().build(world,kit)
 
-# The violet terrace crosses a rising terrain triangle. Keep boards just above
+# Each terrace crosses a rising terrain triangle. Keep boards just above
 # the original collision plane. Only the deck gets a vertical shear.
 static func fit_porch(world,kit,anchor:Vector3,basis:Basis,size:Vector3):
 	var bounds:AABB=kit.meshes.EmmeDeck.get_aabb()
@@ -161,7 +185,7 @@ func place(kit,index:int,anchor:Vector3,basis:Basis,size:Vector3,rear:bool):
 	var raised:bool=prefix in ["Tall","Upper"]
 	for part in PARTS:
 		var roof:bool=part in ["Clay","Tiles"]
-		if part=="Deck" and index==3 and not rear:continue
+		if part=="Deck" and index in [1,3] and not rear:continue
 		if roof and prefix=="Tall": continue
 		var shape:String="Emme"+("" if roof else prefix)+part
 		if not kit.meshes.has(shape): continue
@@ -178,9 +202,12 @@ func place(kit,index:int,anchor:Vector3,basis:Basis,size:Vector3,rear:bool):
 			if rear:
 				at+=basis*(size*Vector3(.79,0,1.66))
 				scale.x*=.85
+		if prefix=="Upper":
+			if part in ["Slats","Frame","Zinc","Flash","Door"]: color=Color("#535863")
+			if roof: color=Color("#505459")
 		if part=="Cedar" and (raised or index==3): finish="fir"
 		if prefix=="Tall" and part=="Glass": finish="glass_porch"
-		if not rear and index==3:
+		if not rear and index==1:
 			if part=="Glass": finish="glass_porch"
 			if part=="Canopy": finish="porch_glass"
 		kit.piece(at,scale,color,finish,basis,shape,spec[2])

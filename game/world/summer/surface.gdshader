@@ -68,6 +68,13 @@ void fragment(){
 		float worn=goal*smoothstep(.28,.72,soil.r+.32*grain.g);
 		base*=1.+pitch*.09*sin(p.z*1.72+.16*patch);
 		base=mix(base,vec3(.33,.23,.11),pitch*worn*.62);
+		// Uphill grass lane, with irregular worn edges and two walking lines.
+		float across=p.x-19.3-.16*max(-p.z-7.,0.);
+		float track=abs(across+.08*sin(p.z*.65)+.13*(grain.g-.5));
+		float trail=(1.-smoothstep(.85,1.32,track))*(1.-smoothstep(37.,42.,abs(p.z+15.)));
+		float tread=1.-smoothstep(.035,.26,abs(track-.36)+.19*(soil.g-.43));
+		base=mix(base,vec3(.41,.335,.235)*(.55+.73*packed_data.b),trail*(.11+.47*tread));
+		base*=1.-.33*(1.-smoothstep(.0,.54,abs(across-1.17)))*step(abs(p.z+15.),40.);
 		float tree = length(p.xz-vec2(-25.,-10.));
 		base *= mix(.48,1.,smoothstep(.35,2.4,tree));
 		base *= mix(1.,.96,smoothstep(32.,110.,length(p.xz)));
