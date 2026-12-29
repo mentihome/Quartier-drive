@@ -2,6 +2,8 @@
 
 ## Aktueller Spielstand in #21
 
+Bei der [Autowäsche](docs/AUTOWAESCHE_050.md) zählt, wo der Strahl auf die Karosserie trifft. Der Auftrag gehört der Figur, die ihn angenommen hat. Die Kundin bezahlt am Schild nach der Abnahme. Ein Rollenwechsel oder eine Pause lässt die gereinigten Stellen bestehen.
+
 [Am Glacewagen](docs/GLACEMARKT_050.md) trennt die Kasse Einladungen von Verkäufen. Drei Portionen aus fünf wechselnden Sorten kosten zusammen 3 QF. Eine verkaufte Portion bringt 4 QF. Erst nach der Übergabe gehört das Geld der verkaufenden Figur. In M16 geht die Glace auf Kosten des Fests.
 
 Die [Proberunde](docs/review/tour-050/README.md) führt aus dem Titelmenü an den Häusern vorbei, über das Heimfeld bis zur Bühne. Die frei spielbare Variante verwendet die ausgewählte Figur. Für Messungen folgt eine zweite Variante einem festen Weg durch dieselbe Welt. Die persönliche Kampagne bleibt getrennt.
