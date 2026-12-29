@@ -93,6 +93,7 @@ func mic_base(p:Vector3,side:int)->Vector3:
 
 func platform(p:Vector3,large:bool):
 	install_ramp(p)
+	preload("res://world/summer/dusk.gd").stage(kit,p)
 	apron(p,large)
 	# The story creates its two solid wing blocks. Cap them at their local elevations.
 	if large:
@@ -181,9 +182,6 @@ func install_ramp(p:Vector3):
 func apron(p:Vector3,large:bool):
 	for i in 23:
 		kit.piece(p+Vector3((i-11)*.215,.295,-1.83),Vector3(.208,.59,.064),OAK.darkened(.045*(i%4)),"ShowDeck")
-	for i in 3:
-		for j in 7:
-			kit.piece(p+Vector3((j-3)*.272,.143+i*.2,-2.79+i*.34),Vector3(.082,.053,.05),LIGHT,"bulb")
 	if large:return
 	for side in [-1,1]:
 		for z in [-1.58,1.55]:
@@ -245,7 +243,7 @@ func tables(points:Array):
 		var p:Vector3=world._ground_point(point.x,point.y)
 		var lamp:OmniLight3D=kit.light(p+Vector3(.49,1.03,.09),1.35)
 		lamp.omni_attenuation=.74
-		lamp.set_meta("diffuser",.38)
+		lamp.set_meta("diffuser",.19)
 		# Adjustable lower tubes follow the local slope without tilting the dishes.
 		for x in [-.8,.8]:
 			for z in [-.82,-.39,.39,.82]:

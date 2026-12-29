@@ -87,6 +87,7 @@ func run():
 			fittings.erase(batch[2])
 	assert(fittings.is_empty())
 	assert(kit.meshes.CartEnamel.get_aabb().size.x>1.8)
+	assert(not kit.has_node("StageFlowers"))
 	assert(not kit.has_node("Backline"))
 	for batch in kit.batches:
 		assert(batch[2] not in ["StageOak","ShowLacquer","ShowNet"])
@@ -114,6 +115,7 @@ func run():
 	for batch in kit.batches:
 		if batch[2]=="StageOak": trusses+=batch[0].multimesh.instance_count
 	assert(trusses==1)
+	check_dusk(w)
 	var counts:={}
 	for batch in kit.batches:
 		var part:String=batch[2]
@@ -201,6 +203,7 @@ func run():
 	weather.update_sky(1260,1)
 	assert(not weather.wet and kit.lights.front().visible)
 	assert(kit.material("glass").get_shader_parameter("glow")>.5)
+	assert(not weather.sun.shadow_enabled and is_zero_approx(weather.sun.shadow_opacity))
 	weather._process(.1)
 	summer.state.minutes=1260
 	weather._process(.1)
@@ -231,3 +234,57 @@ func run():
 	await process_frame
 	print("WORLD GRAPHICS PASS")
 	quit()
+
+func check_dusk(w):
+	var detail=w.detail
+	var kit=detail.kit
+	var route=detail.corridor
+	var weather=detail.weather
+	var counts:={}
+	for batch in kit.batches:
+		var key:String=batch[2]
+		if not key.begins_with("Dusk"):continue
+		var mm:MultiMesh=batch[0].multimesh
+		counts[key]=counts.get(key,0)+mm.instance_count
+		var arrays:=mm.mesh.surface_get_arrays(0)
+		assert(arrays[Mesh.ARRAY_TEX_UV]!=null)
+		if key!="DuskCloth":assert(arrays[Mesh.ARRAY_COLOR]!=null)
+	for part in ["DuskCedar","DuskGeranium"]:assert(counts[part]==1)
+	for part in ["DuskBrass","DuskWax","DuskPane","DuskFlame"]:assert(counts[part]==2)
+	assert(counts.DuskLens==4 and counts.DuskHousing==4)
+	assert(counts.DuskVerge>80 and counts.DuskOxeye>10 and counts.DuskCloth>30)
+	var box:StaticBody3D=kit.get_node("StageFlowers")
+	assert(box.position.x-box.get_child(0).shape.size.x*.5>detail.stage_stairs.base.x+1.1)
+	for point in [route.STAGE_FORK,w.terrace.LANDING,Vector2(-18,-10)]:
+		assert(route.edge_distance(point)<-.89)
+	assert(route.edge_distance(Vector2(-17,-11.15))>.2)
+	var lights:=0
+	for light in kit.lights:
+		if light is SpotLight3D:
+			lights+=1
+			var beam:Vector3=-light.global_basis.z
+			assert(beam.y<-.3)
+			var hit:Vector3=light.position+beam*((w.terrace.LEVEL-light.position.y)/beam.y)
+			var offset:Vector2=(Vector2(hit.x,hit.z)-w.terrace.CENTER).abs()
+			assert(offset.x<w.terrace.HALF.x and offset.y<w.terrace.HALF.y)
+	assert(lights==4)
+	var flame:StandardMaterial3D=kit.tree_materials.DuskFlame
+	for crossing in [360,1200]:
+		for offset in [-1,0,1]:
+			weather.update_sky(crossing+offset,1)
+			assert(weather.sun.light_energy<.03 and weather.sun.shadow_opacity<.03)
+	weather.update_sky(780,1)
+	assert(is_equal_approx(weather.sun.shadow_opacity,1.))
+	assert(is_zero_approx(flame.emission_energy_multiplier))
+	assert(is_zero_approx(kit.tree_materials.ShowDeck.get_shader_parameter("dusk")))
+	weather.update_sky(1140,1)
+	assert(flame.emission_energy_multiplier>0. and kit.tree_materials.DuskLens.emission_energy_multiplier>0.)
+	assert(kit.tree_materials.ShowDeck.get_shader_parameter("dusk")>0.)
+	for level in [0,2]:
+		weather.set_quality(level)
+		for batch in kit.batches:
+			if batch[2]=="DuskPane":assert(batch[0].visible==(level>0))
+			if batch[2]=="DuskVerge":
+				var mm:MultiMesh=batch[0].multimesh
+				assert(mm.visible_instance_count==ceili(mm.instance_count*(.44 if level==0 else 1.)))
+	print("DUSK PASS ",counts)
