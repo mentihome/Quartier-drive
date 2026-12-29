@@ -11,6 +11,10 @@ func build(world,kit,corridor):
 	k.meshes["tuft"]=tuft()
 	hills()
 	preload("res://world/summer/garden.gd").new().build(w,k)
+	# Keep the east-west route to the tree and the picnic approaches clear.
+	var stone:Vector2=w.terrace.TREE+Vector2(-.28,-1.41)
+	k.piece(w._ground_point(stone.x,stone.y,-.06),Vector3(.88,.53,.76),Color("#d9d6b0"),"fieldstone",Basis(Vector3.UP,.48),"RockB",80)
+	w.detail.solids.post(stone,.42,.69)
 	for v in [Vector2(25,-42),Vector2(25,-20),Vector2(22,5),Vector2(23,26)]:
 		preload("res://world/oak/trees.gd").plant(k,v,w._ground_point(v.x,v.y),rng.randf_range(5.4,7.3))
 	for i in 460:

@@ -235,14 +235,19 @@ func forecourt(y:float):
 		# Recessed weathered boards, perimeter seal and paired latch plates.
 		var stain:Color=[Color("#91847a"),Color("#887969"),Color("#948477"),Color("#85796f")][i]
 		var mid:=a+Vector3(-.02,1.11,1.775)
-		kit.piece(mid,Vector3(.092,2.2,3.26),STEEL)
+		# The original box is level, while the apron falls along the row.
+		# Extend the door to the lower corner and bury the toe on the high side.
+		var bottom:float=minf(world._height(-.75,z),world._height(-.75,z+3.55))+.14
+		var drop:=maxf(0.,mid.y-1.1-bottom)
+		mid.y-=drop*.5
+		kit.piece(mid,Vector3(.092,2.2+drop,3.26),STEEL)
 		for j in 18:
 			var board:=mid+Vector3(-.064,0,(j-8.5)*.174)
-			kit.piece(board,Vector3(.055,2.09,.168),stain.darkened(.12*absf(sin(j*27.+i))),"garage_fir")
-		kit.piece(mid+Vector3(-.035,1.17,0),Vector3(.20,.21,3.35),Color("#bab4a6"),"lime")
+			kit.piece(board,Vector3(.055,2.09+drop,.168),stain.darkened(.12*absf(sin(j*27.+i))),"garage_fir")
+		kit.piece(mid+Vector3(-.035,1.17+drop*.5,0),Vector3(.20,.21,3.35),Color("#bab4a6"),"lime")
 		kit.piece(a+Vector3(.11,-.15,1.78),Vector3(.28,.42,3.61),STEEL)
 		for side in [-1,1]:
-			var latch:=mid+Vector3(-.104,-.22,side*.131)
+			var latch:=mid+Vector3(-.104,-.22-drop*.5,side*.131)
 			kit.piece(latch,Vector3(.03,.21,.082),STEEL,"lime",Basis.IDENTITY,"box",36)
 			kit.piece(latch+Vector3(-.053,.045,.069*side),Vector3(.08,.034,.181),Color("#c7bba6"),"lime",Basis.IDENTITY,"box",36)
 	kit.light(world._ground_point(-2,-77,2.65),9)

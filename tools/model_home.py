@@ -358,6 +358,33 @@ def extension():
     board('Cedar',Vector((9.65,-.05,2.67)),X*3.57,Y*.11,Z*.37)
     board('Flash',Vector((10.71,-.1,1.22)),X*.46,Y*.18,Z*.3)
     board('Trim',Vector((10.71,-.198,1.28)),X*.39,Y*.02,Z*.041)
+    # Balcony outside the full-height opening. Posts land on the planter.
+    for x in (.31,4.76):
+        foot=Vector((x,-1.08,.21))
+        board('Steel',foot+Z*1.435,X*.086,Y*.086,Z*2.87)
+        board('Steel',foot,X*.215,Y*.215,Z*.042)
+        for dx in (-.078,.078):
+            for dy in (-.078,.078):
+                v=foot+X*dx+Y*dy
+                pipe(v,v+Z*.044,.017,'Steel',6)
+        for h in (3.04,3.19):
+            board('Steel',Vector((x,-.768,h)),X*.124,Y*1.45,Z*.027)
+        board('Steel',Vector((x,-.768,3.115)),X*.024,Y*1.45,Z*.14)
+    for j in range(10):
+        board('Floor',Vector((2.535,-.17-j*.142,3.25)),X*4.82,Y*.136,Z*.076)
+    for x in (.16,4.91):
+        for y in (-.14,-1.516):
+            board('Steel',Vector((x,y,3.71)),X*.063,Y*.063,Z*1.15)
+    for z in (3.19,3.38,4.26):
+        board('Steel',Vector((2.535,-1.516,z)),X*4.86,Y*.07,Z*(.15 if z<3.2 else .047))
+        for x in (.16,4.91):
+            board('Steel',Vector((x,-.82,z)),X*.07,Y*1.44,Z*.05)
+    for j in range(1,40):
+        x=.16+j*4.75/40
+        board('Bars',Vector((x,-1.516,3.82)),X*(.045 if j%10==0 else .019),Y*.025,Z*.88)
+    for x in (.16,4.91):
+        for j in range(1,12):
+            board('Bars',Vector((x,-.14-j*.114,3.82)),X*.022,Y*.019,Z*.88)
     export_parts('Tall')
 
 
@@ -410,6 +437,36 @@ def cold_frame():
     export_parts("Bed")
 
 
+def lane_details():
+    parts.clear()
+    # Garden arch, open at both ends.
+    for y in (-.25,.25):
+        loop=[Vector((-.94,y,0))]
+        loop += [Vector((-.94*cos(tau*i/48),y,1.77+.79*sin(tau*i/48))) for i in range(25)]
+        loop.append(Vector((.94,y,0)))
+        for a,b in zip(loop,loop[1:]):
+            pipe(a,b,.018,'Arch',8)
+        if y<0:
+            for v in loop[1:-1:3]:
+                pipe(v,v+Y*.5,.014,'Arch',8)
+    for x in (-.94,.94):
+        for i in range(6):
+            a=Vector((x,-.25,.08+i*.282))
+            pipe(a,a+Y*.5,.013,'Arch',8)
+            pipe(a,a+Y*.5+Z*.282,.009,'Arch',6)
+            pipe(a+Z*.282,a+Y*.5,.009,'Arch',6)
+    # Round cast-iron grate with a recessed backing.
+    pipe(-Z*.06,Z*.004,.318,'Grate',48)
+    for i in range(40):
+        a,b=[Vector((.29*cos(tau*j/40),.29*sin(tau*j/40),.008)) for j in (i,i+1)]
+        pipe(a,b,.014,'Rim',6)
+    for j in range(-7,8):
+        span=2*(.269**2-(j*.037)**2)**.5
+        board('Rim',Vector((j*.037,0,.009)),X*.016,Y*span,Z*.015)
+    export_parts('Lane')
+
+
+lane_details()
 cold_frame()
 section('',False,False)
 extension()
