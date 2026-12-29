@@ -14,7 +14,8 @@ def driver(test):
     tests = Path("game/tests")
     world = (tests / "world_corridor.gd").read_text()
     actions = (tests / "match_input.gd").read_text()
-    route = (tests / f"{test}.gd").read_text()
+    folder = Path(__file__).parent if test == "visibility" else tests
+    route = (folder / f"{test}.gd").read_text()
     source = world[:world.index("func walk(")]
     source += actions[actions.index("func keyboard("):actions.index("func run(")]
     source += route.split("\n", 1)[1]
@@ -26,7 +27,7 @@ def driver(test):
 		return""")
 
 
-def check_apk(binary, revision):
+def check_apk(binary, revision, renderer=None):
     # Android puts the contents of res:// below assets/. Mount just those
     # bytes for the host editor. The APK and the player's app are untouched.
     with TemporaryDirectory() as temp:
@@ -37,26 +38,36 @@ def check_apk(binary, revision):
                     continue
                 name = entry.filename[len("assets/"):]
                 assets.writestr(name, apk.read(entry))
-        verify(bundle, revision)
+        verify(bundle, revision, renderer)
 
 
-def verify(binary, revision):
+def verify(binary, revision, renderer=None):
     if not re.fullmatch("[0-9a-f]{40}", revision):
         raise ValueError("Supply the full game revision")
-    for test, marker in [("close_control", "CLOSE CONTROL PASS"), ("wing_derby", "WING DERBY PASS")]:
+    cases = [("close_control", "CLOSE CONTROL PASS"), ("wing_derby", "WING DERBY PASS")]
+    flags = ["--headless", "--fixed-fps", "30", "--quit-after", "960"]
+    if renderer:
+        cases = [("visibility", "VISIBILITY PASS " + renderer)]
+        flags = ["--rendering-method", renderer, "--resolution", "1280x720", "--audio-driver", "Dummy",
+                 "--fixed-fps", "15", "--quit-after", "100"]
+    for test, marker in cases:
         with TemporaryDirectory() as profile:
             source = Path(profile, "route.gd")
             source.write_text(driver(test))
-            command = [os.environ.get("GODOT", "godot"), "--headless", "--main-pack",
-                       str(binary.resolve(strict=True)), "--fixed-fps", "30", "-s", str(source),
-                       "--quit-after", "960"]
-            result = subprocess.run(command, cwd=profile, env=dict(os.environ, XDG_DATA_HOME=profile,
-                                    EXPECT_COMMIT=revision), capture_output=True, text=True, timeout=180)
+            command = [os.environ.get("GODOT", "godot"), "--main-pack", str(binary.resolve(strict=True)),
+                       *flags, "-s", str(source)]
+            env = dict(os.environ, XDG_DATA_HOME=profile, EXPECT_COMMIT=revision, METHOD=renderer or "")
+            result = subprocess.run(command, cwd=profile, env=env, capture_output=True, text=True,
+                                    timeout=1250 if renderer else 180)
             log = result.stdout + result.stderr
             if (result.returncode or marker not in log or "PACKAGE NEIGHBORS@" + revision not in log
                     or re.search(r"ERROR:|leaked at exit|Assertion failed", log)):
                 print(log[-1600:])
                 raise SystemExit(1)
+            if renderer:
+                for line in log.splitlines():
+                    if line.startswith("MEASURE "):
+                        print(line)
             print(binary.name, test, revision, marker, flush=True)
 
 
@@ -64,8 +75,10 @@ if __name__ == "__main__":
     args = argparse.ArgumentParser(description=__doc__)
     args.add_argument("binary", type=Path)
     args.add_argument("revision")
+    args.add_argument("--renderer", choices=["gl_compatibility", "mobile", "forward_plus"],
+                      help="Run the pixel comparison in a graphical session instead of headless input tests")
     options = args.parse_args()
     if options.binary.suffix.lower() == ".apk":
-        check_apk(options.binary, options.revision)
+        check_apk(options.binary, options.revision, options.renderer)
     else:
-        verify(options.binary, options.revision)
+        verify(options.binary, options.revision, options.renderer)
