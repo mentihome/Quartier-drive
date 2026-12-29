@@ -96,6 +96,17 @@ func flush():
 		mm.use_colors = true
 		mm.mesh = meshes[group[1]]
 		mm.instance_count = group[3].size()
+		# Mobile draws a prefix. Interleave the route segments and root clusters
+		# without disturbing any gameplay RNG or splitting the MultiMesh.
+		if group[1] in ["DuskVerge","DuskOxeye"]:
+			var order:=RandomNumberGenerator.new()
+			order.seed=88241
+			var instances:Array=group[3]
+			for n in range(instances.size()-1,0,-1):
+				var other:=order.randi_range(0,n)
+				var previous=instances[n]
+				instances[n]=instances[other]
+				instances[other]=previous
 		for i in mm.instance_count:
 			mm.set_instance_transform(i,group[3][i][0])
 			mm.set_instance_color(i,group[3][i][1])

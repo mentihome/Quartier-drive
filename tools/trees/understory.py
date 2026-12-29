@@ -51,30 +51,43 @@ def leaf(p,angle,length):
     ribbon(leaves,rows,False)
 
 
-for angle,height,span in [(.47,2.43,3.56),(2.45,2.58,3.95),(3.8,2.78,4.18),(5.57,2.36,3.72)]:
+# Long spreading lower limbs and upright leaders grow into different gaps.
+# Keep the whole near-field layer in two batches, including the fine shoots.
+scaffold = [
+    # azimuth, insertion, reach, lift, sweep
+    (.46,2.43,3.88,1.35,.55), (2.36,2.58,4.22,1.12,-.63),
+    (3.97,2.78,3.74,1.53,.38), (5.61,2.36,3.57,1.35,-.74),
+    (1.52,2.95,3.37,3.18,-.56), (3.07,3.15,3.75,2.81,.85),
+    (4.81,3.36,3.19,3.94,-.48), (6.1,3.02,2.86,4.46,.61)
+]
+for angle,height,span,lift,sweep in scaffold:
     d=Vector((math.cos(angle),math.sin(angle),0))
     lateral=d.cross(up)
-    path=[d*span*t+lateral*w+up*(height+h) for t,w,h in [
-        (0,0,0),(.13,.05,.48),(.32,-.05,.84),(.54,.16,1.01),
-        (.7,.14,1.27),(.89,.31,1.18),(1,.45,1.32)]]
-    branch(path,.137,10)
-    for j in range(2,6):
-        for sign in [-1,1]:
-            direction=d*.57+lateral*sign*.87
-            start=path[j]
-            fork=[start,start+direction*.44+up*.22,start+direction*.78+up*.27,
-                  start+direction*1.16+up*.12+d*.19]
-            branch(fork,.039,7)
-            for index in range(1,4):
-                tip=fork[index]
-                for side in [-1,1]:
-                    end=tip+d*.37*side+up*rng.uniform(-.46,.36)+direction*.19
-                    shoot=[tip,tip.lerp(end,.55)+up*.09,end]
-                    branch(shoot,.009,4)
-                    for k in range(7):
-                        t=.24+k*.125
-                        p=shoot[0].lerp(shoot[1],t*2) if t<.5 else shoot[1].lerp(end,t*2-1)
-                        leaf(p,angle+2.4*k+rng.uniform(-.32,.32),rng.uniform(.124,.202))
+    path=[up*height]
+    for t in [.13,.31,.49,.72,.86,1.]:
+        rise=lift*(1-(1-t)**1.7)+rng.uniform(-.11,.11)
+        path.append(d*span*t+lateral*(sweep*t*t+rng.uniform(-.16,.16))+up*(height+rise))
+    branch(path,.145 if lift<2 else .112,9)
+    for j in range(2,7):
+        start=path[j]
+        direction=(d*rng.uniform(.36,.93)+lateral*(-1)**j*rng.uniform(.48,1.)).normalized()
+        reach=rng.uniform(.72,1.43)
+        rise=rng.uniform(.03,.78)
+        fork=[start]+[start+direction*reach*t+up*(rise*t+.21*math.sin(t*math.pi))
+                      +lateral*rng.uniform(-.12,.12) for t in [.38,.69,1.]]
+        branch(fork,.038,6)
+        for index in range(1,4):
+            tip=fork[index]
+            for side in ([-1,1] if index!=1 else [1]):
+                end=tip+d*rng.uniform(.19,.54)*side+up*rng.uniform(-.36,.43)+direction*.23
+                end.z=max(3.05,end.z)
+                shoot=[tip,tip.lerp(end,.55)+up*.09,end]
+                branch(shoot,.009,4)
+                count=rng.randint(5,8)
+                for k in range(count):
+                    t=.19+.81*k/(count-1)
+                    p=shoot[0].lerp(shoot[1],t*2) if t<.5 else shoot[1].lerp(end,t*2-1)
+                    leaf(p,angle+2.4*k+rng.uniform(-.55,.55),rng.uniform(.112,.217))
 
 for name,(points,faces,coords) in [('Limbs',bark),('Flush',leaves)]:
     data=bpy.data.meshes.new(name)

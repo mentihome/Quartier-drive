@@ -128,7 +128,9 @@ func run():
 	for name in ["ShowEnamel","ShowNet","ShowCollar"]:assert(counts[name]==2)
 	var net:AABB=kit.meshes.ShowNet.get_aabb()
 	assert(absf(net.size.x-2.*w.terrace.GOAL)<.02 and net.position.z>-.01 and net.end.z<1.12)
-	assert(kit.meshes.Flush.get_aabb().position.y>2.7)
+	var canopy:AABB=kit.meshes.Flush.get_aabb()
+	assert(canopy.position.y>2.7 and canopy.position.y<3.6 and canopy.end.y>7.)
+	assert(kit.meshes.Limbs.get_aabb().end.y>7.)
 	assert(kit.get_node("Backline").get_child_count()==3)
 	assert(kit.tree_materials.ShowDeck.get_shader_parameter("origin").is_equal_approx(detail.stage_stairs.base))
 	await physics_frame
@@ -282,9 +284,19 @@ func check_dusk(w):
 	assert(kit.tree_materials.ShowDeck.get_shader_parameter("dusk")>0.)
 	for level in [0,2]:
 		weather.set_quality(level)
+		var roots:=0
+		# Dummy rendering returns zero origins for all MultiMesh transforms.
+		var read_positions:=DisplayServer.get_name()!="headless"
 		for batch in kit.batches:
 			if batch[2]=="DuskPane":assert(batch[0].visible==(level>0))
 			if batch[2]=="DuskVerge":
 				var mm:MultiMesh=batch[0].multimesh
 				assert(mm.visible_instance_count==ceili(mm.instance_count*(.44 if level==0 else 1.)))
+				if not read_positions:continue
+				for index in mm.visible_instance_count:
+					var p:=mm.get_instance_transform(index).origin
+					if Vector2(p.x,p.z).distance_to(w.terrace.TREE)<1.4:roots+=1
+		if read_positions:
+			print("ROOTS ",level," ",roots)
+			assert(roots>=8)
 	print("DUSK PASS ",counts)
