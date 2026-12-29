@@ -2,6 +2,8 @@
 
 ## Aktueller Kandidat [#21](https://github.com/mentihome/Quartier-drive/pull/21)
 
+- **[Ballannahme](docs/review/rueckpraller-050/README.md) · eeb4cf2** – Der Test umfasst jetzt den Zeitraum vor und nach dem Schuss. Drei Durchläufe mit 54 Abschlüssen und 1’278 Messzeitpunkten. Restliche Überschneidungen, Schienbein und Kleidung weiter prüfen.
+
 - **[Bühnenrand](docs/review/buehnenrand-050/README.md) · eca9746** – Feste Seitenwände der grossen Bühne, freier Kinderweg und zwei alte Speicherpositionen geprüft. Die übrigen Grafikänderungen aus #28 bleiben separat.
 
 - **[Schussanlauf und Schrittwechsel](docs/SCHUSSANLAUF_050.md) · 1f15d0a** – Schrittwechsel aus #30 übernommen. Im Heimderby 18 Abschlüsse mit sechs Rollen auf Schuhkontakt geprüft. 27 Hauptmissionen und die Linux-Proberunde bis M16 automatisiert bestanden. Gerätebildrate, Kontakte zwischen den Messpunkten und die endgültigen Figuren bleiben offen.

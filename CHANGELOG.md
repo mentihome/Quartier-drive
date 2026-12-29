@@ -1,5 +1,7 @@
 # Changelog
 
+- **0.5.0 · PR #21** – Bei einem [schnellen Rückpraller](docs/review/rueckpraller-050/README.md) weicht der Schuh während der Annahme aus.
+
 - **0.5.0 · PR #21** – Am [Bühnenrand](docs/review/buehnenrand-050/README.md) stoppt die Spielfigur vor den Brettern. Ein Kind läuft jetzt seitlich vorbei.
 
 - **0.5.0 · PR #21** – Die Schritte laufen beim [Wechsel zwischen Gehen und Rennen](docs/characters/review/stride-phase.md) weiter. Vor einem [Schuss](docs/SCHUSSANLAUF_050.md) rückt die Figur zum Ball auf. Abgefangene Schüsse und ein Rollenwechsel brechen den Anlauf ab.
