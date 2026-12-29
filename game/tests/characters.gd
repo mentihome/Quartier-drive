@@ -7,6 +7,20 @@ func _initialize() -> void:
 		return
 	run.call_deferred()
 
+func check_preview_space(menu, view) -> void:
+	# Reserve room for a leaning, turned head in both views. The portrait
+	# needs room under the exit button, the full silhouette to its left.
+	var rig: Skeleton3D = view.preview_rig
+	var head := rig.to_global(rig.get_bone_global_rest(rig.find_bone("head")).origin)
+	var camera: Camera3D = view.camera
+	var leave: Rect2 = menu.leave.get_global_rect().grow(4.)
+	var crown: Vector2 = view.global_position + camera.unproject_position(Vector3(.30, head.y + .20, 0.))
+	if view.close_view:
+		assert(crown.y >= leave.end.y)
+	else:
+		assert(crown.x <= leave.position.x)
+	assert(view.global_position.x > menu.enter.get_global_rect().end.x)
+
 func run() -> void:
 	var world=load("res://world/main.tscn").instantiate()
 	root.add_child(world)
@@ -38,7 +52,9 @@ func run() -> void:
 			assert(player.current_animation == ("Portrait" if player.has_animation("Portrait") else "Idle"))
 			assert(world.avatar.motion.current_animation != "Portrait")
 			var portrait: Transform3D = view.camera.transform
+			check_preview_space(world.menu, view)
 			view._zoom()
+			check_preview_space(world.menu, view)
 			var edge: Vector2 = view.camera.unproject_position(Vector3(0, -.07, .52))
 			assert(view.plinth.visible and edge.y > 0 and edge.y < view.skill.position.y)
 			assert(view.shade.used >= 3 and view.shade.used <= 5)

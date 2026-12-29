@@ -96,6 +96,27 @@ static func load_model(path: String, buffer:=PackedByteArray(), data:={}) -> Nod
 	var model := doc.generate_scene(state, 24.0, true, false) as Node3D
 	return prepare_actor(model,path,data)
 
+# The portrait pushes the hands into the pockets. Clips without a shape
+# track otherwise inherit that deformation after a direct transition.
+static func _complete_pocket_tracks(player: AnimationPlayer) -> void:
+	if not player.has_animation("Portrait"): return
+	var idle := player.get_animation("Idle")
+	var portrait := player.get_animation("Portrait")
+	for index in idle.get_track_count():
+		if idle.track_get_type(index) != Animation.TYPE_BLEND_SHAPE: continue
+		var path := idle.track_get_path(index)
+		if path.get_concatenated_subnames() != &"PocketFit": continue
+		if portrait.find_track(path, Animation.TYPE_BLEND_SHAPE) < 0: continue
+		if not idle.track_is_enabled(index) or idle.track_get_key_count(index) == 0: continue
+		var rest := float(idle.track_get_key_value(index, 0))
+		for name in player.get_animation_list():
+			if name == "RESET": continue
+			var clip := player.get_animation(name)
+			if clip.find_track(path, Animation.TYPE_BLEND_SHAPE) >= 0: continue
+			var added := clip.add_track(Animation.TYPE_BLEND_SHAPE)
+			clip.track_set_path(added, path)
+			clip.blend_shape_track_insert_key(added, 0., rest)
+
 static func prepare_actor(model:Node3D,path:String,data:Dictionary) -> Node3D:
 	if not model:
 		return null
@@ -145,6 +166,7 @@ static func prepare_actor(model:Node3D,path:String,data:Dictionary) -> Node3D:
 		if not player.has_animation(clip):
 			model.free()
 			return null
+	_complete_pocket_tracks(player)
 	for clip in player.get_animation_list():
 		var track:=player.get_animation(clip)
 		if track.loop_mode!=Animation.LOOP_LINEAR:track.loop_mode=Animation.LOOP_LINEAR

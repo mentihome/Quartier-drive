@@ -31,8 +31,10 @@ func _ready():
 	name="CastPreview"
 	visibility_changed.connect(_update_preview)
 	set_anchors_preset(Control.PRESET_CENTER_RIGHT)
-	offset_left=-662
-	offset_right=-12
+	# Leave the full-body silhouette clear of the top-right exit action.
+	# The left edge still leaves an eight-pixel gap to the selector buttons.
+	offset_left=-722
+	offset_right=-72
 	offset_top=-360
 	offset_bottom=360
 	var surface:=SubViewportContainer.new()
@@ -107,7 +109,8 @@ func _frame_actor():
 	plinth.visible=not close_view
 	zoom.text="Ganzkörper" if close_view else "Porträt"
 	camera.fov=27.
-	var centre:=neck-.27 if close_view else (neck+.2)*.48
+	# Tilt the portrait up to allow for hair, caps and the exit action.
+	var centre:=neck-.135 if close_view else (neck+.2)*.48
 	var distance:=2.17 if close_view else (neck+.28)*2.91
 	camera.position=Vector3(0,neck+.06 if close_view else 1.15,distance)
 	camera.look_at(Vector3(0,centre,0))
