@@ -27,6 +27,9 @@ echo "Testing campaign_walk"
 check_game campaign_walk --fixed-fps 15 -s tests/campaign_walk.gd
 echo "Testing derby_roles"
 check_game derby_roles --fixed-fps 15 -s tests/derby_roles.gd
+# At twice the replay physics rate, C04 can return between two physics ticks.
+check_game derby_handoff --fixed-fps 30 -s tests/derby_reel.gd --quit-after 3900
+grep -q 'DERBY REEL PASS' "$logs/derby_handoff.log"
 check_game friendly_result --fixed-fps 15 -s tests/friendly_result.gd --quit-after 12000
 grep -q 'FRIENDLY PASS' "$logs/friendly_result.log"
 echo "Testing placement path"

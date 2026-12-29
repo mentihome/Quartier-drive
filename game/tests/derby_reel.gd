@@ -76,9 +76,14 @@ func run():
 		if summer.film.scene_id=="": break
 		await process_frame
 	assert(w.camera.current and w.player.position.distance_to(entry)<.3)
-	await physics_frame
+	# Check the return before waiting for another physics tick.
+	assert(not w.avatar.uniform_on)
+	assert(game.hud.focus and game.hud.focus.scale.x>.05)
+	assert(game.map_view.visible and game.journal_button.visible and not game.swap_button.visible and not game.pass_button.visible)
+	assert(w.action_button.text=="Benutzen" and w.action_button.visible and "M07" in game.objective.text)
 	assert(not f.strip and w.status.visible!=w.compact_hud and game.objective.visible)
 	assert(summer.state.wallet[0]==125 and summer.current()[0]=="M07")
+	await physics_frame
 	for i in 28:
 		w.heading=lerpf(PI*.45,-PI*.5,smoothstep(0.,27.,i))
 		await physics_frame
