@@ -50,6 +50,8 @@ for post in gate line; do
     check_game "night_$post" --fixed-fps 30 -s tests/night_watch.gd --quit-after 2800 -- "--$post"
     grep -q "N02 PASS $post" "$logs/night_$post.log"
 done
+check_game garage_report --fixed-fps 30 -s tests/garage_report.gd --quit-after 1400
+grep -q 'GARAGE REPORT PASS' "$logs/garage_report.log"
 echo "Testing tournament"
 check_game cup_reel --fixed-fps 15 -s tests/cup_reel.gd
 check_game cup_recovery --fixed-fps 15 -s tests/cup_recovery.gd

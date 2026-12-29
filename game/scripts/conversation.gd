@@ -88,8 +88,10 @@ func _insert(w) -> bool:
 	_viewport=size
 	var centre:=detail.global_position
 	var side:=1. if w.player.position.x<centre.x else -1.
-	for shift:float in [side,-side,0.]:
-		var eye:=centre+Vector3(1.06*shift,.12,1.32)
+	var views:Array[Vector3]=[Vector3(1.06*side,.12,1.32),Vector3(-1.06*side,.12,1.32),Vector3(0,.12,1.32)]
+	if detail.has_method("insert_angles"):views=detail.insert_angles(w.player.position)
+	for offset_3d in views:
+		var eye:=centre+offset_3d
 		if not _clear(w,eye,[centre]):continue
 		_orbit=camera.global_transform
 		_fov=camera.fov

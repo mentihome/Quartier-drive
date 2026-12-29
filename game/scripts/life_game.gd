@@ -452,7 +452,9 @@ func journal() -> void:
 	if not world.playing or football.active or activity.active:
 		return
 	var choices:Array=[["Kasse und Buchungen",ledger],["Nebenaufträge",func(): _open_dialog("Sommerfest",_legacy_text()+"\nLaden bei der zweiten Querstrasse · Grill, Wäsche und Picknick",[])]]
-	if summer.state.night!="called" and summer.state.step>=14 and zone=="outside" and summer.current()[0]!="M19":
+	if summer.handover_pending:
+		choices.append(["Übergabe erneut speichern",summer.handover])
+	elif summer.state.night!="called" and summer.state.step>=14 and zone=="outside" and summer.current()[0]!="M19":
 		choices.append(["Bis morgen schlafen" if summer.dark() else "Nachtwache starten",summer.time_jump])
 	if held>=0 and items[held].id!="linen": choices.append(["Gegenstand drehen",func(): items[held].angle=float(items[held].get("angle",0))+PI/2; close_dialog()])
 	choices.append(["Inventar und Ausrüstung",summer.inventory])
@@ -909,6 +911,7 @@ func tick(delta:float) -> void:
 	if conversation.detail:return
 	if conversation.speaker: conversation.elapsed+=delta
 	summer.tick(delta)
+	if conversation.detail:return # Handover opened during this tick.
 	if course.riding:course.advance(delta)
 	if linen:linen.tick(delta)
 	activity.leave_stage()
@@ -1097,6 +1100,8 @@ func _load_progress() -> void:
 	var v:Variant=Saves.restore()
 	if not v.is_empty():
 		summer.state.merge(v.summer,true)
+		if summer.state.night=="called" and not summer.state.has("reporter"):
+			summer.state.reporter=int(v.selected)
 		for key in ["seen","team"]:
 			for i in summer.state[key].size(): summer.state[key][i]=int(summer.state[key][i])
 		world._select(int(v.selected)-world.selected)

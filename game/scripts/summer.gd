@@ -29,10 +29,12 @@ var letter:Node3D
 var lawn:Array=[]
 var leaves:Array=[]
 var officer:Node3D
+var bag:Node3D
 var stage_size:=""
 var cup:Node3D
 var stand:Node3D
 var police_timer:=0.0
+var handover_pending:=false
 
 func setup(life:Node) -> void:
 	g=life
@@ -155,6 +157,7 @@ func dark() -> bool:
 	return state.minutes>=1200
 
 func prompt() -> String:
+	if handover_pending:return "N03 · In Aufträge die Übergabe erneut speichern."
 	if dark() and state.night=="called": return "N03 · Die Spiel-Polizei ist unterwegs."
 	if dark():
 		var clue:=patrol.prompt()
@@ -357,7 +360,7 @@ func refresh() -> void:
 	cup.visible=(state.step>=10 and state.step<21) or (state.step>=27 and state.get("champion",true))
 	cup.position=w._ground_point(-28.5,5.5,.015) if current()[0]=="M10" else w._ground_point(-22,-13,1)
 	officer.visible=dark() and state.night in ["called","done"]
-	officer.position=w._ground_point(-7,-77,.76)
+	officer.position=w._ground_point(-7,-87+minf(10,police_timer*3) if state.night=="called" else -77.,.76)
 	if stage_size=="" and state.choices.has("M12-build"):
 		stage_size=state.choices["M12-build"]
 		w.detail.stage(-31,1)
@@ -399,6 +402,12 @@ func refresh() -> void:
 	env.background_color=Color("#152641") if night else Color("#b6c3cb")
 	for l in lamps: l.visible=night
 	night_actor.visible=night and state.night=="hint"
+	if dark() and state.night in ["hint","called"]:
+		if not bag:
+			bag=preload("res://world/summer/club_bag.gd").new()
+			w.add_child(bag)
+		bag.carry(night_actor if night_actor.visible else officer)
+	elif bag:bag.release()
 	for i in 12:
 		var n:Dictionary=w.npcs[i]
 		n.node.visible=not night and i!=w.selected and (i<6 or not smoke.visible)
@@ -414,11 +423,13 @@ func tick(dt:float) -> void:
 			if g.activity.kind=="garden": lawn[i].visible=i<g.activity.hit_count
 			if g.activity.kind=="leaves": leaves[i].visible=i>=g.activity.hit_count
 	if g.dialog_open or g.football.active or g.activity.active: return
+	if bag and bag.visible and state.night=="done":bag.release()
 	if dark() and patrol.lamp and patrol.lamp.visible:patrol.lamp.advance(dt)
-	if dark() and state.night=="called":
+	if dark() and state.night=="called" and not handover_pending:
 		police_timer+=dt
 		officer.position=w._ground_point(-7,-87+minf(10,police_timer*3),.76)
 		officer.animate(dt,3)
+		bag.carry(officer,true)
 		if police_timer>=3.4: handover()
 	if current()[0]=="M05" and state.has("clock"): state.clock+=dt
 	seconds+=dt
@@ -436,16 +447,25 @@ func clock_text() -> String:
 	return "%02d:%02d   ·   %s   %d QF   ·   FC %d QF"%[int(state.minutes/60),int(state.minutes)%60,w.profiles[w.selected].name,state.wallet[w.selected],state.club]
 
 func time_jump() -> void:
+	if state.night=="called":return
+	var day:int=state.day
+	var minutes:int=state.minutes
+	var night:String=state.night
 	if dark():
 		state.day+=1
 		state.minutes=480
 	else:
 		state.minutes=1260
 		if state.night=="off": state.night="hint"
-		if not state.has("patrol") and state.night=="hint":g.notify("N02 · "+registry.patrol.prompt)
-	refresh()
 	g.close_dialog()
-	g.save_progress()
+	if not g.save_progress():
+		state.day=day
+		state.minutes=minutes
+		state.night=night
+		return
+	refresh()
+	if dark() and not state.has("patrol") and state.night=="hint":
+		g.notify("N02 · "+registry.patrol.prompt)
 
 # The choice stays immediate even if the player skips the exchange or
 # a recording is absent. Only the next line waits for playback.
@@ -646,15 +666,37 @@ func purchase() -> void:
 func report() -> void:
 	if state.night!="hint": return
 	state.night="called"
+	state.reporter=w.selected
 	g.close_dialog()
+	if not g.save_progress():
+		state.night="hint"
+		state.erase("reporter")
+		return
+	police_timer=0.
 	refresh()
-	g.save_progress()
 
 func handover() -> void:
-	if state.night!="called": return
+	if state.night!="called":return
+	# Keep the caller across a role switch. A failed write must never show a
+	# receipt or reissue the payment on each subsequent physics tick.
+	var prior:=state
+	var reputation:int=g.reputation
+	var caller:int=state.reporter
+	state=state.duplicate(true)
 	state.night="done"
-	book("N03",45,w.selected)
-	g.reputation+=5
+	state.erase("reporter")
+	if book("N03",45,caller):g.reputation+=5
+	if not g.save_progress():
+		state=prior
+		g.reputation=reputation
+		handover_pending=true
+		g._open_dialog("N03 · Übergabe offen","Speichern fehlgeschlagen. Prüfe den Speicherplatz. Du kannst die Übergabe auch unter Aufträge wiederholen.",[
+			["Erneut speichern",handover]])
+		return
+	handover_pending=false
 	refresh()
-	g.save_progress()
-	g._open_dialog("N03 · Clubtasche zurück",registry.report.outro,[])
+	var receipt:String=registry.report.outro
+	if caller!=w.selected:receipt+="\nGutschrift für "+w.profiles[caller].name+"."
+	officer.animate(0.,0.)
+	bag.carry(officer)
+	g._open_dialog("N03 · Clubtasche zurück",receipt,[],null,bag)

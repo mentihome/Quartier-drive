@@ -75,6 +75,8 @@ static func _summer(s:Dictionary) -> bool:
 	if not _integer(s.get("day"),1) or not _integer(s.get("minutes"),0,1439): return false
 	if not _bonds(s.get("bonds",{}),int(s.day)):return false
 	if not s.get("night") in ["off","hint","called","done"]: return false
+	# Older V2 reports use the saved selection until first load.
+	if s.has("reporter") and (s.night!="called" or not _integer(s.reporter,0,5)):return false
 	# Absent in older V2 saves. The patrol survives a morning or a change of role.
 	if s.has("patrol"):
 		var row=s.patrol
