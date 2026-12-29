@@ -41,13 +41,7 @@ func setup(game):
 	if not g.summer.state.get("care",{}).is_empty():build()
 
 func discuss(person:int):
-	if person!=Job.OWNER or not Job.ready(g):
-		g._offer_help(person)
-		return
-	g._speak(person,"Chönntsch mir bim Mäie hälfe? Näb em Öpfuboum het’s no höchs Gras.",[
-		["Freiwillig mähen · Garten 01a",accept],
-		["Beim Fest helfen",g._offer_help.bind(person)],
-		["Vielleicht später",g.close_dialog]])
+	g.leaves.discuss(person,accept if person==Job.OWNER and Job.ready(g) else Callable())
 
 func accept():
 	if not Job.accept(g):return
@@ -130,7 +124,7 @@ func near_handle()->bool:
 	return pushing or survey>0. or (machine and available() and body().distance_to(approach())<1.18)
 
 func available()->bool:
-	return Job.active(g) and Job.owner_for(g) and w.playing and g.zone=="outside" and g.can_move() and not g.football.active and g.held<0 and not g.basket_busy() and not g.vending() and not g.washing() and not g.greetings.partner and g.summer.film.scene_id==""
+	return Job.active(g) and Job.owner_for(g) and w.playing and g.zone=="outside" and g.can_move() and not g.football.active and g.held<0 and not g.basket_busy() and not g.vending() and not g.blowing() and not g.washing() and not g.greetings.partner and g.summer.film.scene_id==""
 
 func clear_path(from:Vector2,to:Vector2)->bool:
 	if not Job.PAD.has_point(to):return false

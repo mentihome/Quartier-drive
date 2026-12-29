@@ -220,6 +220,18 @@ grep -q 'CARE PARTIAL PASS' "$logs/care-offer.log"
 grep -q 'LAST STRIP ROLLBACK PASS' "$logs/care-resume.log"
 grep -q 'CARE FINISH PASS' "$logs/care-resume.log"
 grep -q 'CARE REGROWTH PASS' "$logs/care-check.log"
+# Independent leaf help. Restart after a partial sweep and a simulated failed write.
+leaf_home=$(mktemp -d)
+mkdir -p "$leaf_home/godot/app_userdata/NEIGHBORS"
+touch "$leaf_home/godot/app_userdata/NEIGHBORS/ice-test"
+for stage in start retry finish check; do
+    log="$logs/leaves-$stage.log"
+    XDG_DATA_HOME="$leaf_home" LEAF_STAGE="$stage" timeout 120 "${GODOT:-godot}" --headless --path game \
+        --fixed-fps 15 -s tests/leaf_walk.gd --quit-after 1200 2>&1 | tee "$log"
+    if grep -Eq 'SCRIPT ERROR|ERROR:|Assertion failed|leaked at exit' "$log"; then exit 1; fi
+    grep -q "LEAF PASS $stage" "$log"
+done
+diff <(sed -n 's/^PARTIAL //p' "$logs/leaves-start.log") <(sed -n 's/^RESTORED //p' "$logs/leaves-finish.log")
 check_game obstacle_save --fixed-fps 15 -s tests/obstacle_save.gd --quit-after 2200
 grep -q 'OBSTACLE SAVE PASS' "$logs/obstacle_save.log"
 check_game compact_hud --fixed-fps 15 -s tests/compact_hud.gd --quit-after 1350

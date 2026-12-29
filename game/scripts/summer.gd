@@ -585,6 +585,7 @@ func inventory():
 	if g.linen:body+="\n"+g.linen.inventory()
 	if g.care and g.care.Job.active(g):
 		body+="\n"+g.care.inventory()
+	if g.leaves and not g.leaves.inventory().is_empty():body+="\n"+g.leaves.inventory()
 	if state.owned>=0:
 		var pos:Vector3=g.items[grill_index].node.position
 		body+="\nGrillschale · %s · %d m entfernt"%[w.profiles[int(state.owned)].name,roundi(g._distance(pos))]

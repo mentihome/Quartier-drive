@@ -103,7 +103,7 @@ func place_pose()->Transform3D:
 	return anchor("ground").global_transform if drop_at=="home" else Transform3D(m.SIDE,stand)
 
 func available()->bool:
-	return w.playing and not g.mowing() and not g.vending() and g.zone=="outside" and g.held<0 and g.can_move() and not g.football.active and s.film.scene_id=="" and not g.washing() and not g.greetings.partner
+	return w.playing and not g.tending() and not g.vending() and g.zone=="outside" and g.held<0 and g.can_move() and not g.football.active and s.film.scene_id=="" and not g.washing() and not g.greetings.partner
 
 func can_serve()->bool:
 	return not s.dark() and guest.ready_to_serve() and near(stand,1.38) and near(guest.actor.position,1.53) and guest.ticket==Orders.receipt(garden,plot())

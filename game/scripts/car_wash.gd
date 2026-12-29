@@ -69,7 +69,7 @@ func position2()->Vector2:
 	return Vector2(w.player.position.x,w.player.position.z)
 
 func free_hands()->bool:
-	return w.playing and g.zone=="outside" and not g.summer.dark() and g.can_move() and g.held<0 and not g.football.active and not g.mowing() and not g.vending() and not g.basket_busy() and not g.greetings.partner and g.summer.film.scene_id==""
+	return w.playing and g.zone=="outside" and not g.summer.dark() and g.can_move() and g.held<0 and not g.football.active and not g.tending() and not g.vending() and not g.basket_busy() and not g.greetings.partner and g.summer.film.scene_id==""
 
 func tool()->Vector2:
 	var anchor:Vector3=m.anchors["market/wash/tool"].global_position

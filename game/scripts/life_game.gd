@@ -27,6 +27,7 @@ var items: Array[Dictionary] = []
 var doors: Array[Dictionary] = []
 var destinations: Array[Dictionary] = []
 var care
+var leaves
 var ice
 var wash
 var linen
@@ -89,6 +90,9 @@ func setup(w: Node3D) -> void:
 		care=preload("res://scripts/push_mower.gd").new()
 		world.add_child(care)
 		care.setup(self)
+		leaves=preload("res://scripts/leaf_help.gd").new()
+		world.add_child(leaves)
+		leaves.setup(self)
 		ice=preload("res://scripts/ice_cart.gd").new()
 		world.add_child(ice)
 		ice.setup(self)
@@ -529,6 +533,12 @@ func pass_ball():
 func swap_control():
 	if football.squad: football.squad.control(football.squad.nearest())
 
+func blowing()->bool:
+	return leaves!=null and leaves.held!=""
+
+func tending()->bool:
+	return mowing() or blowing()
+
 func mowing()->bool:
 	return care!=null and care.pushing
 
@@ -542,6 +552,9 @@ func washing()->bool:
 	return wash!=null and wash.holding
 
 func interact() -> void:
+	if blowing():
+		leaves.power()
+		return
 	if linen and linen.moving>=0:return
 	if washing():
 		wash.release()
@@ -916,6 +929,10 @@ func tick(delta:float) -> void:
 		if vending():
 			world.action_button.hide()
 			hint.text="Vorwärts schieben · T zum Loslassen" if ice.rolling else "Glace überreichen"
+		if blowing():
+			world.action_button.text="Aus · E" if leaves.running else "Blasen · E"
+			journal_button.hide()
+			hint.text=notice if notice_time>0. else "Mit der Kamera zielen · Laub aufs grüne Tuch blasen"
 		if mowing():
 			world.action_button.hide()
 			hint.text=notice if notice_time>0. else "Vorwärts mähen · Zurückziehen · Seitlich lenken"

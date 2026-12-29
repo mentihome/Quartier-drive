@@ -122,6 +122,7 @@ static func _position(d:Variant, length:int, carried:bool=false) -> bool:
 const Linen=preload("res://scripts/linen_order.gd")
 const Wash=preload("res://scripts/wash_order.gd")
 const Ice=preload("res://scripts/ice_till.gd")
+const Leaves=preload("res://scripts/leaf_orders.gd")
 const Care=preload("res://scripts/reel_care.gd")
 const Trade=preload("res://scripts/orchard_orders.gd")
 
@@ -184,7 +185,7 @@ static func valid(v:Dictionary) -> bool:
 	if not v.get("summer") is Dictionary or not _summer(v.summer): return false
 	if not _integer(v.get("selected"),0,5) or not _integer(v.get("held"),-1,ITEMS.size()-1): return false
 	if not _position(v.get("location"),4) or not v.get("objects") is Dictionary: return false
-	if not Linen.valid(v):return false
+	if not Leaves.valid(v.summer) or not Linen.valid(v):return false
 	if v.has("cellar"):
 		if not v.cellar is bool or not v.cellar or not v.location[0] in ["room0","room1","room2","room3"]:return false
 		if int(v.held) not in [-1,Linen.SLOT]:return false

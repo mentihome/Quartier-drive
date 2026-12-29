@@ -117,7 +117,7 @@ func busy()->bool:
 	return rolling or remaining>0.
 
 func available()->bool:
-	return w.playing and g.zone=="outside" and g.can_move() and g.held<0 and not g.football.active and not g.basket_busy() and not g.mowing() and not g.washing() and not g.greetings.partner and g.summer.film.scene_id=="" and not g.summer.dark()
+	return w.playing and g.zone=="outside" and g.can_move() and g.held<0 and not g.football.active and not g.basket_busy() and not g.tending() and not g.washing() and not g.greetings.partner and g.summer.film.scene_id=="" and not g.summer.dark()
 
 func close_to_cart()->bool:
 	return road.stopped and player().distance_to(STALL)<.58

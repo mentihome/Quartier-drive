@@ -421,6 +421,7 @@ func _make_hud() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not playing:
 		return
+	if life and life.blowing() and event is InputEventKey and event.keycode==KEY_E and event.echo:return
 	if life and life.washing() and life.wash.spray_input(event):return
 	if life and life.activity.grill.running:
 		if event is InputEventKey and event.pressed and not event.echo:
@@ -535,6 +536,7 @@ func _physics_process(delta: float) -> void:
 		planar=stride(Vector2(player.velocity.x,player.velocity.z),planar,delta)
 		planar=life.summer.approach_speaker(planar,delta)
 		if life.washing():planar=Vector2.ZERO
+		if life.blowing():planar=life.leaves.drive(Vector2(local.x,local.z),delta)
 		if life.mowing():planar=life.care.drive(Vector2(local.x,local.z),delta)
 		if life.vending():
 			planar=life.ice.drive(direction,delta) if life.ice.rolling else Vector2.ZERO
@@ -550,13 +552,14 @@ func _physics_process(delta: float) -> void:
 		# Measure the displacement after sliding. A wall must not play a run cycle.
 		var travelled:=player.get_position_delta()
 		speed=Vector2(travelled.x,travelled.z).length()/delta
-		if speed>.10 and not planar.is_zero_approx() and not life.vending():
+		if speed>.10 and not planar.is_zero_approx() and not life.vending() and not life.blowing():
 			avatar.rotation.y=rotate_toward(avatar.rotation.y,atan2(-planar.x,-planar.y),delta*14.)
 	elif speed>.1 and not picking and not pinning:
 		avatar.rotation.y=lerp_angle(avatar.rotation.y,atan2(-local.x,-local.z),minf(delta*12,1))
 	if life and life.mowing() and roaming:life.care.move_tool(delta)
 	if roaming and life.vending():life.ice.follow(delta)
 	avatar.animate(delta,speed)
+	if roaming and life.blowing():life.leaves.move_tool(delta)
 	_advance_residents(delta)
 	if action_timer>0:
 		avatar.gesture(action_timer)
@@ -607,6 +610,7 @@ var _camera_sweep:=PhysicsShapeQueryParameters3D.new()
 var _arm_length:=0.0
 var _line_focus:=0.
 var _yard_focus:=0.
+var _leaf_focus:=0.
 var _cart_focus:=0.
 var _counter_focus:=0.
 
@@ -648,6 +652,12 @@ func _update_camera(delta: float) -> void:
 		target=target.lerp(garden_centre,_yard_focus)
 		angle=lerpf(pitch,clampf(pitch-.50,-1.28,-.54),_yard_focus)
 		distance=lerpf(distance,3.1,_yard_focus)
+	var aiming:bool=outside and life.leaves and (life.blowing() or life.leaves.survey>0.)
+	_leaf_focus=move_toward(_leaf_focus,float(aiming),delta*2.6)
+	if outside and _leaf_focus>0.:
+		target+=Vector3(.15,-.62,-1.15).rotated(Vector3.UP,heading)*_leaf_focus
+		angle=lerpf(angle,clampf(pitch-.62,-1.21,-.61),_leaf_focus)
+		distance=lerpf(distance,3.12,_leaf_focus)
 	var pushing:bool=outside and life.ice and life.ice.rolling
 	var serving:bool=outside and life.ice and life.ice.in_line()
 	_cart_focus=move_toward(_cart_focus,float(pushing),delta*1.9)
@@ -897,6 +907,7 @@ func _open_menu() -> void:
 		life.greetings.clear(life)
 		if life.orchard:life.orchard.pause()
 		if life.care:life.care.release()
+		if life.leaves:life.leaves.release()
 		if life.ice:life.ice.pause()
 		if life.washing():life.wash.release()
 		if life.linen:life.linen.cancel()
