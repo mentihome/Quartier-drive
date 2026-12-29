@@ -2,6 +2,7 @@ extends Control
 # This overlay only lives for one three-a-side fixture. The main controller
 # still owns all player motion and Football resolves ball contacts and goals.
 enum Source { NONE, KEY, BUTTON, CANCELLED }
+const MOUSE_POINTER:=-2
 const WIND_UP:=.8
 const SPRINT_SECONDS:=6.
 const REST_SECONDS:=8.
@@ -15,6 +16,22 @@ var tired:Dictionary={}
 var was_sprinting:bool
 var run_button:Button
 var shot_button:Button
+var pass_marker:PassMarker
+var shot_pointer:=-1
+
+class PassMarker extends Control:
+	var blocked:=false
+	func _draw():
+		var edge:=Color("092328")
+		var ink:=Color("ffc452") if blocked else Color("53f7db")
+		var v:=PackedVector2Array([Vector2(-9,-11),Vector2(0,-4),Vector2(9,-11)])
+		draw_polyline(v,edge,9.,true)
+		draw_polyline(v,ink,4.,true)
+		if blocked:
+			draw_circle(Vector2(0,-24),11.,edge,true,-1.,true)
+			draw_circle(Vector2(0,-24),9.,ink,true,-1.,true)
+			draw_line(Vector2(0,-30),Vector2(0,-23),edge,3.,true)
+			draw_circle(Vector2(0,-19),1.7,edge,true,-1.,true)
 
 func setup(f):
 	game=f
@@ -28,6 +45,31 @@ func setup(f):
 	shot_button.button_up.connect(button_up)
 	was_sprinting=game.life.sprint
 	game.life.sprint=false
+	# A single chevron replaces both static FC labels. Project after
+	# physics so a turn, swap or intercept is visible on the next frame.
+	pass_marker=PassMarker.new()
+	pass_marker.mouse_filter=Control.MOUSE_FILTER_IGNORE
+	pass_marker.hide()
+	add_child(pass_marker)
+
+func _process(_dt:float):
+	if not game or not game.squad:return
+	var target:int=game.squad.pass_hint()
+	if target<0:
+		pass_marker.hide()
+		return
+	var camera:Camera3D=game.world.camera
+	var head:Vector3=game.squad.players[target].global_position+Vector3.UP*1.14
+	if not camera.is_position_in_frustum(head):
+		pass_marker.hide()
+		return
+	var point:=camera.unproject_position(head)
+	pass_marker.position=point.round()
+	pass_marker.visible=point.y>96. and point.x>15. and point.x<size.x-15.
+	var blocked:bool=game.squad.under_pressure(target)
+	if blocked!=pass_marker.blocked:
+		pass_marker.blocked=blocked
+		pass_marker.queue_redraw()
 
 func close():
 	shot_button.button_down.disconnect(press.bind(Source.BUTTON))
@@ -44,6 +86,27 @@ func cancel():
 	source=Source.CANCELLED if source in [Source.BUTTON,Source.CANCELLED] else Source.NONE
 	held=0.
 	queue_redraw()
+
+func _input(event:InputEvent):
+	if not game or not game.world.playing or game.life.dialog_open:return
+	# During a fixture Tab swaps players. A focused touch button would
+	# otherwise consume it as keyboard navigation before _unhandled_input.
+	if event is InputEventKey and event.keycode==KEY_TAB and event.pressed:
+		get_viewport().set_input_as_handled()
+		if not event.echo:game.life.swap_control()
+		return
+	# A touch release can trigger BaseButton.pressed outside the control
+	# when no drag arrived. Only the finger that began the shot can cancel it.
+	var pointer:int
+	if event is InputEventScreenTouch:pointer=event.index
+	elif event is InputEventMouseButton and event.button_index==MOUSE_BUTTON_LEFT:pointer=MOUSE_POINTER
+	else:return
+	var inside:=shot_button.get_global_rect().has_point(event.position)
+	if event.pressed:
+		if inside and source==Source.NONE:shot_pointer=pointer
+	elif shot_pointer==pointer:
+		shot_pointer=-1
+		if source==Source.BUTTON and (event.canceled or not inside):cancel()
 
 func _notification(what:int):
 	if what==NOTIFICATION_APPLICATION_FOCUS_OUT and game:
@@ -66,8 +129,7 @@ func release(device:int):
 	game.kick(seconds)
 
 func button_up():
-	# Outside releases only emit button_up. Allow pressed from a valid
-	# click to run first, then discard any unconsumed press.
+	# Allow a valid click to run first, then discard any unconsumed press.
 	_clear_button.call_deferred()
 
 func _clear_button():

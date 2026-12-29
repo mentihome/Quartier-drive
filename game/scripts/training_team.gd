@@ -6,11 +6,11 @@ var players:Array[Node3D]=[]
 var slots:Array[Vector2]=[]
 var roles:Array[int]=[]
 var original:int
-var labels:Array[Label3D]=[]
 var receiver:=-1
 var game
 var pass_time:=0.0
 var trapping:=false
+const LANE_WARNING:=1.25
 const PASS_REACH:=.4
 const TOUCH_REACH:=.80
 const STRIDE_TIME:=.16
@@ -41,15 +41,6 @@ func setup(match_game):
 		game.arena.add_child(actor)
 		game.indicator(actor,actor.visiting)
 		players.append(actor)
-		if i<2:
-			var label:=Label3D.new()
-			label.text="FC"
-			label.modulate=Color.GOLD
-			label.outline_size=9
-			label.position.y=1.3
-			label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
-			actor.add_child(label)
-			labels.append(label)
 	cursor=game.indicator(game.arena,false)
 	cursor.material_override=game.world._material(Color("#ffed61"))
 	if game.tournament:seat_supporters()
@@ -115,8 +106,6 @@ func control(i:int):
 	players[i].field_role="adult"+str(current)
 	game.arena.add_child(players[i])
 	game.indicator(players[i],false)
-	var label:Label3D=labels[i]
-	label.reparent(players[i],false)
 	previous.queue_free()
 	place(i)
 	w.camera.position=w.player.position+Vector3(0,2,5)
@@ -167,10 +156,37 @@ func dribble(p:Vector2,dt:float):
 	carry_direction=heading
 	stride_left=STRIDE_TIME
 
+func pass_target()->int:
+	# Prefer a teammate in the requested direction when both are available.
+	var move:=Vector2(game.world.player.velocity.x,game.world.player.velocity.z)
+	if move.length_squared()>.25:
+		var direction:=move.normalized()
+		var left:float=direction.dot((slots[0]-game.ball_pos).normalized())
+		var right:float=direction.dot((slots[1]-game.ball_pos).normalized())
+		if absf(left-right)>.2: return 0 if left>right else 1
+	return nearest()
+
+func can_pass()->bool:
+	var offset:Vector3=game.world.player.position-game.CENTER
+	return game.cooldown<=0. and Vector2(offset.x,offset.z).distance_to(game.ball_pos)<=1.65
+
+func pass_hint()->int:
+	# Keep the queued recipient during the final step and the flight.
+	if receiver>=0:return receiver
+	return pass_target() if can_pass() and not game.drive.pressing() else -1
+
+# Check the current passing lane, not a prediction of the next tackle.
+# A short step of warning beyond the 95 cm contact radius.
+func under_pressure(target:int)->bool:
+	var end:=slots[target]
+	for rival:Vector2 in [game.cpu_pos,slots[2],slots[3]]:
+		var nearest_point:=Geometry2D.get_closest_point_to_segment(rival,game.ball_pos,end)
+		if rival.distance_squared_to(nearest_point)<=LANE_WARNING*LANE_WARNING:return true
+	return false
+
 func pass_ball():
 	if approach_left>0.:return
-	var p:Vector3=game.world.player.position-game.CENTER
-	if game.cooldown>0 or Vector2(p.x,p.z).distance_to(game.ball_pos)>1.65:
+	if not can_pass():
 		game.life.notify("Lauf zuerst zum Ball.")
 		return
 	# Shorten the last dribble touch for the pass. Otherwise a sprint
@@ -178,14 +194,8 @@ func pass_ball():
 	if not carry_direction.is_zero_approx():
 		game.ball_velocity=game.ball_velocity.limit_length(1.8)
 	loose_ball()
-	# Prefer a teammate in the requested direction when both are available.
-	receiver=nearest()
-	var move:=Vector2(game.world.player.velocity.x,game.world.player.velocity.z)
-	if move.length_squared()>.25:
-		var direction:=move.normalized()
-		var left:float=direction.dot((slots[0]-game.ball_pos).normalized())
-		var right:float=direction.dot((slots[1]-game.ball_pos).normalized())
-		if absf(left-right)>.2: receiver=0 if left>right else 1
+	receiver=pass_target()
+	var p:Vector3=game.world.player.position-game.CENTER
 	if Vector2(p.x,p.z).distance_to(game.ball_pos)>PASS_REACH+.01:
 		approach_left=.26
 		return

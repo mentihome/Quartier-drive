@@ -90,6 +90,8 @@ check_game workshop_entry --fixed-fps 30 -s tests/workshop_entry.gd --quit-after
 grep -q "WORKSHOP PASS" "$logs/workshop_entry.log"
 check_game close_control --fixed-fps 30 -s tests/close_control.gd --quit-after 780
 grep -q 'CLOSE CONTROL PASS' "$logs/close_control.log"
+check_game pass_preview --fixed-fps 30 -s tests/pass_preview.gd --quit-after 1050
+grep -q 'PASS PREVIEW PASS' "$logs/pass_preview.log"
 check_game wing_derby --fixed-fps 30 -s tests/wing_derby.gd --quit-after 960
 grep -q 'WING DERBY PASS' "$logs/wing_derby.log"
 check_game match_input --fixed-fps 15 -s tests/match_input.gd --quit-after 1900
