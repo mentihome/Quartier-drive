@@ -12,6 +12,10 @@ var game
 var pass_time:=0.0
 var trapping:=false
 const PASS_REACH:=.4
+const TOUCH_REACH:=.80
+const STRIDE_TIME:=.16
+var carry_direction:=Vector2.ZERO
+var stride_left:=0.
 var approach_left:=0.
 var supporters:Array=[]
 var cursor:MeshInstance3D
@@ -75,7 +79,12 @@ func watch():
 		actor.rotation.y=atan2(-to_ball.x,-to_ball.z)
 		if fmod(game.timer+i*.42,3.6)<1.5:actor.gesture(game.timer)
 
+func loose_ball():
+	carry_direction=Vector2.ZERO
+	stride_left=0.
+
 func cancel_pass():
+	loose_ball()
 	if game.drive:game.drive.cancel()
 	receiver=-1
 	approach_left=0.
@@ -123,12 +132,52 @@ func approach_velocity(dt:float)->Vector3:
 	var speed:=clampf((to_ball.length()-PASS_REACH)/dt,0.,5.5)
 	return Vector3(to_ball.x,0,to_ball.y).normalized()*speed
 
+# The shared body has already moved this tick. A touch changes velocity
+# only. Between touches the ball runs free, including through a tackle.
+func dribble(p:Vector2,dt:float):
+	var rel:Vector2=game.ball_pos-p
+	var carrying:=not carry_direction.is_zero_approx()
+	# A sprint can push the ball slightly outside the initial contact
+	# radius before the runner takes the next step.
+	var reach:=TOUCH_REACH+.10 if carrying else TOUCH_REACH
+	if approach_left>0. or trapping or receiver>=0 or game.cooldown>0. or rel.length()>reach:
+		loose_ball()
+		return
+	var v:=Vector2(game.world.player.velocity.x,game.world.player.velocity.z)
+	if v.length()<.35:
+		if carrying:game.ball_velocity=Vector2.ZERO
+		loose_ball()
+		return
+	var heading:=v.normalized()
+	# A complete reversal leaves the ball behind. A burst of pace cannot
+	# turn an opponent's fast clearance into a controlled touch.
+	if rel.dot(heading)<-.24 or (not carrying and game.ball_velocity.length()>5.6):
+		loose_ball()
+		return
+	stride_left=maxf(0.,stride_left-dt)
+	if stride_left>0. and heading.dot(carry_direction)>.94:return
+	# Let a cut break the stride early. Lead the front foot and account
+	# for the drag on a free ball until the following step.
+	var lead:=.60 if v.length()<4. else .72
+	var interval:=ceilf(STRIDE_TIME/dt)*dt
+	var ahead:=heading*lead-v*dt
+	var correction:=(ahead-rel)/interval
+	var drag:float=game.BALL_DRAG*(interval-dt)*.5
+	game.ball_velocity=(v+correction+heading*drag).limit_length(7.2)
+	carry_direction=heading
+	stride_left=STRIDE_TIME
+
 func pass_ball():
 	if approach_left>0.:return
 	var p:Vector3=game.world.player.position-game.CENTER
 	if game.cooldown>0 or Vector2(p.x,p.z).distance_to(game.ball_pos)>1.65:
 		game.life.notify("Lauf zuerst zum Ball.")
 		return
+	# Shorten the last dribble touch for the pass. Otherwise a sprint
+	# sends the ball ahead as fast as the run-up and the pass times out.
+	if not carry_direction.is_zero_approx():
+		game.ball_velocity=game.ball_velocity.limit_length(1.8)
+	loose_ball()
 	# Prefer a teammate in the requested direction when both are available.
 	receiver=nearest()
 	var move:=Vector2(game.world.player.velocity.x,game.world.player.velocity.z)
@@ -161,11 +210,16 @@ func tick(dt:float):
 	if trapping:
 		var p:Vector3=game.world.player.position-game.CENTER
 		var forward:=Vector2.UP.rotated(-game.world.avatar.rotation.y)
-		var foot:=Vector2(p.x,p.z)+forward*.56
+		# Turn a pass from behind around the feet instead of crossing both
+		# shins. Spend the remaining control window, including this tick.
+		var centre:=Vector2(p.x,p.z)
+		var offset_to_ball:Vector2=game.ball_pos-centre
+		var arc:=offset_to_ball.slerp(forward*.56,dt/(dt+game.cooldown))
+		var foot:=centre+arc
 		foot.x=clampf(foot.x,-game.HALF_WIDTH+.23,game.HALF_WIDTH-.23)
 		foot.y=clampf(foot.y,-game.HALF_LENGTH+.23,game.HALF_LENGTH-.23)
-		game.ball_pos=game.ball_pos.move_toward(foot,10.*dt)
-		trapping=game.cooldown>0 and not game.ball_pos.is_equal_approx(foot)
+		game.ball_pos=foot
+		trapping=game.cooldown>0.
 	if approach_left>0.:
 		approach_left=maxf(0.,approach_left-dt)
 		if receiver<0 or approach_left<=0.:
