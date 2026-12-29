@@ -53,6 +53,22 @@ weiteren Nacht fortgesetzt werden. Beim nächsten Morgen nach dem Abschluss
 verschwindet das Warnlicht. N03 bleibt unabhängig erreichbar, auch direkt
 nach dem Zeitsprung. Während der Polizeireaktion ruht die Wache am Baum.
 
+## N03 · Die offene Garage
+
+Nach M03 draussen **Aufträge → Nachtwache starten** wählen und die offene Garage
+beim Eingang melden. Du kannst zuerst am Festbaum nachsehen oder die Garage
+direkt aufsuchen. Die Anfahrt der Spiel-Polizei dauert rund dreieinhalb
+Spielsekunden. Unter **Aufträge → Kasse und Buchungen** steht nach der Rückgabe,
+wer die 45 QF erhalten hat. Der Ruf steigt einmal um fünf Punkte.
+
+Wenn die Meldung nicht gespeichert werden kann, bleibt die Garage offen. Melde
+sie erneut, sobald Speichern möglich ist. Scheitert die Rückgabe, wähle
+**Erneut speichern** oder später **Aufträge → Übergabe erneut speichern**.
+Du kannst zwischendurch die Figur wechseln. Die Prämie gehört der meldenden
+Figur. Bei einer laufenden Meldung in einem älteren V2-Spielstand ohne diese
+Angabe zählt die dort zuletzt gespeicherte Figur. Frühere Buchungen bleiben
+unverändert.
+
 ## Texte von Dot importieren
 
 Die Schweizerdeutsch-Texte für M01–M03 stammen aus dem [Dot-Paket aus #16](https://github.com/mentihome/Quartier-drive/blob/095fa56/docs/story/dot.de-CH.json). Das vollständige Paket übersetzt auch die späteren Schritte und N03. Die [Vorlage](docs/dot.example.json) als UTF-8 unter `user://dot.json` speichern und das Spiel neu starten. Im Godot-Editor lässt sich der Benutzerdatenordner über das Projektmenü öffnen. Lokale Inhalte bleiben ausserhalb des Repositories. Nach Entfernen der Datei gelten beim nächsten Start wieder die Originaltexte.

@@ -6,6 +6,8 @@ Die Wache beginnt nach M03 über **Aufträge → Nachtwache starten**. Am Festba
 
 ![Am Baum teilt ein Erwachsener die Wache ein](tree-detail.jpg)
 
+[Weiter zur Garage mit N03, Figurenwechsel und Buchungen](garage.md)
+
 ## Vorher und nachher
 
 Alle Bilder zeigen dieselben drei Standorte in der gemeinsamen Welt zur gleichen Uhrzeit. Links läuft der Spielinhalt aus der APK [cf9568e](https://github.com/mentihome/Quartier-drive/commit/cf9568eceea4eecbee18018f729a872f04fa55d1) mit Godot unter Linux, rechts der lokale Spielstand [6d3a0ff](https://github.com/mentihome/Quartier-drive/commit/6d3a0ffd80eb8b08c385c856d56effeebb5a569f). Für diese Einzelbilder setzt [night_views.gd](../../../tools/night_views.gd) die Startposition, M15 und den jeweiligen Auftrag. Die Figur, das Licht, die Kamera und die Eingabeoberfläche gehören zum Spiel.

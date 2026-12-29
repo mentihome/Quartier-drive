@@ -1,5 +1,7 @@
 # Changelog
 
+- **0.5.0 · #8** – [N03 an der Garage](docs/review/nachtwache-050/garage.md) merkt sich die meldende Figur. Der Tag, die Anfahrt und die Belohnung wechseln erst nach erfolgreichem Speichern. Eine unterbrochene Rückgabe lässt sich im Auftragsbuch wiederholen.
+
 - **0.5.0 · #8** – N02 am Festbaum hat zwei Wege, eine Nahaufnahme, eine sichtbare Markierung und eine einmalige Rückmeldung. Die Wache lässt sich nach dem Laden und mit einer anderen Figur fortsetzen. N03 bleibt direkt spielbar.
 
 - **0.5.0 · #8** – [Am Beet](docs/GARTENWEG_050.md) gehen die Figuren zur Kanne, fassen beide Bügel, giessen und setzen die Kanne ab. Die Kamera lässt sich dabei drehen.
