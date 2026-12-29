@@ -2,6 +2,8 @@
 
 ## Aktueller Kandidat [#21](https://github.com/mentihome/Quartier-drive/pull/21)
 
+- **[Dribbling im Heimderby](docs/FLUEGELSPIEL_050.md) · bc8db1c** – Die Figur behält den Ball bei der getesteten Rechtskurve am Fuss. Am gedeckten Flügel und beim Warten kann sie ihn verlieren. Sieben Spielsituationen bei drei simulierten Bildraten, C04 bis M07, beide Kampagnenwege, N03 und die korrigierte Proberunde bestanden. Die Annahme folgt einer berechneten Kurve. Schuhkontakt und Kameraverdeckung bei freiem Spiel weiter prüfen.
+
 - **[Laubhilfe](docs/LAUBHILFE_050.md) · 2c7f84c** – Sechs Figuren, sechs Gärten und drei Fensterformate mit simuliertem Touch geprüft. Gartenstand durch beide Turnierausgänge und N03 erhalten. Zehn GitHub-Prüfungen bestanden. Windows, Android und Linux exportiert. Android-Update mit Testdaten im Emulator bestanden. Echte Zielhardware, zwei private Flächen, Platzpflege und die abschliessende Grafikabnahme bleiben offen.
 
 - **[Wäschehilfe](docs/WAESCHE_050.md) · 3ffe18d** – Zwei Haushalte vollständig durchgespielt, bei zwei weiteren Annahme und Abbruch per simuliertem Touch. Beide Turnierausgänge mit den neuen Spielständen und N03 geprüft. Aufhängung nach M27 beendet. 29 Python-Tests, 110 Godot-Aufrufe und 10 GitHub-Prüfungen bestanden. Emulatormigration mit künstlichen Daten bestanden. Detailmodelle, sichtbare Windows-Prüfung und Gerätewerte bleiben offen.

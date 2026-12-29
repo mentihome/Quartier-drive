@@ -16,6 +16,8 @@ M11 spielt am Grill auf der Festwiese. Drei Portionen bräunen unabhängig vonei
 
 Der aktive Fussballer trägt den gelben Ring. Die beiden hellblauen Markierungen gehören zu den anspielbaren Mitspielern. Die Erfolgswege durch das Turnier und die Aufteilung zwischen persönlicher Geldbörse und Clubkonto sind im [Spielbericht](docs/review/season-050/README.md) festgehalten. Laufschuhe beeinflussen nur den Sprint ausserhalb von Gebäuden und Matches.
 
+Im [3 gegen 3](docs/FLUEGELSPIEL_050.md) legen sich Spieler den Ball beim Sprint etwas weiter vor. Eine Kurve erlaubt einen frühen Kontakt. Bei einer abrupten Kehrtwende rollt der Ball weiter. Anhalten stoppt einen kontrollierten Ball, der Gegner darf ihn übernehmen. Ein Pass aus dem Sprint beginnt mit einem kürzeren Kontakt. Die Uhr und der Gegner warten beim Anstoss höchstens 2,5 Sekunden auf den ersten Schritt.
+
 Für das Fest wählt man an der Tanzfläche zwischen einer neuen Probe und der Verbesserung eines Bestwerts. Die freigespielten Plätze des Clubs bleiben beim Figurenwechsel erhalten. Die Verfügbarkeit einer lokalen Aufnahme wird getrennt geprüft.
 
 Die Auswahl zeigt das laufende Quartier. Pfeiltasten oder Schaltflächen wechseln die sechs Rollen. Das Porträt lässt sich per Ziehen drehen und zur Ganzkörperansicht umschalten. Beim Einstieg wird die Vorschau freigegeben. Ein neues Spiel öffnet C00. Ein bestehender Spielstand setzt am gespeicherten Ziel fort.

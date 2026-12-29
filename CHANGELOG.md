@@ -1,5 +1,7 @@
 # Changelog
 
+- **0.5.0 · PR #21** – [Ballführung im 3 gegen 3](docs/FLUEGELSPIEL_050.md) mit Richtungswechsel, Sprintpass und Annahme am vorderen Fuss. Auch beim ersten Heimanstoss wartet der Gegner bis zum Anlaufen oder höchstens 2,5 Sekunden.
+
 - **0.5.0 · PR #21** – [Laubhilfe](docs/LAUBHILFE_050.md) für sechs Haushalte mit gerichteter Luft, sichtbarem Sammelplatz, Griffkontakt und gespeicherten Gruppen. Die Motortaste bleibt beim Verlassen der normalen Aktionsreichweite bedienbar.
 
 - **0.5.0 · PR #21** – [Wäschehilfe](docs/WAESCHE_050.md) in vier Kellern. Tücher einzeln aufhängen, bei Sonne oder Regen trocknen lassen und zurückbringen. Der Auftrag bleibt beim Figurenwechsel erhalten. Hilfe bei Nachbarn gibt einen Sympathiepunkt.
