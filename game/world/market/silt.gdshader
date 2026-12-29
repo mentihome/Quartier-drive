@@ -14,9 +14,11 @@ void vertex(){
 void fragment(){
 	// Project the band of splashes directly on the car's two lofts.
 	if(side<.42 || abs(p.x)>=1.92 || p.z<.5) discard;
-	float arch=max(0.,1.-abs(abs(p.x)-1.34)/.52);
-	float low=.37+.31*sqrt(arch);
-	float high=.84+.39*(1.-smoothstep(.25,1.11,p.x))*(1.-smoothstep(1.41,1.89,abs(p.x)));
+	float axle=p.x<0. ? -1.34 : 1.33;
+	float radial=(p.x-axle)/.432;
+	float arch=max(0.,1.-radial*radial);
+	float low=.37+.421*sqrt(arch);
+	float high=.89+.39*(1.-smoothstep(.25,1.11,p.x))*(1.-smoothstep(1.41,1.89,abs(p.x)));
 	vec2 uv=vec2((p.x+1.92)/.48,(p.y-low)/(high-low)*2.);
 	float speckle=texture(grit,p.xy*1.35).b;
 	float patch=texture(grit,p.xy*vec2(.8,.4)).r;

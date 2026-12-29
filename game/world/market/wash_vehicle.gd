@@ -1,6 +1,6 @@
 extends AnimatableBody3D
-## The first car from arrival.gd keeps its original meshes and wheelbase.
-## Its two shells are also the hit surface. No screen-space hit rectangles.
+## The first car from arrival.gd uses the estate panels and the original wheelbase.
+## Closed door skins, glazing and the body are the hit surfaces.
 const Kit=preload("res://world/summer/kit.gd")
 const Drive=preload("res://world/market/wash_drive.gd")
 const LANE:=Drive.LANE
@@ -8,7 +8,7 @@ const WHEEL:=.34
 var kit=Kit.new()
 var wheels:Array[Node3D]=[]
 var panels:Array[MeshInstance3D]=[]
-var faces:=PackedVector3Array()
+var surface:=TriangleMesh.new()
 var shade=preload("res://scripts/ground_shade.gd").new()
 var mud:=ShaderMaterial.new()
 var destination:Vector3
@@ -53,10 +53,14 @@ func hub(at:Vector3)->Node3D:
 	return wheel
 
 func finish(base):
+	var faces:=PackedVector3Array()
 	for node in kit.get_children():
 		if node is MeshInstance3D:
 			panels.append(node)
-			faces.append_array(node.mesh.get_faces())
+	for panel in panels:
+		faces.append_array(panel.mesh.get_faces())
+	# Build the spatial index once, in the same local space as the jet.
+	surface.create_from_faces(faces)
 	add_child(shade)
 	shade.prepare(5)
 	place(0.)
@@ -119,22 +123,17 @@ func advance(dt:float)->bool:
 func hit(screen:Vector2)->Vector3:
 	var origin:=to_local(world.camera.project_ray_origin(screen))
 	var direction:Vector3=global_basis.inverse()*world.camera.project_ray_normal(screen)
-	var best:=Vector3.INF
-	var range_squared:=INF
-	for i in range(0,faces.size(),3):
-		var result=Geometry3D.ray_intersects_triangle(origin,direction,faces[i],faces[i+1],faces[i+2])
-		if result!=null and origin.distance_squared_to(result)<range_squared:
-			best=result
-			range_squared=origin.distance_squared_to(result)
-	return best
+	return surface.intersect_ray(origin,direction).get("position",Vector3.INF)
 
 # Match silt.gdshader. Follow the wheel arches so even the lowest row
 # of mud can be reached above the tyre instead of through it.
 static func zone(p:Vector3)->int:
 	if not p.is_finite() or absf(p.x)>=1.92 or p.z<.5:return -1
-	var arch:=maxf(0.,1.-absf(absf(p.x)-1.34)/.52)
-	var bottom:=.37+.31*sqrt(arch)
-	var edge:=.84+.39*(1.-smoothstep(.25,1.11,p.x))*(1.-smoothstep(1.41,1.89,absf(p.x)))
+	var axle:=-1.34 if p.x<0. else 1.33
+	var radial:=(p.x-axle)/.432
+	var arch:=maxf(0.,1.-radial*radial)
+	var bottom:=.37+.421*sqrt(arch)
+	var edge:=.89+.39*(1.-smoothstep(.25,1.11,p.x))*(1.-smoothstep(1.41,1.89,absf(p.x)))
 	if p.y<bottom or p.y>edge:return -1
 	return floori((p.x+1.92)/.48)+(8 if p.y>=(bottom+edge)*.5 else 0)
 
