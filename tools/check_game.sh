@@ -127,6 +127,8 @@ grep -q 'MARKET FIRST PASS' "$logs/orchard-market.log"
 grep -q 'MARKET LAST PASS' "$logs/orchard-finish.log"
 grep -q 'SECOND GARDEN PASS' "$logs/orchard-second.log"
 grep -q 'ORCHARD RESTORE PASS' "$logs/orchard-restore.log"
+check_game estate --fixed-fps 30 -s tests/estate.gd --quit-after 120
+grep -q "ESTATE PASS" "$logs/estate.log"
 # A separate campaign profile for traffic and one for the interrupted wash.
 for phase in traffic first finish check second restore; do
     if [[ "$phase" == traffic || "$phase" == first ]]; then
