@@ -18,9 +18,12 @@ var stride_left:=.16
 var last_touch:=Vector3.INF
 var touch_wait:=0.
 var live:=false
+var sizzling:=false
+var output:=false
 
 func setup(w):
 	world=w
+	output=AudioServer.get_driver_name()!="Dummy"
 	for i in BUSES.size():set_level(i,100)
 	for cue in BANKS:
 		var bank:Array[AudioStreamWAV]=[]
@@ -73,17 +76,23 @@ func trigger(source:AudioStreamPlayer3D,cue:String,point:Vector3,db:float):
 	source.global_position=point
 	source.volume_db=db
 	source.pitch_scale=rng.randf_range(.94,1.06)
-	source.play()
+	# The dummy mixer cannot be heard and may outlive a fixed-step scene.
+	# Still resolve the real bus, stream, position and gain for headless checks.
+	if output:source.play()
 	played.emit(cue,point)
 
 func stop_world():
 	if live:
 		for child in get_children():child.stop()
 		world.ambience.stream_paused=true
+	sizzling=false
 	live=false
 	stride_left=.16
 	last_touch=Vector3.INF
 	touch_wait=0.
+
+func _exit_tree():
+	stop_world()
 
 func _process(dt:float):
 	if not world.life or world.quitting:return
@@ -101,7 +110,8 @@ func _process(dt:float):
 	touch_wait=maxf(0.,touch_wait-dt)
 	var outdoors:bool=life.zone=="outside" or life.football.active
 	if world.ambience.stream_paused==outdoors:world.ambience.stream_paused=not outdoors
-	var listener:Vector3=world.camera.global_position
+	var camera:=get_viewport().get_camera_3d()
+	var listener:Vector3=camera.global_position if camera else world.camera.global_position
 	for spot in sources:
 		var source:AudioStreamPlayer3D=spot.source
 		if not outdoors or (life.summer.dark() and spot.cue!="leaves"):
@@ -113,9 +123,11 @@ func _process(dt:float):
 			trigger(source,spot.cue,source.global_position,spot.db)
 			spot.wait=rng.randf_range(spot.low,spot.high)
 	var grill=life.activity.grill
-	if grill.running and (grill.FIRST in grill.phase or grill.SECOND in grill.phase):
-		if not kettle.playing:trigger(kettle,"sizzle",grill.table.global_position,0.)
-	elif kettle.playing:kettle.stop()
+	var cooking:bool=grill.running and (grill.FIRST in grill.phase or grill.SECOND in grill.phase)
+	if cooking!=sizzling:
+		sizzling=cooking
+		if cooking:trigger(kettle,"sizzle",grill.table.global_position,0.)
+		else:kettle.stop()
 
 func surface(position:Vector3)->String:
 	if world.life.football.active:return "grass"

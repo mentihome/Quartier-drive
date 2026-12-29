@@ -83,10 +83,12 @@ func run():
 	assert(grill.running and not mix.kettle.playing)
 	grill.press(0)
 	mix._process(.02)
-	assert(mix.kettle.playing and events.count("sizzle")==1)
+	mix._process(.02)
+	assert(mix.sizzling and events.count("sizzle")==1 and mix.kettle.stream==mix.samples.sizzle[0])
+	assert(mix.kettle.playing==mix.output)
 	game.activity.cancel()
 	mix._process(.02)
-	assert(not mix.kettle.playing)
+	assert(not mix.sizzling and not mix.kettle.playing)
 	w._open_menu()
 	for source in mix.get_children():assert(not source.playing)
 	assert(not mix.live and w.ambience.stream_paused)
@@ -95,6 +97,7 @@ func run():
 	await process_frame
 	assert(mix.live and not w.ambience.stream_paused)
 	print("QUARTER SOUND PASS · buses, legacy prefs, day/night, steps, 3v3, grill, resume ",events)
+	w.ambience.stop()
 	w.queue_free()
 	await process_frame
 	quit()
