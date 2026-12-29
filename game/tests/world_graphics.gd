@@ -48,7 +48,7 @@ func run():
 	for i in 4:
 		assert(Row.section_prefix(i,false)==["","","Tall",""][i])
 		assert(Row.section_prefix(i,true)==["Rear","Rear","Rear","Upper"][i])
-	var sections:={"EmmeRender":0,"EmmeTallPanel":0,"EmmeRearRender":0,"EmmeUpperMasonry":0}
+	var sections:={"EmmeRender":0,"EmmeTallPanel":0,"EmmeRearRender":0,"EmmeUpperMasonry":0,"EmmeBedRail":0,"EmmeBedPane":0,"GardenWire":0}
 	var skylights:=0
 	var pitched:=0
 	var rocks:=0
@@ -66,13 +66,16 @@ func run():
 		if sections.has(shape):
 			sections[shape]+=count
 			if shape.ends_with("Masonry"):
-				assert(batch[0].material_override==kit.tree_materials.masonry)
+				assert(batch[0].material_override==kit.material("lime"))
 		if shape in ["RockA","RockB","RockC"]: rocks+=count
 		if shape.ends_with("Canopy") and batch[0].material_override==kit.tree_materials.porch_glass: glazed+=count
 		if batch[0].material_override==kit.material("gravel_lane"): asphalt+=count
 	assert(pitched==7 and skylights==7 and asphalt>20 and rocks>60 and glazed==1)
 	assert(sections.EmmeRender==3 and sections.EmmeRearRender==3)
 	assert(sections.EmmeTallPanel==1 and sections.EmmeUpperMasonry==1)
+	assert(sections.EmmeBedRail==2 and sections.EmmeBedPane==2 and sections.GardenWire==6)
+	assert(kit.meshes.EmmeUpperGlass.get_aabb().end.y<6.03)
+	assert(kit.meshes.EmmeRearGlass.get_aabb().end.y>5.4)
 	assert(kit.meshes.EmmeGlass.get_aabb().end.y<5.6)
 	assert(kit.meshes.EmmeTallGlass.get_aabb().end.y<5.8)
 	assert(kit.meshes.EmmeTallTrim.get_aabb().end.y<6.3)

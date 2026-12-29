@@ -97,6 +97,9 @@ func build(w, k, lane_centers:Dictionary):
 		center/=outline.size()
 		if outline.size()==6 and row.sites.has(row.SITES.find(outline[1])): continue
 		if center.distance_to(Vector2(3.3,-77.1))<2.8: continue
+		if outline.size()>5 and valley_block(center):
+			terrace_roofs(outline,y+b.height)
+			continue
 		if outline.size()==4 and not w._gable_ridge(outline,y+b.height,b.height).is_empty(): continue
 		var edge:=Vector2.ZERO
 		for i in outline.size():
@@ -164,7 +167,24 @@ func group_surface(groups:Dictionary,node:MeshInstance3D,kind:String,tint:=Color
 		var pigment:=tint.srgb_to_linear()
 		if RenderingServer.get_current_rendering_method()=="gl_compatibility":
 			pigment=Color(pow(tint.r,1.26),pow(tint.g,1.26),pow(tint.b,1.26))
+		var flats:=positions.size()>36 and valley_block(Vector2(centre.x,centre.z))
+		# The non-indexed shell starts with top faces. Boundary vertices
+		# shared by the roof and walls can have smoothed normals.
+		var roof_end:=0
+		if flats:
+			var top:=node.get_aabb().end.y
+			while roof_end+2<positions.size():
+				if minf(positions[roof_end].y,minf(positions[roof_end+1].y,positions[roof_end+2].y))<top-.01: break
+				roof_end+=3
+		var low:=node.get_aabb().end.y-6.4
+		var facade:=Color("#dec68c") if centre.z>60 else Color("#edd497")
+		var cap:=Color("#46535b")
+		if RenderingServer.get_current_rendering_method()!="gl_compatibility":
+			facade=facade.srgb_to_linear()
+			cap=cap.srgb_to_linear()
 		for i in positions.size():
+			if flats:
+				pigment=cap if i<roof_end else facade.darkened(.21 if positions[i].y<low else .04)
 			surface.set_color(pigment)
 			surface.set_normal(node.transform.basis*normals[i])
 			surface.add_vertex(node.transform*positions[i])
@@ -344,3 +364,40 @@ func cladding(outline:PackedVector2Array,eave:float,index:int):
 		for j in count:
 			var start:=a.lerp(b,(j+.5)/count)
 			kit.bar(start,start-Vector3.UP*height,.116,tone.darkened(.18),"timber",69)
+
+# The irregular flat-roof group below the end garden. Fit the coping to
+# each surveyed segment and keep the solar racks inside the roof polygon.
+func valley_block(center:Vector2)->bool:
+	return center.x<1 and center.x> -134 and center.y>32 and center.y<126
+
+func terrace_roofs(points:PackedVector2Array,y:float):
+	var bounds:=Rect2(points[0],Vector2.ZERO)
+	for i in points.size():
+		var p:=points[i]
+		var q:=points[i-1]
+		bounds=bounds.expand(p)
+		var a:=Vector3(p.x,y+.11,p.y)
+		var b:=Vector3(q.x,y+.11,q.y)
+		kit.bar(a,b,.35,IRON,"lime",240)
+		if p.distance_to(q)<6.:continue
+		var columns:=mini(5,int(p.distance_to(q)/3.))
+		for j in columns:
+			var base:=a.lerp(b,float(j+1)/(columns+1))
+			for level in 2:
+				var sill:=base-Vector3.UP*(6.09-level*2.5)
+				var along:=(b-a).normalized()
+				kit.bar(sill-along*.67,sill+along*.67,.23,IRON,"lime",155)
+				for side in [-1,1]:
+					var edge:Vector3=sill+along*.53*side
+					kit.bar(edge,edge+Vector3.UP*1.28,.17,IRON,"lime",155)
+	for z in range(ceili(bounds.position.y+2.),floori(bounds.end.y-2.),4):
+		for x in range(ceili(bounds.position.x+3.),floori(bounds.end.x-3.),6):
+			var fits:=true
+			for offset in [Vector2(-2.9,1.6),Vector2(2.9,1.6),Vector2(-2.9,-1.6),Vector2(2.9,-1.6),Vector2.ZERO]:
+				if not Geometry2D.is_point_in_polygon(Vector2(x,z)+offset,points):fits=false
+			if not fits:continue
+			var frame:=Basis(Vector3.RIGHT,-.19)
+			for i in 3:
+				var pos:=Vector3(x+(i-1)*1.85,y+.46,z)
+				kit.piece(pos,Vector3(1.82,.12,2.55),Color("#283a4f"),"lime",frame,"box",220)
+				kit.piece(pos+Vector3(0,-.22,.65),Vector3(1.5,.63,.16),IRON,"lime",Basis.IDENTITY,"box",170)

@@ -33,11 +33,23 @@ func run():
 		["buehne",w._ground_point(-27,-5.5,1.56),w._ground_point(-31,1,1.55)],
 		["tor",w._ground_point(-49,1,1.6),w._ground_point(-45,-10,.91)],
 		["garage",Vector3(-17,4,-70),Vector3(-4,2,-79)]]
+	var hill:="hill" in OS.get_cmdline_user_args()
+	if hill:
+		poses=[
+			["wiese",Vector3(39,12.4,34),Vector3(-52,1,55)],
+			["holz",w._ground_point(24,17,2.0),Vector3(14,4,21)],
+			["weg",w._ground_point(19,9,1.7),w._ground_point(20,-6,1.35)],
+			["hang",Vector3(52,19,31),Vector3(0,3,6)],
+			["gartenweg",w._ground_point(21,5,1.8),Vector3(12,2,13)],
+			["giebel",w._ground_point(27,-4,3),Vector3(14,3,-4)],
+			["tal",Vector3(44,15,14),Vector3(-3,4,-16)]]
 	for level in [2,0]:
 		w.detail.weather.set_quality(level)
 		for pose in poses:
+			if "wiese" in OS.get_cmdline_user_args() and pose[0]!="wiese":continue
 			if "pc-study" in OS.get_cmdline_user_args() and (level==0 or pose[0] not in ["haus","glace","sitz","garten"]):continue
-			if level==0 and pose[0] not in ["glace","garten","haus","sitz"]:continue
+			if hill and level==0 and pose[0] not in ["holz","weg"]:continue
+			if not hill and level==0 and pose[0] not in ["glace","garten","haus","sitz"]:continue
 			summer.state.minutes=1140
 			summer.seconds=0
 			w.detail.weather.update_sky(1140,summer.state.day)

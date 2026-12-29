@@ -19,7 +19,7 @@ const PARTS := {
 	"Skylight":["reflective","#374d60",115],
 	"Chimney":["lime","#dfd0b5",250],
 	"Cap":["lime","#414648",110],
-	"Masonry":["masonry","#d2c5b2",450],
+	"Masonry":["lime","#f4f2eb",450],
 	"Canopy":["lime","#596266",105],
 	"Stone":["gravel","#afa696",260],
 	"Render":["lime","#f6ead9",450],
@@ -132,6 +132,8 @@ func setup(world,kit):
 		for v in b.points: bounds=bounds.expand(Vector2(v[0],v[1]))
 		rear_sites[info.index]=bounds
 		place(kit,info.index,Vector3(a.x,info.floor_y,a.y),info.basis,info.size,true)
+	if rear_sites.size()==4:
+		preload("res://world/homes/hillside.gd").new().build(world,kit)
 
 # The violet terrace crosses a rising terrain triangle. Keep boards just above
 # the original collision plane. Only the deck gets a vertical shear.
@@ -178,6 +180,9 @@ func place(kit,index:int,anchor:Vector3,basis:Basis,size:Vector3,rear:bool):
 			if rear:
 				at+=basis*(size*Vector3(.79,0,1.66))
 				scale.x*=.85
+		if prefix=="Upper":
+			if part in ["Slats","Frame","Zinc","Flash","Door"]: color=Color("#535863")
+			if roof: color=Color("#505459")
 		if part=="Cedar" and (raised or index==3): finish="fir"
 		if prefix=="Tall" and part=="Glass": finish="glass_porch"
 		if not rear and index==3:

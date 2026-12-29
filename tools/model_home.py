@@ -60,10 +60,19 @@ def wall(start, end, windows, door=False, raised=False):
         low, high = (0, 3.18 if raised else 3.65) if not level else (3.18, 6.03)
         skin = 'Cedar' if level else ('Masonry' if raised else 'Render')
         cursor = 0
-        for center, span in windows:
+        uphill = start == (10.76,1.66)
+        openings = windows
+        if uphill:
+            openings = [(3.28,1.72)] if not raised or level else [(3.47,1.94)]
+        for center, span in openings:
             entry = door and center == 2.1 and not level
             bottom = .04 if entry or (door and not level and center==8.2) else low+.88
+            if not level and not entry and start in [(1.58,1.66),(10.76,12.06),(3.7,10.91)]:
+                bottom = 1.33
+            if uphill:
+                bottom = low + (1.38 if level else 1.84)
             top = low+2.43
+            if uphill and not level: top = 2.82
             left, right = center-span/2, center+span/2
             # Real openings. The solid returns and deep sills shadow the glazing.
             for l, r, lo, hi in [(cursor,left,low,high),(left,right,low,bottom),(left,right,top,high)]:
@@ -89,14 +98,14 @@ def wall(start, end, windows, door=False, raised=False):
             if span>1.8:
                 for sign in (-1,1):
                     panel('Frame',center+sign*span*.25,mid,.055,height,.09,-.06)
-            if level and span<1.8:
+            if raised and (level or uphill):
+                # Roller blinds sit inside the reveals, with alternating drops.
+                drop = height*.94 if uphill or center<3 else height*.42
+                for i in range(int(drop/.072)):
+                    panel('Slats',center,top-.06-i*.072,span-.06,.061,.046,.026)
                 for side in (-1,1):
-                    sx = center+side*(span/2+.23)
-                    panel('Door',sx,mid,.42,height+.055,.064,.067)
-                    for i in range(16):
-                        panel('Slats',sx,bottom+.13+i*.085,.337,.049,.039,.111)
-                    for s in (-1,1):
-                        panel('Zinc',sx,mid+s*.58,.37,.036,.05,.144)
+                    panel('Zinc',center+side*(span/2-.02),mid,.041,height,.062,.026)
+                panel('Zinc',center,top-.02,span,.085,.102,.039)
         panel(skin,(cursor+width)/2,(high+low)/2,width-cursor,high-low,.23,-.115)
     if raised: panel('Zinc',width/2,3.18,width+.04,.058,.21,.008)
 
@@ -130,21 +139,33 @@ def section(prefix, rear, raised):
     def end_point(t,h,offset=0):
         return Vector((x+normal*offset,y+ridge+t,H+h))
     skin='Cedar' if raised else 'Render'
-    for side in (-1,1):
-        outer=end_point(side*ridge,0)
-        edge=end_point(side*.56,0)
-        shoulder=end_point(side*.56,(ridge-.56)*slope)
-        sweep(skin,[outer,edge,shoulder],X*(-normal*.13))
-    sweep(skin,[end_point(-.56,1.88),end_point(.56,1.88),
-                end_point(.56,(ridge-.56)*slope),end_point(0,ridge*slope),
-                end_point(-.56,(ridge-.56)*slope)],X*(-normal*.13))
-    board(skin,end_point(0,.23,-.065),X*.13,Y*1.12,Z*.46)
-    board('Glass',end_point(0,1.17,-.09),X*.03,Y*1.12,Z*1.42)
-    for i in (-1,0,1):
-        board('Frame',end_point(i*.53,1.17,-.03),X*.15,Y*.071,Z*1.45)
-    for h in (.46,1.88):
-        board('Frame',end_point(0,h,-.03),X*.15,Y*1.19,Z*.085)
-    board('Stone',end_point(0,.411,.03),X*.29,Y*1.29,Z*.061)
+    if raised:
+        sweep(skin,[end_point(-ridge,0),end_point(ridge,0),end_point(0,ridge*slope)],-X*.13)
+        for side in (-1,1):
+            edge = Vector((10.57, y+ridge+side*(ridge+.813),H-.44))
+            elbow = edge-Y*side*.68-Z*.39
+            foot = Vector((elbow.x,elbow.y,.04))
+            pipe(edge+Z*.35,edge,.064)
+            pipe(edge,elbow,.064)
+            pipe(elbow,foot,.064)
+            for h in (1.78,3.09,4.83):
+                pipe(foot+Z*h,foot+Z*(h+.055),.077)
+    else:
+        for side in (-1,1):
+            outer=end_point(side*ridge,0)
+            edge=end_point(side*.56,0)
+            shoulder=end_point(side*.56,(ridge-.56)*slope)
+            sweep(skin,[outer,edge,shoulder],X*(-normal*.13))
+        sweep(skin,[end_point(-.56,1.88),end_point(.56,1.88),
+                    end_point(.56,(ridge-.56)*slope),end_point(0,ridge*slope),
+                    end_point(-.56,(ridge-.56)*slope)],X*(-normal*.13))
+        board(skin,end_point(0,.23,-.065),X*.13,Y*1.12,Z*.46)
+        board('Glass',end_point(0,1.17,-.09),X*.03,Y*1.12,Z*1.42)
+        for i in (-1,0,1):
+            board('Frame',end_point(i*.53,1.17,-.03),X*.15,Y*.071,Z*1.45)
+        for h in (.46,1.88):
+            board('Frame',end_point(0,h,-.03),X*.15,Y*1.19,Z*.085)
+        board('Stone',end_point(0,.411,.03),X*.29,Y*1.29,Z*.061)
     # Close the party wall where the eaves step.
     party=0 if rear else W
     sweep(skin,[Vector((party,y,H)),Vector((party,y+D,H)),Vector((party,y+ridge,H+ridge*slope))],X*(normal*.12))
@@ -367,6 +388,29 @@ def export_parts(prefix):
             bevel.width=.007
             bevel.segments=1
 
+def cold_frame():
+    """Twin-lid garden frame. Separate panes for the mobile glass pass."""
+    parts.clear()
+    for sign in (-1,1):
+        for height in (.06,.64):
+            board("Rail", Y*(sign*.61)+Z*height,X*2.12,Y*.044,Z*.044)
+            board("Rail", X*(sign*1.04)+Z*height,X*.046,Y*1.22,Z*.044)
+        for x in (-1.04,-.52,0,.52,1.04):
+            point=X*x+Y*(sign*.61)
+            board("Rail",point+Z*.32,X*.032,Y*.035,Z*.68)
+            board("Rail",X*x+Y*(sign*.305)+Z*.806,X*.034,Y*.61-Z*(sign*.332),Z*.027)
+        board("Pane",Y*(sign*.61)+Z*.35,X*2.07,Y*.009,Z*.56)
+        board("Pane",Y*(sign*.305)+Z*.806,X*2.07,Y*.61-Z*(sign*.332),Z*.009)
+        board("Pane",X*(sign*1.04)+Z*.35,X*.009,Y*1.21,Z*.56)
+        edge=X*(sign*1.04)+Z*.64
+        sweep("Pane",[edge-Y*.61,edge+Y*.61,edge+Z*.332],X*.009)
+        for x in (-.52,.52):
+            pipe(X*(x-.091)+Y*(sign*.568)+Z*.713,X*(x+.091)+Y*(sign*.568)+Z*.713,.014,"Rail")
+    board("Rail",Z*.973,X*2.16,Y*.047,Z*.041)
+    export_parts("Bed")
+
+
+cold_frame()
 section('',False,False)
 extension()
 section('Rear',True,False)

@@ -6,7 +6,7 @@ uniform sampler2D relief : repeat_enable, filter_linear_mipmap_anisotropic;
 varying vec3 local;
 varying vec3 face;
 void vertex(){
-	local=VERTEX;
+	local=(MODEL_MATRIX*vec4(VERTEX,1.)).xyz;
 	face=NORMAL;
 }
 void fragment(){
@@ -27,6 +27,7 @@ void fragment(){
 	vec4 detail=texture(relief,uv);
 	vec3 limestone=mix(OUTPUT_IS_SRGB?vec3(.67,.64,.59):vec3(.41,.37,.31),stone.rgb,.48);
 	ALBEDO=mix(limestone*(.87+.22*seed),vec3(OUTPUT_IS_SRGB?.34:.09),mortar);
+	ALBEDO*=mix(vec3(.43,.48,.38),vec3(.22,.32,.11),smoothstep(.32,.68,stone.g));
 	ROUGHNESS=mix(max(.62,detail.a),.93,mortar);
 	vec2 bevel=edge.x<edge.y?vec2(sign(delta.x),0.):vec2(0.,sign(delta.y));
 	vec2 bump=(detail.xy-.5)*.47+bevel*near*(1.-smoothstep(.006,.016,distance_m))*.33;
