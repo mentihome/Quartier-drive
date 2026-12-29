@@ -225,14 +225,14 @@ func target() -> Vector3:
 			return it.node.position
 	return destination(key)
 
-func book(id:String,amount:int,account:int) -> bool:
+func book(id:String,amount:int,account:int,label:="") -> bool:
 	if state.rewarded.has(id): return false
 	var balance:int=state.club if account<0 else state.wallet[account]
 	if balance+amount<0: return false
 	if account<0: state.club=balance+amount
 	else: state.wallet[account]=balance+amount
 	state.rewarded[id]=true
-	state.ledger.append("%s  %+d QF · %s"%[id,amount,"FC" if account<0 else w.profiles[account].name])
+	state.ledger.append("%s  %+d QF · %s"%[id if label.is_empty() else label,amount,"FC" if account<0 else w.profiles[account].name])
 	return true
 
 func event(action:String,value:Variant=null,fixture:Dictionary={},score:=Vector2i.ZERO) -> void:
@@ -280,11 +280,7 @@ func event(action:String,value:Variant=null,fixture:Dictionary={},score:=Vector2
 		Case.council(self,value)
 	if action=="clue": practice("Spurensuche")
 	if action=="find": state.rival=0 if value=="Versöhnen" else 1
-	state.choices[a[0]+"-"+action]=value
-	state.step+=1
-	if current()[0]!=a[0] and book(a[0],5,-1):
-		g.reputation+=10
-		g.notify(a[0]+" geschafft · +10 Ruf · +5 QF Clubkasse")
+	record_step(a,action,value)
 	refresh()
 	g.save_progress()
 	if action=="goals": film.play("C03")
@@ -292,6 +288,36 @@ func event(action:String,value:Variant=null,fixture:Dictionary={},score:=Vector2
 	if action=="find": film.play("C06")
 	if a[0]=="M17":film.play("C09")
 	if action=="lights":film.play("C10")
+
+func record_step(a:Array,action:String,value:Variant):
+	state.choices[a[0]+"-"+action]=value
+	state.step+=1
+	if current()[0]!=a[0] and book(a[0],5,-1):
+		g.reputation+=10
+		g.notify(a[0]+" geschafft · +10 Ruf · +5 QF Clubkasse")
+
+# The festival provides this portion. Use the same practice, reputation
+# and mission receipt as the house activity, in a single recoverable write.
+func festival_portion()->bool:
+	var a:=current()
+	if not g.ice or not g.ice.festival() or not g.ice.guest.ready_to_serve():return false
+	if dark() or a[0]!="M16" or a[1]!="game" or a[2]!="gelato" or state.rewarded.has("M16"):return false
+	var prior:=state
+	var skills:Dictionary=g.skills
+	var reputation:int=g.reputation
+	state=state.duplicate(true)
+	g.skills=skills.duplicate()
+	g.skills["gelato"]=int(skills.get("gelato",0))+1
+	g.reputation+=3
+	practice("gelato")
+	record_step(a,"game","gelato")
+	if not g.save_progress():
+		state=prior
+		g.skills=skills
+		g.reputation=reputation
+		return false
+	refresh()
+	return true
 
 func practice(key:String) -> void:
 	var id:String=str(w.selected)
@@ -382,7 +408,12 @@ func tick(dt:float) -> void:
 	seconds+=dt
 	if seconds>=6:
 		seconds=0
-		state.minutes=mini(1199,int(state.minutes)+1) if not dark() else mini(1439,int(state.minutes)+1)
+		var limit:=1439 if dark() else 1199
+		if state.minutes<limit:
+			state.minutes+=1
+		elif g.linen:
+			g.linen.Order.capped_minute(state)
+			g.linen.drawn=-1
 	if old_dark!=int(dark()): refresh()
 
 func clock_text() -> String:
@@ -466,6 +497,9 @@ func interact(id:String) -> bool:
 		return true
 	if Case.interact(self,id):return true
 	var a:=current()
+	if id=="gelato" and g.ice and g.ice.festival():
+		g.notify("Lege zuerst den Gegenstand ab." if g.held>=0 else "M16 · Zum rosa Ring und die gewünschte Sorte wählen. Das Fest spendiert die Glace.")
+		return true
 	if id=="wash" and a[1]=="game" and a[2]==id:
 		g._open_dialog("Die Wäscheleine","Ein dreieckiges Stück Stoff flattert zwischen zwei Tüchern. Was passt zum Pfeil am Sockel?",[
 			["Blauen Festwimpel abnehmen",func(): g.close_dialog(); skill("wash")],
@@ -504,24 +538,54 @@ func owns_shoes()->bool:
 func wears_shoes()->bool:
 	return owns_shoes() and state.choices.get("shoes-%d"%w.selected)==true
 
+# book() records a unique receipt only after a successful debit. Keep its
+# undo local to the synchronous write, before another activity can book.
+func undo_debit(receipt:String,buyer:int,before:Variant):
+	state.wallet[buyer]=before
+	state.rewarded.erase(receipt)
+	state.ledger.pop_back()
+
 func buy_shoes(buyer:int):
 	g.close_dialog()
-	if buyer!=w.selected or not book("Laufschuhe-%d"%buyer,-45,buyer):
+	if buyer!=w.selected:return
+	var receipt:="Laufschuhe-%d"%buyer
+	var balance=state.wallet[buyer]
+	if not book(receipt,-45,buyer):
 		g.notify("Kein Kauf · Guthaben und Inventar prüfen.")
 		return
-	state.choices["shoes-%d"%buyer]=true
-	g.save_progress()
+	if not store_shoes(buyer,true):
+		undo_debit(receipt,buyer,balance)
+		return
 	g.notify("Laufschuhe angezogen · Sprint mit Umschalt oder Sprint")
+
+func store_shoes(buyer:int,wear:bool)->bool:
+	var key:="shoes-%d"%buyer
+	var previous=state.choices.get(key)
+	state.choices[key]=wear
+	if g.save_progress():return true
+	if previous==null:state.choices.erase(key)
+	else:state.choices[key]=previous
+	return false
 
 func change_shoes(buyer:int):
 	if buyer!=w.selected or not owns_shoes():return
-	state.choices["shoes-%d"%buyer]=not wears_shoes()
-	g.save_progress()
+	if not store_shoes(buyer,not wears_shoes()):
+		g.close_dialog()
+		return
 	inventory()
 
 func inventory():
 	var list:Array=[]
 	var body:="In der Hand · "+(str(g.items[g.held].name) if g.held>=0 else "nichts")
+	if g.orchard:
+		if g.orchard.carrying():body="In der Hand · Apfelkorb"
+		body+="\n"+g.orchard.inventory()
+	if g.ice:body+="\n"+g.ice.inventory()
+	if g.wash:body+="\n"+g.wash.inventory()
+	if g.linen:body+="\n"+g.linen.inventory()
+	if g.care and g.care.Job.active(g):
+		body+="\n"+g.care.inventory()
+	if g.leaves and not g.leaves.inventory().is_empty():body+="\n"+g.leaves.inventory()
 	if state.owned>=0:
 		var pos:Vector3=g.items[grill_index].node.position
 		body+="\nGrillschale · %s · %d m entfernt"%[w.profiles[int(state.owned)].name,roundi(g._distance(pos))]
@@ -534,14 +598,28 @@ func inventory():
 
 func purchase() -> void:
 	g.close_dialog()
-	if g.held>=0 or state.owned>=0 or not book("Grillschale",-80,w.selected):
+	var buyer:int=w.selected
+	var balance=state.wallet[buyer]
+	if g.held>=0 or g.basket_busy() or state.owned>=0 or not book("Grillschale",-80,buyer):
 		g.notify("Kauf nicht möglich · Hände oder Guthaben prüfen.")
 		return
-	state.owned=w.selected
-	g.items[grill_index].zone=g.zone
-	g.pick(grill_index)
+	# The bowl is a shop item and never a pick objective. Persist the new
+	# owner, zone and hands together before changing the visible model.
+	var bowl:Dictionary=g.items[grill_index]
+	var previous:String=bowl.zone
+	var owner=state.owned
+	state.owned=buyer
+	bowl.zone=g.zone
+	g.held=grill_index
+	if not g.save_progress():
+		undo_debit("Grillschale",buyer,balance)
+		g.held=-1
+		bowl.zone=previous
+		state.owned=owner
+		return
+	bowl.node.get_child(1).hide()
 	g._refresh_visibility()
-	g.save_progress()
+	g.notify(str(bowl.name)+" aufgenommen.")
 
 func report() -> void:
 	if state.night!="hint": return

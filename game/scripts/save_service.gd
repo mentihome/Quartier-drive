@@ -22,7 +22,7 @@ static func scripted()->bool:
 
 const PATH = "user://summer_v2.json"
 const LEGACY = "neighbors_story_v1.json"
-const ITEMS = ["crate","basket","decor","tool","snack","ball","kit","pot","bowl"]
+const ITEMS = ["crate","basket","decor","tool","snack","ball","kit","pot","bowl","linen"]
 
 static func _number(x:Variant) -> bool:
 	return (x is int or x is float) and is_finite(x)
@@ -119,6 +119,64 @@ static func _position(d:Variant, length:int, carried:bool=false) -> bool:
 	if d[0]=="outside": return abs(d[1])<=250 and abs(d[3])<=250 and abs(d[2])<150
 	return abs(d[1]+90)<=5 and abs(d[3])<=6 and abs(d[2]-180)<=5
 
+const Linen=preload("res://scripts/linen_order.gd")
+const Wash=preload("res://scripts/wash_order.gd")
+const Ice=preload("res://scripts/ice_till.gd")
+const Leaves=preload("res://scripts/leaf_orders.gd")
+const Care=preload("res://scripts/reel_care.gd")
+const Trade=preload("res://scripts/orchard_orders.gd")
+
+static func _orchard(v:Dictionary)->bool:
+	var s:Dictionary=v.summer
+	var data=s.get("orchard",{})
+	if not data is Dictionary or data.size()>Trade.PLOTS.size():return false
+	var hands:=false
+	var table:=false
+	var payments:=0
+	for id in data:
+		if not id is String or id not in Trade.PLOTS:return false
+		var plot=data[id]
+		if not plot is Dictionary or plot.size()!=5:return false
+		if not _integer(plot.get("count"),0,Trade.LOAD) or not _integer(plot.get("served"),0,Trade.ORDERS.size()):return false
+		if not _integer(plot.get("batch")) or not plot.get("picked") is Dictionary:return false
+		if plot.picked.size()>18 or plot.picked.size()<plot.count:return false
+		for i in plot.picked:
+			if not i is String or not i.is_valid_int() or str(int(i))!=i or int(i)<0 or int(i)>17:return false
+			if not _integer(plot.picked[i],1,int(s.day)):return false
+		match plot.get("place"):
+			"hands":
+				if hands or v.held!=-1 or v.location[0]!="outside" or Trade.garden_for(int(v.selected))!=id:return false
+				if not ((plot.count==Trade.LOAD and plot.served==0) or (plot.count==0 and plot.served==Trade.ORDERS.size())):return false
+				hands=true
+			"table":
+				if table or plot.batch<1:return false
+				var expected:=Trade.LOAD
+				for i in int(plot.served):expected-=Trade.ORDERS[i]
+				if plot.count!=expected:return false
+				table=true
+			"home":
+				if plot.served!=0:return false
+			_:return false
+		# A home or carried basket may only refer to a finished batch.
+		if plot.place=="hands" and plot.count==0 and plot.batch<1:return false
+		if plot.batch>0:
+			var sold:int=plot.served if plot.place=="table" else Trade.ORDERS.size()
+			payments+=(int(plot.batch)-1)*Trade.ORDERS.size()+sold
+	# Bound work by the receipts actually saved, never by a claimed batch number.
+	var recorded:=0
+	for key in s.rewarded:
+		if not key is String or not key.begins_with("apple/"):continue
+		var tokens=key.split("/")
+		if tokens.size()!=4 or not data.has(tokens[1]) or not s.rewarded[key]:return false
+		var plot:Dictionary=data[tokens[1]]
+		var batch:=int(tokens[2])
+		var customer:=int(tokens[3])
+		if batch<1 or batch>plot.batch or customer<1 or customer>Trade.ORDERS.size():return false
+		if key!=Trade.receipt(tokens[1],{"batch":batch,"served":customer-1}):return false
+		if batch==plot.batch and plot.place=="table" and customer>plot.served:return false
+		recorded+=1
+	return recorded==payments
+
 static func valid(v:Dictionary) -> bool:
 	if v.has("ground_revision") and not _integer(v.ground_revision,1,1): return false
 	if not _integer(v.get("version"),2,2) or not _errands(v): return false
@@ -127,14 +185,27 @@ static func valid(v:Dictionary) -> bool:
 	if not v.get("summer") is Dictionary or not _summer(v.summer): return false
 	if not _integer(v.get("selected"),0,5) or not _integer(v.get("held"),-1,ITEMS.size()-1): return false
 	if not _position(v.get("location"),4) or not v.get("objects") is Dictionary: return false
+	if not Leaves.valid(v.summer) or not Linen.valid(v):return false
+	if v.has("cellar"):
+		if not v.cellar is bool or not v.cellar or not v.location[0] in ["room0","room1","room2","room3"]:return false
+		if int(v.held) not in [-1,Linen.SLOT]:return false
+	if not Ice.valid(v.summer) or not Wash.valid(v.summer):return false
+	if not _orchard(v) or not Care.valid(v.summer.get("care",{}),int(v.summer.day)):return false
 	for i in ITEMS.size():
 		var id:String=ITEMS[i]
 		var d:Variant=v.objects.get(id)
+		if id=="linen" and not v.objects.has(id) and not v.summer.get("laundry",{}).has("load"):continue
 		if id=="bowl" and v.summer.owned==-1:
 			if i==v.held or not d is Array or d.size()!=6 or d[0]!="stock": return false
 			for n in d.slice(1):
 				if not _number(n): return false
 		elif not _position(d,6,i==v.held): return false
+		if id=="linen" and v.summer.get("laundry",{}).has("load"):
+			var row:Dictionary=v.summer.laundry.load
+			if d[5]!=0:return false
+			if row.place=="line":
+				if d[0]!="outside" or absf(d[1]+.96)>.01 or absf(d[3]+12.47)>.01:return false
+			elif d[0]!="room"+str(int(row.home)):return false
 	if v.held>=0:
 		var id:String=ITEMS[int(v.held)]
 		if id in v.side_done or (v.held<3 and v.mission>v.held+1): return false

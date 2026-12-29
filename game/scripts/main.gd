@@ -421,6 +421,8 @@ func _make_hud() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not playing:
 		return
+	if life and life.blowing() and event is InputEventKey and event.keycode==KEY_E and event.echo:return
+	if life and life.washing() and life.wash.spray_input(event):return
 	if life and life.activity.grill.running:
 		if event is InputEventKey and event.pressed and not event.echo:
 			var lane:int=life.activity.grill.KEYS.find(event.keycode)
@@ -511,7 +513,11 @@ func _physics_process(delta: float) -> void:
 	var run_speed:=5.5 if (Input.is_physical_key_pressed(KEY_SHIFT) and not Saves.scripted()) or (life and life.sprint) else 3.5
 	if run_speed>3.5 and life and life.zone=="outside" and life.summer.wears_shoes():run_speed=6.1
 	var picking:bool=playing and life and life.crate_approach.busy()
-	if picking:
+	var pinning:bool=playing and life and life.linen and life.linen.moving>=0
+	if pinning:
+		local=life.linen.step(delta)
+		run_speed=1.
+	elif picking:
 		local=life.crate_approach.velocity(life,delta)
 		run_speed=1.
 	elif life and life.football.squad and life.football.squad.approach_left>0.:
@@ -529,6 +535,11 @@ func _physics_process(delta: float) -> void:
 	if roaming:
 		planar=stride(Vector2(player.velocity.x,player.velocity.z),planar,delta)
 		planar=life.summer.approach_speaker(planar,delta)
+		if life.washing():planar=Vector2.ZERO
+		if life.blowing():planar=life.leaves.drive(Vector2(local.x,local.z),delta)
+		if life.mowing():planar=life.care.drive(Vector2(local.x,local.z),delta)
+		if life.vending():
+			planar=life.ice.drive(direction,delta) if life.ice.rolling else Vector2.ZERO
 	player.velocity.x=planar.x
 	player.velocity.z=planar.y
 	if not player.is_on_floor():
@@ -541,11 +552,14 @@ func _physics_process(delta: float) -> void:
 		# Measure the displacement after sliding. A wall must not play a run cycle.
 		var travelled:=player.get_position_delta()
 		speed=Vector2(travelled.x,travelled.z).length()/delta
-		if speed>.10 and not planar.is_zero_approx():
+		if speed>.10 and not planar.is_zero_approx() and not life.vending() and not life.blowing():
 			avatar.rotation.y=rotate_toward(avatar.rotation.y,atan2(-planar.x,-planar.y),delta*14.)
-	elif speed>.1 and not picking:
+	elif speed>.1 and not picking and not pinning:
 		avatar.rotation.y=lerp_angle(avatar.rotation.y,atan2(-local.x,-local.z),minf(delta*12,1))
+	if life and life.mowing() and roaming:life.care.move_tool(delta)
+	if roaming and life.vending():life.ice.follow(delta)
 	avatar.animate(delta,speed)
+	if roaming and life.blowing():life.leaves.move_tool(delta)
 	_advance_residents(delta)
 	if action_timer>0:
 		avatar.gesture(action_timer)
@@ -554,6 +568,7 @@ func _physics_process(delta: float) -> void:
 			action_label.text=""
 	if life: life.tick(delta)
 	_update_camera(delta)
+	if playing and life and life.wash:life.wash.camera(delta)
 	if playing and life:life._size_world_labels()
 
 func _advance_residents(delta: float) -> void:
@@ -577,6 +592,9 @@ func _advance_residents(delta: float) -> void:
 		n.phase = t
 		var radius:float=n.get("radius",1.3) if n.base==n.home else 1.3
 		var p:Vector2=n.base+Vector2(sin(t),cos(t))*radius
+		if life and life.ice and life.ice.road.progress>0. and not life.ice.road.stopped:
+			var chassis:Vector3=life.ice.road.station.pos
+			p=life.ice.road.Route.pass_by(p,Vector2(chassis.x,chassis.z))
 		n.node.position=_ground_point(p.x,p.y,.76*n.node.scale.y)
 		var facing:=atan2(-cos(t),sin(t))
 		if n.node.returning_from_talk:
@@ -590,6 +608,11 @@ func _advance_residents(delta: float) -> void:
 var _boom:=SphereShape3D.new()
 var _camera_sweep:=PhysicsShapeQueryParameters3D.new()
 var _arm_length:=0.0
+var _line_focus:=0.
+var _yard_focus:=0.
+var _leaf_focus:=0.
+var _cart_focus:=0.
+var _counter_focus:=0.
 
 func _update_camera(delta: float) -> void:
 	if life and life.activity.grill.running:return
@@ -618,10 +641,61 @@ func _update_camera(delta: float) -> void:
 	var speed:=Vector2(player.velocity.x,player.velocity.z).length()
 	var fov:=58.0+smoothstep(3.5,5.5,speed)*4.0 if outside else 70.0
 	camera.fov=lerpf(camera.fov,fov,1.-exp(-delta*7.))
-	var orbit:=Vector3.BACK.rotated(Vector3.RIGHT,pitch)*distance
+	var tending:bool=outside and life.care and life.care.near_handle()
+	_yard_focus=move_toward(_yard_focus,1. if tending else 0.,delta*2.6)
+	var angle:=pitch
+	if _yard_focus>0. and outside and life.care:
+		# Frame the hands and the grass in front of the player. Keep normal
+		# orbit input and the same wall, near-plane and foliage probes.
+		var focus:Vector3=life.care.machine.global_position
+		var garden_centre:=target.lerp(focus,.53)
+		target=target.lerp(garden_centre,_yard_focus)
+		angle=lerpf(pitch,clampf(pitch-.50,-1.28,-.54),_yard_focus)
+		distance=lerpf(distance,3.1,_yard_focus)
+	var aiming:bool=outside and life.leaves and (life.blowing() or life.leaves.survey>0.)
+	_leaf_focus=move_toward(_leaf_focus,float(aiming),delta*2.6)
+	if outside and _leaf_focus>0.:
+		target+=Vector3(.15,-.62,-1.15).rotated(Vector3.UP,heading)*_leaf_focus
+		angle=lerpf(angle,clampf(pitch-.62,-1.21,-.61),_leaf_focus)
+		distance=lerpf(distance,3.12,_leaf_focus)
+	var pushing:bool=outside and life.ice and life.ice.rolling
+	var serving:bool=outside and life.ice and life.ice.in_line()
+	_cart_focus=move_toward(_cart_focus,float(pushing),delta*1.9)
+	_counter_focus=move_toward(_counter_focus,float(serving),delta*1.9)
+	var yaw:=heading
+	if outside and life.ice:
+		if _cart_focus>0.:
+			var axis:Vector2=life.ice.road.tangent
+			target+=Vector3(axis.x,-.13,axis.y)*(.89*_cart_focus)
+			yaw-=.68*_cart_focus
+			distance+=.35*_cart_focus
+			angle=lerpf(angle,clampf(pitch-.1,-.7,-.12),_cart_focus)
+		if _counter_focus>0.:
+			target=target.lerp(life.ice.counter_view(),_counter_focus)
+			yaw=lerp_angle(yaw,1.93,_counter_focus)
+			angle=lerpf(angle,-.17,_counter_focus)
+			distance=lerpf(distance,1.92,_counter_focus)
+	var by_line:bool=outside and life.linen and life.linen.framing()
+	_line_focus=move_toward(_line_focus,float(by_line),delta*2.25)
+	if outside and _line_focus>0.:
+		# Offset the view so both palms and the cloth stay visible. Leave
+		# the user's look direction and the collision sweep in control.
+		yaw+=.87*_line_focus
+		target.y-=.035*_line_focus
+		angle=lerpf(angle,clampf(pitch+.12,-.65,.06),_line_focus)
+		distance=lerpf(distance,2.15,_line_focus)
+	var lower:bool=life and life.cellar
+	if lower:
+		target.y-=.33
+		distance=2.65
+		angle=clampf(angle-.08,-.37,.23)
+		yaw+=.36
+	var orbit:=Vector3.BACK.rotated(Vector3.RIGHT,angle)*distance
 	orbit.y+=1.5 if arena else .15
-	orbit.x=.52 if outside else 0.
-	orbit=orbit.rotated(Vector3.UP,heading)
+	orbit.x=lerpf(.52,.61,_yard_focus) if outside else 0.
+	orbit.x*=1.-maxf(_cart_focus,_counter_focus)
+	if lower:orbit.x=.44
+	orbit=orbit.rotated(Vector3.UP,yaw)
 	# Sweep a sphere around the near plane. Retract immediately, ease out after a wall.
 	_camera_sweep.transform=Transform3D(Basis.IDENTITY,target)
 	_camera_sweep.motion=orbit
@@ -629,10 +703,12 @@ func _update_camera(delta: float) -> void:
 	var safe:=orbit.length()
 	if fractions.size()==2 and fractions[0]<1.:
 		safe=maxf(.04,safe*fractions[0]-.04)
+	if outside and life.orchard:
+		safe=detail.market.camera_reach(target,orbit,safe)
 	if _arm_length==0. or safe<_arm_length: _arm_length=safe
 	else: _arm_length=lerpf(_arm_length,safe,1.-exp(-delta*8.))
 	camera.global_position=target+orbit.normalized()*_arm_length
-	var shoulder:=Vector3.RIGHT.rotated(Vector3.UP,heading)
+	var shoulder:=Vector3.RIGHT.rotated(Vector3.UP,yaw)
 	var aim:=target+shoulder*orbit.dot(shoulder)*(_arm_length/orbit.length())
 	camera.look_at(aim)
 
@@ -797,7 +873,7 @@ func _make_menu() -> void:
 	_select(0)
 
 func _select(step:int) -> void:
-	if life and life.held>=0 and step!=0:
+	if life and (life.held>=0 or life.basket_busy()) and step!=0:
 		task_label.text="Vor dem Wechsel zuerst ablegen."
 		return
 	selected=posmod(selected+step,profiles.size())
@@ -829,6 +905,12 @@ func _open_menu() -> void:
 		return
 	if life:
 		life.greetings.clear(life)
+		if life.orchard:life.orchard.pause()
+		if life.care:life.care.release()
+		if life.leaves:life.leaves.release()
+		if life.ice:life.ice.pause()
+		if life.washing():life.wash.release()
+		if life.linen:life.linen.cancel()
 		life.crate_approach.cancel()
 		life.close_dialog()
 		menu.save_failed=not life.save_progress()

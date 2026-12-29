@@ -3,6 +3,16 @@
   "purpose": "Asset- und Datenschutzvertrag; keine privaten Dateinamen/Links.",
   "assets": [
     {
+      "id": "garden_hand_mower",
+      "path": "game/world/market/HandMower.glb",
+      "source": "tools/hand_mower.py",
+      "author": "NEIGHBORS",
+      "license": "Project original, no external assets",
+      "status": "integrated",
+      "lod": "Godot LOD, separate wheels and reel, first lawn request",
+      "sha256": "ad7c0467777c8c245469741d5836e9fc9a7053e9ea58b2b590529a2b331d4cc7"
+    },
+    {
       "id": "festival_hamper",
       "path": "game/world/summer/Hamper.glb",
       "source": "tools/model_hamper.py",

@@ -138,6 +138,41 @@ func garden(id:String):
 	baskets[id]=apples(basket,load_poses)
 	fill(id,0)
 
+# The normal campaign sells six pieces per trip. A removable slatted
+# insert keeps that one layer in view near the rim of the 18-piece basket.
+func small_baskets():
+	var slat:=BoxMesh.new()
+	slat.size=Vector3(.359,.016,.071)
+	slat.material=k.material("timber",Color("#b8824b"))
+	for id in GARDENS:
+		var base:Marker3D=anchors["garden/"+id+"/basket"]
+		for row in [-1,0,1]:
+			var board:=MeshInstance3D.new()
+			board.mesh=slat
+			board.position=Vector3(0,.165,.076*row)
+			board.visibility_range_end=16.
+			base.add_child(board)
+		for node in baskets[id]:
+			for i in 6:
+				var pose:Transform3D=node.multimesh.get_instance_transform(i)
+				pose.origin.y=.217
+				node.multimesh.set_instance_transform(i,pose)
+
+# Canopies allow walking underneath them. Restrict the camera alone,
+# easing into the close view as a low branch crosses the sight line.
+func camera_reach(pivot:Vector3,arm:Vector3,maximum:float)->float:
+	var axis:=arm.normalized()
+	for tree:Vector2 in GARDENS.values():
+		if tree.distance_squared_to(Vector2(pivot.x,pivot.z))>36.:continue
+		var centre:=ground(tree,2.05)-pivot
+		var depth:=centre.dot(axis)
+		if depth<=0. or depth>maximum+2.1:continue
+		var gap:=(centre-axis*depth).length()
+		var limit:=maxf(1.28,depth-sqrt(maxf(0.,2.56-gap*gap)))
+		var blend:=(1.-smoothstep(1.48,2.14,gap))*smoothstep(.0,.86,depth)
+		maximum=minf(maximum,lerpf(arm.length(),limit,blend))
+	return maximum
+
 func set_fruit(id:String,index:int,state:String):
 	assert(index>=0 and index<18 and state in ["ripe","picked","growing"])
 	var anchor:Marker3D=anchors["garden/"+id+"/pick/"+str(index)]

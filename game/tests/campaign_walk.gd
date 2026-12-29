@@ -132,6 +132,23 @@ func score_three():
 		assert(f.goals==goal+1)
 		print("GOAL ",f.goals," ",f.cpu_goals)
 
+func serve_gelato():
+	await walk(Vector2(-12,10))
+	# Serve at the counter, whose centre is inside the solid kiosk.
+	await walk(Vector2(-1.81,10))
+	var stand=g.nearest()
+	assert(stand.kind=="destination" and g.destinations[stand.index].id=="gelato")
+	key(KEY_E)
+	assert(g.dialog_open)
+	await read_dialog()
+	g.dialog_box.get_child(2).pressed.emit()
+	assert(g.activity.active and g.activity.kind=="gelato")
+	while g.activity.active:
+		await physics_frame
+		if g.activity.phase>=.6:key(KEY_E)
+	assert(s.current()[0]=="M17")
+	await walk(Vector2(-12,10))
+
 func festival():
 	await walk(Vector2(-23.5,5.5))
 	await walk(Vector2(-23.5,-1))
@@ -156,21 +173,7 @@ func festival():
 	await walk(Vector2(-21,-7))
 	await walk(Vector2(-18,-10))
 	await walk(Vector2(-12,-10))
-	await walk(Vector2(-12,10))
-	# Serve at the counter, whose centre is inside the solid kiosk.
-	await walk(Vector2(-1.81,10))
-	var stand=g.nearest()
-	assert(stand.kind=="destination" and g.destinations[stand.index].id=="gelato")
-	key(KEY_E)
-	assert(g.dialog_open)
-	await read_dialog()
-	g.dialog_box.get_child(2).pressed.emit()
-	assert(g.activity.active and g.activity.kind=="gelato")
-	while g.activity.active:
-		await physics_frame
-		if g.activity.phase>=.6:key(KEY_E)
-	assert(s.current()[0]=="M17")
-	await walk(Vector2(-12,10))
+	await serve_gelato()
 	await walk(Vector2(-12,-10))
 	await walk(Vector2(-21,-7))
 	await action()

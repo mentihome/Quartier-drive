@@ -26,6 +26,13 @@ var matches := 0
 var items: Array[Dictionary] = []
 var doors: Array[Dictionary] = []
 var destinations: Array[Dictionary] = []
+var care
+var leaves
+var ice
+var wash
+var linen
+var cellar:=false
+var orchard
 var held := -1
 var crate_approach:=preload("res://scripts/crate_approach.gd").new()
 var zone := "outside"
@@ -71,7 +78,27 @@ func setup(w: Node3D) -> void:
 	var contact=preload("res://scripts/walk_shade.gd").new()
 	world.add_child(contact)
 	contact.setup(self)
+	if not Saves.benchmark:
+		linen=preload("res://scripts/linen_service.gd").new()
+		linen.setup(self)
 	_load_progress()
+	if linen:linen.draw()
+	if not Saves.benchmark:
+		orchard=preload("res://scripts/orchard.gd").new()
+		world.add_child(orchard)
+		orchard.begin(world,false)
+		care=preload("res://scripts/push_mower.gd").new()
+		world.add_child(care)
+		care.setup(self)
+		leaves=preload("res://scripts/leaf_help.gd").new()
+		world.add_child(leaves)
+		leaves.setup(self)
+		ice=preload("res://scripts/ice_cart.gd").new()
+		world.add_child(ice)
+		ice.setup(self)
+		wash=preload("res://scripts/car_wash.gd").new()
+		world.add_child(wash)
+		wash.setup(self)
 	_apply_progress()
 	summer.refresh()
 	_refresh()
@@ -294,7 +321,7 @@ func _button(parent:Control,text_value:String,fn:Callable) -> Button:
 	return b
 
 func can_move() -> bool:
-	return not crate_approach.busy() and not dialog_open and (not activity or not activity.active)
+	return (not linen or linen.moving<0) and not crate_approach.busy() and not dialog_open and (not activity or not activity.active)
 
 func _speak(i:int,body:String,choices:Array) -> void:
 	_open_dialog(world.npcs[i].name,body,choices,world.npcs[i].node)
@@ -370,7 +397,9 @@ func talk(i:int,extra:=false) -> void:
 		response="Schön, gsehni di wieder! Wöue mer zäme öppis aapacke?"
 	_speak(i,response,[
 		["Was läuft heute im Quartier?",func(): _answer(_mission_text(),i)],
-		["Kann ich dir helfen?",func(): _offer_help(i)],
+		["Kann ich dir helfen?",func():
+			if care:care.discuss(i)
+			else:_offer_help(i)],
 		["Wie geht es dir?",tips.open.bind(self,i)],
 		["Spielen wir Fussball?",func(): _answer("Komm zum Fussballplatz. Dort kannst du ein Trainingsspiel gegen einen Nachbarn starten.",i)]
 	])
@@ -413,7 +442,7 @@ func journal() -> void:
 	var choices:Array=[["Kasse und Buchungen",ledger],["Nebenaufträge",func(): _open_dialog("Sommerfest",_legacy_text()+"\nLaden bei der zweiten Querstrasse · Grill, Wäsche und Picknick",[])]]
 	if summer.state.night!="called" and summer.state.step>=14 and zone=="outside" and summer.current()[0]!="M19":
 		choices.append(["Bis morgen schlafen" if summer.dark() else "Nachtwache starten",summer.time_jump])
-	if held>=0: choices.append(["Gegenstand drehen",func(): items[held].angle=float(items[held].get("angle",0))+PI/2; close_dialog()])
+	if held>=0 and items[held].id!="linen": choices.append(["Gegenstand drehen",func(): items[held].angle=float(items[held].get("angle",0))+PI/2; close_dialog()])
 	choices.append(["Inventar und Ausrüstung",summer.inventory])
 	if summer.state.step>=18:choices.append(["Verein und Spuren",club_log])
 	choices.append(["Bildrate im Spiel",meter.display])
@@ -452,6 +481,9 @@ func _distance(p:Vector3) -> float:
 	return world.player.global_position.distance_to(p)
 
 func nearest() -> Dictionary:
+	if linen and not football.active:
+		var special:Dictionary=linen.action()
+		if not special.is_empty():return special
 	var list:Array[Dictionary]=[]
 	if zone=="outside":
 		for i in range(world.npcs.size()):
@@ -469,10 +501,10 @@ func nearest() -> Dictionary:
 		for i in range(destinations.size()):
 			list.append({"kind":"destination","index":i,"pos":destinations[i].pos,"name":destinations[i].name})
 	else:
-		list.append({"kind":"exit","index":0,"pos":Vector3(-90,180.7,4.5),"name":"Haus verlassen"})
+		list.append({"kind":"exit","index":0,"pos":Vector3(-90,180.7,4.5),"name":"Zurück in die Wohnung" if cellar else "Haus verlassen"})
 	for i in range(items.size()):
 		var it:Dictionary=items[i]
-		if it.zone==zone and not it.done and i!=held:
+		if not cellar and it.id!="linen" and it.zone==zone and not it.done and i!=held:
 			list.append({"kind":"item","index":i,"pos":it.node.global_position,"name":it.name+" nehmen"})
 	var best:Dictionary={}
 	var distance:=3.2
@@ -501,7 +533,41 @@ func pass_ball():
 func swap_control():
 	if football.squad: football.squad.control(football.squad.nearest())
 
+func blowing()->bool:
+	return leaves!=null and leaves.held!=""
+
+func tending()->bool:
+	return mowing() or blowing()
+
+func mowing()->bool:
+	return care!=null and care.pushing
+
+func basket_busy()->bool:
+	return orchard!=null and orchard.busy()
+
+func vending()->bool:
+	return ice!=null and ice.busy()
+
+func washing()->bool:
+	return wash!=null and wash.holding
+
 func interact() -> void:
+	if blowing():
+		leaves.power()
+		return
+	if linen and linen.moving>=0:return
+	if washing():
+		wash.release()
+		return
+	if vending():
+		ice.pause()
+		return
+	if mowing():
+		care.release()
+		return
+	if basket_busy():
+		notify("H · Korb zuerst am Stand oder am eigenen Baum abstellen.")
+		return
 	if crate_approach.index>=0:
 		crate_approach.cancel()
 		notify("Aufheben abgebrochen.")
@@ -519,6 +585,7 @@ func interact() -> void:
 		notify("Gehe näher zu einer Person, einem Haus oder Gegenstand.")
 		return
 	match c.kind:
+		"linen":linen.act(c.index)
 		"npc": talk(c.index)
 		"door":
 			if c.index==5 and summer.current()[1]=="knock":
@@ -560,6 +627,11 @@ func drop_or_shoot() -> void:
 		return
 	if activity.active:
 		activity.action()
+		return
+	if linen and held==linen.Order.SLOT:
+		var where:Dictionary=linen.action()
+		if where.get("index",0) in [-3,-2]:linen.act(where.index)
+		else:notify(linen.inventory())
 		return
 	if held<0:
 		notify("Du trägst keinen Gegenstand.")
@@ -657,7 +729,8 @@ func _room_box(pos:Vector3,size:Vector3,color:Color,solid:=false) -> void:
 		body.add_child(c)
 		room_root.add_child(body)
 
-func enter_room(i:int) -> void:
+func enter_room(i:int,lower:=false) -> void:
+	cellar=lower
 	return_point=world.player.position
 	room_index=i
 	zone="room"+str(i)
@@ -670,6 +743,21 @@ func enter_room(i:int) -> void:
 	_room_box(p+Vector3(0,1.3,-5.5),Vector3(10,2.6,.2),Color("#e3d8c6"),true)
 	_room_box(p+Vector3(0,1.3,5.5),Vector3(10,2.6,.2),Color("#e3d8c6"),true)
 	_room_box(p+Vector3(0,1.0,5.35),Vector3(1.5,2,.15),Color("#6c5441"))
+	if not cellar:_furnish(i,p)
+	if linen:linen.room(i,p)
+	var l:=OmniLight3D.new()
+	l.position=p+Vector3(0,2.25,0)
+	l.light_energy=2.0
+	l.omni_range=12
+	room_root.add_child(l)
+	world.player.position=p+Vector3(0,1.0,3.5)
+	world.player.velocity=Vector3.ZERO
+	world.heading=0
+	world.camera.position=world.player.position+Vector3(0,2,2)
+	_refresh_visibility()
+	notify("Keller · Haus %d"%(i+1) if cellar else doors[i].name)
+
+func _furnish(i:int,p:Vector3):
 	_room_box(p+Vector3(-3,.55,-3.4),Vector3(2.5,1.1,1),Color("#9a6e4b"),true)
 	_room_box(p+Vector3(2,.42,-2.2),Vector3(2.4,.8,1.2),Color("#657b78"),true)
 	_room_box(p+Vector3(2,.68,-2.7),Vector3(2.4,.9,.25),Color("#798d86"))
@@ -699,19 +787,11 @@ func enter_room(i:int) -> void:
 			_room_box(p+Vector3(3,.66,-3.4),Vector3(1.45,.15,2.05),Color("#bdaccd"))
 			_room_box(p+Vector3(3,.82,-4.1),Vector3(.9,.2,.45),Color("#e8dfdf"))
 			_room_box(p+Vector3(-3,.4,1.4),Vector3(1.4,.8,.65),Color("#bc9864"),true)
-	var l:=OmniLight3D.new()
-	l.position=p+Vector3(0,2.25,0)
-	l.light_energy=2.0
-	l.omni_range=12
-	room_root.add_child(l)
-	world.player.position=p+Vector3(0,1.0,3.5)
-	world.player.velocity=Vector3.ZERO
-	world.heading=0
-	world.camera.position=world.player.position+Vector3(0,2,2)
-	_refresh_visibility()
-	notify(doors[i].name)
 
 func leave_room() -> void:
+	if cellar:
+		linen.floor_change()
+		return
 	zone="outside"
 	if room_root: room_root.queue_free()
 	world.player.position=return_point+Vector3.UP*.5
@@ -721,7 +801,7 @@ func leave_room() -> void:
 
 func _refresh_visibility() -> void:
 	for i in items.size():
-		items[i].node.visible=(items[i].zone==zone or held==i) and not items[i].done
+		items[i].node.visible=((items[i].zone==zone and not cellar) or held==i) and not items[i].done
 	for d in doors: d.label.visible=zone=="outside"
 	for d in destinations: d.label.visible=zone=="outside"
 
@@ -786,10 +866,12 @@ func tick(delta:float) -> void:
 	ui.show()
 	if conversation.speaker: conversation.elapsed+=delta
 	summer.tick(delta)
+	if linen:linen.tick(delta)
 	activity.leave_stage()
 	drop_button.visible=held>=0 and not football.active
+	if drop_button.visible:drop_button.text="Ziel" if items[held].id=="linen" else "Ablegen"
 	journal_button.visible=not football.active
-	map_view.visible=not conversation.speaker and not football.active and not activity.rehearsal.running
+	map_view.visible=not cellar and not conversation.speaker and not football.active and not activity.rehearsal.running
 	score_label.visible=map_view.visible and not world.compact_hud
 	pass_button.visible=football.squad!=null
 	swap_button.visible=football.squad!=null
@@ -831,12 +913,29 @@ func tick(delta:float) -> void:
 		score_label.text=summer.clock_text()+"  ·  Ruf "+str(reputation)+"  •  Pokale "+str(trophies)+"  •  Spiele "+str(matches)
 		if activity.active: activity.tick(delta)
 		world.action_button.visible=not activity.rehearsal.running
-		world.action_button.text="Treffen" if activity.active else ("Aktion" if c.is_empty() else {"npc":"Reden","item":"Nehmen","door":"Tür","exit":"Raus","destination":"Benutzen"}[c.kind])
+		if activity.active:world.action_button.text="Treffen"
+		elif c.is_empty():world.action_button.text="Aktion"
+		elif c.kind=="linen":world.action_button.text=linen.button(c)
+		else:world.action_button.text={"npc":"Reden","item":"Nehmen","door":"Tür","exit":"Raus","destination":"Benutzen"}[c.kind]
 		if crate_approach.index>=0:
 			world.action_button.text="Abbrechen"
 			hint.text="Zur Getränkekiste · E bricht ab"
 		_update_objective_marker()
 		hud.field(delta,c)
+		if washing():
+			world.action_button.hide()
+			journal_button.hide()
+			hint.text=notice if notice_time>0. else "Gedrückt halten und ziehen · %d von %d sauber"%[wash.progress(),wash.Order.CELLS]
+		if vending():
+			world.action_button.hide()
+			hint.text="Vorwärts schieben · T zum Loslassen" if ice.rolling else "Glace überreichen"
+		if blowing():
+			world.action_button.text="Aus · E" if leaves.running else "Blasen · E"
+			journal_button.hide()
+			hint.text=notice if notice_time>0. else "Mit der Kamera zielen · Laub aufs grüne Tuch blasen"
+		if mowing():
+			world.action_button.hide()
+			hint.text=notice if notice_time>0. else "Vorwärts mähen · Zurückziehen · Seitlich lenken"
 
 func _update_objective_marker() -> void:
 	var p:Vector3=summer.target()
@@ -906,6 +1005,7 @@ func save_progress(for_exit:=false) -> bool:
 	data.summer=summer.state
 	data.selected=football.squad.original if football.squad else world.selected
 	data.held=held
+	if cellar:data.cellar=true
 	data.objects={}
 	for it in items:
 		var p:Vector3=it.node.position
@@ -945,7 +1045,7 @@ func _load_progress() -> void:
 		if loc[0].begins_with("room"):
 			var index:=int(loc[0].right(1))
 			world.player.position=doors[index].pos+Vector3.UP
-			enter_room(index)
+			enter_room(index,v.get("cellar",false))
 		var loaded:=_restore_point(v,loc,.9)
 		world.player.position=world.detail.solids.restore_position(loaded) if loc[0]=="outside" else loaded
 	else:

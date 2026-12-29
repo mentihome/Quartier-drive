@@ -41,6 +41,33 @@ func _draw() -> void:
 	elif life.marker and life.marker.visible:
 		var d:Vector3=life.marker.position
 		draw_circle(point(d.x,d.z),5,Color("#ffcc49"))
+	if life.orchard:
+		var goal:Vector3=life.orchard.map_goal()
+		var fruit:=point(goal.x,goal.z).clamp(Vector2.ONE*8.,size-Vector2.ONE*8.)
+		draw_circle(fruit,5.,Color("#5c281a"))
+		draw_circle(fruit,3.5,Color("#ff6a4f"))
+		draw_line(fruit+Vector2(0,-3),fruit+Vector2(3,-6),Color("#a4e555"),2.,true)
+	if life.care and life.care.Job.active(life):
+		var mower:Vector2=life.care.approach()
+		var location:=point(mower.x,mower.y)
+		draw_rect(Rect2(location-Vector2.ONE*5.,Vector2.ONE*10.),Color("#00312a"))
+		draw_rect(Rect2(location-Vector2.ONE*3.,Vector2.ONE*6.),Color("#88ef69"))
+	if life.ice:
+		var pin:Vector2=life.ice.map_goal()
+		var stop:=point(pin.x,pin.y)
+		draw_circle(stop,5.,Color("#430e34"))
+		draw_circle(stop,3.5,Color("#ff8293"))
+	if life.wash and (life.wash.Order.due(life) or life.wash.Order.assigned(life)):
+		var bay:Vector2=life.wash.goal()
+		var hose:=point(bay.x,bay.y)
+		draw_circle(hose,5.,Color("#093545"))
+		draw_circle(hose,3.5,life.wash.COLOUR)
+	if life.linen and life.linen.Order.assigned(life):
+		var laundry:Vector3=life.linen.goal()
+		var destination:=point(laundry.x,laundry.z)
+		draw_rect(Rect2(destination-Vector2(6,5),Vector2(12,10)),Color("#233849"))
+		draw_rect(Rect2(destination-Vector2(4,3),Vector2(8,6)),Color("#acf0ff"))
+		draw_line(destination+Vector2(-6,-3),destination+Vector2(6,-3),Color.WHITE,2.)
 	if life.tips.target>=0:
 		var loc:Vector3=world.npcs[life.tips.target].node.position
 		var tip:=point(loc.x,loc.z).clamp(Vector2.ONE*10.,size-Vector2.ONE*10.)

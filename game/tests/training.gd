@@ -27,6 +27,7 @@ func run():
 		var checkpoint:int=s.state.step
 		var before:Vector3=w.player.position
 		f.start(false,0,id)
+		assert(f.ball.material_overlay==null)
 		await preload("res://tests/drill_input.gd").play(w,self)
 		assert(s.state.step==checkpoint+1 and g.Saves.restore().summer.step==s.state.step)
 		assert(g.zone=="outside" and w.player.position.distance_to(before)<.4)

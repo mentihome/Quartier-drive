@@ -9,6 +9,11 @@ import subprocess
 import sys
 from zipfile import ZipFile
 
+if __package__:
+    from .stamp_export import RESOURCE, revision
+else:
+    from stamp_export import RESOURCE, revision
+
 
 NOTICES = ("world/DATA-LICENSE.md", "world/oak/EZ-Tree-LICENSE.txt", "world/oak/SOURCES.md")
 PUBLIC_DATA = ("world/dialogue.json", "world/MISSION_REGISTRY.json")
@@ -32,6 +37,16 @@ def output(*args):
     return subprocess.check_output(args, text=True).strip()
 
 
+def verify_stamp(apk, desktop, content):
+    with ZipFile(apk) as archive:
+        if archive.read("assets/" + RESOURCE) != content:
+            raise ValueError("Wrong commit in Android menu")
+    for binary in desktop:
+        with binary.open("rb") as stream, mmap.mmap(stream.fileno(), 0, access=mmap.ACCESS_READ) as data:
+            if data.find(RESOURCE.encode()) < 0 or data.find(content) < 0:
+                raise ValueError(f"Wrong commit in {binary.name} menu")
+
+
 def manifest(apk, desktop):
     verify_resources(apk, desktop, NOTICES + PUBLIC_DATA)
     sdk = Path(os.environ["ANDROID_HOME"]) / "build-tools/36.1.0"
@@ -46,6 +61,7 @@ def manifest(apk, desktop):
         raise ValueError("CI did not build its scheduled revision")
     if output("git", "status", "--porcelain", "--untracked-files=normal", "--", "game"):
         raise ValueError("Game changed since checkout")
+    verify_stamp(apk, desktop, revision(checkout, os.environ.get("PR_HEAD")))
     files = {}
     for binary in [apk, *desktop]:
         with binary.open("rb") as stream:

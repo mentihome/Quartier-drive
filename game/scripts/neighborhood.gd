@@ -14,6 +14,7 @@ const WOOD:=Color("#90592e")
 const STEEL:=Color("#3c4748")
 const GOLD:=Color("#ffdd93")
 const WHITE:=Color("#fff6de")
+var clothes:=preload("res://world/summer/wash_line.gd").new()
 var market:=preload("res://world/market/market.gd").new()
 var solids:=preload("res://scripts/festival_solids.gd").new()
 var corridor:=preload("res://world/summer/corridor.gd").new()
@@ -65,9 +66,8 @@ func setup(w: Node3D) -> void:
 	for x in [-1.5,1.5]:
 		world._box(laundry+Vector3(x,.9,0),Vector3(.06,1.8,.06),Color("#b8bfc0"))
 	world._box(laundry+Vector3(0,1.72,0),Vector3(3,.025,.025),Color("#b8bfc0"))
-	for i in range(4):
-		world._box(laundry+Vector3(-1.1+i*.7,1.33,0),Vector3(.48,.58,.04),[Color("#f4e6cf"),Color("#a4bbcc"),Color("#e3adbb"),Color("#ede1c3")][i])
-	
+	clothes.build(world,kit)
+
 	festival(cart)
 	preload("res://world/summer/houses.gd").new().build(w,kit,lane_centers)
 	market.build(world,kit)
@@ -251,6 +251,11 @@ func garland(a:Vector3,b:Vector3,sag:=.55):
 			kit.piece(q-Vector3.UP*.24,Vector3(.21,.245,.05),tone,"lime",Basis(Vector3.RIGHT,PI),"pine")
 		last=q
 
+const PATH_LIGHTS:=12
+
+static func path_light(index:int)->Vector2:
+	return Vector2(-11.9-index*.29,-60+index*5.9)
+
 func festival(cart:Vector3):
 	dressing.cart(cart)
 	var tree:Vector3=world._ground_point(-25,-10,4.2)
@@ -259,8 +264,9 @@ func festival(cart:Vector3):
 		kit.bar(p,p+Vector3.UP*3.25,.11,WOOD)
 		garland(tree,p+Vector3.UP*3.25)
 		kit.light(p+Vector3.UP*2.7,8)
-	for i in 12:
-		var p:Vector3=world._ground_point(-11.9-i*.29,-60+i*5.9)
+	for i in PATH_LIGHTS:
+		var location:=path_light(i)
+		var p:Vector3=world._ground_point(location.x,location.y)
 		kit.bar(p,p+Vector3.UP*.91,.115,STEEL)
 		kit.piece(p+Vector3.UP*.94,Vector3(.16,.23,.16),GOLD,"bulb")
 		if i%2==0: kit.light(p+Vector3.UP,4)

@@ -1,5 +1,25 @@
 # Changelog
 
+- **0.5.0 · PR #21** – [Passziel](docs/PASSZIEL_050.md) mit Warnung vor einem Gegner an der Passlinie. Die Schusstaste lässt sich durch Loslassen ausserhalb abbrechen. Tab wechselt nach der Touch-Bedienung die Spielfigur.
+
+- **0.5.0 · PR #21** – Im Heimderby und im Turnier zeigt eine [Kontur](docs/BALLSICHT_050.md), wo der verdeckte Ball liegt. Trainingsübungen und Filme behalten die bisherige Darstellung.
+
+- **0.5.0 · PR #21** – [Ballführung im 3 gegen 3](docs/FLUEGELSPIEL_050.md) mit Richtungswechsel, Sprintpass und Annahme am vorderen Fuss. Auch beim ersten Heimanstoss wartet der Gegner bis zum Anlaufen oder höchstens 2,5 Sekunden.
+
+- **0.5.0 · PR #21** – [Laubhilfe](docs/LAUBHILFE_050.md) für sechs Haushalte mit gerichteter Luft, sichtbarem Sammelplatz, Griffkontakt und gespeicherten Gruppen. Die Motortaste bleibt beim Verlassen der normalen Aktionsreichweite bedienbar.
+
+- **0.5.0 · PR #21** – [Wäschehilfe](docs/WAESCHE_050.md) in vier Kellern. Tücher einzeln aufhängen, bei Sonne oder Regen trocknen lassen und zurückbringen. Der Auftrag bleibt beim Figurenwechsel erhalten. Hilfe bei Nachbarn gibt einen Sympathiepunkt.
+
+- **0.5.0 · PR #21** – [Autowäsche am Markt](docs/AUTOWAESCHE_050.md) mit gelenkter Anfahrt, wasserlöslichem Schmutz, gespeichertem Fortschritt und 12 QF bei der Abnahme. Die erste Parkbucht bleibt vor dem Auftrag belegt. Die Figurenansicht fängt den ersten Klick auf «Spiel beenden» nicht mehr ab.
+
+- **0.5.0 · PR #21** – Am angedockten Wagen lädt das Fest in M16 einen Gast ein. Der Vorrat für den Tagesverkauf bleibt erhalten. Die Auslage zeigt die übrigen Portionen. Die Bedienung wendet sich den Gästen zu. [Spielvideos und Vergleich](docs/GLACEMARKT_050.md)
+
+- **0.5.0 · PR #21** – Der [Glacewagen](docs/GLACEMARKT_050.md) lässt sich vom Haus zum Markt schieben. Eine Charge reicht für drei Gäste. Die Kasse bucht bei der Übergabe. Der Quartierladen setzt fehlgeschlagene Käufe zurück. Die Testexporte zeigen im Startmenü den zugehörigen Commit.
+
+- **0.5.0 · PR #21** – Eine Nachbarin oder ein Nachbar kann die Rasenhilfe für Garten 01a übernehmen. Der Handmäher schneidet beim Schieben. Gemähte Bahnen und der Sympathiepunkt für die fertige Fläche bleiben gespeichert. Die Tasten für Mäher und Apfelkorb stehen unter der Bedienhilfe.
+
+- **0.5.0 · PR #21** – Am eigenen Apfelbaum mit H oder der Aktionstaste pflücken, den Korb zum Parkplatz tragen und drei Bestellungen bedienen. Der Spielstand enthält die gepflückten Früchte, den Korbplatz, die persönlichen Verkaufserlöse und den nächsten Kunden.
+
 - **0.5.0 · PR #21** – Nach einem Gruss zeigen Nachbarn auf Wunsch einen weiteren Briefkontakt oder ein mögliches Teammitglied auf der Karte. Die Antwort beeinflusst die nächste Begegnung. Das Auftragsbuch zeigt persönliche Sympathie getrennt vom Guthaben.
 
 - **0.5.0 · PR #21** – G oder «Grüssen» löst tagsüber einen kurzen Gruss aus. Jede Spielfigur gewinnt je Gegenüber höchstens einmal pro Tag Sympathie. Der Wert bleibt beim Wechsel der Rolle und nach einem Neustart erhalten.

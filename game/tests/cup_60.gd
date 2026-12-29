@@ -18,6 +18,7 @@ func run():
 		assert(g.dialog_open)
 		g.dialog_box.get_child(2).pressed.emit()
 		assert(f.active and f.squad and f.squad.roles==[4,3])
+		assert(f.ball.material_overlay is ShaderMaterial)
 		if game_id==1:
 			for tick in 2100:
 				await physics_frame

@@ -18,6 +18,15 @@ func run():
 	var f=game.football
 	var saved:Vector3=w.player.position
 	f.start(false,0,"",true)
+	# With no input the clock must stay frozen, then resume by itself.
+	# Exercise the draw with the real kick-off complete.
+	var initial:float=f.timer
+	var opening:Vector2=f.cpu_pos
+	var grace:=ceili(f.KICKOFF_WAIT*Engine.physics_ticks_per_second)
+	for i in grace-2:await physics_frame
+	assert(f.kickoff_left>0. and f.timer==initial and f.cpu_pos==opening)
+	for i in 5:await physics_frame
+	assert(f.kickoff_left==0. and f.timer<initial and f.cpu_pos!=opening)
 	f.timer=.01
 	f.tick(.02)
 	assert(not f.active and summer.film.scene_id=="C04")

@@ -32,6 +32,7 @@ var goals:=0
 var cpu_goals:=0
 var timer:=90.0
 const KICKOFF_WAIT:=2.5
+const BALL_DRAG:=2.6
 var kickoff_left:=0.
 var cooldown:=0.0
 var touch_cooldown:=0.0
@@ -114,6 +115,10 @@ func start(is_tournament:bool,r:int,exercise:="",teams:=false) -> void:
 					_box(Vector3(point.x+1.25*side,.36,point.y),Vector3(.16,.72,.16),Color.GOLD)
 	fixture=life.summer.Cup.fixture(life.summer) if teams and tournament else {}
 	if teams and drill=="":
+		# Only this match instance. The world and story films share its mesh.
+		var silhouette:=ShaderMaterial.new()
+		silhouette.shader=preload("res://world/summer/ball_silhouette.gdshader")
+		ball.material_overlay=silhouette
 		squad=preload("res://scripts/training_team.gd").new()
 		squad.setup(self)
 		strip=MatchStrip.new()
@@ -164,7 +169,9 @@ func reset_positions() -> void:
 	world.avatar.rotation.y=0.
 	world.player.velocity=Vector3.ZERO
 	cooldown=.5
-	kickoff_left=KICKOFF_WAIT if not fixture.is_empty() else 0.
+	# Give every 3v3 kick-off the same short reading time. Otherwise the
+	# home side can already lose possession while reading the controls.
+	kickoff_left=KICKOFF_WAIT if squad else 0.
 	if kickoff_left>0:
 		opponent.position=CENTER+Vector3(cpu_pos.x,.76,cpu_pos.y)
 		opponent.rotation.y=PI
@@ -196,7 +203,9 @@ func kick(hold_seconds:=0.) -> void:
 	struck=true
 	if drive and drive.pressing():drive.cancel()
 	var pace:=8. if drill=="pass" else 12.5
-	if squad:pace+=6.*smoothstep(.1,Drive.WIND_UP,hold_seconds)
+	if squad:
+		squad.loose_ball()
+		pace+=6.*smoothstep(.1,Drive.WIND_UP,hold_seconds)
 	ball_velocity=direction(p)*pace
 	world.action_timer=.5
 	cooldown=.45
@@ -220,8 +229,6 @@ func tick(delta:float) -> void:
 	var offset:Vector3=world.player.position-CENTER
 	world.player.position.x=CENTER.x+clampf(offset.x,-HALF_WIDTH-.55,HALF_WIDTH+.55)
 	world.player.position.z=CENTER.z+clampf(offset.z,-HALF_LENGTH-.55,HALF_LENGTH+.55)
-	# On the bus trip, reading the new field must not give the pressing
-	# team a head start. The very first stride starts the match immediately.
 	# Waiting is bounded so a passive player can still lose the match.
 	if kickoff_left>0.:
 		var moving:=Vector2(world.player.velocity.x,world.player.velocity.z).length_squared()>.001
@@ -238,8 +245,10 @@ func tick(delta:float) -> void:
 	if drill=="dribble" and p.distance_to(ball_pos)<.95:
 		var speed:=Vector2(world.player.velocity.x,world.player.velocity.z)
 		ball_velocity=speed+(p+speed.normalized()*.58-ball_pos)*5.0
-	# Soft dribbling: moving into the ball nudges it ahead.
-	if drill=="" and (not squad or squad.approach_left<=0.) and p.distance_to(ball_pos)<.78 and cooldown<=0 and touch_cooldown<=0 and Vector2(world.player.velocity.x,world.player.velocity.z).length()>.5:
+	# Keep the legacy single-opponent nudge separate from team play.
+	if squad:
+		squad.dribble(p,delta)
+	elif drill=="" and p.distance_to(ball_pos)<.78 and cooldown<=0 and touch_cooldown<=0 and Vector2(world.player.velocity.x,world.player.velocity.z).length()>.5:
 		ball_velocity=Vector2(world.player.velocity.x,world.player.velocity.z)*.75
 		# A soft touch must not swallow a deliberate shot or pass.
 		touch_cooldown=.12
@@ -268,7 +277,7 @@ func tick(delta:float) -> void:
 	var previous:=ball_pos
 	ball_pos+=ball_velocity*delta
 	if squad: squad.defend(previous)
-	ball_velocity=ball_velocity.move_toward(Vector2.ZERO,2.6*delta)
+	ball_velocity=ball_velocity.move_toward(Vector2.ZERO,BALL_DRAG*delta)
 	if absf(ball_pos.x)>HALF_WIDTH:
 		ball_pos.x=clampf(ball_pos.x,-HALF_WIDTH,HALF_WIDTH)
 		ball_velocity.x*=-.65
@@ -305,7 +314,7 @@ func _inside_goal(previous:Vector2) -> bool:
 func _train(player_pos:Vector2,delta:float) -> void:
 	var previous:=ball_pos
 	ball_pos+=ball_velocity*delta
-	ball_velocity=ball_velocity.move_toward(Vector2.ZERO,2.6*delta)
+	ball_velocity=ball_velocity.move_toward(Vector2.ZERO,BALL_DRAG*delta)
 	_move_ball(delta)
 	var complete:=false
 	match drill:

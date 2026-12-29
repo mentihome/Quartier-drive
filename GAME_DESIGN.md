@@ -2,11 +2,21 @@
 
 ## Aktueller Spielstand in #21
 
+Bei der [Laubhilfe](docs/LAUBHILFE_050.md) bestimmt die Ausrichtung der Düse, welche Blätter sich bewegen. Jeder Garten speichert die verbleibenden Gruppen getrennt. Nach der letzten Gruppe auf dem Tuch gewinnt die helfende Figur einen Sympathiepunkt. Die Laubaufgaben der Kampagne verwenden weiterhin ihre eigenen Belohnungen.
+
+Für die [Wäschehilfe](docs/WAESCHE_050.md) teilen sich vier Haushalte eine Leine. Jedes Tuch trocknet für sich. Die Figur kann den Korb dort stehen lassen, der Hauptgeschichte folgen und später zurückkommen. Wer für eine andere Familie die Wäsche zurückbringt, gewinnt einen Sympathiepunkt. Nach zwei Spieltagen kann derselbe Haushalt wieder Hilfe brauchen.
+
+Bei der [Autowäsche](docs/AUTOWAESCHE_050.md) zählt, wo der Strahl auf die Karosserie trifft. Der Auftrag gehört der Figur, die ihn angenommen hat. Die Kundin bezahlt am Schild nach der Abnahme. Ein Rollenwechsel oder eine Pause lässt die gereinigten Stellen bestehen.
+
+[Am Glacewagen](docs/GLACEMARKT_050.md) trennt die Kasse Einladungen von Verkäufen. Drei Portionen aus fünf wechselnden Sorten kosten zusammen 3 QF. Eine verkaufte Portion bringt 4 QF. Erst nach der Übergabe gehört das Geld der verkaufenden Figur. In M16 geht die Glace auf Kosten des Fests.
+
 Die [Proberunde](docs/review/tour-050/README.md) führt aus dem Titelmenü an den Häusern vorbei, über das Heimfeld bis zur Bühne. Die frei spielbare Variante verwendet die ausgewählte Figur. Für Messungen folgt eine zweite Variante einem festen Weg durch dieselbe Welt. Die persönliche Kampagne bleibt getrennt.
 
 M11 spielt am Grill auf der Festwiese. Drei Portionen bräunen unabhängig voneinander. Die Spieler wählen Einsatz, Reihenfolge und Wendepunkte. Die Antwort beim Pokalfund bestimmt, wie die Kapitänin hilft. Die [Regeln für Bedienung, Einnahmen und Abbruch](docs/review/grill-050/README.md) gelten für die gemeinsame Mission.
 
 Der aktive Fussballer trägt den gelben Ring. Die beiden hellblauen Markierungen gehören zu den anspielbaren Mitspielern. Die Erfolgswege durch das Turnier und die Aufteilung zwischen persönlicher Geldbörse und Clubkonto sind im [Spielbericht](docs/review/season-050/README.md) festgehalten. Laufschuhe beeinflussen nur den Sprint ausserhalb von Gebäuden und Matches.
+
+Im [3 gegen 3](docs/FLUEGELSPIEL_050.md) legen sich Spieler den Ball beim Sprint etwas weiter vor. Eine Kurve erlaubt einen frühen Kontakt. Bei einer abrupten Kehrtwende rollt der Ball weiter. Anhalten stoppt einen kontrollierten Ball, der Gegner darf ihn übernehmen. Ein Pass aus dem Sprint beginnt mit einem kürzeren Kontakt. Die Uhr und der Gegner warten beim Anstoss höchstens 2,5 Sekunden auf den ersten Schritt.
 
 Für das Fest wählt man an der Tanzfläche zwischen einer neuen Probe und der Verbesserung eines Bestwerts. Die freigespielten Plätze des Clubs bleiben beim Figurenwechsel erhalten. Die Verfügbarkeit einer lokalen Aufnahme wird getrennt geprüft.
 

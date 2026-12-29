@@ -4,6 +4,19 @@ Der neue [Rundgang bis zur Bühne](review/tour-050/README.md) dauert 90 Spielsek
 
 Das GitHub-Artefakt enthält `NEIGHBORS.exe`, dieses Blatt und das Manifest. Der Name des Artefakts enthält den ausgecheckten Commit. Bei einem Pull Request kann das der von GitHub gebildete Merge-Commit sein. `manifest.json` nennt zusätzlich den Stammbaum des Spiels, den Stand des Feature-Branches, den Zielstand und die SHA-256-Prüfsummen. Der Testexport ist unsigniert. Er läuft ohne Installation. Ein normaler Start öffnet das Spiel mit dem regulären Profil. Für die Messung ausschliesslich die nachstehenden Aufrufe verwenden.
 
+## Teststand im Spiel ablesen
+
+Seit `51e4fac` steht die Kennung rechts neben der Figurennummer. Die acht Stellen müssen mit dem Anfang von `head` aus dem Manifest übereinstimmen. Bei einem PR steht unter `checkout` zusätzlich der temporäre Merge von GitHub. Eine lokale Editorversion oder ein direkter Export ohne Kennung zeigt «lokal».
+
+Zum Nachbauen im sauberen, importierten Projekt mit Godot 4.8 und installierten Vorlagen die Befehle im Repository-Stamm ausführen. Das Skript erzeugt die Kennung nur für den jeweiligen Export. Die Manifestprüfung vergleicht den vollständigen Wert in den beiden Paketen. Android benötigt die eingerichteten SDK-Werkzeuge und einen Testschlüssel.
+
+```bash
+mkdir -p game/build
+python3 tools/stamp_export.py Windows build/NEIGHBORS.exe
+python3 tools/stamp_export.py Android build/quartier-drive.apk
+python3 tools/build_manifest.py game/build/quartier-drive.apk game/build/NEIGHBORS.exe > game/build/manifest.json
+```
+
 ## Gleicher Rechner und gleiche Strecke
 
 Einen geeigneten Test-PC verwenden, keine produktive Kasse. Das Artefakt entpacken und in seinem Ordner eine PowerShell öffnen. Für beide Läufe dieselbe Stromversorgung, Anzeige, Treibereinstellungen und Bildwiederholrate verwenden. Ein explizites Treiberlimit oder erzwungenes VSync im Bericht nennen. Während der Fahrt keine Eingaben machen, das Fenster unverändert im Vordergrund lassen und keine Bildschirmaufzeichnung starten.

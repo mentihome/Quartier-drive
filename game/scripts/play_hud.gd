@@ -44,6 +44,11 @@ func layout():
 	map.offset_top=86+inset.y
 	map.offset_bottom=256+inset.y
 	w.status.position=Vector2(24+inset.x,14+inset.y)
+	# Keep the caption above the bottom action even with the gesture bar
+	# inset. Overflow wraps up into the field instead of down into the button.
+	game.hint.grow_vertical=Control.GROW_DIRECTION_BEGIN
+	game.hint.offset_top=-135.-inset.w
+	game.hint.offset_bottom=-98.-inset.w
 	game.objective.position=Vector2(24+inset.x,(46 if w.compact_hud else 88)+inset.y)
 	game.score_label.position=Vector2(24+inset.x,142+inset.y)
 	w.menu.leave.offset_left=-288-inset.z
@@ -55,6 +60,10 @@ func setup(owner_game):
 	game=owner_game
 	game.world.get_viewport().size_changed.connect(layout)
 	layout()
+
+func outdoor_action(button:Button):
+	button.offset_top=-80.-inset.w
+	button.offset_bottom=-20.-inset.w
 
 func field(delta:float,c:Dictionary):
 	var w=game.world
@@ -74,12 +83,15 @@ func field(delta:float,c:Dictionary):
 		coach_left=maxf(0.,coach_left-delta)
 		game.objective.visible=not small or goal_left>0. or game.activity.active
 		w.status.visible=not small
-		w.action_button.visible=not small or not c.is_empty() or game.activity.active or game.held>=0 or game.crate_approach.busy()
+		# The motor stays reachable even where there is no other world action.
+		w.action_button.visible=(not small or not c.is_empty() or game.activity.active
+			or game.held>=0 or game.blowing() or game.crate_approach.busy())
 	if game.manual:game.manual.visible=not small
 	if small and not game.activity.active and game.crate_approach.index<0:
 		if game.notice_time>0.:game.hint.text=game.notice
+		elif c.get("kind")=="linen":game.hint.text=c.name
 		elif game.held>=0:game.hint.text=game.items[game.held].name
-		elif c.get("kind")=="exit":game.hint.text="Haus verlassen"
+		elif c.get("kind")=="exit":game.hint.text=c.name
 		else:game.hint.text=""
 	_common(small,false)
 

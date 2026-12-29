@@ -88,6 +88,12 @@ check_game approach_space --fixed-fps 15 -s tests/approach_space.gd --quit-after
 grep -q 'PERSONAL SPACE PASS' "$logs/approach_space.log"
 check_game workshop_entry --fixed-fps 30 -s tests/workshop_entry.gd --quit-after 2500
 grep -q "WORKSHOP PASS" "$logs/workshop_entry.log"
+check_game close_control --fixed-fps 30 -s tests/close_control.gd --quit-after 780
+grep -q 'CLOSE CONTROL PASS' "$logs/close_control.log"
+check_game pass_preview --fixed-fps 30 -s tests/pass_preview.gd --quit-after 1050
+grep -q 'PASS PREVIEW PASS' "$logs/pass_preview.log"
+check_game wing_derby --fixed-fps 30 -s tests/wing_derby.gd --quit-after 960
+grep -q 'WING DERBY PASS' "$logs/wing_derby.log"
 check_game match_input --fixed-fps 15 -s tests/match_input.gd --quit-after 1900
 grep -q 'SHOT INPUT PASS' "$logs/match_input.log"
 grep -q 'TOUCH STEER PASS' "$logs/match_input.log"
@@ -100,6 +106,138 @@ check_game market_walk --fixed-fps 12 -s tests/market_walk.gd --quit-after 800 -
 grep -q 'MARKET WALK PASS' "$logs/market_walk.log"
 check_game market_access --fixed-fps 15 -s tests/market_access.gd --quit-after 5000 -- --tour-play --market-zone --tour-low
 grep -q 'MARKET ACCESS PASS' "$logs/market_access.log"
+# Some commands use the same disposable profile across multiple Godot processes.
+orchard_home=$(mktemp -d)
+mkdir -p "$orchard_home/godot/app_userdata/NEIGHBORS"
+touch "$orchard_home/godot/app_userdata/NEIGHBORS/orchard-test"
+for step in harvest market finish second restore; do
+    log="$logs/orchard-$step.log"
+    XDG_DATA_HOME="$orchard_home" timeout 160 "${GODOT:-godot}" --headless --path game \
+        --fixed-fps 15 -s tests/orchard_sales.gd --quit-after 2500 -- "--$step" 2>&1 | tee "$log"
+    if grep -Eq 'SCRIPT ERROR|ERROR:|Assertion failed|leaked at exit' "$log"; then exit 1; fi
+    grep -q 'ORCHARD END' "$log"
+done
+grep -q 'HARVEST PASS' "$logs/orchard-harvest.log"
+grep -q 'ORDER CANCEL PASS' "$logs/orchard-market.log"
+grep -q 'MARKET ROLLBACK PASS' "$logs/orchard-market.log"
+grep -q 'MARKET FIRST PASS' "$logs/orchard-market.log"
+grep -q 'MARKET LAST PASS' "$logs/orchard-finish.log"
+grep -q 'SECOND GARDEN PASS' "$logs/orchard-second.log"
+grep -q 'ORCHARD RESTORE PASS' "$logs/orchard-restore.log"
+# A separate campaign profile for traffic and one for the interrupted wash.
+for phase in traffic first finish check second restore; do
+    if [[ "$phase" == traffic || "$phase" == first ]]; then
+        wash_home=$(mktemp -d)
+        mkdir -p "$wash_home/godot/app_userdata/NEIGHBORS"
+        touch "$wash_home/godot/app_userdata/NEIGHBORS/ice-test"
+    fi
+    task=wash_walk
+    marker="CAR WASH PASS $phase"
+    if [[ "$phase" == traffic ]]; then
+        task=wash_traffic
+        marker="WASH TRAFFIC PASS"
+    fi
+    log="$logs/wash-$phase.log"
+    XDG_DATA_HOME="$wash_home" WASH_STAGE="$phase" timeout 160 "${GODOT:-godot}" --headless --path game \
+        --fixed-fps 15 -s "tests/$task.gd" --quit-after 1600 2>&1 | tee "$log"
+    if grep -Eq 'SCRIPT ERROR|ERROR:|Assertion failed|leaked at exit' "$log"; then exit 1; fi
+    grep -q "$marker" "$log"
+done
+# One household, interrupted drying and delivery, then a rainy second home.
+for phase in rigs accept hang dry return restore second verify; do
+    if [[ "$phase" == rigs || "$phase" == accept ]]; then
+        linen_home=$(mktemp -d)
+        mkdir -p "$linen_home/godot/app_userdata/NEIGHBORS"
+        touch "$linen_home/godot/app_userdata/NEIGHBORS/ice-test"
+    fi
+    log="$logs/linen-$phase.log"
+    XDG_DATA_HOME="$linen_home" LINEN_STAGE="$phase" timeout 160 "${GODOT:-godot}" --headless --path game \
+        --fixed-fps 15 -s tests/linen_round.gd --quit-after 3500 2>&1 | tee "$log"
+    if grep -Eq 'SCRIPT ERROR|ERROR:|Assertion failed|leaked at exit' "$log"; then exit 1; fi
+    grep -q "LINEN PASS $phase" "$log"
+done
+# Cart journey, interrupted handoff, second role and next business day.
+ice_home=$(mktemp -d)
+mkdir -p "$ice_home/godot/app_userdata/NEIGHBORS"
+touch "$ice_home/godot/app_userdata/NEIGHBORS/ice-test"
+for stage in home market sell check; do
+    log="$logs/ice-$stage.log"
+    XDG_DATA_HOME="$ice_home" ICE_STAGE="$stage" timeout 160 "${GODOT:-godot}" --headless --path game \
+        --fixed-fps 15 -s tests/ice_walk.gd --quit-after 3050 2>&1 | tee "$log"
+    if grep -Eq 'SCRIPT ERROR|ERROR:|Assertion failed|leaked at exit' "$log"; then exit 1; fi
+    grep -q "ICE PASS $stage" "$log"
+    if [ "$stage" = sell ]; then
+        # Keep the shop route independent of the two festival playthroughs.
+        for branch in champion placement; do
+            story_home=$(mktemp -d)
+            profile="godot/app_userdata/NEIGHBORS"
+            mkdir -p "$story_home/$profile"
+            touch "$story_home/$profile/ice-test"
+            receipt=summer_v2.json
+            # The backup after sale three still owns one paid-for portion.
+            if [ "$branch" = placement ]; then receipt=summer_v2.json.bak; fi
+            cp "$ice_home/$profile/$receipt" "$story_home/$profile/summer_v2.json"
+            story_log="$logs/market-$branch.log"
+            XDG_DATA_HOME="$story_home" timeout 290 "${GODOT:-godot}" --headless --path game \
+                --fixed-fps 15 -s tests/market_story.gd --quit-after 24500 -- "--$branch" 2>&1 | tee "$story_log"
+            if grep -Eq 'SCRIPT ERROR|ERROR:|Assertion failed|leaked at exit' "$story_log"; then exit 1; fi
+            grep -q "M16 FESTIVAL CONE PASS" "$story_log"
+            grep -q "M01-M27 PLAYTHROUGH PASS · 27 single payouts · $branch" "$story_log"
+            grep -q "MARKET STORY PASS" "$story_log"
+        done
+    fi
+done
+grep -q 'TRAVEL PASS' "$logs/ice-market.log"
+grep -q 'ICE ROLLBACK PASS' "$logs/ice-market.log"
+grep -q 'ICE CANCEL PASS' "$logs/ice-market.log"
+# Play the second day from a copy so the shop test starts from the same receipt.
+restock=$(mktemp -d)
+profile="godot/app_userdata/NEIGHBORS"
+mkdir -p "$restock/$profile"
+touch "$restock/$profile/ice-test"
+cp "$ice_home/$profile/summer_v2.json" "$restock/$profile/summer_v2.json"
+XDG_DATA_HOME="$restock" ICE_STAGE=repeat timeout 120 "${GODOT:-godot}" --headless --path game \
+    --fixed-fps 15 -s tests/ice_walk.gd --quit-after 1400 2>&1 | tee "$logs/ice-repeat.log"
+if grep -Eq 'SCRIPT ERROR|ERROR:|Assertion failed|leaked at exit' "$logs/ice-repeat.log"; then exit 1; fi
+grep -q "ROTATING MENU PASS" "$logs/ice-repeat.log"
+# Use the same market earnings to test interrupted purchases and a cold load.
+for stage in shop owned; do
+    log="$logs/shop-$stage.log"
+    XDG_DATA_HOME="$ice_home" ICE_STAGE="$stage" timeout 120 "${GODOT:-godot}" --headless --path game \
+        --fixed-fps 15 -s tests/shop_retry.gd --quit-after 1750 2>&1 | tee "$log"
+    if grep -Eq 'SCRIPT ERROR|ERROR:|Assertion failed|leaked at exit' "$log"; then exit 1; fi
+done
+grep -q 'SHOP RETRY PASS' "$logs/shop-shop.log"
+grep -q 'SHOP RESTART PASS' "$logs/shop-owned.log"
+# One garden visit over three processes. The profile belongs to this test.
+care_home=$(mktemp -d)
+mkdir -p "$care_home/godot/app_userdata/NEIGHBORS"
+touch "$care_home/godot/app_userdata/NEIGHBORS/care-test"
+for stage in offer resume check; do
+    log="$logs/care-$stage.log"
+    XDG_DATA_HOME="$care_home" timeout 160 "${GODOT:-godot}" --headless --path game \
+        --fixed-fps 15 -s tests/lawn_help.gd --quit-after 3800 -- "--$stage" 2>&1 | tee "$log"
+    if grep -Eq 'SCRIPT ERROR|ERROR:|Assertion failed|leaked at exit' "$log"; then exit 1; fi
+    grep -q 'CARE END' "$log"
+done
+grep -q 'FROM GREETING TO MARKET PASS' "$logs/care-offer.log"
+grep -q 'LAWN REQUEST PASS' "$logs/care-offer.log"
+grep -q 'CARE PARTIAL PASS' "$logs/care-offer.log"
+grep -q 'LAST STRIP ROLLBACK PASS' "$logs/care-resume.log"
+grep -q 'CARE FINISH PASS' "$logs/care-resume.log"
+grep -q 'CARE REGROWTH PASS' "$logs/care-check.log"
+# Independent leaf help. Restart after a partial sweep and a simulated failed write.
+leaf_home=$(mktemp -d)
+mkdir -p "$leaf_home/godot/app_userdata/NEIGHBORS"
+touch "$leaf_home/godot/app_userdata/NEIGHBORS/ice-test"
+for stage in start retry finish check; do
+    log="$logs/leaves-$stage.log"
+    XDG_DATA_HOME="$leaf_home" LEAF_STAGE="$stage" timeout 120 "${GODOT:-godot}" --headless --path game \
+        --fixed-fps 15 -s tests/leaf_walk.gd --quit-after 1200 2>&1 | tee "$log"
+    if grep -Eq 'SCRIPT ERROR|ERROR:|Assertion failed|leaked at exit' "$log"; then exit 1; fi
+    grep -q "LEAF PASS $stage" "$log"
+done
+diff <(sed -n 's/^PARTIAL //p' "$logs/leaves-start.log") <(sed -n 's/^RESTORED //p' "$logs/leaves-finish.log")
 check_game obstacle_save --fixed-fps 15 -s tests/obstacle_save.gd --quit-after 2200
 grep -q 'OBSTACLE SAVE PASS' "$logs/obstacle_save.log"
 check_game compact_hud --fixed-fps 15 -s tests/compact_hud.gd --quit-after 1350
