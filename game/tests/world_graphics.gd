@@ -48,7 +48,8 @@ func run():
 	for i in 4:
 		assert(Row.section_prefix(i,false)==["","","Tall",""][i])
 		assert(Row.section_prefix(i,true)==["Rear","Rear","Rear","Upper"][i])
-	var sections:={"EmmeRender":0,"EmmeTallPanel":0,"EmmeRearRender":0,"EmmeUpperMasonry":0}
+	var sections:={"EmmeRender":0,"EmmeTallPanel":0,"EmmeRearRender":0,"EmmeUpperMasonry":0,"EmmeBedRail":0,"EmmeBedPane":0,"GardenWire":0}
+	var street:={"EmmeTallSteel":0,"EmmeTallBars":0,"EmmeTallFloor":0,"EmmeLaneArch":0,"EmmeLaneGrate":0,"EmmeLaneRim":0}
 	var skylights:=0
 	var pitched:=0
 	var rocks:=0
@@ -60,19 +61,28 @@ func run():
 		if shape.begins_with("Emme") and shape.ends_with("Skylight"):
 			skylights+=count
 			assert(batch[0].material_override==kit.material("reflective"))
+		if street.has(shape):street[shape]+=count
 		if shape=="EmmeClay": pitched+=count
 		if shape=="EmmeTallPanel":
 			assert(batch[0].material_override==kit.tree_materials.facade_panel)
 		if sections.has(shape):
 			sections[shape]+=count
 			if shape.ends_with("Masonry"):
-				assert(batch[0].material_override==kit.tree_materials.masonry)
+				assert(batch[0].material_override==kit.material("lime"))
 		if shape in ["RockA","RockB","RockC"]: rocks+=count
 		if shape.ends_with("Canopy") and batch[0].material_override==kit.tree_materials.porch_glass: glazed+=count
 		if batch[0].material_override==kit.material("gravel_lane"): asphalt+=count
 	assert(pitched==7 and skylights==7 and asphalt>20 and rocks>60 and glazed==1)
+	for key in street:assert(street[key]==1)
+	var balcony:AABB=kit.meshes.EmmeTallFloor.get_aabb()
+	assert(balcony.position.y>3.1 and balcony.end.x<5.1 and balcony.size.z>1.3)
+	assert(kit.meshes.EmmeTallBars.get_aabb().end.y>4.2)
+	assert(Row.PALETTES[1].Render=="#ada1dd" and Row.PALETTES[3].Render=="#ffe29d")
 	assert(sections.EmmeRender==3 and sections.EmmeRearRender==3)
 	assert(sections.EmmeTallPanel==1 and sections.EmmeUpperMasonry==1)
+	assert(sections.EmmeBedRail==2 and sections.EmmeBedPane==2 and sections.GardenWire==6)
+	assert(kit.meshes.EmmeUpperGlass.get_aabb().end.y<6.03)
+	assert(kit.meshes.EmmeRearGlass.get_aabb().end.y>5.4)
 	assert(kit.meshes.EmmeGlass.get_aabb().end.y<5.6)
 	assert(kit.meshes.EmmeTallGlass.get_aabb().end.y<5.8)
 	assert(kit.meshes.EmmeTallTrim.get_aabb().end.y<6.3)
@@ -335,7 +345,7 @@ func check_studies(w):
 		if key.begins_with("Cart"):
 			assert(item in market.cart_parts)
 			movable.append([item,item.transform])
-	assert(totals=={"Sage":24,"CartRose":1,"CartTrim":1,"Linen":1,"Porch":2})
+	assert(totals=={"Sage":44,"CartRose":1,"CartTrim":1,"Linen":1,"Porch":2})
 	market.dock_cart(not at_market)
 	for entry in movable:assert(not entry[0].transform.is_equal_approx(entry[1]))
 	market.dock_cart(at_market)

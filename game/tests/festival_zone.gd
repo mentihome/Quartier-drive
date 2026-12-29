@@ -16,7 +16,8 @@ func run():
 	assert(Saves.benchmark and not Saves.scripted() and world.playing)
 	assert(world.life.summer.stage_size=="Grosse Bühne")
 	assert(world.life.summer.current()[0]=="M15")
-	assert(world.detail.kit.tree_materials.park_rind.ao_enabled)
+	for channel in ["bark","normal_tex","rough","cavities","moss"]:
+		assert(world.detail.kit.tree_materials.park_rind.get_shader_parameter(channel) is Texture2D)
 	assert(world.detail.kit.tree_materials.fir.get_shader_parameter("relief").get_height()==1024)
 	for key in ["Privet","Fescue","Sedge","Hydrangea","Salvia","EmmePorchMetal","EmmeReveal"]:
 		assert(world.detail.kit.meshes.has(key))

@@ -529,6 +529,9 @@ func nearest() -> Dictionary:
 		if d<distance:
 			distance=d
 			best=c
+	if zone=="outside" and held<0 and distance>1.65 and not football.active and not activity.active:
+		var garden:Dictionary=world.detail.gardens.nearby(world.player.position)
+		if not garden.is_empty():return garden
 	return best
 
 func pass_ball():
@@ -594,6 +597,7 @@ func interact() -> void:
 		notify("Gehe näher zu einer Person, einem Haus oder Gegenstand.")
 		return
 	match c.kind:
+		"garden":world.detail.gardens.act(c.index)
 		"linen":linen.act(c.index)
 		"npc": talk(c.index)
 		"door":
@@ -948,6 +952,7 @@ func _field_hud(delta:float):
 	world.action_button.visible=not activity.rehearsal.running
 	if activity.active:world.action_button.text="Treffen"
 	elif c.is_empty():world.action_button.text="Aktion"
+	elif c.kind=="garden":world.action_button.text=c.name
 	elif c.kind=="linen":world.action_button.text=linen.button(c)
 	else:world.action_button.text={"npc":"Reden","item":"Nehmen","door":"Tür","exit":"Raus","destination":"Benutzen"}[c.kind]
 	if crate_approach.index>=0:

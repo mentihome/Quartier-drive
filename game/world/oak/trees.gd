@@ -18,11 +18,13 @@ static func prepare(kit):
 	bark.normal_enabled=true
 	bark.normal_texture=preload("res://world/oak/oak_normal_1k.jpg")
 	bark.uv1_scale=Vector3(1.,.32,1.)
-	var trunk:=bark.duplicate() as StandardMaterial3D
-	trunk.ao_enabled=true
-	trunk.ao_texture=preload("res://world/oak/oak_ao_1k.jpg")
-	trunk.uv1_scale=Vector3(1.45,.47,1.)
-	trunk.normal_scale=1.28
+	var trunk:=ShaderMaterial.new()
+	trunk.shader=preload("res://world/oak/moss.gdshader")
+	trunk.set_shader_parameter("bark",bark.albedo_texture)
+	trunk.set_shader_parameter("normal_tex",bark.normal_texture)
+	trunk.set_shader_parameter("rough",bark.roughness_texture)
+	trunk.set_shader_parameter("cavities",preload("res://world/oak/oak_ao_1k.jpg"))
+	trunk.set_shader_parameter("moss",kit.DATA.meadow)
 	kit.tree_materials={"crown":leaves,"rind":bark,"park_rind":trunk}
 
 static func plant(kit,site:Vector2,ground:Vector3,height:float,copper:=false):
