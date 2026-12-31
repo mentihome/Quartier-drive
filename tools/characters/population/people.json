@@ -1,0 +1,8 @@
+[
+ {"id":"adult0","asset":"Male_Adult_03","years":69,"height":1.78,"build":1.04,"jaw":1.04,"skin":[1,0.96,0.93],"hair":"silver","outfit":"wine","gear":"beard","tongs_mm":[6, 4],"gait":"measured"},
+ {"id":"adult1","asset":"Female_Adult_08","years":24,"height":1.69,"build":0.98,"jaw":0.96,"skin":[1,0.99,0.97],"hair":"umber","outfit":"petrol","gear":"studs","tongs_mm":[21, 4],"gait":"brisk"},
+ {"id":"adult2","asset":"Male_Adult_05","years":47,"height":1.83,"build":1.11,"jaw":1.05,"skin":[0.98,0.96,0.92],"hair":"umber","outfit":"work","gear":"pencil","tongs_mm":[6, 4],"gait":"grounded"},
+ {"id":"adult3","asset":"Female_Adult_07","years":38,"height":1.74,"build":1.01,"jaw":0.99,"skin":[0.98,0.95,0.95],"hair":"umber","outfit":"plum","gear":"brooch","tongs_mm":[17, 25],"gait":"measured"},
+ {"id":"adult4","asset":"Male_Adult_17","years":26,"height":1.84,"build":1.02,"jaw":0.98,"skin":[1,1,0.98],"hair":"black","outfit":"track","gear":"none","tongs_mm":[6, 4],"gait":"brisk"},
+ {"id":"adult5","asset":"Female_Adult_14","years":71,"height":1.61,"build":1.09,"jaw":1.02,"skin":[1,0.97,0.95],"hair":"silver","outfit":"sage","gear":"glasses","tongs_mm":[19, 12],"gait":"measured"}
+]

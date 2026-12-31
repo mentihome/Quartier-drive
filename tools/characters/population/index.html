@@ -1,0 +1,5 @@
+<!DOCTYPE html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="data:,"><title>NEIGHBORS · Quartier</title><style>body{margin:0;background:#121d22;color:white;font:18px sans-serif}canvas{display:block;width:100vw;height:100vh}p{position:absolute;inset:42% 0;text-align:center}</style><canvas id="canvas"></canvas><p id="load">NEIGHBORS · Quartier wird geladen</p><script src="godot.js"></script><script>
+const q=new URLSearchParams(location.search), canvas=document.querySelector('canvas'),statusLine=document.querySelector('p');
+const options={canvas,executable:'godot',mainPack:q.has('before')?'before.pck':'godot.pck',args:['--',...q.getAll('arg')],canvasResizePolicy:2,focusCanvas:true,onProgress:(done,total)=>{if(total)statusLine.innerText='Quartier laden · '+Math.floor(100*done/total)+' %'},onExit:code=>console.log('EXIT '+code)};
+new Engine(options).startGame().then(()=>statusLine.remove()).catch(e=>{console.error(e);statusLine.innerText=e.message});
+</script></html>

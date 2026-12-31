@@ -45,7 +45,7 @@ func _ready():
 	stage.transparent_bg=true
 	stage.own_world_3d=true
 	stage.render_target_update_mode=SubViewport.UPDATE_WHEN_VISIBLE
-	if not OS.has_feature("mobile"):stage.msaa_3d=Viewport.MSAA_2X
+	if not OS.has_feature("mobile") and not OS.has_feature("web"):stage.msaa_3d=Viewport.MSAA_2X
 	surface.add_child(stage)
 	stage.add_child(camera)
 	for light_data in [[-27.,-35.,1.24,"fff2da"],[-31.,141.,1.55,"ffd18d"],[-9.,48.,.50,"cce6ff"]]:
@@ -164,7 +164,8 @@ func select(id:String):
 		preview_rig = null
 		_update_contacts()
 	if role.is_empty() or not world.menu.is_visible_in_tree():return
-	actor=Library.load_id(id,true)
+	# Use the controlled mesh in the portrait, including its face and lids.
+	actor=Library.load_id(id,Library.quality==0)
 	skill.text=""
 	skill.hide()
 	zoom.visible=actor!=null
